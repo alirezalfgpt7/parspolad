@@ -95,7 +95,7 @@ export interface PublicPageTitleSettings {
   show_subtitle: boolean;
   show_badge: boolean;
   show_icon: boolean;
-  about_show_decorative_cube: boolean;
+  header_decoration: 'icon' | 'cube' | 'none';
   wave_enabled: boolean;
 }
 

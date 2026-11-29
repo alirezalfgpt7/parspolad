@@ -14,6 +14,7 @@ import { useAppStore } from '../../store/useAppStore.ts';
 import type { LandingHeaderSettings, PublicPageTitleSettings, ThemePreset, ThemeScope, ThemeSettings } from '../../types/index.ts';
 import { DEFAULT_LANDING_HEADER_SETTINGS, DEFAULT_PUBLIC_PAGE_TITLE_SETTINGS } from '../../utils/brandingDefaults.ts';
 import { ensureContrastAgainst, pickReadableForeground } from '../../utils/themeContrast.ts';
+import { normalizePublicPageTitleSettings } from '../../utils/themeSettings.ts';
 
 export const ThemeAdminPage: React.FC = () => {
   const { fetchBootstrap, setPreviewTheme, setColorMode, addToast } = useAppStore();
@@ -195,9 +196,13 @@ export const ThemeAdminPage: React.FC = () => {
     if (!settings) return;
     setSaving(true);
     try {
+      const payload = {
+        ...settings,
+        public_page_title_settings: normalizePublicPageTitleSettings(settings.public_page_title_settings),
+      };
       await apiRequest('/admin/themes', {
         method: 'PUT',
-        body: JSON.stringify(settings),
+        body: JSON.stringify(payload),
       });
       setPreviewTheme(null);
       await fetchBootstrap();

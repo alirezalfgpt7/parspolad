@@ -1,7 +1,7 @@
 import React from 'react';
 import { BrandLogo } from './BrandLogo.tsx';
 import { DynamicLucideIcon } from '../ui/LucideIconMap.tsx';
-import { WaveHeroEffect } from '../effects/WaveHeroEffect.tsx';
+import { DecorativeCube, WaveHeroEffect } from '../effects/index.ts';
 import type {
   CmsPageTypographyOverrides,
   PublicPageTitleSettings,
@@ -20,7 +20,6 @@ interface CmsPageHeaderProps {
   typography?: CmsPageTypographyOverrides;
   titleClassName?: string;
   showIconOnMobile?: boolean;
-  rightAdornment?: React.ReactNode;
 }
 
 export const CmsPageHeader: React.FC<CmsPageHeaderProps> = ({
@@ -32,7 +31,6 @@ export const CmsPageHeader: React.FC<CmsPageHeaderProps> = ({
   typography = {},
   titleClassName = 'text-3xl font-extrabold',
   showIconOnMobile = false,
-  rightAdornment,
 }) => {
   const resolvedTypography = resolveCmsPageTypography(settings, typography);
   const brandBoxStyle = {
@@ -139,11 +137,14 @@ export const CmsPageHeader: React.FC<CmsPageHeaderProps> = ({
             )}
           </div>
         )}
-        {rightAdornment !== undefined ? (
+        {settings.header_decoration === 'cube' ? (
           <div className="shrink-0" style={alignmentStyle}>
-            {rightAdornment}
+            <DecorativeCube
+              size="lg"
+              className="h-20 w-20 shrink-0 rounded-2xl border border-white/15 bg-white/5"
+            />
           </div>
-        ) : settings.show_icon && (
+        ) : settings.header_decoration === 'icon' && settings.show_icon && (
           <div
             role="img"
             aria-label="آیکن سربرگ صفحات عمومی"

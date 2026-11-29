@@ -119,7 +119,7 @@ it('authenticates seeded super admin with Sanctum token and updates theme', func
             'show_subtitle' => false,
             'show_badge' => false,
             'show_icon' => true,
-            'about_show_decorative_cube' => false,
+            'header_decoration' => 'none',
             'wave_enabled' => true,
         ],
         'admin_palette' => [
@@ -161,7 +161,7 @@ it('authenticates seeded super admin with Sanctum token and updates theme', func
         ->assertJsonPath('public_page_title_settings.show_brand_logo', false)
         ->assertJsonPath('public_page_title_settings.show_subtitle', false)
         ->assertJsonPath('public_page_title_settings.show_badge', false)
-        ->assertJsonPath('public_page_title_settings.about_show_decorative_cube', false)
+        ->assertJsonPath('public_page_title_settings.header_decoration', 'none')
         ->assertJsonPath('admin_design_style', 'modern')
         ->assertJsonPath('admin_palette.primary', '#0F4C81')
         ->assertJsonPath('admin_palette.surface', '#FFFFFF')
@@ -172,6 +172,15 @@ it('authenticates seeded super admin with Sanctum token and updates theme', func
     $this->withToken($token)->putJson('/api/v1/admin/themes', $compactTitleSettings)
         ->assertOk()
         ->assertJsonPath('public_page_title_settings.min_height', 0);
+
+    $serializedTitleSettings = $updateTheme->json();
+    $serializedTitleSettings['public_page_title_settings'] = json_encode(
+        $serializedTitleSettings['public_page_title_settings'],
+        JSON_THROW_ON_ERROR,
+    );
+    $this->withToken($token)->putJson('/api/v1/admin/themes', $serializedTitleSettings)
+        ->assertOk()
+        ->assertJsonPath('public_page_title_settings.header_decoration', 'none');
 
     $invalidHeaderSettings = $updateTheme->json();
     $invalidHeaderSettings['landing_header_settings']['radius'] = 999;

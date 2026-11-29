@@ -16,7 +16,6 @@ import {
 } from '../../utils/cmsPageTypography.ts';
 import {
   CardRevealStack,
-  DecorativeCube,
   EffectAction,
   HueFilterMedia,
 } from '../../components/effects/index.ts';
@@ -158,12 +157,6 @@ export const AboutPage: React.FC = () => {
             settings={titleSettings}
             typography={pageTypography}
             titleClassName="text-2xl font-extrabold sm:text-3xl"
-            rightAdornment={titleSettings.about_show_decorative_cube ? (
-              <DecorativeCube
-                size="lg"
-                className="h-20 w-20 shrink-0 rounded-2xl border border-white/15 bg-white/5"
-              />
-            ) : undefined}
           />
 
           <div className="grid items-start gap-8 lg:grid-cols-12">

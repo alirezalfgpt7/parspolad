@@ -52,7 +52,7 @@ export const ProductsPage: React.FC = () => {
         className="mb-8 grid gap-5 lg:grid-cols-[15rem_minmax(0,1fr)]"
         dir={language === 'fa' ? 'rtl' : 'ltr'}
       >
-        <aside className="min-w-0 space-y-3">
+        <aside className="min-w-0 space-y-3 lg:sticky lg:top-6 lg:self-start">
           <SearchableSelect
             options={categories}
             value={catFilter}

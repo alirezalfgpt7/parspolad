@@ -6,6 +6,19 @@ use Illuminate\Foundation\Http\FormRequest;
 
 class UpdateThemeRequest extends FormRequest
 {
+    protected function prepareForValidation(): void
+    {
+        $settings = $this->input('public_page_title_settings');
+        if (! is_string($settings)) {
+            return;
+        }
+
+        $decoded = json_decode($settings, true);
+        if (json_last_error() === JSON_ERROR_NONE && is_array($decoded)) {
+            $this->merge(['public_page_title_settings' => $decoded]);
+        }
+    }
+
     public function authorize(): bool
     {
         return $this->user()?->can('theme.manage') || $this->user()?->hasRole(['super_admin', 'admin']);
@@ -63,7 +76,7 @@ class UpdateThemeRequest extends FormRequest
             'public_page_title_settings' => [
                 'sometimes',
                 'required',
-                'array:background_color,title_color,subtitle_color,border_color,wave_color,wave_colors,icon_name,icon_color,icon_background_color,radius,min_height,title_font_size,subtitle_font_size,badge_font_size,title_font_family,subtitle_font_family,brand_box_size,icon_box_size,icon_size,padding_top,padding_bottom,content_alignment,show_brand_logo,show_title,show_subtitle,show_badge,show_icon,about_show_decorative_cube,wave_enabled',
+                'array:background_color,title_color,subtitle_color,border_color,wave_color,wave_colors,icon_name,icon_color,icon_background_color,radius,min_height,title_font_size,subtitle_font_size,badge_font_size,title_font_family,subtitle_font_family,brand_box_size,icon_box_size,icon_size,padding_top,padding_bottom,content_alignment,show_brand_logo,show_title,show_subtitle,show_badge,show_icon,header_decoration,wave_enabled',
             ],
             'public_page_title_settings.background_color' => ['required_with:public_page_title_settings', 'regex:/^#[0-9A-Fa-f]{6}$/'],
             'public_page_title_settings.title_color' => ['required_with:public_page_title_settings', 'regex:/^#[0-9A-Fa-f]{6}$/'],
@@ -95,7 +108,7 @@ class UpdateThemeRequest extends FormRequest
             'public_page_title_settings.show_subtitle' => ['sometimes', 'boolean'],
             'public_page_title_settings.show_badge' => ['sometimes', 'boolean'],
             'public_page_title_settings.show_icon' => ['sometimes', 'boolean'],
-            'public_page_title_settings.about_show_decorative_cube' => ['sometimes', 'boolean'],
+            'public_page_title_settings.header_decoration' => ['sometimes', 'in:icon,cube,none'],
             'public_page_title_settings.wave_enabled' => ['required_with:public_page_title_settings', 'boolean'],
             'admin_palette' => ['sometimes', 'required', 'array:'.$paletteKeyList],
             'admin_design_style' => ['sometimes', 'required', 'in:industrial,modern,glass'],

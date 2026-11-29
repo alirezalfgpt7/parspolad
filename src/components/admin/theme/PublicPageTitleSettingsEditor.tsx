@@ -6,7 +6,6 @@ import { resolveCmsPageTypography } from '../../../utils/cmsPageTypography.ts';
 import { ColorPicker } from '../../ui/ColorPicker.tsx';
 import { IconPicker } from '../../ui/IconPicker.tsx';
 import { CmsPageHeader } from '../../common/CmsPageHeader.tsx';
-import { DecorativeCube } from '../../effects/DecorativeCube.tsx';
 import { CollapsibleThemeCard } from './CollapsibleThemeCard.tsx';
 
 interface PublicPageTitleSettingsEditorProps {
@@ -73,11 +72,6 @@ export const PublicPageTitleSettingsEditor: React.FC<PublicPageTitleSettingsEdit
     { label: 'نمایش زیرعنوان', checked: settings.show_subtitle, onChange: (show_subtitle: boolean) => update({ show_subtitle }) },
     { label: 'نمایش برچسب', checked: settings.show_badge, onChange: (show_badge: boolean) => update({ show_badge }) },
     { label: 'نمایش آیکن سربرگ', checked: settings.show_icon, onChange: (show_icon: boolean) => update({ show_icon }) },
-    {
-      label: 'نمایش مکعب سه‌بعدی به‌جای آیکن در درباره‌ما',
-      checked: settings.about_show_decorative_cube,
-      onChange: (about_show_decorative_cube: boolean) => update({ about_show_decorative_cube }),
-    },
   ];
 
   return (
@@ -222,6 +216,21 @@ export const PublicPageTitleSettingsEditor: React.FC<PublicPageTitleSettingsEdit
               <option value="bottom">پایین</option>
             </select>
           </label>
+          <label className="block text-xs font-semibold text-(--theme-text)">
+            عنصر سمت چپ سربرگ همهٔ صفحات
+            <select
+              value={settings.header_decoration}
+              onChange={(event) => {
+                const value = event.target.value;
+                update({ header_decoration: value === 'cube' || value === 'none' ? value : 'icon' });
+              }}
+              className="mt-1.5 w-full rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-xs text-(--theme-input-text)"
+            >
+              <option value="icon">آیکن انتخاب‌شده در تنظیمات</option>
+              <option value="cube">مکعب سه‌بعدی</option>
+              <option value="none">بدون آیکن</option>
+            </select>
+          </label>
           <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-semibold text-(--theme-text)">
             <input
               type="checkbox"
@@ -285,12 +294,6 @@ export const PublicPageTitleSettingsEditor: React.FC<PublicPageTitleSettingsEdit
             titleClassName="font-extrabold"
             typography={resolvedTypography}
             showIconOnMobile
-            rightAdornment={settings.about_show_decorative_cube ? (
-              <DecorativeCube
-                size="lg"
-                className="h-20 w-20 shrink-0 rounded-2xl border border-white/15 bg-white/5"
-              />
-            ) : undefined}
           />
         </div>
       </div>

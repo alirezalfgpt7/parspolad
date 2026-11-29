@@ -72,7 +72,7 @@ export const DEFAULT_PUBLIC_PAGE_TITLE_SETTINGS: PublicPageTitleSettings = {
   show_subtitle: true,
   show_badge: true,
   show_icon: true,
-  about_show_decorative_cube: true,
+  header_decoration: 'icon',
   wave_enabled: true,
 };
 

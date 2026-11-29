@@ -49,7 +49,7 @@ class ThemeSettingResource extends JsonResource
         'show_subtitle' => true,
         'show_badge' => true,
         'show_icon' => true,
-        'about_show_decorative_cube' => true,
+        'header_decoration' => 'icon',
         'wave_enabled' => true,
     ];
 
@@ -151,13 +151,24 @@ class ThemeSettingResource extends JsonResource
         if (! in_array($publicPageTitleSettings['content_alignment'], ['top', 'center', 'bottom'], true)) {
             $publicPageTitleSettings['content_alignment'] = self::DEFAULT_PUBLIC_PAGE_TITLE_SETTINGS['content_alignment'];
         }
+        if (! array_key_exists('header_decoration', $storedPublicPageTitleSettings)) {
+            if (in_array($storedPublicPageTitleSettings['about_header_decoration'] ?? null, ['icon', 'cube', 'none'], true)) {
+                $publicPageTitleSettings['header_decoration'] = $storedPublicPageTitleSettings['about_header_decoration'];
+            } elseif (is_bool($storedPublicPageTitleSettings['about_show_decorative_cube'] ?? null)) {
+                $publicPageTitleSettings['header_decoration'] = $storedPublicPageTitleSettings['about_show_decorative_cube']
+                    ? 'cube'
+                    : 'icon';
+            }
+        }
+        if (! in_array($publicPageTitleSettings['header_decoration'], ['icon', 'cube', 'none'], true)) {
+            $publicPageTitleSettings['header_decoration'] = self::DEFAULT_PUBLIC_PAGE_TITLE_SETTINGS['header_decoration'];
+        }
         foreach ([
             'show_brand_logo',
             'show_title',
             'show_subtitle',
             'show_badge',
             'show_icon',
-            'about_show_decorative_cube',
             'wave_enabled',
         ] as $key) {
             if (! is_bool($publicPageTitleSettings[$key])) {

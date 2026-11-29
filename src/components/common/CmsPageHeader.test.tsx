@@ -75,16 +75,19 @@ describe('CmsPageHeader', () => {
     expect(content?.style.paddingBottom).toBe('0px');
   });
 
-  it('uses an optional page-specific right adornment in place of the selected icon', () => {
+  it('uses the shared three-dimensional decoration in place of the selected icon', () => {
+    const settings = {
+      ...DEFAULT_PUBLIC_PAGE_TITLE_SETTINGS,
+      header_decoration: 'cube' as const,
+    };
     const { container } = render(
       <CmsPageHeader
         title="درباره ما"
-        settings={DEFAULT_PUBLIC_PAGE_TITLE_SETTINGS}
-        rightAdornment={<span data-testid="decorative-cube">3D</span>}
+        settings={settings}
       />,
     );
 
-    expect(container.querySelector('[data-testid="decorative-cube"]')).not.toBeNull();
+    expect(container.querySelector('.effect-morph-cube-scene')).not.toBeNull();
     expect(container.querySelector('[aria-label="آیکن سربرگ صفحات عمومی"]')).toBeNull();
   });
 });

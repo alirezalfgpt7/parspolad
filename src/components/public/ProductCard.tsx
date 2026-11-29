@@ -31,7 +31,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, language }) =
   return (
     <article className="flex h-full flex-col overflow-hidden rounded-2xl border border-(--theme-card-border) bg-(--theme-card-surface) shadow-(--theme-card-shadow) transition-shadow hover:shadow-(--theme-card-shadow-hover)">
       <div
-        className="flip-card-container product-card-flip h-full"
+        className="flip-card-container interactive-flip-card product-card-flip h-full"
         data-flipped={flipped ? 'true' : 'false'}
         onPointerEnter={(event) => {
           if (event.pointerType === 'mouse') setFlipped(true);
