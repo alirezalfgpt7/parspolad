@@ -31,6 +31,11 @@ import { PartnerLogoManager } from '../../components/admin/PartnerLogoManager.ts
 import { EffectAction, EffectTabButton, EffectTabPanel } from '../../components/effects/index.ts';
 import { DynamicLucideIcon, LUCIDE_ICON_REGISTRY } from '../../components/ui/LucideIconMap.tsx';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog.tsx';
+import { ColorPicker } from '../../components/ui/ColorPicker.tsx';
+import {
+  DEFAULT_INFO_BAR_ICON_COLOR,
+  DEFAULT_INFO_BAR_ICON_HOVER_COLOR,
+} from '../../utils/brandingDefaults.ts';
 
 type SettingsTabId = 'company' | 'social' | 'email' | 'sms' | 'map_seo' | 'backup' | 'partners' | 'logs';
 
@@ -169,7 +174,16 @@ const legacySocialNetworks: Array<{
 function getLegacySocialLinks(settings: SiteSettings): SocialLinkSetting[] {
   return legacySocialNetworks.flatMap((network, index) => {
     const url = settings.company[network.key];
-    return url ? [{ id: index + 1, name: network.name, url, icon: network.icon, is_active: true }] : [];
+    return url ? [{
+      id: index + 1,
+      name: network.name,
+      url,
+      icon: network.icon,
+      is_active: true,
+      sync_with_theme: true,
+      icon_color: DEFAULT_INFO_BAR_ICON_COLOR,
+      hover_color: DEFAULT_INFO_BAR_ICON_HOVER_COLOR,
+    }] : [];
   });
 }
 
@@ -195,6 +209,24 @@ export const SettingsAdminPage: React.FC = () => {
   const [restoringBackup, setRestoringBackup] = useState(false);
   const isSuperAdmin = ['super-admin', 'super_admin'].includes(user?.role ?? '');
 
+  const updateSiteSettings = (patch: Partial<SiteSettings['site']>) => {
+    setSettings((current) => current
+      ? { ...current, site: { ...current.site, ...patch } }
+      : current);
+  };
+  const updateSocialLink = (id: number, patch: Partial<SocialLinkSetting>) => {
+    setSettings((current) => current
+      ? {
+          ...current,
+          site: {
+            ...current.site,
+            social_links: (current.site.social_links ?? []).map((link) =>
+              link.id === id ? { ...link, ...patch } : link),
+          },
+        }
+      : current);
+  };
+
   useEffect(() => {
     apiRequest<{ data: SiteSettings }>('/admin/settings').then((r) => setSettings({
       ...r.data,
@@ -203,7 +235,23 @@ export const SettingsAdminPage: React.FC = () => {
       },
       site: {
         ...r.data.site,
-        social_links: r.data.site.social_links ?? getLegacySocialLinks(r.data),
+        info_bar_phone_sync_with_theme: r.data.site.info_bar_phone_sync_with_theme !== false,
+        info_bar_phone_icon_color: /^#[\da-f]{6}$/i.test(r.data.site.info_bar_phone_icon_color || '')
+          ? r.data.site.info_bar_phone_icon_color
+          : DEFAULT_INFO_BAR_ICON_COLOR,
+        info_bar_phone_hover_color: /^#[\da-f]{6}$/i.test(r.data.site.info_bar_phone_hover_color || '')
+          ? r.data.site.info_bar_phone_hover_color
+          : DEFAULT_INFO_BAR_ICON_HOVER_COLOR,
+        social_links: (r.data.site.social_links ?? getLegacySocialLinks(r.data)).map((link) => ({
+          ...link,
+          sync_with_theme: link.sync_with_theme !== false,
+          icon_color: /^#[\da-f]{6}$/i.test(link.icon_color || '')
+            ? link.icon_color
+            : DEFAULT_INFO_BAR_ICON_COLOR,
+          hover_color: /^#[\da-f]{6}$/i.test(link.hover_color || '')
+            ? link.hover_color
+            : DEFAULT_INFO_BAR_ICON_HOVER_COLOR,
+        })),
       },
     })).catch((error: unknown) => {
       addToast('error', error instanceof Error ? error.message : 'دریافت تنظیمات ناموفق بود.');
@@ -252,6 +300,9 @@ export const SettingsAdminPage: React.FC = () => {
               info_bar_phone: settings.site.info_bar_phone,
               info_bar_phone_enabled: settings.site.info_bar_phone_enabled,
               info_bar_phone_icon: settings.site.info_bar_phone_icon || 'Phone',
+              info_bar_phone_sync_with_theme: settings.site.info_bar_phone_sync_with_theme !== false,
+              info_bar_phone_icon_color: settings.site.info_bar_phone_icon_color || DEFAULT_INFO_BAR_ICON_COLOR,
+              info_bar_phone_hover_color: settings.site.info_bar_phone_hover_color || DEFAULT_INFO_BAR_ICON_HOVER_COLOR,
               social_links: settings.site.social_links ?? [],
             },
           };
@@ -596,7 +647,7 @@ export const SettingsAdminPage: React.FC = () => {
               <span>نمایش نوار باریک تماس و شبکه‌های اجتماعی در سربرگ سایت</span>
             </label>
             <p className="mt-2 text-xs leading-6 text-(--theme-text-muted)">
-              برای هر شبکه می‌توانید نام، لینک، آیکن و وضعیت نمایش را جداگانه تنظیم کنید.
+              برای هر شبکه می‌توانید نام، لینک، آیکن و وضعیت نمایش را جداگانه تنظیم کنید. رنگ آیکن‌ها به‌طور پیش‌فرض با تم همگام است و می‌توانید برای هر مورد رنگ عادی و هاور مستقل انتخاب کنید.
               گزینهٔ واتساپ در فهرست آیکن‌ها موجود است.
             </p>
           </div>
@@ -617,8 +668,15 @@ export const SettingsAdminPage: React.FC = () => {
                 })}
                 className="min-w-0 rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder)"
               />
-              <label className="flex min-w-0 items-center gap-2 rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-2.5">
-                <DynamicLucideIcon name={settings.site.info_bar_phone_icon || 'Phone'} className="h-4 w-4 shrink-0 text-(--theme-primary-ink)" />
+              <label
+                className="flex min-w-0 items-center gap-2 rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-2.5"
+                style={{
+                  color: settings.site.info_bar_phone_sync_with_theme !== false
+                    ? 'var(--theme-header-ink)'
+                    : settings.site.info_bar_phone_icon_color || DEFAULT_INFO_BAR_ICON_COLOR,
+                }}
+              >
+                <DynamicLucideIcon name={settings.site.info_bar_phone_icon || 'Phone'} className="h-4 w-4 shrink-0" />
                 <select
                   aria-label="آیکن شماره تلفن"
                   value={settings.site.info_bar_phone_icon || 'Phone'}
@@ -647,92 +705,118 @@ export const SettingsAdminPage: React.FC = () => {
               </label>
               <span aria-hidden="true" className="h-9 w-9" />
             </div>
-            {(settings.site.social_links ?? []).map((link) => (
-              <div key={link.id} className="grid items-center gap-3 rounded-xl border border-(--theme-border) bg-(--theme-surface-muted) p-3 sm:grid-cols-[minmax(8rem,1fr)_minmax(12rem,2fr)_minmax(9rem,1fr)_auto_auto]">
+            <div className="grid gap-3 rounded-xl border border-(--theme-border) bg-(--theme-surface-muted) p-3 sm:grid-cols-3">
+              <label className="flex items-center gap-2 text-xs font-semibold text-(--theme-text)">
                 <input
-                  aria-label="نام شبکه اجتماعی"
-                  value={link.name}
-                  onChange={(event) => setSettings({
-                    ...settings,
-                    site: {
-                      ...settings.site,
-                      social_links: settings.site.social_links?.map((item) => item.id === link.id
-                        ? { ...item, name: event.target.value }
-                        : item),
-                    },
+                  type="checkbox"
+                  checked={settings.site.info_bar_phone_sync_with_theme !== false}
+                  onChange={(event) => updateSiteSettings({
+                    info_bar_phone_sync_with_theme: event.target.checked,
                   })}
-                  placeholder="نام شبکه"
-                  className="min-w-0 rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder)"
+                  className="accent-(--theme-primary)"
                 />
-                <input
-                  aria-label={`پیوند ${link.name}`}
-                  dir="ltr"
-                  type="url"
-                  value={link.url}
-                  onChange={(event) => setSettings({
-                    ...settings,
-                    site: {
-                      ...settings.site,
-                      social_links: settings.site.social_links?.map((item) => item.id === link.id
-                        ? { ...item, url: event.target.value }
-                        : item),
-                    },
-                  })}
-                  placeholder="https://..."
-                  className="min-w-0 rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder)"
-                />
-                <label className="flex min-w-0 items-center gap-2 rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-2.5">
-                  <DynamicLucideIcon name={link.icon} fallback="Globe" className="h-4 w-4 shrink-0 text-(--theme-primary-ink)" />
-                  <select
-                    aria-label={`آیکن ${link.name}`}
-                    value={link.icon}
-                    onChange={(event) => setSettings({
-                      ...settings,
-                      site: {
-                        ...settings.site,
-                        social_links: settings.site.social_links?.map((item) => item.id === link.id
-                          ? { ...item, icon: event.target.value }
-                          : item),
-                      },
-                    })}
-                    className="min-w-0 flex-1 bg-(--theme-input-bg) py-2 text-xs text-(--theme-input-text) outline-none"
-                  >
-                    {Object.entries(LUCIDE_ICON_REGISTRY).map(([name, entry]) => (
-                      <option key={name} value={name}>{entry.label}</option>
-                    ))}
-                  </select>
-                </label>
-                <label className="flex items-center gap-2 whitespace-nowrap text-xs text-(--theme-text)">
-                  <input
-                    type="checkbox"
-                    checked={link.is_active}
-                    onChange={(event) => setSettings({
-                      ...settings,
-                      site: {
-                        ...settings.site,
-                        social_links: settings.site.social_links?.map((item) => item.id === link.id
-                          ? { ...item, is_active: event.target.checked }
-                          : item),
-                      },
-                    })}
-                    className="accent-(--theme-primary)"
+                <span>همگام‌سازی رنگ آیکن تلفن با تم</span>
+              </label>
+              {settings.site.info_bar_phone_sync_with_theme === false && (
+                <>
+                  <ColorPicker
+                    label="رنگ آیکن تلفن"
+                    value={settings.site.info_bar_phone_icon_color || DEFAULT_INFO_BAR_ICON_COLOR}
+                    onChange={(info_bar_phone_icon_color) => updateSiteSettings({ info_bar_phone_icon_color })}
                   />
-                  <span>نمایش</span>
-                </label>
-                <button
-                  type="button"
-                  onClick={() => setSettings({
-                    ...settings,
-                    site: {
-                      ...settings.site,
-                      social_links: settings.site.social_links?.filter((item) => item.id !== link.id),
-                    },
-                  })}
-                  aria-label={`حذف ${link.name}`}
-                  className="grid h-9 w-9 place-items-center rounded-lg text-red-600 transition-colors hover:bg-red-50 dark:hover:bg-red-950/30"
-                >
-                  <Trash2 className="h-4 w-4" />
-                </button>
+                  <ColorPicker
+                    label="رنگ هاور آیکن تلفن"
+                    value={settings.site.info_bar_phone_hover_color || DEFAULT_INFO_BAR_ICON_HOVER_COLOR}
+                    onChange={(info_bar_phone_hover_color) => updateSiteSettings({ info_bar_phone_hover_color })}
+                  />
+                </>
+              )}
+            </div>
+            {(settings.site.social_links ?? []).map((link) => (
+              <div key={link.id} className="space-y-3 rounded-xl border border-(--theme-border) bg-(--theme-surface-muted) p-3">
+                <div className="grid items-center gap-3 sm:grid-cols-[minmax(8rem,1fr)_minmax(12rem,2fr)_minmax(9rem,1fr)_auto_auto]">
+                  <input
+                    aria-label="نام شبکه اجتماعی"
+                    value={link.name}
+                    onChange={(event) => updateSocialLink(link.id, { name: event.target.value })}
+                    placeholder="نام شبکه"
+                    className="min-w-0 rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder)"
+                  />
+                  <input
+                    aria-label={`پیوند ${link.name}`}
+                    dir="ltr"
+                    type="url"
+                    value={link.url}
+                    onChange={(event) => updateSocialLink(link.id, { url: event.target.value })}
+                    placeholder="https://..."
+                    className="min-w-0 rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder)"
+                  />
+                  <label
+                    className="flex min-w-0 items-center gap-2 rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-2.5"
+                    style={{
+                      color: link.sync_with_theme === false
+                        ? link.icon_color || DEFAULT_INFO_BAR_ICON_COLOR
+                        : 'var(--theme-header-ink)',
+                    }}
+                  >
+                    <DynamicLucideIcon name={link.icon} fallback="Globe" className="h-4 w-4 shrink-0" />
+                    <select
+                      aria-label={`آیکن ${link.name}`}
+                      value={link.icon}
+                      onChange={(event) => updateSocialLink(link.id, { icon: event.target.value })}
+                      className="min-w-0 flex-1 bg-(--theme-input-bg) py-2 text-xs text-(--theme-input-text) outline-none"
+                    >
+                      {Object.entries(LUCIDE_ICON_REGISTRY).map(([name, entry]) => (
+                        <option key={name} value={name}>{entry.label}</option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="flex items-center gap-2 whitespace-nowrap text-xs text-(--theme-text)">
+                    <input
+                      type="checkbox"
+                      checked={link.is_active}
+                      onChange={(event) => updateSocialLink(link.id, { is_active: event.target.checked })}
+                      className="accent-(--theme-primary)"
+                    />
+                    <span>نمایش</span>
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => updateSiteSettings({
+                      social_links: (settings.site.social_links ?? []).filter((item) => item.id !== link.id),
+                    })}
+                    aria-label={`حذف ${link.name}`}
+                    className="grid h-9 w-9 place-items-center rounded-lg text-red-600 transition-colors hover:bg-red-50 dark:hover:bg-red-950/30"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </div>
+                <div className="grid gap-3 sm:grid-cols-3">
+                  <label className="flex items-center gap-2 text-xs font-semibold text-(--theme-text)">
+                    <input
+                      type="checkbox"
+                      checked={link.sync_with_theme !== false}
+                      onChange={(event) => updateSocialLink(link.id, { sync_with_theme: event.target.checked })}
+                      className="accent-(--theme-primary)"
+                      aria-label={`همگام‌سازی رنگ آیکن ${link.name} با تم`}
+                    />
+                    <span>همگام با تم</span>
+                  </label>
+                  {link.sync_with_theme === false && (
+                    <>
+                      <ColorPicker
+                        label={`رنگ آیکن ${link.name}`}
+                        value={link.icon_color || DEFAULT_INFO_BAR_ICON_COLOR}
+                        onChange={(icon_color) => updateSocialLink(link.id, { icon_color })}
+                      />
+                      <ColorPicker
+                        label={`رنگ هاور ${link.name}`}
+                        value={link.hover_color || DEFAULT_INFO_BAR_ICON_HOVER_COLOR}
+                        onChange={(hover_color) => updateSocialLink(link.id, { hover_color })}
+                      />
+                    </>
+                  )}
+                </div>
               </div>
             ))}
             <button
@@ -746,7 +830,16 @@ export const SettingsAdminPage: React.FC = () => {
                     ...settings.site,
                     social_links: [
                       ...links,
-                      { id, name: 'شبکه اجتماعی جدید', url: '', icon: 'Globe', is_active: true },
+                      {
+                        id,
+                        name: 'شبکه اجتماعی جدید',
+                        url: '',
+                        icon: 'Globe',
+                        is_active: true,
+                        sync_with_theme: true,
+                        icon_color: DEFAULT_INFO_BAR_ICON_COLOR,
+                        hover_color: DEFAULT_INFO_BAR_ICON_HOVER_COLOR,
+                      },
                     ],
                   },
                 });

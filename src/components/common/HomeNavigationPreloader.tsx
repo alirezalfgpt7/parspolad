@@ -6,8 +6,11 @@ import { PagePreloader } from './PagePreloader.tsx';
 
 export const HomeNavigationPreloader: React.FC = () => {
   const { pathname } = useLocation();
+  const bootstrapPreloader = useAppStore((state) => state.bootstrap?.preloader);
   const cachedPreloader = useAppStore((state) => state.cachedPreloader);
-  const duration = normalizePreloaderSettings(cachedPreloader).initial_display_duration_ms;
+  const duration = normalizePreloaderSettings(
+    bootstrapPreloader ?? cachedPreloader,
+  ).initial_display_duration_ms;
   const [visible, setVisible] = useState(false);
   const hasMounted = useRef(false);
 

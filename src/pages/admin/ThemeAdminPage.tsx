@@ -5,6 +5,7 @@ import { ThemeScopeTabs } from '../../components/admin/theme/ThemeScopeTabs.tsx'
 import { ThemeStudioHero } from '../../components/admin/theme/ThemeStudioHero.tsx';
 import { LandingHeaderSettingsEditor } from '../../components/admin/theme/LandingHeaderSettingsEditor.tsx';
 import { PublicPageTitleSettingsEditor } from '../../components/admin/theme/PublicPageTitleSettingsEditor.tsx';
+import { CollapsibleThemeCard } from '../../components/admin/theme/CollapsibleThemeCard.tsx';
 import { PagePreloader } from '../../components/common/PagePreloader.tsx';
 import { EffectAction } from '../../components/effects/EffectAction.tsx';
 import { SearchableSelect } from '../../components/ui/SearchableSelect.tsx';
@@ -257,22 +258,12 @@ export const ThemeAdminPage: React.FC = () => {
 
       <ThemeScopeTabs selected={scope} onSelect={handleSelectScope} />
 
-      <section className="theme-editor-section">
-        <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
-          <div className="flex items-center gap-2.5">
-            <span
-              className="grid h-9 w-9 place-items-center rounded-xl text-(--theme-primary-ink)"
-              style={{ backgroundColor: 'color-mix(in srgb, var(--theme-primary) 12%, transparent)' }}
-            >
-              <SwatchBook className="h-4 w-4" />
-            </span>
-            <div>
-              <h2 className="text-sm font-bold text-(--theme-text)">کتابچهٔ تم‌های آماده</h2>
-              <p className="mt-1 text-[11px] text-(--theme-text-muted)">
-                یک ترکیب انتخاب کنید؛ پیش‌نمایش آن روی محدودهٔ فعال اعمال می‌شود.
-              </p>
-            </div>
-          </div>
+      <CollapsibleThemeCard
+        title="کتابچهٔ تم‌های آماده"
+        description="یک ترکیب انتخاب کنید؛ پیش‌نمایش آن روی محدودهٔ فعال اعمال می‌شود."
+        icon={SwatchBook}
+      >
+        <div className="mb-4 flex justify-end">
           <button
             type="button"
             onClick={handleResetScopeDefaults}
@@ -407,7 +398,7 @@ export const ThemeAdminPage: React.FC = () => {
             );
           })}
         </div>
-      </section>
+      </CollapsibleThemeCard>
 
       {scope === 'landing' && (
         <label className="theme-editor-section flex cursor-pointer items-start gap-3">
@@ -430,20 +421,6 @@ export const ThemeAdminPage: React.FC = () => {
       )}
 
       <ThemeScopeEditor
-        title={
-          scope === 'landing'
-            ? 'طراحی صفحهٔ اصلی'
-            : scope === 'admin'
-              ? 'طراحی پنل مدیریت'
-              : 'طراحی صفحات عمومی'
-        }
-        description={
-          scope === 'landing'
-            ? 'پالت، سبک سطوح، فرم و افکت دکمهٔ صفحهٔ اصلی مستقل از پنل و سایر صفحات ذخیره می‌شود.'
-            : scope === 'admin'
-              ? 'ظاهر داشبورد، سربرگ، منوی کناری و اکشن‌های پنل را جداگانه تنظیم کنید.'
-              : 'تم پایهٔ صفحات داخلی وب‌سایت؛ لندینگ و پنل می‌توانند تنظیم مستقل داشته باشند.'
-        }
         values={scopeValues}
         onChange={updateScope}
       />
@@ -471,54 +448,60 @@ export const ThemeAdminPage: React.FC = () => {
       )}
 
       {scope === 'site' && (
-        <section className="theme-editor-section grid gap-5 lg:grid-cols-[1fr_auto] lg:items-end">
-          <div className="grid gap-4 sm:grid-cols-2">
-            <SearchableSelect
-              label="تم آمادهٔ صفحات عمومی"
-              options={presets.map((preset) => ({ value: preset.slug, label: preset.name_fa }))}
-              value={settings.active_preset_slug}
-              onChange={handleSelectPreset}
-            />
-            <div className="flex items-end gap-2">
-              <label className="min-w-0 flex-1 text-xs font-medium text-(--theme-text)">
-                ذخیرهٔ ترکیب فعلی
-                <input
-                  type="text"
-                  value={newPresetName}
-                  onChange={(event) => setNewPresetName(event.target.value)}
-                  placeholder="نام تم آماده"
-                  className="mt-1.5 w-full rounded-xl border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2.5 text-xs text-(--theme-input-text) placeholder:text-(--theme-placeholder)"
-                />
-              </label>
-              <button
-                type="button"
-                disabled={!newPresetName.trim() || creatingPreset}
-                onClick={handleCreatePreset}
-                className="theme-secondary-action inline-flex h-10.5 shrink-0 items-center gap-1.5 rounded-xl border border-(--theme-border) bg-(--theme-surface) px-3 text-xs font-semibold text-(--theme-text) transition hover:border-(--theme-primary) hover:text-(--theme-primary-ink) disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                <Plus className="h-4 w-4" />
-                <span>{creatingPreset ? 'در حال ذخیره' : 'ذخیره'}</span>
-              </button>
+        <CollapsibleThemeCard
+          title="انتخاب و ذخیرهٔ تم عمومی"
+          description="تم پیش‌فرض صفحات عمومی را انتخاب کنید یا ترکیب فعلی را برای استفادهٔ دوباره ذخیره کنید."
+          icon={Palette}
+        >
+          <div className="grid gap-5 lg:grid-cols-[1fr_auto] lg:items-end">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <SearchableSelect
+                label="تم آمادهٔ صفحات عمومی"
+                options={presets.map((preset) => ({ value: preset.slug, label: preset.name_fa }))}
+                value={settings.active_preset_slug}
+                onChange={handleSelectPreset}
+              />
+              <div className="flex items-end gap-2">
+                <label className="min-w-0 flex-1 text-xs font-medium text-(--theme-text)">
+                  ذخیرهٔ ترکیب فعلی
+                  <input
+                    type="text"
+                    value={newPresetName}
+                    onChange={(event) => setNewPresetName(event.target.value)}
+                    placeholder="نام تم آماده"
+                    className="mt-1.5 w-full rounded-xl border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2.5 text-xs text-(--theme-input-text) placeholder:text-(--theme-placeholder)"
+                  />
+                </label>
+                <button
+                  type="button"
+                  disabled={!newPresetName.trim() || creatingPreset}
+                  onClick={handleCreatePreset}
+                  className="theme-secondary-action inline-flex h-10.5 shrink-0 items-center gap-1.5 rounded-xl border border-(--theme-border) bg-(--theme-surface) px-3 text-xs font-semibold text-(--theme-text) transition hover:border-(--theme-primary) hover:text-(--theme-primary-ink) disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  <Plus className="h-4 w-4" />
+                  <span>{creatingPreset ? 'در حال ذخیره' : 'ذخیره'}</span>
+                </button>
+              </div>
             </div>
+            <SearchableSelect
+              label="حالت پیش‌فرض"
+              options={[
+                { value: 'light', label: 'روشن' },
+                { value: 'dark', label: 'تاریک' },
+              ]}
+              value={settings.default_mode}
+              onChange={(value) => {
+                const mode = value as ThemeSettings['default_mode'];
+                const next = {
+                  ...settings,
+                  default_mode: mode,
+                };
+                setColorMode(mode);
+                previewSettings(next, scope, mode);
+              }}
+            />
           </div>
-          <SearchableSelect
-            label="حالت پیش‌فرض"
-            options={[
-              { value: 'light', label: 'روشن' },
-              { value: 'dark', label: 'تاریک' },
-            ]}
-            value={settings.default_mode}
-            onChange={(value) => {
-              const mode = value as ThemeSettings['default_mode'];
-              const next = {
-                ...settings,
-                default_mode: mode,
-              };
-              setColorMode(mode);
-              previewSettings(next, scope, mode);
-            }}
-          />
-        </section>
+        </CollapsibleThemeCard>
       )}
 
       <div className="flex justify-end">

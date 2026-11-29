@@ -1,13 +1,16 @@
 import React from 'react';
 import { Breadcrumb } from '../ui/Breadcrumb.tsx';
-import { BrandLogo } from './BrandLogo.tsx';
 import { SeoHead } from './SeoHead.tsx';
 import { useCmsPage } from '../../hooks/useCmsPage.ts';
 import { sanitizeHtml } from '../../utils/sanitizeHtml.ts';
-import { WaveHeroEffect } from '../effects/WaveHeroEffect.tsx';
-import { DynamicLucideIcon } from '../ui/LucideIconMap.tsx';
 import { useAppStore } from '../../store/useAppStore.ts';
 import { DEFAULT_PUBLIC_PAGE_TITLE_SETTINGS } from '../../utils/brandingDefaults.ts';
+import { CmsPageHeader } from './CmsPageHeader.tsx';
+import {
+  cmsPageProseStyle,
+  readCmsPageTypography,
+  resolveCmsPageTypography,
+} from '../../utils/cmsPageTypography.ts';
 
 interface CmsPageIntroProps {
   slug: string;
@@ -39,6 +42,8 @@ export const CmsPageIntro: React.FC<CmsPageIntroProps> = ({
     ...savedTitleSettings,
     wave_colors: savedTitleSettings?.wave_colors ?? [legacyWaveColor, legacyWaveColor, legacyWaveColor],
   };
+  const pageTypography = readCmsPageTypography(page?.metadata?.cms_typography);
+  const resolvedTypography = resolveCmsPageTypography(titleSettings, pageTypography);
   if (!page) return null;
   const resolvedTitle = titleOverride || title;
   const resolvedSubtitle = subtitleOverride ?? subtitle;
@@ -57,65 +62,19 @@ export const CmsPageIntro: React.FC<CmsPageIntroProps> = ({
       )}
       <Breadcrumb items={[{ label: resolvedTitle }]} />
       <header className={className}>
-        <div
-          className="relative overflow-hidden border"
-          style={{
-            backgroundColor: titleSettings.background_color,
-            borderColor: titleSettings.border_color,
-            borderRadius: `${titleSettings.radius}px`,
-            clipPath: `inset(0 round ${titleSettings.radius}px)`,
-          }}
-        >
-          <div className="flex flex-wrap items-center justify-between gap-6 px-6 pt-8 pb-16 sm:px-10">
-            <div className="flex min-w-0 items-center gap-5">
-              <div
-                className="h-20 w-20 shrink-0 overflow-hidden rounded-2xl border p-1 shadow-xl"
-                style={{
-                  backgroundColor: titleSettings.icon_background_color,
-                  borderColor: titleSettings.border_color,
-                }}
-              >
-                <BrandLogo
-                  placement="about"
-                  overrideUrl={logoUrl || undefined}
-                  alt={resolvedTitle}
-                  className="h-full w-full"
-                />
-              </div>
-              <div className="min-w-0">
-                <p className="mb-1 text-xs font-semibold" style={{ color: titleSettings.wave_colors[0] }}>
-                  {resolvedBadge || (language === 'fa' ? 'درباره ما' : 'About Us')}
-                </p>
-                <h1 className={titleClassName} style={{ color: titleSettings.title_color }}>{resolvedTitle}</h1>
-                {resolvedSubtitle && (
-                  <p className="mt-1.5 text-sm leading-7" style={{ color: titleSettings.subtitle_color }}>{resolvedSubtitle}</p>
-                )}
-              </div>
-            </div>
-            <div
-              className="hidden h-20 w-20 shrink-0 place-items-center rounded-2xl border sm:grid"
-              style={{
-                color: titleSettings.icon_color,
-                backgroundColor: titleSettings.icon_background_color,
-                borderColor: titleSettings.border_color,
-              }}
-            >
-              <DynamicLucideIcon name={titleSettings.icon_name} className="h-9 w-9" />
-            </div>
-          </div>
-          {titleSettings.wave_enabled && (
-            <div className="pointer-events-none absolute inset-x-0 bottom-0">
-              <WaveHeroEffect
-                bottomFill="transparent"
-                waveColors={titleSettings.wave_colors}
-                heightClassName="!h-12"
-              />
-            </div>
-          )}
-        </div>
+        <CmsPageHeader
+          title={resolvedTitle}
+          subtitle={resolvedSubtitle}
+          badge={resolvedBadge || (language === 'fa' ? 'درباره ما' : 'About Us')}
+          logoUrl={logoUrl}
+          settings={titleSettings}
+          typography={pageTypography}
+          titleClassName={titleClassName}
+        />
         {showContent && content && (
           <div
             className="prose mt-5 max-w-none text-sm leading-relaxed text-(--theme-text-muted) dark:prose-invert"
+            style={cmsPageProseStyle(resolvedTypography)}
             dangerouslySetInnerHTML={{ __html: sanitizeHtml(content) }}
           />
         )}

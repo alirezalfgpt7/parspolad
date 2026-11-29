@@ -1,11 +1,12 @@
 import React from 'react';
-import { Check, Layers3, MousePointer2, Palette, Sparkles } from 'lucide-react';
+import { Check, MousePointer2, Palette, Sparkles } from 'lucide-react';
 import type {
   ButtonShape,
   ThemeButtonEffect,
   ThemeDesignStyle,
   ThemePalette,
 } from '../../../types/index.ts';
+import { CollapsibleThemeCard } from './CollapsibleThemeCard.tsx';
 import { ThemeButtonsPreview } from './ThemeButtonsPreview.tsx';
 import { ThemePaletteEditor } from './ThemePaletteEditor.tsx';
 
@@ -17,8 +18,6 @@ export interface ThemeScopeValues {
 }
 
 interface ThemeScopeEditorProps {
-  title: string;
-  description: string;
   values: ThemeScopeValues;
   onChange: (update: Partial<ThemeScopeValues>) => void;
 }
@@ -47,33 +46,15 @@ const BUTTON_EFFECTS: Array<{ value: ThemeButtonEffect; label: string; descripti
 ];
 
 export const ThemeScopeEditor: React.FC<ThemeScopeEditorProps> = ({
-  title,
-  description,
   values,
   onChange,
 }) => (
   <section className="theme-scope-editor space-y-6">
-    <header className="theme-scope-heading">
-      <div
-        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-(--theme-primary-ink)"
-        style={{ backgroundColor: 'color-mix(in srgb, var(--theme-primary) 12%, transparent)' }}
-      >
-        <Layers3 className="h-5 w-5" />
-      </div>
-      <div className="min-w-0">
-        <h2 className="text-lg font-extrabold text-(--theme-text)">{title}</h2>
-        <p className="mt-1 text-xs leading-6 text-(--theme-text-muted)">{description}</p>
-      </div>
-    </header>
-
-    <div className="theme-editor-section">
-      <div className="mb-4 flex items-center gap-2">
-        <Palette className="h-4 w-4 text-(--theme-primary-ink)" />
-        <div>
-          <h3 className="text-sm font-bold text-(--theme-text)">زبان بصری</h3>
-          <p className="mt-1 text-xs text-(--theme-text-muted)">ساختار کارت‌ها، سطح‌ها و عمق طراحی این بخش</p>
-        </div>
-      </div>
+    <CollapsibleThemeCard
+      title="زبان بصری"
+      description="ساختار کارت‌ها، سطح‌ها و عمق طراحی این بخش"
+      icon={Palette}
+    >
       <div className="grid gap-3 md:grid-cols-3">
         {DESIGN_STYLES.map((style) => (
           <button
@@ -95,17 +76,14 @@ export const ThemeScopeEditor: React.FC<ThemeScopeEditorProps> = ({
           </button>
         ))}
       </div>
-    </div>
+    </CollapsibleThemeCard>
 
     <div className="grid gap-6 xl:grid-cols-2">
-      <div className="theme-editor-section">
-        <div className="mb-4 flex items-center gap-2">
-          <MousePointer2 className="h-4 w-4 text-(--theme-primary-ink)" />
-          <div>
-            <h3 className="text-sm font-bold text-(--theme-text)">فرم دکمه‌ها</h3>
-            <p className="mt-1 text-xs text-(--theme-text-muted)">شکل همهٔ اکشن‌های همین بخش</p>
-          </div>
-        </div>
+      <CollapsibleThemeCard
+        title="فرم دکمه‌ها"
+        description="شکل همهٔ اکشن‌های همین بخش"
+        icon={MousePointer2}
+      >
         <div className="grid grid-cols-3 gap-2">
           {BUTTON_SHAPES.map((shape) => (
             <button
@@ -124,16 +102,13 @@ export const ThemeScopeEditor: React.FC<ThemeScopeEditorProps> = ({
             </button>
           ))}
         </div>
-      </div>
+      </CollapsibleThemeCard>
 
-      <div className="theme-editor-section">
-        <div className="mb-4 flex items-center gap-2">
-          <Sparkles className="h-4 w-4 text-(--theme-primary-ink)" />
-          <div>
-            <h3 className="text-sm font-bold text-(--theme-text)">افکت دکمه</h3>
-            <p className="mt-1 text-xs text-(--theme-text-muted)">افکت‌های داخلی و بازنویسی‌شده، بدون CDN</p>
-          </div>
-        </div>
+      <CollapsibleThemeCard
+        title="افکت دکمه"
+        description="افکت‌های داخلی و بازنویسی‌شده، بدون CDN"
+        icon={Sparkles}
+      >
         <div className="grid grid-cols-2 gap-2">
           {BUTTON_EFFECTS.map((effect) => (
             <button
@@ -148,7 +123,7 @@ export const ThemeScopeEditor: React.FC<ThemeScopeEditorProps> = ({
             </button>
           ))}
         </div>
-      </div>
+      </CollapsibleThemeCard>
     </div>
 
     <ThemeButtonsPreview palette={values.palette} selectedEffect={values.buttonEffect} />

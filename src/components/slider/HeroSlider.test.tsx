@@ -5,6 +5,14 @@ import { useAppStore } from '../../store/useAppStore.ts';
 import type { Slide } from '../../types/index.ts';
 import { HeroSlider } from './HeroSlider.tsx';
 
+vi.mock('../../services/api.ts', () => ({
+  mediaUrl: (path: string) => (
+    path.startsWith('/storage/') || path.startsWith('/api/v1/')
+      ? `https://api.example.test${path}`
+      : path
+  ),
+}));
+
 const videoSlide: Slide = {
   id: 2,
   slider_id: 1,
@@ -44,10 +52,67 @@ describe('HeroSlider responsive media', () => {
     );
 
     const video = container.querySelector('video');
-    expect(video?.getAttribute('src')).toBe('/storage/videos/desktop.mp4');
+    expect(video?.getAttribute('src')).toBe('https://api.example.test/storage/videos/desktop.mp4');
     expect(video?.hasAttribute('autoplay')).toBe(true);
     expect(container.querySelector('img')).toBeNull();
     expect(screen.queryByRole('button', { name: /پخش ویدئو/ })).toBeNull();
+  });
+
+  it('recognizes extensionless API video previews marked with #video', () => {
+    const libraryVideoSlide: Slide = {
+      ...videoSlide,
+      desktop_media: '/api/v1/media/42/preview#video',
+    };
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1280 });
+
+    const { container } = render(
+      <MemoryRouter>
+        <HeroSlider slides={[libraryVideoSlide]} />
+      </MemoryRouter>,
+    );
+
+    expect(container.querySelector('video')?.getAttribute('src'))
+      .toBe('https://api.example.test/api/v1/media/42/preview#video');
+    expect(container.querySelector('img')).toBeNull();
+  });
+
+  it('uses the available mobile image as the poster for inactive desktop videos', () => {
+    const secondVideoSlide: Slide = {
+      ...videoSlide,
+      id: 3,
+      desktop_media: '/storage/videos/second.mp4',
+      mobile_media: '/storage/hero/second.webp',
+      sort_order: 2,
+    };
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1280 });
+
+    const { container } = render(
+      <MemoryRouter>
+        <HeroSlider slides={[videoSlide, secondVideoSlide]} />
+      </MemoryRouter>,
+    );
+
+    expect(container.querySelectorAll('.effect-hero-slide')[1]?.querySelector('img')?.getAttribute('src'))
+      .toBe('https://api.example.test/storage/hero/second.webp');
+  });
+
+  it('resolves extensionless media-library previews against the API origin', () => {
+    const imageSlide: Slide = {
+      ...videoSlide,
+      media_type: 'image',
+      desktop_media: '/api/v1/media/42/preview',
+      mobile_media: '',
+    };
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1280 });
+
+    const { container } = render(
+      <MemoryRouter>
+        <HeroSlider slides={[imageSlide]} />
+      </MemoryRouter>,
+    );
+
+    expect(container.querySelector('img')?.getAttribute('src'))
+      .toBe('https://api.example.test/api/v1/media/42/preview');
   });
 
   it('uses the mobile asset only at mobile viewport widths', async () => {
@@ -60,7 +125,8 @@ describe('HeroSlider responsive media', () => {
     fireEvent.resize(window);
 
     await waitFor(() => {
-      expect(container.querySelector('img')?.getAttribute('src')).toBe('/storage/hero/mobile-poster.jpg');
+      expect(container.querySelector('img')?.getAttribute('src'))
+        .toBe('https://api.example.test/storage/hero/mobile-poster.jpg');
     });
     expect(screen.queryByRole('button', { name: /پخش ویدئو/ })).toBeNull();
     expect(container.querySelector('video')).toBeNull();

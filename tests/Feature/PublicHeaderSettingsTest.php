@@ -22,6 +22,9 @@ it('saves custom social links and publishes them in the public bootstrap', funct
             'url' => 'https://social.example.test/company',
             'icon' => 'Instagram',
             'is_active' => true,
+            'sync_with_theme' => false,
+            'icon_color' => '#2563EB',
+            'hover_color' => '#1D4ED8',
         ],
         [
             'id' => 1002,
@@ -45,6 +48,9 @@ it('saves custom social links and publishes them in the public bootstrap', funct
             'info_bar_phone' => '06112345678',
             'info_bar_phone_enabled' => true,
             'info_bar_phone_icon' => 'Phone',
+            'info_bar_phone_sync_with_theme' => false,
+            'info_bar_phone_icon_color' => '#16A34A',
+            'info_bar_phone_hover_color' => '#15803D',
             'social_links' => $socialLinks,
         ],
     ])->assertOk();
@@ -53,7 +59,10 @@ it('saves custom social links and publishes them in the public bootstrap', funct
         ->assertOk()
         ->assertJsonPath('data.site.social_links.0.name', 'اینستاگرام')
         ->assertJsonPath('data.site.social_links.0.icon', 'Instagram')
-        ->assertJsonPath('data.site.social_links.0.is_active', true);
+        ->assertJsonPath('data.site.social_links.0.is_active', true)
+        ->assertJsonPath('data.site.social_links.0.sync_with_theme', false)
+        ->assertJsonPath('data.site.social_links.0.icon_color', '#2563EB')
+        ->assertJsonPath('data.site.social_links.0.hover_color', '#1D4ED8');
 
     $this->getJson('/api/v1/bootstrap')
         ->assertOk()
@@ -62,7 +71,10 @@ it('saves custom social links and publishes them in the public bootstrap', funct
         ->assertJsonPath('site.social_links.1.icon', 'WhatsApp')
         ->assertJsonPath('site.social_links.2.url', 'https://linkedin.example.test/company')
         ->assertJsonPath('site.info_bar_phone_enabled', true)
-        ->assertJsonPath('site.info_bar_phone_icon', 'Phone');
+        ->assertJsonPath('site.info_bar_phone_icon', 'Phone')
+        ->assertJsonPath('site.info_bar_phone_sync_with_theme', false)
+        ->assertJsonPath('site.info_bar_phone_icon_color', '#16A34A')
+        ->assertJsonPath('site.info_bar_phone_hover_color', '#15803D');
 
     $this->withToken($token)->putJson('/api/v1/admin/settings', [
         'site' => [
@@ -76,6 +88,22 @@ it('saves custom social links and publishes them in the public bootstrap', funct
         ],
     ])->assertUnprocessable()
         ->assertJsonValidationErrors('site.social_links.0.url');
+
+    $this->withToken($token)->putJson('/api/v1/admin/settings', [
+        'site' => [
+            'social_links' => [[
+                'id' => 1001,
+                'name' => 'Invalid color',
+                'url' => 'https://social.example.test/company',
+                'icon' => 'Instagram',
+                'is_active' => true,
+                'sync_with_theme' => false,
+                'icon_color' => 'blue',
+                'hover_color' => '#1D4ED8',
+            ]],
+        ],
+    ])->assertUnprocessable()
+        ->assertJsonValidationErrors('site.social_links.0.icon_color');
 });
 
 it('publishes the selected animated sidebar logo in bootstrap settings', function (): void {

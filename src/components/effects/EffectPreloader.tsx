@@ -14,6 +14,7 @@ interface EffectPreloaderProps {
   fullScreen?: boolean;
   mode?: 'initial' | 'internal';
   modeSettings?: PreloaderModeSettings;
+  scaleToViewport?: boolean;
   className?: string;
 }
 
@@ -26,6 +27,7 @@ export const EffectPreloader: React.FC<EffectPreloaderProps> = ({
   fullScreen = false,
   mode,
   modeSettings,
+  scaleToViewport = false,
   className,
 }) => {
   const [viewport, setViewport] = React.useState(() => ({
@@ -63,7 +65,7 @@ export const EffectPreloader: React.FC<EffectPreloaderProps> = ({
   const transparentBackground = settings.background_color === 'transparent';
   const configuredLogoSize = settings[`logo_size_${sizeBreakpoint}`];
   const maxLogoSize = Math.min(viewport.height * 0.64, viewport.width * 0.9);
-  const logoSize = fullScreen
+  const logoSize = fullScreen || scaleToViewport
     ? Math.max(32, Math.round(Math.min(
         maxLogoSize,
         Math.min(viewport.height * 0.32, viewport.width * 0.68) * configuredLogoSize / 128,

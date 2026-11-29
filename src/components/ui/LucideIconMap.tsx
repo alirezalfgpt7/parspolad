@@ -97,14 +97,16 @@ interface DynamicLucideIconProps {
   name?: string;
   fallback?: string;
   className?: string;
+  style?: React.CSSProperties;
 }
 
 export const DynamicLucideIcon: React.FC<DynamicLucideIconProps> = ({
   name,
   fallback = 'ShieldCheck',
   className = 'h-4 w-4',
+  style,
 }) => {
   const entry = (name && LUCIDE_ICON_REGISTRY[name]) || LUCIDE_ICON_REGISTRY[fallback] || LUCIDE_ICON_REGISTRY.ShieldCheck;
   const Icon = entry.icon;
-  return <Icon className={className} aria-hidden="true" />;
+  return <Icon className={className} style={style} aria-hidden="true" />;
 };

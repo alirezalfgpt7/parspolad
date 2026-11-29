@@ -6,6 +6,7 @@ describe('HomeQuickNav', () => {
   it('links directly to the home equipment chain section', () => {
     render(<HomeQuickNav />);
 
+    expect(screen.getAllByRole('link')).toHaveLength(8);
     expect(screen.getByRole('link', { name: 'تجهیزات — Products' }).getAttribute('href'))
       .toBe('#home-products');
   });

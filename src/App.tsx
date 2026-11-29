@@ -84,8 +84,10 @@ const PageViewTracker: React.FC = () => {
 };
 
 export default function App() {
-  const { fetchBootstrap, fetchMe, language, colorMode, loading, cachedPreloader } = useAppStore();
-  const initialDisplayDuration = normalizePreloaderSettings(cachedPreloader).initial_display_duration_ms;
+  const { fetchBootstrap, fetchMe, language, colorMode, loading, bootstrap, cachedPreloader } = useAppStore();
+  const initialDisplayDuration = normalizePreloaderSettings(
+    bootstrap?.preloader ?? cachedPreloader,
+  ).initial_display_duration_ms;
   const minimumDisplayElapsed = useMinimumDisplayDuration(initialDisplayDuration);
 
   useEffect(() => {

@@ -8,7 +8,12 @@ import { CmsPageIntro } from '../../components/common/CmsPageIntro.tsx';
 import { Pagination } from '../../components/ui/Pagination.tsx';
 import { useCmsPage } from '../../hooks/useCmsPage.ts';
 import { sanitizeHtml } from '../../utils/sanitizeHtml.ts';
-import { DEFAULT_PAGES_CONFIG } from '../../utils/brandingDefaults.ts';
+import { DEFAULT_PAGES_CONFIG, DEFAULT_PUBLIC_PAGE_TITLE_SETTINGS } from '../../utils/brandingDefaults.ts';
+import {
+  cmsPageProseStyle,
+  readCmsPageTypography,
+  resolveCmsPageTypography,
+} from '../../utils/cmsPageTypography.ts';
 import { Error404Effect, Win11BootSpinnerEffect } from '../../components/effects/index.ts';
 
 interface FaqItem {
@@ -72,12 +77,25 @@ export const FaqPage: React.FC = () => {
 };
 
 export const LegalPage: React.FC = () => {
-  const { content } = useCmsPage('legal');
+  const { content, page } = useCmsPage('legal');
+  const theme = useAppStore((state) => state.previewTheme || state.bootstrap?.theme);
+  const titleSettings = {
+    ...DEFAULT_PUBLIC_PAGE_TITLE_SETTINGS,
+    ...theme?.public_page_title_settings,
+  };
+  const typography = resolveCmsPageTypography(
+    titleSettings,
+    readCmsPageTypography(page?.metadata?.cms_typography),
+  );
   return (
     <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6 lg:px-8">
       <CmsPageIntro slug="legal" className="mb-6" showContent={false} />
       <div className="rounded-2xl border border-(--theme-card-border) bg-(--theme-card-surface) p-6 shadow-(--theme-card-shadow) sm:p-8">
-        <div className="prose max-w-none text-sm leading-8 text-(--theme-text-muted) dark:prose-invert" dangerouslySetInnerHTML={{ __html: sanitizeHtml(content) }} />
+        <div
+          className="prose max-w-none text-sm leading-8 text-(--theme-text-muted) dark:prose-invert"
+          style={cmsPageProseStyle(typography)}
+          dangerouslySetInnerHTML={{ __html: sanitizeHtml(content) }}
+        />
       </div>
     </div>
   );

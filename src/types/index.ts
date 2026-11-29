@@ -51,10 +51,16 @@ export type ButtonShape = 'rounded' | 'pill' | 'square';
 export type ThemeButtonEffect = 'shimmer' | 'liquid' | 'glow' | 'plain';
 export type ThemeScope = 'site' | 'landing' | 'admin';
 export type LandingHeaderMode = 'glass' | 'solid';
+export type LandingHeaderColorSource = 'theme' | 'custom';
 
 export interface LandingHeaderSettings {
   border_color: string;
   mode: LandingHeaderMode;
+  color_source: LandingHeaderColorSource;
+  info_bar_background_color: string;
+  info_bar_text_color: string;
+  menu_bar_background_color: string;
+  menu_bar_text_color: string;
   radius: number;
   blur: number;
   wave_colors: [string, string, string];
@@ -72,7 +78,37 @@ export interface PublicPageTitleSettings {
   icon_color: string;
   icon_background_color: string;
   radius: number;
+  min_height: number;
+  title_font_size: number;
+  subtitle_font_size: number;
+  badge_font_size: number;
+  title_font_family: FontFamilyKey | 'inherit';
+  subtitle_font_family: FontFamilyKey | 'inherit';
+  brand_box_size: number;
+  icon_box_size: number;
+  icon_size: number;
+  padding_top: number;
+  padding_bottom: number;
+  content_alignment: 'top' | 'center' | 'bottom';
+  show_brand_logo: boolean;
+  show_title: boolean;
+  show_subtitle: boolean;
+  show_badge: boolean;
+  show_icon: boolean;
+  about_show_decorative_cube: boolean;
   wave_enabled: boolean;
+}
+
+export interface CmsPageTypographyOverrides {
+  title_color?: string;
+  title_font_size?: number;
+  title_font_family?: FontFamilyKey | 'inherit';
+  subtitle_color?: string;
+  subtitle_font_size?: number;
+  subtitle_font_family?: FontFamilyKey | 'inherit';
+  content_color?: string;
+  content_font_size?: number;
+  content_font_family?: FontFamilyKey | 'inherit';
 }
 
 export interface ThemePreset {
@@ -677,6 +713,9 @@ export interface SocialLinkSetting {
   url: string;
   icon: string;
   is_active: boolean;
+  sync_with_theme?: boolean;
+  icon_color?: string;
+  hover_color?: string;
 }
 
 export interface SiteSettings {
@@ -752,6 +791,9 @@ export interface SiteSettings {
     info_bar_phone?: string;
     info_bar_phone_enabled?: boolean;
     info_bar_phone_icon?: string;
+    info_bar_phone_sync_with_theme?: boolean;
+    info_bar_phone_icon_color?: string;
+    info_bar_phone_hover_color?: string;
     social_links?: SocialLinkSetting[];
   };
   login?: Partial<LoginPageSettings>;

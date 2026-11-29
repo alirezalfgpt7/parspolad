@@ -139,7 +139,21 @@ it('supports editable JSON metadata on public CMS pages', function (): void {
         'metadata' => ['image_url' => '/images/example.jpg'],
     ])->assertCreated()->json('data');
 
+    $this->withToken($token)->putJson('/api/v1/admin/pages/'.$created['id'], [
+        'metadata' => [
+            'image_url' => '/images/example.jpg',
+            'cms_typography' => [
+                'title_color' => '#123456',
+                'title_font_size' => 42,
+                'title_font_family' => 'lalezar',
+            ],
+        ],
+    ])->assertOk()
+        ->assertJsonPath('data.metadata.cms_typography.title_color', '#123456');
+
     $this->getJson('/api/v1/pages/editable-landing-page')
         ->assertOk()
-        ->assertJsonPath('data.metadata.image_url', '/images/example.jpg');
+        ->assertJsonPath('data.metadata.image_url', '/images/example.jpg')
+        ->assertJsonPath('data.metadata.cms_typography.title_font_size', 42)
+        ->assertJsonPath('data.metadata.cms_typography.title_font_family', 'lalezar');
 });

@@ -4,6 +4,11 @@ import { useAppStore } from '../../store/useAppStore.ts';
 import { ExpandingSearchEffect } from '../effects/index.ts';
 import { DynamicLucideIcon } from '../ui/LucideIconMap.tsx';
 import { PersianClockBadge } from '../common/PersianClockBadge.tsx';
+import {
+  DEFAULT_INFO_BAR_ICON_COLOR,
+  DEFAULT_INFO_BAR_ICON_HOVER_COLOR,
+} from '../../utils/brandingDefaults.ts';
+import type { SocialLinkSetting } from '../../types/index.ts';
 
 const socialNetworks = [
   { key: 'instagram_url', name: 'Instagram', icon: 'Instagram' },
@@ -24,6 +29,23 @@ function safeSocialUrl(value: string | undefined): string | null {
   }
 }
 
+function getIconColorStyle(
+  syncWithTheme: boolean | undefined,
+  iconColor: string | undefined,
+  hoverColor: string | undefined,
+): React.CSSProperties {
+  const isValidColor = (color: string | undefined): color is string =>
+    Boolean(color && /^#[\da-f]{6}$/i.test(color));
+  return {
+    '--info-bar-icon-color': syncWithTheme !== false
+      ? 'var(--theme-header-ink)'
+      : isValidColor(iconColor) ? iconColor : DEFAULT_INFO_BAR_ICON_COLOR,
+    '--info-bar-icon-hover-color': syncWithTheme !== false
+      ? 'var(--theme-primary-ink)'
+      : isValidColor(hoverColor) ? hoverColor : DEFAULT_INFO_BAR_ICON_HOVER_COLOR,
+  } as React.CSSProperties;
+}
+
 export const PublicInfoBar: React.FC = () => {
   const { bootstrap, language, colorMode, previewMode, toggleColorMode, setLanguage, setSearchOpen } = useAppStore();
   const effectiveColorMode = previewMode || colorMode;
@@ -39,11 +61,11 @@ export const PublicInfoBar: React.FC = () => {
       || ''
     : '';
   const phoneHref = phone.replace(/[^\d+]/g, '');
-  const legacyLinks = socialNetworks.flatMap(({ key, ...network }, index) => {
+  const legacyLinks: SocialLinkSetting[] = socialNetworks.flatMap(({ key, ...network }, index) => {
     const url = company?.[key];
     return url ? [{ id: index + 1, ...network, url, is_active: true }] : [];
   });
-  const configuredLinks = site?.social_links?.length ? site.social_links : legacyLinks;
+  const configuredLinks: SocialLinkSetting[] = site?.social_links?.length ? site.social_links : legacyLinks;
   const links = showContactInfo
     ? configuredLinks.flatMap((network) => {
       const href = safeSocialUrl(network.url);
@@ -63,8 +85,13 @@ export const PublicInfoBar: React.FC = () => {
               href={`tel:${phoneHref}`}
               className="public-info-phone inline-flex items-center gap-1.5 whitespace-nowrap opacity-95 transition-opacity hover:opacity-100"
               aria-label={language === 'fa' ? `تماس با ${phone}` : `Call ${phone}`}
+              style={getIconColorStyle(
+                site?.info_bar_phone_sync_with_theme,
+                site?.info_bar_phone_icon_color,
+                site?.info_bar_phone_hover_color,
+              )}
             >
-              <DynamicLucideIcon name={site?.info_bar_phone_icon || 'Phone'} fallback="Phone" className="h-3 w-3 text-(--theme-header-ink)" />
+              <DynamicLucideIcon name={site?.info_bar_phone_icon || 'Phone'} fallback="Phone" className="h-3 w-3" />
               <span dir="ltr">{phone}</span>
             </a>
           )}
@@ -73,7 +100,7 @@ export const PublicInfoBar: React.FC = () => {
           )}
           {links.length > 0 && (
             <nav className="flex shrink-0 items-center gap-1" aria-label={language === 'fa' ? 'شبکه‌های اجتماعی' : 'Social networks'}>
-              {links.map(({ id, name, icon, href }) => (
+              {links.map(({ id, name, icon, href, sync_with_theme, icon_color, hover_color }) => (
                 <a
                   key={id}
                   href={href}
@@ -82,6 +109,7 @@ export const PublicInfoBar: React.FC = () => {
                   aria-label={name}
                   title={name}
                   className="public-info-social inline-flex h-7 w-7 items-center justify-center rounded-full opacity-90 transition-all hover:opacity-100"
+                  style={getIconColorStyle(sync_with_theme, icon_color, hover_color)}
                 >
                   <DynamicLucideIcon name={icon} fallback="Globe" className="h-3.5 w-3.5" />
                 </a>

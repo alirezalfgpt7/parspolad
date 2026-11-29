@@ -2,6 +2,7 @@ import React from 'react';
 import { EffectAction } from '../../effects/EffectAction.tsx';
 import type { ThemeButtonEffect, ThemePalette } from '../../../types/index.ts';
 import { pickReadableForeground } from '../../../utils/themeContrast.ts';
+import { CollapsibleThemeCard } from './CollapsibleThemeCard.tsx';
 
 const effectClasses: Record<ThemeButtonEffect, Array<'shimmer' | 'liquid' | 'glow'>> = {
   shimmer: ['shimmer'],
@@ -30,11 +31,10 @@ export const ThemeButtonsPreview: React.FC<ThemeButtonsPreviewProps> = ({
   const primaryText = pickReadableForeground(palette.primary, '#FFFFFF', 4.5);
 
   return (
-    <div className="theme-editor-section">
-      <div className="mb-4">
-        <h3 className="text-sm font-bold text-(--theme-text)">پیش‌نمایش دکمه‌ها</h3>
-        <p className="mt-1 text-xs text-(--theme-text-muted)">دو افکت داخلی در کنار اکشن انتخاب‌شده؛ بدون وابستگی به CDN.</p>
-      </div>
+    <CollapsibleThemeCard
+      title="پیش‌نمایش دکمه‌ها"
+      description="دو افکت داخلی در کنار اکشن انتخاب‌شده؛ بدون وابستگی به CDN."
+    >
       <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-(--theme-border) bg-(--theme-surface-muted) p-4">
         <EffectAction
           type="button"
@@ -56,6 +56,6 @@ export const ThemeButtonsPreview: React.FC<ThemeButtonsPreviewProps> = ({
           منتخب: {effectLabels[selectedEffect]}
         </span>
       </div>
-    </div>
+    </CollapsibleThemeCard>
   );
 };

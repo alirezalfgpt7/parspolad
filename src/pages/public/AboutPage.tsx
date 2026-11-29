@@ -3,18 +3,22 @@ import { Award, Cpu, Download, Flame, ShieldCheck } from 'lucide-react';
 import { apiRequest } from '../../services/api.ts';
 import { useAppStore } from '../../store/useAppStore.ts';
 import type { PageContent } from '../../types/index.ts';
-import { BrandLogo } from '../../components/common/BrandLogo.tsx';
+import { CmsPageHeader } from '../../components/common/CmsPageHeader.tsx';
 import { SeoHead } from '../../components/common/SeoHead.tsx';
 import { Breadcrumb } from '../../components/ui/Breadcrumb.tsx';
 import { PagePreloader } from '../../components/common/PagePreloader.tsx';
 import { sanitizeHtml } from '../../utils/sanitizeHtml.ts';
+import { DEFAULT_PUBLIC_PAGE_TITLE_SETTINGS } from '../../utils/brandingDefaults.ts';
+import {
+  cmsPageProseStyle,
+  readCmsPageTypography,
+  resolveCmsPageTypography,
+} from '../../utils/cmsPageTypography.ts';
 import {
   CardRevealStack,
   DecorativeCube,
   EffectAction,
-  EffectText,
   HueFilterMedia,
-  WaveHeroEffect,
 } from '../../components/effects/index.ts';
 
 interface MachineryAssetRecord {
@@ -35,6 +39,7 @@ interface MachineryAssetRecord {
 
 export const AboutPage: React.FC = () => {
   const language = useAppStore((s) => s.language);
+  const theme = useAppStore((s) => s.previewTheme || s.bootstrap?.theme);
   const [page, setPage] = useState<PageContent | null>(null);
   const [error, setError] = useState('');
   const [machinery, setMachinery] = useState<MachineryAssetRecord[]>([]);
@@ -68,6 +73,12 @@ export const AboutPage: React.FC = () => {
   }, []);
 
   const metadata = page?.metadata ?? {};
+  const titleSettings = {
+    ...DEFAULT_PUBLIC_PAGE_TITLE_SETTINGS,
+    ...theme?.public_page_title_settings,
+  };
+  const pageTypography = readCmsPageTypography(metadata.cms_typography);
+  const resolvedTypography = resolveCmsPageTypography(titleSettings, pageTypography);
   const imageUrl = typeof metadata.image_url === 'string' ? metadata.image_url : '';
   const downloads = [1, 2].flatMap((index) => {
     const url = metadata[`download_${index}_url`];
@@ -140,39 +151,26 @@ export const AboutPage: React.FC = () => {
         <PagePreloader label="در حال دریافت محتوا..." />
       ) : (
         <div className="space-y-12">
-          {/* Top Brand Spotlight Band with Animated 3D Emblem & Effect 002 Wave Horizon */}
-          <div className="relative overflow-hidden rounded-3xl border border-(--theme-border) bg-slate-900 text-white">
-            <div className="flex flex-wrap items-center justify-between gap-6 px-6 pt-8 pb-16 sm:px-10">
-              <div className="flex items-center gap-5">
-                <div className="h-20 w-20 shrink-0 overflow-hidden rounded-2xl border border-white/15 bg-slate-950 p-1 shadow-xl">
-                  <BrandLogo placement="about" alt={page.title_fa} className="h-full w-full" />
-                </div>
-                <div>
-                  <p className="mb-1 text-xs font-semibold text-amber-400">
-                    {language === 'fa' ? 'درباره ما' : 'About Us'}
-                  </p>
-                  <h1 className="text-2xl font-extrabold sm:text-3xl">
-                    <EffectText inverse>{language === 'fa' ? page.title_fa : page.title_en}</EffectText>
-                  </h1>
-                  <p className="mt-1.5 text-sm text-slate-300">
-                    {language === 'fa' ? page.subtitle_fa : page.subtitle_en}
-                  </p>
-                </div>
-              </div>
+          <CmsPageHeader
+            title={language === 'fa' ? page.title_fa : page.title_en}
+            subtitle={language === 'fa' ? page.subtitle_fa : page.subtitle_en}
+            badge={language === 'fa' ? 'درباره ما' : 'About Us'}
+            settings={titleSettings}
+            typography={pageTypography}
+            titleClassName="text-2xl font-extrabold sm:text-3xl"
+            rightAdornment={titleSettings.about_show_decorative_cube ? (
               <DecorativeCube
                 size="lg"
                 className="h-20 w-20 shrink-0 rounded-2xl border border-white/15 bg-white/5"
               />
-            </div>
-            <div className="pointer-events-none absolute inset-x-0 bottom-0">
-              <WaveHeroEffect bottomFill="var(--theme-bg)" tintRgb="255 255 255" heightClassName="!h-12" />
-            </div>
-          </div>
+            ) : undefined}
+          />
 
           <div className="grid items-start gap-8 lg:grid-cols-12">
             <div className="space-y-5 lg:col-span-7">
               <div
                 className="prose max-w-none text-sm leading-8 text-(--theme-text-muted) dark:prose-invert"
+                style={cmsPageProseStyle(resolvedTypography)}
                 dangerouslySetInnerHTML={{ __html: sanitizeHtml(language === 'fa' ? page.content_fa : page.content_en) }}
               />
               {downloads.length > 0 && (

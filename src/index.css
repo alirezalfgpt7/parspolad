@@ -218,10 +218,34 @@
 .public-header-shell--landing .public-info-bar,
 .public-header-shell--landing .public-navbar--landing,
 .public-header-shell--landing .public-navbar--landing.is-scrolled {
-  background: transparent;
   box-shadow: none;
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
+}
+
+.public-header-shell--landing .public-info-bar {
+  --theme-header-bg: var(--landing-info-bar-bg, var(--landing-header-bg));
+  --theme-header-text: var(--landing-info-bar-text, var(--landing-header-text));
+  --theme-header-ink: var(--landing-info-bar-ink, var(--landing-header-ink));
+  --theme-header-border: var(--landing-header-border);
+  --landing-bar-opacity: 94%;
+}
+
+.public-header-shell--landing .public-navbar--landing {
+  --theme-header-bg: var(--landing-menu-bar-bg, var(--landing-header-bg));
+  --theme-header-text: var(--landing-menu-bar-text, var(--landing-header-text));
+  --theme-header-ink: var(--landing-menu-bar-ink, var(--landing-header-ink));
+  --theme-header-border: var(--landing-header-border);
+  --landing-bar-opacity: 84%;
+}
+
+.public-header-shell--landing .public-navbar--landing.is-scrolled {
+  --landing-bar-opacity: 94%;
+}
+
+:root[data-landing-header-style="solid"] .public-header-shell--landing .public-info-bar,
+:root[data-landing-header-style="solid"] .public-header-shell--landing .public-navbar--landing {
+  --landing-bar-opacity: 100%;
 }
 
 .public-navbar {
@@ -239,7 +263,7 @@
 
 .public-navbar--landing {
   border-bottom: 1px solid var(--theme-header-border);
-  background: color-mix(in srgb, var(--theme-header-bg) 84%, transparent);
+  background: color-mix(in srgb, var(--theme-header-bg) var(--landing-bar-opacity, 84%), transparent);
   box-shadow:
     0 8px 28px rgb(2 6 23 / 8%),
     inset 0 1px rgb(255 255 255 / 10%);
@@ -248,7 +272,7 @@
 }
 
 .public-navbar--landing.is-scrolled {
-  background: color-mix(in srgb, var(--theme-header-bg) 94%, transparent);
+  background: color-mix(in srgb, var(--theme-header-bg) var(--landing-bar-opacity, 94%), transparent);
   box-shadow:
     0 12px 32px rgb(2 6 23 / 12%),
     inset 0 1px rgb(255 255 255 / 12%);
@@ -256,20 +280,31 @@
 
 .public-info-bar {
   border-bottom: 1px solid var(--theme-header-border);
-  background: color-mix(in srgb, var(--theme-header-bg) 94%, transparent);
+  background: color-mix(in srgb, var(--theme-header-bg) var(--landing-bar-opacity, 94%), transparent);
   color: var(--theme-header-text);
   backdrop-filter: saturate(165%) blur(16px);
   -webkit-backdrop-filter: saturate(165%) blur(16px);
 }
 
-.public-info-bar .public-info-phone,
-.public-info-bar .public-info-social {
+.public-info-bar .public-info-phone {
   color: var(--theme-header-text);
+}
+
+.public-info-bar .public-info-social {
+  color: var(--info-bar-icon-color, var(--theme-header-ink));
 }
 
 .public-info-bar .public-info-phone svg,
 .public-info-bar .public-info-social svg {
-  color: var(--theme-header-ink);
+  color: var(--info-bar-icon-color, var(--theme-header-ink));
+  transition: color 180ms ease;
+}
+
+.public-info-bar .public-info-phone:hover svg,
+.public-info-bar .public-info-phone:focus-visible svg,
+.public-info-bar .public-info-social:hover svg,
+.public-info-bar .public-info-social:focus-visible svg {
+  color: var(--info-bar-icon-hover-color, var(--theme-primary-ink));
 }
 
 .public-navbar .effect-navbar-control,

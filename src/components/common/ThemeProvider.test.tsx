@@ -92,6 +92,8 @@ describe('ThemeProvider & Theme Studio behavior', () => {
     expect(document.documentElement.classList.contains('dark')).toBe(true);
     expect(document.documentElement.dataset.colorMode).toBe('dark');
     expect(document.documentElement.style.getPropertyValue('--theme-bg')).not.toBe('');
+    expect(document.documentElement.style.getPropertyValue('--landing-header-bg'))
+      .not.toBe(DEFAULT_THEME_PALETTE.headerBg);
   });
 
   it('keeps a landing-scope preview out of the admin panel while updating header preview tokens', () => {
@@ -143,6 +145,18 @@ describe('ThemeProvider & Theme Studio behavior', () => {
 
     expect(useAppStore.getState().previewTheme?.landing_header_settings.radius).toBe(27);
     expect(document.documentElement.dataset.themeScope).toBe('admin');
+    expect(document.documentElement.style.getPropertyValue('--theme-primary')).toBe('#0F4C81');
+
+    fireEvent.click(screen.getByRole('button', { name: 'دستی' }));
+    fireEvent.change(screen.getByLabelText('پس‌زمینه نوار اطلاعات'), {
+      target: { value: '#112233' },
+    });
+
+    const previewTheme = useAppStore.getState().previewTheme;
+    expect(previewTheme?.landing_header_settings.color_source).toBe('custom');
+    expect(previewTheme?.landing_header_settings.info_bar_background_color).toBe('#112233');
+    expect(previewTheme?.landing_palette.headerBg).toBe(DEFAULT_THEME_PALETTE.headerBg);
+    expect(document.documentElement.style.getPropertyValue('--landing-info-bar-bg')).toBe('#112233');
     expect(document.documentElement.style.getPropertyValue('--theme-primary')).toBe('#0F4C81');
   });
 

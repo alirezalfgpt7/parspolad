@@ -27,9 +27,17 @@ export const DEFAULT_THEME_PALETTE: ThemePalette = {
   link: '#B91C1C',
 };
 
+export const DEFAULT_INFO_BAR_ICON_COLOR = DEFAULT_THEME_PALETTE.primary;
+export const DEFAULT_INFO_BAR_ICON_HOVER_COLOR = '#991B1B';
+
 export const DEFAULT_LANDING_HEADER_SETTINGS: LandingHeaderSettings = {
   border_color: '#E2E8F0',
   mode: 'glass',
+  color_source: 'theme',
+  info_bar_background_color: '#FFFFFF',
+  info_bar_text_color: '#0F172A',
+  menu_bar_background_color: '#FFFFFF',
+  menu_bar_text_color: '#0F172A',
   radius: 18,
   blur: 20,
   wave_colors: ['#DC2626', '#DC2626', '#DC2626'],
@@ -47,6 +55,24 @@ export const DEFAULT_PUBLIC_PAGE_TITLE_SETTINGS: PublicPageTitleSettings = {
   icon_color: '#F8FAFC',
   icon_background_color: '#1E293B',
   radius: 24,
+  min_height: 176,
+  title_font_size: 30,
+  subtitle_font_size: 14,
+  badge_font_size: 12,
+  title_font_family: 'inherit',
+  subtitle_font_family: 'inherit',
+  brand_box_size: 80,
+  icon_box_size: 80,
+  icon_size: 36,
+  padding_top: 32,
+  padding_bottom: 64,
+  content_alignment: 'center',
+  show_brand_logo: true,
+  show_title: true,
+  show_subtitle: true,
+  show_badge: true,
+  show_icon: true,
+  about_show_decorative_cube: true,
   wave_enabled: true,
 };
 

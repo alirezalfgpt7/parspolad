@@ -1,15 +1,21 @@
 import React, { useEffect, useState } from 'react';
-import { ArrowUpRight, FileText, LayoutGrid, ListFilter, PanelTop, Plus, Save, Sparkles, Wrench, type LucideIcon } from 'lucide-react';
+import { ArrowUpRight, FileText, LayoutGrid, ListFilter, PanelTop, Plus, Save, Sparkles, Type, Wrench, type LucideIcon } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { apiRequest } from '../../services/api.ts';
 import { useAppStore } from '../../store/useAppStore.ts';
-import type { PageContent } from '../../types/index.ts';
+import type { CmsPageTypographyOverrides, FontFamilyKey, PageContent } from '../../types/index.ts';
 import { RichTextEditor } from '../../components/ui/RichTextEditor.tsx';
 import { MediaUrlField } from '../../components/ui/MediaUrlField.tsx';
+import { ColorPicker } from '../../components/ui/ColorPicker.tsx';
+import { CollapsibleThemeCard } from '../../components/admin/theme/CollapsibleThemeCard.tsx';
+import { CmsPageHeader } from '../../components/common/CmsPageHeader.tsx';
 import { ContentRecordsAdminPage } from './ContentRecordsAdminPage.tsx';
 import { AdminPageHeader } from '../../components/admin/AdminPageHeader.tsx';
 import { HomepageSectionsSettingsEditor } from '../../components/admin/HomepageSectionsSettingsEditor.tsx';
 import { normalizeHomepageSectionsSettings } from '../../utils/homepageSections.ts';
+import { BUNDLED_FONTS, DEFAULT_PUBLIC_PAGE_TITLE_SETTINGS, FONT_CSS_MAP } from '../../utils/brandingDefaults.ts';
+import { cmsPageProseStyle, readCmsPageTypography, resolveCmsPageTypography } from '../../utils/cmsPageTypography.ts';
+import { sanitizeHtml } from '../../utils/sanitizeHtml.ts';
 
 type Tab = 'pages' | 'services' | 'banners' | 'kpis' | 'sections';
 
@@ -20,6 +26,37 @@ const tabs: Array<{ key: Tab; label: string; description: string; icon: LucideIc
   { key: 'kpis', label: 'شاخص‌های آماری', description: 'مقدار، آیکون و رنگ هر شاخص', icon: Sparkles },
   { key: 'sections', label: 'منبع و تعداد نمایش', description: 'منابع و چیدمان بخش‌های صفحهٔ خانه', icon: ListFilter },
 ];
+
+interface PageTypographyRangeProps {
+  label: string;
+  value: number;
+  min: number;
+  max: number;
+  onChange: (value: number) => void;
+}
+
+const PageTypographyRange: React.FC<PageTypographyRangeProps> = ({ label, value, min, max, onChange }) => (
+  <label className="text-xs font-semibold text-(--theme-text)">
+    <span className="mb-2 flex items-center justify-between gap-2">
+      <span>{label}</span>
+      <span className="font-mono text-(--theme-text-muted)" dir="ltr">{value}px</span>
+    </span>
+    <input
+      type="range"
+      min={min}
+      max={max}
+      value={value}
+      onChange={(event) => onChange(Number(event.target.value))}
+      className="w-full accent-(--theme-primary)"
+      aria-label={label}
+    />
+  </label>
+);
+
+const fontFamilyValue = (value: string): FontFamilyKey | 'inherit' =>
+  value === 'inherit'
+    ? 'inherit'
+    : BUNDLED_FONTS.find((font) => font.key === value)?.key || 'inherit';
 
 const publicPagePaths: Record<string, string> = {
   about: '/about',
@@ -62,6 +99,20 @@ export const ContentCmsAdminPage: React.FC = () => {
   };
   const updatePageMetadata = (key: string, value: string) => {
     updatePageMetadataValue(key, value);
+  };
+  const pageTypographyOverrides = readCmsPageTypography(editPage?.metadata?.cms_typography);
+  const titleSettings = {
+    ...DEFAULT_PUBLIC_PAGE_TITLE_SETTINGS,
+    ...bootstrap?.theme?.public_page_title_settings,
+  };
+  const resolvedPageTypography = resolveCmsPageTypography(titleSettings, pageTypographyOverrides);
+  const updatePageTypography = (patch: CmsPageTypographyOverrides) => {
+    updatePageMetadataValue('cms_typography', { ...pageTypographyOverrides, ...patch });
+  };
+  const resetPageTypographyField = (key: keyof CmsPageTypographyOverrides) => {
+    const next = { ...pageTypographyOverrides };
+    delete next[key];
+    updatePageMetadataValue('cms_typography', Object.keys(next).length > 0 ? next : null);
   };
 
   const load = async () => {
@@ -179,6 +230,140 @@ export const ContentCmsAdminPage: React.FC = () => {
                   <input dir="ltr" value={editPage.subtitle_en || ''} onChange={(e) => setEditPage({ ...editPage, subtitle_en: e.target.value })} className="w-full rounded-xl border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-xs text-(--theme-input-text) placeholder:text-(--theme-placeholder)" />
                 </label>
               </div>
+              {!isHomeSpotlight && (
+                <CollapsibleThemeCard
+                  title="ظاهر و تایپوگرافی همین صفحه"
+                  description="رنگ، اندازه و فونت عنوان، زیرعنوان و متن را فقط برای این صفحه تنظیم کنید؛ پیش‌نمایش با تغییر فیلدها زنده به‌روز می‌شود."
+                  icon={Type}
+                >
+                <div className="grid gap-5 xl:grid-cols-2">
+                  <div className="space-y-4">
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <ColorPicker
+                        label="رنگ عنوان این صفحه"
+                        value={resolvedPageTypography.title_color}
+                        onChange={(title_color) => updatePageTypography({ title_color })}
+                      />
+                      <ColorPicker
+                        label="رنگ زیرعنوان این صفحه"
+                        value={resolvedPageTypography.subtitle_color}
+                        onChange={(subtitle_color) => updatePageTypography({ subtitle_color })}
+                      />
+                    </div>
+                    <div className="space-y-3 rounded-xl border border-(--theme-border) bg-(--theme-surface-muted) p-3">
+                      <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-semibold text-(--theme-text)">
+                        <input
+                          type="checkbox"
+                          checked={!pageTypographyOverrides.content_color}
+                          onChange={(event) => {
+                            if (event.target.checked) {
+                              resetPageTypographyField('content_color');
+                            } else {
+                              updatePageTypography({ content_color: '#64748B' });
+                            }
+                          }}
+                          className="h-4 w-4 accent-(--theme-primary)"
+                        />
+                        همگام با رنگ متن تم
+                      </label>
+                      {pageTypographyOverrides.content_color && (
+                        <ColorPicker
+                          label="رنگ متن اصلی این صفحه"
+                          value={resolvedPageTypography.content_color}
+                          onChange={(content_color) => updatePageTypography({ content_color })}
+                        />
+                      )}
+                    </div>
+                    <div className="grid gap-4 sm:grid-cols-3">
+                      <PageTypographyRange
+                        label="اندازه عنوان"
+                        value={resolvedPageTypography.title_font_size}
+                        min={18}
+                        max={56}
+                        onChange={(title_font_size) => updatePageTypography({ title_font_size })}
+                      />
+                      <PageTypographyRange
+                        label="اندازه زیرعنوان"
+                        value={resolvedPageTypography.subtitle_font_size}
+                        min={12}
+                        max={28}
+                        onChange={(subtitle_font_size) => updatePageTypography({ subtitle_font_size })}
+                      />
+                      <PageTypographyRange
+                        label="اندازه متن اصلی"
+                        value={resolvedPageTypography.content_font_size}
+                        min={12}
+                        max={28}
+                        onChange={(content_font_size) => updatePageTypography({ content_font_size })}
+                      />
+                    </div>
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      {([
+                        {
+                          key: 'title_font_family',
+                          label: 'فونت عنوان',
+                          value: pageTypographyOverrides.title_font_family ?? 'inherit',
+                        },
+                        {
+                          key: 'subtitle_font_family',
+                          label: 'فونت زیرعنوان',
+                          value: pageTypographyOverrides.subtitle_font_family ?? 'inherit',
+                        },
+                        {
+                          key: 'content_font_family',
+                          label: 'فونت متن اصلی',
+                          value: pageTypographyOverrides.content_font_family ?? 'inherit',
+                        },
+                      ] as const).map(({ key, label, value }) => (
+                        <label key={key} className="block text-xs font-semibold text-(--theme-text)">
+                          {label}
+                          <select
+                            value={value}
+                            onChange={(event) => updatePageTypography({ [key]: fontFamilyValue(event.target.value) })}
+                            className="mt-1.5 w-full rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-xs text-(--theme-input-text)"
+                          >
+                            <option value="inherit">همگام با تنظیمات عمومی</option>
+                            {BUNDLED_FONTS.map((font) => (
+                              <option key={font.key} value={font.key} style={{ fontFamily: FONT_CSS_MAP[font.key] }}>
+                                {font.label_fa}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                      ))}
+                    </div>
+                    <button
+                      type="button"
+                      disabled={Object.keys(pageTypographyOverrides).length === 0}
+                      onClick={() => updatePageMetadataValue('cms_typography', null)}
+                      className="rounded-lg border border-(--theme-border) px-3 py-2 text-xs font-semibold text-(--theme-text-muted) transition hover:border-(--theme-primary) hover:text-(--theme-primary-ink) disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      بازگشت تایپوگرافی به تنظیمات عمومی
+                    </button>
+                  </div>
+                  <div className="min-w-0 rounded-xl border border-(--theme-border) bg-(--theme-surface-muted) p-3 sm:p-4">
+                    <p className="mb-3 text-xs font-bold text-(--theme-text)">پیش‌نمایش زندهٔ سربرگ و متن صفحه</p>
+                    <CmsPageHeader
+                      title={editPage.title_fa}
+                      subtitle={editPage.subtitle_fa}
+                      badge={getPageMetadataText('badge_fa', bootstrap?.pages_config?.[editPage.slug]?.badge_fa || '') || 'معرفی بخش'}
+                      logoUrl={getPageMetadataText('logo_url', bootstrap?.pages_config?.[editPage.slug]?.logo_url || '')}
+                      settings={titleSettings}
+                      typography={pageTypographyOverrides}
+                      titleClassName="font-extrabold"
+                      showIconOnMobile
+                    />
+                    <div
+                      className="prose mt-4 max-w-none text-sm leading-relaxed dark:prose-invert"
+                      style={cmsPageProseStyle(resolvedPageTypography)}
+                      dangerouslySetInnerHTML={{
+                        __html: sanitizeHtml(editPage.content_fa || '<p>پیش‌نمایش متن این صفحه</p>'),
+                      }}
+                    />
+                  </div>
+                </div>
+                </CollapsibleThemeCard>
+              )}
               {!isHomeSpotlight && (
                 <section className="space-y-3 rounded-xl border border-(--theme-border) bg-(--theme-surface-muted) p-4">
                   <div>

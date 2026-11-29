@@ -1,15 +1,14 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react';
+import { mediaUrl } from '../../services/api.ts';
 import { useAppStore } from '../../store/useAppStore.ts';
 import type { Slide, SlideTextAnimation } from '../../types/index.ts';
 import { cn } from '../../utils/i18n.ts';
+import { DEFAULT_LANDING_HEADER_SETTINGS, isVideoMediaUrl } from '../../utils/brandingDefaults.ts';
 import { ZeroBrokenImage } from '../ui/ZeroBrokenImage.tsx';
 import { usePrefersReducedMotion } from '../../hooks/usePrefersReducedMotion.ts';
 import { EffectAction, ParticleHoverNetwork, WaveHeroEffect } from '../effects/index.ts';
-import { DEFAULT_LANDING_HEADER_SETTINGS } from '../../utils/brandingDefaults.ts';
-
-const isVideoMedia = (src: string): boolean => /\.(mp4|webm|ogv|ogg)(?:$|[?#])/i.test(src);
 
 const AnimatedHeadline: React.FC<{
   text: string;
@@ -152,11 +151,11 @@ export const HeroSlider: React.FC<{ slides: Slide[] }> = ({ slides }) => {
       {activeSlides.map((slide, index) => {
         const active = activeIndex === index;
         const hasMobileMedia = isMobile && Boolean(slide.mobile_media);
-        const mediaSrc = hasMobileMedia ? slide.mobile_media : slide.desktop_media;
-        const showVideo = isVideoMedia(mediaSrc);
-        const videoPoster = isMobile && slide.mobile_media && !isVideoMedia(slide.mobile_media)
-          ? slide.mobile_media
-          : '/images/hero/slide-1.jpg';
+        const mediaSrc = mediaUrl(hasMobileMedia ? slide.mobile_media : slide.desktop_media);
+        const showVideo = isVideoMediaUrl(mediaSrc);
+        const videoPoster = slide.mobile_media && !isVideoMediaUrl(slide.mobile_media)
+          ? mediaUrl(slide.mobile_media)
+          : mediaUrl('/storage/hero/hero-banner.jpg');
         const title = language === 'fa' ? slide.title_fa : slide.title_en;
         const subtitle = language === 'fa' ? slide.subtitle_fa : slide.subtitle_en;
         const cta = language === 'fa' ? slide.cta_text_fa : slide.cta_text_en;

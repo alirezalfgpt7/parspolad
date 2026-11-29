@@ -228,22 +228,46 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       ...DEFAULT_LANDING_HEADER_SETTINGS,
       ...candidateTheme?.landing_header_settings,
     };
-    const headerBackground = candidateTheme?.landing_palette.headerBg || DEFAULT_THEME_PALETTE.headerBg;
-    const headerText = ensureContrastAgainst(
-      candidateTheme?.landing_palette.headerText || DEFAULT_THEME_PALETTE.headerText,
-      [headerBackground],
+    const landingTokens = resolveThemeTokens({
+      palette: candidateTheme?.landing_palette || DEFAULT_THEME_PALETTE,
+      mode: effectiveMode,
+      designStyle: candidateTheme?.landing_design_style || candidateTheme?.design_style || 'modern',
+      buttonShape: candidateTheme?.landing_button_shape || candidateTheme?.button_shape || 'rounded',
+      scope: 'landing',
+    });
+    const headerBackground = landingTokens.headerBg;
+    const headerText = landingTokens.headerText;
+    const isCustomHeader = headerSettings.color_source === 'custom';
+    const infoBarBackground = isCustomHeader
+      ? headerSettings.info_bar_background_color || headerBackground
+      : headerBackground;
+    const menuBarBackground = isCustomHeader
+      ? headerSettings.menu_bar_background_color || headerBackground
+      : headerBackground;
+    const infoBarText = ensureContrastAgainst(
+      isCustomHeader ? headerSettings.info_bar_text_color || headerText : headerText,
+      [infoBarBackground],
       4.5,
     );
-    const headerInk = ensureContrastAgainst(
-      candidateTheme?.landing_palette.primary || DEFAULT_THEME_PALETTE.primary,
-      [headerBackground],
-      3,
+    const menuBarText = ensureContrastAgainst(
+      isCustomHeader ? headerSettings.menu_bar_text_color || headerText : headerText,
+      [menuBarBackground],
+      4.5,
     );
+    const headerPrimary = landingTokens.primary;
+    const infoBarInk = ensureContrastAgainst(headerPrimary, [infoBarBackground], 3);
+    const menuBarInk = ensureContrastAgainst(headerPrimary, [menuBarBackground], 3);
     const root = document.documentElement;
     root.dataset.landingHeaderStyle = headerSettings.mode;
     root.style.setProperty('--landing-header-bg', headerBackground);
     root.style.setProperty('--landing-header-text', headerText);
-    root.style.setProperty('--landing-header-ink', headerInk);
+    root.style.setProperty('--landing-header-ink', infoBarInk);
+    root.style.setProperty('--landing-info-bar-bg', infoBarBackground);
+    root.style.setProperty('--landing-info-bar-text', infoBarText);
+    root.style.setProperty('--landing-info-bar-ink', infoBarInk);
+    root.style.setProperty('--landing-menu-bar-bg', menuBarBackground);
+    root.style.setProperty('--landing-menu-bar-text', menuBarText);
+    root.style.setProperty('--landing-menu-bar-ink', menuBarInk);
     root.style.setProperty('--landing-header-border', headerSettings.border_color);
     root.style.setProperty('--landing-header-radius', `${headerSettings.radius}px`);
     root.style.setProperty('--landing-header-blur', `${headerSettings.blur}px`);

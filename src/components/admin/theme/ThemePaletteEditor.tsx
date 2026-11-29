@@ -1,7 +1,8 @@
 import React from 'react';
 import type { ThemePalette } from '../../../types/index.ts';
 import { ColorPicker } from '../../ui/ColorPicker.tsx';
-import { AlertTriangle } from 'lucide-react';
+import { AlertTriangle, Palette } from 'lucide-react';
+import { CollapsibleThemeCard } from './CollapsibleThemeCard.tsx';
 
 const PALETTE_LABELS: Array<{ key: keyof ThemePalette; label: string }> = [
   { key: 'primary', label: 'رنگ اصلی' },
@@ -58,29 +59,29 @@ export const ThemePaletteEditor: React.FC<ThemePaletteEditorProps> = ({ palette,
   const lowContrast = checks.filter((check) => contrastRatio(check.foreground, check.background) < 4.5);
 
   return (
-  <div className="theme-editor-section">
-    <div className="mb-4">
-      <h3 className="text-sm font-bold">رنگ‌های این بخش</h3>
-      <p className="mt-1 text-xs text-slate-500">رنگ‌ها فقط روی همین محدودهٔ انتخاب‌شده اعمال می‌شوند.</p>
-    </div>
-    {lowContrast.length > 0 && (
-      <div className="mb-4 flex flex-wrap items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-200">
-        <AlertTriangle className="h-4 w-4" />
-        <span className="font-bold">
-          {`کنتراست ضعیف در ${lowContrast.map((check) => check.label).join('، ')}؛ متن یا پس‌زمینه را اصلاح کنید`}
-        </span>
+    <CollapsibleThemeCard
+      title="رنگ‌های این بخش"
+      description="رنگ‌ها فقط روی همین محدودهٔ انتخاب‌شده اعمال می‌شوند."
+      icon={Palette}
+    >
+      {lowContrast.length > 0 && (
+        <div className="mb-4 flex flex-wrap items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-200">
+          <AlertTriangle className="h-4 w-4" />
+          <span className="font-bold">
+            {`کنتراست ضعیف در ${lowContrast.map((check) => check.label).join('، ')}؛ متن یا پس‌زمینه را اصلاح کنید`}
+          </span>
+        </div>
+      )}
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        {PALETTE_LABELS.map(({ key, label }) => (
+          <ColorPicker
+            key={key}
+            label={label}
+            value={palette[key]}
+            onChange={(value) => onChange(key, value)}
+          />
+        ))}
       </div>
-    )}
-    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
-      {PALETTE_LABELS.map(({ key, label }) => (
-        <ColorPicker
-          key={key}
-          label={label}
-          value={palette[key]}
-          onChange={(value) => onChange(key, value)}
-        />
-      ))}
-    </div>
-  </div>
+    </CollapsibleThemeCard>
   );
 };

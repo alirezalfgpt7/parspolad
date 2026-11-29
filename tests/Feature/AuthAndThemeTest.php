@@ -31,6 +31,7 @@ it('returns public bootstrap payload with active industrial crimson theme', func
         ->assertJsonPath('theme_settings.landing_design_style', 'glass')
         ->assertJsonPath('theme_settings.admin_design_style', 'industrial')
         ->assertJsonPath('theme_settings.landing_header_settings.mode', 'glass')
+        ->assertJsonPath('theme_settings.landing_header_settings.color_source', 'theme')
         ->assertJsonPath('theme_settings.admin_palette.surface', '#FFFFFF')
         ->assertJsonPath('theme.admin_palette.headerBg', '#FFFFFF')
         ->assertJsonStructure([
@@ -80,6 +81,11 @@ it('authenticates seeded super admin with Sanctum token and updates theme', func
         'landing_header_settings' => [
             'border_color' => '#CBD5E1',
             'mode' => 'solid',
+            'color_source' => 'custom',
+            'info_bar_background_color' => '#112233',
+            'info_bar_text_color' => '#FFFFFF',
+            'menu_bar_background_color' => '#334455',
+            'menu_bar_text_color' => '#F8FAFC',
             'radius' => 24,
             'blur' => 12,
             'wave_colors' => ['#DC2626', '#EF4444', '#F87171'],
@@ -96,6 +102,24 @@ it('authenticates seeded super admin with Sanctum token and updates theme', func
             'icon_color' => '#F8FAFC',
             'icon_background_color' => '#1E293B',
             'radius' => 32,
+            'min_height' => 240,
+            'title_font_size' => 40,
+            'subtitle_font_size' => 18,
+            'badge_font_size' => 14,
+            'title_font_family' => 'lalezar',
+            'subtitle_font_family' => 'ibm-plex-arabic',
+            'brand_box_size' => 72,
+            'icon_box_size' => 96,
+            'icon_size' => 48,
+            'padding_top' => 20,
+            'padding_bottom' => 40,
+            'content_alignment' => 'bottom',
+            'show_brand_logo' => false,
+            'show_title' => true,
+            'show_subtitle' => false,
+            'show_badge' => false,
+            'show_icon' => true,
+            'about_show_decorative_cube' => false,
             'wave_enabled' => true,
         ],
         'admin_palette' => [
@@ -116,16 +140,38 @@ it('authenticates seeded super admin with Sanctum token and updates theme', func
         ->assertJsonPath('landing_design_style', 'industrial')
         ->assertJsonPath('landing_button_shape', 'square')
         ->assertJsonPath('landing_header_settings.mode', 'solid')
+        ->assertJsonPath('landing_header_settings.color_source', 'custom')
+        ->assertJsonPath('landing_header_settings.info_bar_background_color', '#112233')
+        ->assertJsonPath('landing_header_settings.menu_bar_text_color', '#F8FAFC')
         ->assertJsonPath('landing_header_settings.radius', 24)
         ->assertJsonPath('landing_header_settings.wave_colors.1', '#EF4444')
         ->assertJsonPath('landing_header_settings.wave_bottom_color', '#EF4444')
         ->assertJsonPath('public_page_title_settings.wave_color', '#DC2626')
         ->assertJsonPath('public_page_title_settings.wave_colors.2', '#F87171')
         ->assertJsonPath('public_page_title_settings.radius', 32)
+        ->assertJsonPath('public_page_title_settings.min_height', 240)
+        ->assertJsonPath('public_page_title_settings.title_font_size', 40)
+        ->assertJsonPath('public_page_title_settings.title_font_family', 'lalezar')
+        ->assertJsonPath('public_page_title_settings.brand_box_size', 72)
+        ->assertJsonPath('public_page_title_settings.icon_box_size', 96)
+        ->assertJsonPath('public_page_title_settings.icon_size', 48)
+        ->assertJsonPath('public_page_title_settings.padding_top', 20)
+        ->assertJsonPath('public_page_title_settings.padding_bottom', 40)
+        ->assertJsonPath('public_page_title_settings.content_alignment', 'bottom')
+        ->assertJsonPath('public_page_title_settings.show_brand_logo', false)
+        ->assertJsonPath('public_page_title_settings.show_subtitle', false)
+        ->assertJsonPath('public_page_title_settings.show_badge', false)
+        ->assertJsonPath('public_page_title_settings.about_show_decorative_cube', false)
         ->assertJsonPath('admin_design_style', 'modern')
         ->assertJsonPath('admin_palette.primary', '#0F4C81')
         ->assertJsonPath('admin_palette.surface', '#FFFFFF')
         ->assertJsonPath('active_palette.headerBg', '#FFFFFF');
+
+    $compactTitleSettings = $updateTheme->json();
+    $compactTitleSettings['public_page_title_settings']['min_height'] = 0;
+    $this->withToken($token)->putJson('/api/v1/admin/themes', $compactTitleSettings)
+        ->assertOk()
+        ->assertJsonPath('public_page_title_settings.min_height', 0);
 
     $invalidHeaderSettings = $updateTheme->json();
     $invalidHeaderSettings['landing_header_settings']['radius'] = 999;
@@ -139,11 +185,29 @@ it('authenticates seeded super admin with Sanctum token and updates theme', func
         ->assertUnprocessable()
         ->assertJsonValidationErrors('public_page_title_settings.radius');
 
+    $invalidPageIconSize = $updateTheme->json();
+    $invalidPageIconSize['public_page_title_settings']['icon_size'] = 100;
+    $this->withToken($token)->putJson('/api/v1/admin/themes', $invalidPageIconSize)
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('public_page_title_settings.icon_size');
+
+    $invalidPagePadding = $updateTheme->json();
+    $invalidPagePadding['public_page_title_settings']['padding_bottom'] = 241;
+    $this->withToken($token)->putJson('/api/v1/admin/themes', $invalidPagePadding)
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('public_page_title_settings.padding_bottom');
+
     $invalidWaveColor = $updateTheme->json();
     $invalidWaveColor['landing_header_settings']['wave_colors'][1] = 'red';
     $this->withToken($token)->putJson('/api/v1/admin/themes', $invalidWaveColor)
         ->assertUnprocessable()
         ->assertJsonValidationErrors('landing_header_settings.wave_colors.1');
+
+    $invalidManualHeaderColor = $updateTheme->json();
+    $invalidManualHeaderColor['landing_header_settings']['menu_bar_background_color'] = 'red';
+    $this->withToken($token)->putJson('/api/v1/admin/themes', $invalidManualHeaderColor)
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('landing_header_settings.menu_bar_background_color');
 });
 
 it('requires a valid server-side captcha for login', function (): void {

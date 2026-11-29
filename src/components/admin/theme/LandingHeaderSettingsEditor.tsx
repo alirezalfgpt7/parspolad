@@ -4,6 +4,7 @@ import { ColorPicker } from '../../ui/ColorPicker.tsx';
 import type { LandingHeaderSettings, ThemePalette } from '../../../types/index.ts';
 import { ensureContrastAgainst } from '../../../utils/themeContrast.ts';
 import { WaveHeroEffect } from '../../effects/WaveHeroEffect.tsx';
+import { CollapsibleThemeCard } from './CollapsibleThemeCard.tsx';
 
 interface LandingHeaderSettingsEditorProps {
   settings: LandingHeaderSettings;
@@ -18,35 +19,93 @@ export const LandingHeaderSettingsEditor: React.FC<LandingHeaderSettingsEditorPr
   onChange,
   onPaletteChange,
 }) => {
-  const readableText = ensureContrastAgainst(palette.headerText, [palette.headerBg], 4.5);
-  const previewSurface = settings.mode === 'glass'
-    ? `color-mix(in srgb, ${palette.headerBg} 88%, transparent)`
-    : palette.headerBg;
+  const isCustomColor = settings.color_source === 'custom';
+  const infoBarBackground = isCustomColor ? settings.info_bar_background_color : 'var(--landing-header-bg)';
+  const menuBarBackground = isCustomColor ? settings.menu_bar_background_color : 'var(--landing-header-bg)';
+  const infoBarText = isCustomColor
+    ? ensureContrastAgainst(settings.info_bar_text_color, [infoBarBackground], 4.5)
+    : 'var(--landing-header-text)';
+  const menuBarText = isCustomColor
+    ? ensureContrastAgainst(settings.menu_bar_text_color, [menuBarBackground], 4.5)
+    : 'var(--landing-header-text)';
+  const previewBackground = (color: string) => settings.mode === 'glass'
+    ? `color-mix(in srgb, ${color} 88%, transparent)`
+    : color;
 
   const update = (patch: Partial<LandingHeaderSettings>) => {
     onChange({ ...settings, ...patch });
   };
 
   return (
-    <section className="theme-editor-section space-y-5">
-      <header>
-        <h3 className="text-sm font-bold text-(--theme-text)">تنظیمات هدر صفحهٔ اصلی</h3>
-        <p className="mt-1 text-xs leading-5 text-(--theme-text-muted)">
-          ظاهر نوار اطلاعات و منوی بالای لندینگ مستقل از رنگ‌های پنل و صفحات داخلی تنظیم می‌شود.
+    <CollapsibleThemeCard
+      title="تنظیمات هدر صفحهٔ اصلی"
+      description="ظاهر نوار اطلاعات و منوی بالای لندینگ مستقل از رنگ‌های پنل و صفحات داخلی تنظیم می‌شود."
+      className="space-y-5"
+    >
+      <fieldset className="space-y-3">
+        <legend className="text-xs font-semibold text-(--theme-text)">منبع رنگ نوارها</legend>
+        <p className="text-xs leading-5 text-(--theme-text-muted)">
+          در حالت همگام، هر دو نوار از رنگ‌های هدر پالت لندینگ و حالت روشن/تیرهٔ تم استفاده می‌کنند. حالت دستی فقط همین دو نوار را تغییر می‌دهد و پالت تم را دست‌نخورده نگه می‌دارد. برای خوانایی، کنتراست رنگ نوشته در صورت نیاز خودکار اصلاح می‌شود.
         </p>
-      </header>
+        <div className="grid grid-cols-2 gap-2">
+          {([
+            { value: 'theme', label: 'همگام با تم' },
+            { value: 'custom', label: 'دستی' },
+          ] as const).map(({ value, label }) => (
+            <button
+              key={value}
+              type="button"
+              aria-pressed={settings.color_source === value}
+              onClick={() => update({ color_source: value })}
+              className="theme-style-option rounded-xl border border-(--theme-border) bg-(--theme-surface) px-3 py-2.5 text-xs font-semibold text-(--theme-text)"
+            >
+              <span className="inline-flex items-center gap-2">
+                {label}
+                {settings.color_source === value && <Check className="h-4 w-4 text-(--theme-primary-ink)" />}
+              </span>
+            </button>
+          ))}
+        </div>
+      </fieldset>
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-        <ColorPicker
-          label="رنگ زمینه هدر"
-          value={palette.headerBg}
-          onChange={(headerBg) => onPaletteChange({ ...palette, headerBg })}
-        />
-        <ColorPicker
-          label="رنگ نوشته و آیکن"
-          value={palette.headerText}
-          onChange={(headerText) => onPaletteChange({ ...palette, headerText })}
-        />
+        {isCustomColor ? (
+          <>
+            <ColorPicker
+              label="پس‌زمینه نوار اطلاعات"
+              value={settings.info_bar_background_color}
+              onChange={(info_bar_background_color) => update({ info_bar_background_color })}
+            />
+            <ColorPicker
+              label="نوشته نوار اطلاعات"
+              value={settings.info_bar_text_color}
+              onChange={(info_bar_text_color) => update({ info_bar_text_color })}
+            />
+            <ColorPicker
+              label="پس‌زمینه نوار منو"
+              value={settings.menu_bar_background_color}
+              onChange={(menu_bar_background_color) => update({ menu_bar_background_color })}
+            />
+            <ColorPicker
+              label="نوشته نوار منو"
+              value={settings.menu_bar_text_color}
+              onChange={(menu_bar_text_color) => update({ menu_bar_text_color })}
+            />
+          </>
+        ) : (
+          <>
+            <ColorPicker
+              label="پس‌زمینه هدر پالت لندینگ"
+              value={palette.headerBg}
+              onChange={(headerBg) => onPaletteChange({ ...palette, headerBg })}
+            />
+            <ColorPicker
+              label="نوشته هدر پالت لندینگ"
+              value={palette.headerText}
+              onChange={(headerText) => onPaletteChange({ ...palette, headerText })}
+            />
+          </>
+        )}
         <ColorPicker
           label="رنگ حاشیه"
           value={settings.border_color}
@@ -149,30 +208,43 @@ export const LandingHeaderSettingsEditor: React.FC<LandingHeaderSettingsEditorPr
           backgroundImage: `linear-gradient(120deg, ${palette.primary} 0%, ${palette.secondary} 54%, ${palette.accent} 100%)`,
         }}
       >
-        <div
-          className="flex min-h-14 items-center justify-between gap-4 border px-4 py-3 shadow-lg"
-          style={{
-            color: readableText,
-            backgroundColor: previewSurface,
-            borderColor: settings.border_color,
-            borderRadius: `${settings.radius}px`,
-            backdropFilter: settings.mode === 'glass' ? `blur(${settings.blur}px)` : 'none',
-            WebkitBackdropFilter: settings.mode === 'glass' ? `blur(${settings.blur}px)` : 'none',
-          }}
-          aria-label="پیش‌نمایش هدر صفحه اصلی"
-        >
-          <span className="truncate text-xs font-extrabold">پارس پولاد آقایی</span>
-          <span className="hidden items-center gap-4 text-[10px] font-semibold sm:flex">
-            <span>خانه</span>
-            <span>پروژه‌ها</span>
-            <span>خدمات</span>
-          </span>
-          <span
-            className="shrink-0 rounded-lg px-3 py-2 text-[10px] font-bold"
-            style={{ backgroundColor: palette.buttonBg, color: palette.buttonText }}
+        <div className="space-y-2" aria-label="پیش‌نمایش هدر صفحه اصلی">
+          <div
+            className="flex min-h-9 items-center justify-between gap-4 border px-4 py-2 text-[10px] font-semibold"
+            style={{
+              color: infoBarText,
+              backgroundColor: previewBackground(infoBarBackground),
+              borderColor: settings.border_color,
+              borderRadius: `${settings.radius}px ${settings.radius}px 0 0`,
+            }}
           >
-            درخواست همکاری
-          </span>
+            <span>نوار اطلاعات و راه‌های ارتباطی</span>
+            <span>۰۲۱-۱۲۳۴۵۶۷۸</span>
+          </div>
+          <div
+            className="flex min-h-14 items-center justify-between gap-4 border px-4 py-3 shadow-lg"
+            style={{
+              color: menuBarText,
+              backgroundColor: previewBackground(menuBarBackground),
+              borderColor: settings.border_color,
+              borderRadius: `0 0 ${settings.radius}px ${settings.radius}px`,
+              backdropFilter: settings.mode === 'glass' ? `blur(${settings.blur}px)` : 'none',
+              WebkitBackdropFilter: settings.mode === 'glass' ? `blur(${settings.blur}px)` : 'none',
+            }}
+          >
+            <span className="truncate text-xs font-extrabold">پارس پولاد آقایی</span>
+            <span className="hidden items-center gap-4 text-[10px] font-semibold sm:flex">
+              <span>خانه</span>
+              <span>پروژه‌ها</span>
+              <span>خدمات</span>
+            </span>
+            <span
+              className="shrink-0 rounded-lg px-3 py-2 text-[10px] font-bold"
+              style={{ backgroundColor: palette.buttonBg, color: palette.buttonText }}
+            >
+              درخواست همکاری
+            </span>
+          </div>
         </div>
       </div>
       <div
@@ -186,6 +258,6 @@ export const LandingHeaderSettingsEditor: React.FC<LandingHeaderSettingsEditorPr
           />
         </div>
       </div>
-    </section>
+    </CollapsibleThemeCard>
   );
 };

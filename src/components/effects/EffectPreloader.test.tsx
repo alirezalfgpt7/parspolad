@@ -163,6 +163,27 @@ describe('EffectPreloader', () => {
       .toContain('width: 288px');
   });
 
+  it('scales the initial preview to the same viewport size as the full-screen loader', () => {
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1440 });
+    Object.defineProperty(window, 'innerHeight', { configurable: true, value: 900 });
+    const settings = {
+      ...DEFAULT_PRELOADER_SETTINGS.initial,
+      show_spinner: false,
+      logo_size_desktop: 128,
+    };
+    const { container } = render(
+      <EffectPreloader
+        label="در حال بارگذاری"
+        mode="initial"
+        modeSettings={settings}
+        scaleToViewport
+      />,
+    );
+
+    expect(container.querySelector('.effect-preloader-logo-frame')?.getAttribute('style'))
+      .toContain('width: 288px');
+  });
+
   it('allows the enlarged logo range while keeping it within the viewport', () => {
     Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1440 });
     Object.defineProperty(window, 'innerHeight', { configurable: true, value: 900 });

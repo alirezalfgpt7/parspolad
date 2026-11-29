@@ -72,17 +72,23 @@ describe('LoginAppearanceAdminPage', () => {
     expect(screen.queryByLabelText('برچسب محصولات (فارسی)')).toBeNull();
   });
 
-  it('places the live preloader preview after its controls and exposes the larger logo range', async () => {
+  it('matches the login preview two-column sticky layout and exposes the larger logo range', async () => {
     render(<LoginAppearanceAdminPage />);
 
     fireEvent.click(await screen.findByRole('tab', { name: 'تنظیمات پریلودر' }));
     const desktopLogoSlider = screen.getByRole('slider', { name: 'اندازه لوگو در دسکتاپ' });
     const previewHeading = screen.getByRole('heading', { name: 'پیش‌نمایش زنده · لود اولیه' });
     const controlsSection = desktopLogoSlider.closest('section');
-    const previewSection = previewHeading.closest('section');
+    const controlsColumn = controlsSection?.parentElement;
+    const previewCard = previewHeading.parentElement;
+    const previewColumn = previewCard?.parentElement;
 
     expect(desktopLogoSlider.getAttribute('max')).toBe('256');
     expect(screen.getByText('15 px')).toBeTruthy();
-    expect(controlsSection?.parentElement?.lastElementChild).toBe(previewSection);
+    expect(controlsColumn?.classList.contains('xl:col-span-7')).toBe(true);
+    expect(previewColumn?.classList.contains('xl:col-span-5')).toBe(true);
+    expect(previewColumn?.parentElement).toBe(controlsColumn?.parentElement);
+    expect(previewCard?.classList.contains('sticky')).toBe(true);
+    expect(previewCard?.classList.contains('top-20')).toBe(true);
   });
 });

@@ -937,17 +937,6 @@
   animation: effect-fade-up 260ms ease both;
 }
 
-.theme-scope-heading {
-  display: flex;
-  align-items: center;
-  gap: 0.875rem;
-  border: 1px solid var(--theme-border);
-  border-radius: 1.125rem;
-  padding: 1rem 1.25rem;
-  background: var(--theme-surface);
-  box-shadow: var(--theme-card-shadow);
-}
-
 .theme-editor-section {
   border: 1px solid var(--theme-card-border);
   border-radius: 1.125rem;
