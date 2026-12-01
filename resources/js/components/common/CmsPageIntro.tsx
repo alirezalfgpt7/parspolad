@@ -73,7 +73,7 @@ export const CmsPageIntro: React.FC<CmsPageIntroProps> = ({
         />
         {showContent && content && (
           <div
-            className="prose mt-5 max-w-none text-sm leading-relaxed text-(--theme-text-muted) dark:prose-invert"
+            className="cms-rich-content mt-5 max-w-none text-sm text-(--theme-text-muted)"
             style={cmsPageProseStyle(resolvedTypography)}
             dangerouslySetInnerHTML={{ __html: sanitizeHtml(content) }}
           />

@@ -140,14 +140,46 @@ class PublicController extends Controller
         ]);
     }
 
-    public function machinery(): JsonResponse
+    public function machinery(Request $request): JsonResponse
     {
-        return response()->json([
-            'data' => MachineryAsset::query()
-                ->where(fn ($query) => $query->whereNotNull('name_fa')->orWhereNotNull('name_en'))
-                ->orderBy('id')
-                ->get(['id', ...(new MachineryAsset)->getFillable()]),
+        $filters = $request->validate([
+            'search' => ['sometimes', 'nullable', 'string', 'max:120'],
+            'per_page' => ['sometimes', 'integer', 'min:1', 'max:100'],
         ]);
+        $query = MachineryAsset::query()
+            ->select(['id', ...(new MachineryAsset)->getFillable()])
+            ->where(fn ($query) => $query->whereNotNull('name_fa')->orWhereNotNull('name_en'));
+        $search = trim((string) ($filters['search'] ?? ''));
+
+        if ($search !== '') {
+            $query->where(function ($query) use ($search): void {
+                foreach ([
+                    'name_fa',
+                    'name_en',
+                    'asset_code',
+                    'model',
+                    'year',
+                    'location_fa',
+                    'location_en',
+                    'manufacturer_fa',
+                    'manufacturer_en',
+                    'serial_number',
+                    'notes_fa',
+                    'notes_en',
+                ] as $field) {
+                    $query->orWhere($field, 'like', '%'.$search.'%');
+                }
+            });
+        }
+
+        $perPage = min(max((int) ($filters['per_page'] ?? 12), 1), 100);
+
+        return $this->paginatedResponse(
+            $query
+                ->orderBy('id')
+                ->paginate($perPage)
+                ->withQueryString(),
+        );
     }
 
     public function productFilters(): JsonResponse

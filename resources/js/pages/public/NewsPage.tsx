@@ -204,7 +204,7 @@ export const NewsPage: React.FC = () => {
               {language === 'fa' ? single.title_fa : single.title_en}
             </h1>
             <div
-              className="prose mt-6 max-w-none text-sm leading-8 text-(--theme-text-muted) dark:prose-invert"
+              className="cms-rich-content mt-6 max-w-none text-sm text-(--theme-text-muted)"
               dangerouslySetInnerHTML={{ __html: sanitizeHtml(language === 'fa' ? single.content_fa : single.content_en) }}
             />
             <section className="mt-10 border-t border-(--theme-border) pt-8">

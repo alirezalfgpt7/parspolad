@@ -354,7 +354,7 @@ export const ContentCmsAdminPage: React.FC = () => {
                       showIconOnMobile
                     />
                     <div
-                      className="prose mt-4 max-w-none text-sm leading-relaxed dark:prose-invert"
+                      className="cms-rich-content mt-4 max-w-none text-sm leading-relaxed"
                       style={cmsPageProseStyle(resolvedPageTypography)}
                       dangerouslySetInnerHTML={{
                         __html: sanitizeHtml(editPage.content_fa || '<p>پیش‌نمایش متن این صفحه</p>'),
@@ -409,6 +409,58 @@ export const ContentCmsAdminPage: React.FC = () => {
                     تنظیمات ظاهر و هدرهای صفحه <ArrowUpRight className="h-3 w-3" />
                   </Link>
                 </div>
+              )}
+              {editPage.slug === 'about' && (
+                <section className="space-y-3 rounded-xl border border-(--theme-border) bg-(--theme-surface-muted) p-4">
+                  <div>
+                    <h3 className="text-xs font-bold text-(--theme-text)">تصویر و اسناد صفحهٔ دربارهٔ ما</h3>
+                    <p className="mt-1 text-[11px] leading-5 text-(--theme-text-muted)">
+                      تصویر کنار معرفی صفحه نمایش داده می‌شود؛ اسناد در صفحهٔ مستقل ماشین‌آلات و تجهیزات قرار می‌گیرند. تصویر Meta Image پایین‌تر فقط برای پیش‌نمایش شبکه‌های اجتماعی است.
+                    </p>
+                  </div>
+                  <MediaUrlField
+                    label="تصویر اصلی صفحهٔ دربارهٔ ما"
+                    value={getPageMetadataText('image_url')}
+                    onChange={(url) => updatePageMetadata('image_url', url)}
+                    folder="pages"
+                    accept=".jpg,.jpeg,.png,.webp,.gif"
+                    placeholder="/images/factory.jpg"
+                    hint="برای حذف تصویر، دکمهٔ پاک‌کردن کنار نشانی فایل را بزنید."
+                  />
+                  <div className="grid gap-4 xl:grid-cols-2">
+                    {([1, 2] as const).map((index) => (
+                      <div key={index} className="space-y-3 rounded-xl border border-(--theme-border) bg-(--theme-surface) p-3">
+                        <MediaUrlField
+                          label={index === 1 ? 'فهرست ماشین‌آلات و تجهیزات تولیدی' : 'فهرست تجهیزات آزمایشگاه و کنترل کیفیت'}
+                          value={getPageMetadataText(`download_${index}_url`)}
+                          onChange={(url) => updatePageMetadata(`download_${index}_url`, url)}
+                          folder="documents"
+                          accept=".pdf,.xlsx,.xls,.csv"
+                          placeholder="/storage/documents/equipment-list.pdf"
+                        />
+                        <div className="grid gap-2 sm:grid-cols-2">
+                          <label className="space-y-1 text-[11px] font-semibold text-(--theme-text)">
+                            عنوان فایل (فارسی)
+                            <input
+                              value={getPageMetadataText(`download_${index}_label_fa`)}
+                              onChange={(event) => updatePageMetadata(`download_${index}_label_fa`, event.target.value)}
+                              className="w-full rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-xs text-(--theme-input-text)"
+                            />
+                          </label>
+                          <label className="space-y-1 text-[11px] font-semibold text-(--theme-text)">
+                            Document title (English)
+                            <input
+                              dir="ltr"
+                              value={getPageMetadataText(`download_${index}_label_en`)}
+                              onChange={(event) => updatePageMetadata(`download_${index}_label_en`, event.target.value)}
+                              className="w-full rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-xs text-(--theme-input-text)"
+                            />
+                          </label>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </section>
               )}
               <MediaUrlField
                 label="تصویر کاور / پیش‌نمایش صفحه (Meta Image)"

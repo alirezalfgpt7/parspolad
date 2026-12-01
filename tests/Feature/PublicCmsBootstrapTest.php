@@ -24,7 +24,7 @@ it('uses the same dynamic page and content entries in HTML and XML sitemaps', fu
     $paths = collect($this->getJson('/api/v1/sitemap')->assertOk()->json('data'))
         ->pluck('path');
 
-    expect($paths)->toContain('/sitemap', '/projects/nisoc-surface-safety-valve-wellhead');
+    expect($paths)->toContain('/sitemap', '/machinery', '/projects/nisoc-surface-safety-valve-wellhead');
 
     $this->get('/sitemap.xml')
         ->assertOk()

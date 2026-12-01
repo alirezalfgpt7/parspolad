@@ -27,6 +27,7 @@
 @import "leaflet/dist/leaflet.css";
 @import "../js/components/effects/effects.css";
 @import "../js/components/effects/ButtonEffects.css";
+@import "./cms-content.css";
 
 :root {
   color-scheme: light;

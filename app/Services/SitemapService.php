@@ -16,6 +16,7 @@ class SitemapService
         $entries = collect([
             ['path' => '/', 'title_fa' => 'صفحه اصلی', 'title_en' => 'Home', 'updated_at' => now()],
             ['path' => '/about', 'title_fa' => 'درباره ما', 'title_en' => 'About Us', 'updated_at' => now()],
+            ['path' => '/machinery', 'title_fa' => 'ماشین‌آلات و تجهیزات تولیدی', 'title_en' => 'Manufacturing Machinery & Equipment', 'updated_at' => now()],
             ['path' => '/services', 'title_fa' => 'خدمات', 'title_en' => 'Services', 'updated_at' => now()],
             ['path' => '/products', 'title_fa' => 'محصولات', 'title_en' => 'Products', 'updated_at' => now()],
             ['path' => '/projects', 'title_fa' => 'پروژه‌ها', 'title_en' => 'Projects', 'updated_at' => now()],

@@ -610,7 +610,7 @@ export const HomePage: React.FC = () => {
                   <p className="mt-3 text-xs leading-relaxed" style={{ color: spotlightAccentColor }}>{spotlightSubtitle}</p>
                 )}
                 <div
-                  className="prose prose-invert mt-4 max-w-none text-sm leading-relaxed"
+                  className="cms-rich-content mt-4 max-w-none text-sm"
                   style={{ color: spotlightTextColor }}
                   dangerouslySetInnerHTML={{ __html: sanitizeHtml(language === 'fa' ? spotlight.content_fa : spotlight.content_en) }}
                 />

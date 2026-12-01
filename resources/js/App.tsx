@@ -19,6 +19,7 @@ const AboutPage = lazy(() => import('./pages/public/AboutPage.tsx').then((module
 const ContactPage = lazy(() => import('./pages/public/ContactPage.tsx').then((module) => ({ default: module.ContactPage })));
 const ContractsLicensesPage = lazy(() => import('./pages/public/ContractsLicensesPage.tsx').then((module) => ({ default: module.ContractsLicensesPage })));
 const HomePage = lazy(() => import('./pages/public/HomePage.tsx').then((module) => ({ default: module.HomePage })));
+const MachineryPage = lazy(() => import('./pages/public/MachineryPage.tsx').then((module) => ({ default: module.MachineryPage })));
 const PhotoAlbumsPage = lazy(() => import('./pages/public/PhotoAlbumsPage.tsx').then((module) => ({ default: module.PhotoAlbumsPage })));
 const ErrorPage = lazy(() => import('./pages/public/MiscPages.tsx').then((module) => ({ default: module.ErrorPage })));
 const FaqPage = lazy(() => import('./pages/public/MiscPages.tsx').then((module) => ({ default: module.FaqPage })));
@@ -112,6 +113,7 @@ export default function App() {
             <Route element={<PublicLayout />}>
               <Route path="/" element={<HomePage />} />
               <Route path="/about" element={<AboutPage />} />
+              <Route path="/machinery" element={<MachineryPage />} />
               <Route path="/services" element={<ServicesPage />} />
               <Route path="/products" element={<ProductsPage />} />
               <Route path="/products/:slug" element={<ProductDetailPage />} />

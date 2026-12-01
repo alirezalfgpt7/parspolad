@@ -61,6 +61,8 @@ it('migrates the database cache and safely seeds portal content more than once',
     ]);
     $aboutContent = Page::query()->where('slug', 'about')->value('content_fa');
     $this->assertStringContainsString('اهداف کیفی ثبت‌شده در سند سال ۱۴۰۰', $aboutContent);
+    $aboutMetadata = Page::query()->where('slug', 'about')->firstOrFail()->metadata;
+    $this->assertArrayNotHasKey('image_url', $aboutMetadata);
     $this->assertDatabaseHas('media_files', [
         'url' => '/storage/documents/qc-equipment-list.pdf',
         'requires_auth' => false,
@@ -85,6 +87,29 @@ it('does not overwrite existing records when adding source catalog data', functi
     ]);
 });
 
+it('removes only the unverified factory image from existing About page metadata', function (): void {
+    $page = Page::query()->create([
+        'slug' => 'about',
+        'title_fa' => 'درباره شرکت',
+        'title_en' => 'About us',
+        'content_fa' => '',
+        'metadata' => [
+            'path' => '/about',
+            'image_url' => '/images/factory_ahvaz_exterior_1794834721582.jpg',
+            'download_1_url' => '/storage/documents/machinery-list.pdf',
+        ],
+    ]);
+
+    $migration = require database_path('migrations/2026_12_01_010000_remove_unverified_about_factory_image.php');
+    $migration->up();
+
+    expect($page->fresh()->metadata)
+        ->toBe([
+            'path' => '/about',
+            'download_1_url' => '/storage/documents/machinery-list.pdf',
+        ]);
+});
+
 it('keeps optional machinery records editable without requiring source-missing fields', function (): void {
     $this->seed(DatabaseSeeder::class);
     $admin = User::query()->firstOrFail();
@@ -95,14 +120,32 @@ it('keeps optional machinery records editable without requiring source-missing f
         ->assertJsonFragment(['name' => 'serial_number', 'required' => false])
         ->assertJsonFragment(['name' => 'asset_code', 'required' => false]);
 
-    $this->actingAs($admin, 'sanctum')
+    $createdMachinery = $this->actingAs($admin, 'sanctum')
         ->postJson('/api/v1/admin/machinery', [])
-        ->assertCreated();
+        ->assertCreated()
+        ->json('data.id');
 
-    $this->getJson('/api/v1/machinery')
+    $this->actingAs($admin, 'sanctum')
+        ->putJson("/api/v1/admin/machinery/{$createdMachinery}", [
+            'name_fa' => 'دستگاه آزمایشی',
+            'serial_number' => 'TEST-UNIQUE-9945',
+        ])
         ->assertOk()
-        ->assertJsonCount(40, 'data')
-        ->assertJsonFragment(['asset_code' => 'PPA-R-1', 'serial_number' => '9945']);
+        ->assertJsonPath('data.name_fa', 'دستگاه آزمایشی');
+    $this->getJson('/api/v1/machinery?search=TEST-UNIQUE-9945')
+        ->assertOk()
+        ->assertJsonCount(1, 'data')
+        ->assertJsonPath('meta.total', 1)
+        ->assertJsonFragment(['name_fa' => 'دستگاه آزمایشی']);
+    $this->actingAs($admin, 'sanctum')
+        ->deleteJson("/api/v1/admin/machinery/{$createdMachinery}")
+        ->assertOk();
+
+    $this->getJson('/api/v1/machinery?per_page=20&page=2')
+        ->assertOk()
+        ->assertJsonCount(20, 'data')
+        ->assertJsonPath('meta.current_page', 2)
+        ->assertJsonPath('meta.total', 40);
 
     MachineryAsset::query()->where('source_key', 'site-machinery-01')->update(['serial_number' => 'MANUALLY-UPDATED']);
     $this->seed(SourceDocumentsSeeder::class);

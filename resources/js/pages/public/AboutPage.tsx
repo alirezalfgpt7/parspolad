@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { Award, Cpu, Download, Flame, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, Award, Cpu, Factory, Flame, ShieldCheck } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { apiRequest } from '../../services/api.ts';
 import { useAppStore } from '../../store/useAppStore.ts';
 import type { PageContent } from '../../types/index.ts';
@@ -14,61 +15,18 @@ import {
   readCmsPageTypography,
   resolveCmsPageTypography,
 } from '../../utils/cmsPageTypography.ts';
-import {
-  CardRevealStack,
-  EffectAction,
-  HueFilterMedia,
-} from '../../components/effects/index.ts';
-
-interface MachineryAssetRecord {
-  id: number;
-  name_fa: string | null;
-  name_en: string | null;
-  asset_code: string | null;
-  model: string | null;
-  year: string | null;
-  location_fa: string | null;
-  location_en: string | null;
-  manufacturer_fa: string | null;
-  manufacturer_en: string | null;
-  serial_number: string | null;
-  notes_fa: string | null;
-  notes_en: string | null;
-}
+import { CardRevealStack } from '../../components/effects/index.ts';
 
 export const AboutPage: React.FC = () => {
   const language = useAppStore((s) => s.language);
   const theme = useAppStore((s) => s.previewTheme || s.bootstrap?.theme);
   const [page, setPage] = useState<PageContent | null>(null);
   const [error, setError] = useState('');
-  const [machinery, setMachinery] = useState<MachineryAssetRecord[]>([]);
-  const [machineryError, setMachineryError] = useState('');
-  const [machineryLoading, setMachineryLoading] = useState(true);
 
   useEffect(() => {
     apiRequest<{ data: PageContent }>('/pages/about')
       .then((r) => setPage(r.data))
       .catch((requestError: unknown) => setError(requestError instanceof Error ? requestError.message : 'دریافت صفحه ناموفق بود.'));
-  }, []);
-
-  useEffect(() => {
-    let active = true;
-    apiRequest<{ data: MachineryAssetRecord[] }>('/machinery')
-      .then(({ data }) => {
-        if (active) setMachinery(data);
-      })
-      .catch((requestError: unknown) => {
-        if (active) {
-          setMachineryError(requestError instanceof Error ? requestError.message : 'دریافت فهرست ماشین‌آلات ناموفق بود.');
-        }
-      })
-      .finally(() => {
-        if (active) setMachineryLoading(false);
-      });
-
-    return () => {
-      active = false;
-    };
   }, []);
 
   const metadata = page?.metadata ?? {};
@@ -79,14 +37,6 @@ export const AboutPage: React.FC = () => {
   const pageTypography = readCmsPageTypography(metadata.cms_typography);
   const resolvedTypography = resolveCmsPageTypography(titleSettings, pageTypography);
   const imageUrl = typeof metadata.image_url === 'string' ? metadata.image_url : '';
-  const downloads = [1, 2].flatMap((index) => {
-    const url = metadata[`download_${index}_url`];
-    const labelFa = metadata[`download_${index}_label_fa`];
-    const labelEn = metadata[`download_${index}_label_en`];
-    return typeof url === 'string' && typeof labelFa === 'string' && typeof labelEn === 'string'
-      ? [{ url, label: language === 'fa' ? labelFa : labelEn }]
-      : [];
-  });
 
   const pillars = [
     {
@@ -159,102 +109,39 @@ export const AboutPage: React.FC = () => {
             titleClassName="text-2xl font-extrabold sm:text-3xl"
           />
 
-          <div className="grid items-start gap-8 lg:grid-cols-12">
-            <div className="space-y-5 lg:col-span-7">
+          <section className={`grid gap-6 ${imageUrl ? 'lg:grid-cols-12' : ''}`}>
+            <div className={`flex flex-col gap-5 rounded-3xl border border-(--theme-card-border) bg-(--theme-card-surface) p-5 shadow-(--theme-card-shadow) sm:p-7 ${imageUrl ? 'lg:col-span-7' : ''}`}>
               <div
-                className="prose max-w-none text-sm leading-8 text-(--theme-text-muted) dark:prose-invert"
+                className="cms-rich-content text-sm text-(--theme-text-muted)"
                 style={cmsPageProseStyle(resolvedTypography)}
                 dangerouslySetInnerHTML={{ __html: sanitizeHtml(language === 'fa' ? page.content_fa : page.content_en) }}
               />
-              {downloads.length > 0 && (
-                <div className="grid grid-cols-1 gap-4 pt-4 sm:grid-cols-2">
-                  {downloads.map((download) => (
-                    <EffectAction
-                      as="a"
-                      key={download.url}
-                      href={download.url}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="flex items-center justify-between rounded-2xl border border-(--theme-card-border) bg-(--theme-card-surface) p-4 text-sm font-semibold text-(--theme-text) shadow-(--theme-card-shadow) transition hover:border-(--theme-card-border-hover) hover:shadow-(--theme-card-shadow-hover)"
-                    >
-                      <span>{download.label}</span>
-                      <Download className="h-4 w-4 text-(--theme-primary-ink)" />
-                    </EffectAction>
-                  ))}
-                </div>
-              )}
+              <Link
+                to="/machinery"
+                className="group mt-auto inline-flex min-h-12 items-center justify-between gap-3 rounded-xl border border-(--theme-primary)/25 bg-(--theme-primary)/5 px-4 py-3 text-sm font-bold text-(--theme-primary-ink) transition hover:border-(--theme-primary)/50 hover:bg-(--theme-primary)/10"
+              >
+                <span className="inline-flex items-center gap-2">
+                  <Factory className="h-4 w-4" aria-hidden="true" />
+                  {language === 'fa' ? 'مشاهدهٔ فهرست ماشین‌آلات و تجهیزات تولیدی' : 'View manufacturing machinery & equipment'}
+                </span>
+                <ArrowLeft className="h-4 w-4 shrink-0 transition-transform group-hover:-translate-x-1" aria-hidden="true" />
+              </Link>
             </div>
             {imageUrl && (
-              <div className="overflow-hidden rounded-2xl border border-(--theme-card-border) bg-(--theme-surface-muted) p-3 shadow-(--theme-card-shadow) lg:col-span-5">
-                <HueFilterMedia
-                  mode="hue-circle"
+              <figure className="relative h-fit overflow-hidden rounded-3xl border border-(--theme-card-border) bg-(--theme-surface-muted) shadow-(--theme-card-shadow) lg:col-span-5">
+                <img
                   src={imageUrl}
-                  alt={page.title_fa}
-                  className="mx-auto h-72 w-full rounded-xl object-cover"
+                  alt={language === 'fa' ? 'محیط کارخانه پارس پولاد آقایی' : 'Pars Poolad Aghaee factory'}
+                  loading="lazy"
+                  decoding="async"
+                  className="block aspect-[4/3] w-full object-cover"
                 />
-              </div>
-            )}
-          </div>
-
-          <section id="machinery-inventory" className="space-y-4">
-            <div>
-              <h2 className="text-xl font-extrabold text-(--theme-text)">
-                {language === 'fa' ? 'فهرست ماشین‌آلات و تجهیزات تولیدی' : 'Manufacturing Machinery & Equipment'}
-              </h2>
-              <p className="mt-1 text-sm text-(--theme-text-muted)">
-                {language === 'fa'
-                  ? 'مشخصات و شماره‌سریال‌ها مطابق فهرست منبع؛ موارد ناموجود در سند با خط تیره نمایش داده می‌شوند.'
-                  : 'Details and serial numbers are shown as recorded in the source register; unavailable source values are shown as a dash.'}
-              </p>
-            </div>
-            {machineryError ? (
-              <p role="alert" className="text-sm text-red-600">{machineryError}</p>
-            ) : machineryLoading ? (
-              <p className="text-sm text-(--theme-text-muted)">
-                {language === 'fa' ? 'در حال دریافت فهرست ماشین‌آلات...' : 'Loading machinery inventory...'}
-              </p>
-            ) : machinery.length === 0 ? (
-              <p className="text-sm text-(--theme-text-muted)">
-                {language === 'fa' ? 'اطلاعاتی برای نمایش ثبت نشده است.' : 'No machinery records are available.'}
-              </p>
-            ) : (
-              <div className="overflow-x-auto rounded-2xl border border-(--theme-card-border) bg-(--theme-card-surface) shadow-(--theme-card-shadow)">
-                <table dir={language === 'fa' ? 'rtl' : 'ltr'} className="min-w-[1100px] w-full text-sm">
-                  <thead className="bg-(--theme-surface-muted) text-(--theme-text)">
-                    <tr>
-                      {[
-                        language === 'fa' ? 'نام دستگاه' : 'Equipment',
-                        language === 'fa' ? 'کد دستگاه' : 'Asset code',
-                        language === 'fa' ? 'مدل / مشخصات' : 'Model / specifications',
-                        language === 'fa' ? 'سال ساخت/خرید' : 'Built / purchased',
-                        language === 'fa' ? 'محل استقرار' : 'Location',
-                        language === 'fa' ? 'کشور/کارخانه سازنده' : 'Manufacturer',
-                        language === 'fa' ? 'شماره سریال' : 'Serial number',
-                        language === 'fa' ? 'یادداشت' : 'Notes',
-                      ].map((label) => (
-                        <th key={label} scope="col" className="whitespace-nowrap px-4 py-3 text-start font-bold">{label}</th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-(--theme-border)">
-                    {machinery.map((asset) => {
-                      const value = (text: string | null): string => text?.trim() || '—';
-                      return (
-                        <tr key={asset.id} className="align-top text-(--theme-text-muted)">
-                          <td className="px-4 py-3 font-semibold text-(--theme-text)">{value(language === 'fa' ? asset.name_fa : asset.name_en)}</td>
-                          <td className="px-4 py-3 font-mono">{value(asset.asset_code)}</td>
-                          <td className="px-4 py-3">{value(asset.model)}</td>
-                          <td className="px-4 py-3 tabular-nums">{value(asset.year)}</td>
-                          <td className="px-4 py-3">{value(language === 'fa' ? asset.location_fa : asset.location_en)}</td>
-                          <td className="px-4 py-3">{value(language === 'fa' ? asset.manufacturer_fa : asset.manufacturer_en)}</td>
-                          <td className="px-4 py-3 font-mono">{value(asset.serial_number)}</td>
-                          <td className="max-w-sm px-4 py-3">{value(language === 'fa' ? asset.notes_fa : asset.notes_en)}</td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
+                <div className="absolute inset-x-0 bottom-0 bg-linear-to-t from-black/70 to-transparent px-5 pb-5 pt-14">
+                  <figcaption className="text-sm font-bold text-white">
+                    {language === 'fa' ? 'پارس پولاد آقایی · توانمندی‌های تولیدی' : 'Pars Poolad Aghaee · Manufacturing'}
+                  </figcaption>
+                </div>
+              </figure>
             )}
           </section>
 

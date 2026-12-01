@@ -1,0 +1,138 @@
+.cms-rich-content {
+  line-height: 2;
+  overflow-wrap: anywhere;
+}
+
+.cms-rich-content > :first-child {
+  margin-block-start: 0;
+}
+
+.cms-rich-content > :last-child {
+  margin-block-end: 0;
+}
+
+.cms-rich-content :where(p) {
+  margin-block: 0.9em;
+}
+
+.cms-rich-content :where(h1, h2, h3, h4, h5, h6) {
+  margin-block: 1.65em 0.65em;
+  color: var(--theme-text);
+  font-weight: 800;
+  line-height: 1.7;
+  text-wrap: pretty;
+}
+
+.cms-rich-content :where(h1) {
+  font-size: 1.6em;
+}
+
+.cms-rich-content :where(h2) {
+  border-inline-start: 3px solid var(--theme-primary);
+  border-radius: 0.25rem;
+  background: color-mix(in srgb, var(--theme-primary) 6%, transparent);
+  padding-block: 0.35em;
+  padding-inline: 0.75em;
+  font-size: 1.25em;
+}
+
+.cms-rich-content :where(h3) {
+  font-size: 1.1em;
+}
+
+.cms-rich-content :where(h4, h5, h6) {
+  font-size: 1em;
+}
+
+.cms-rich-content :where(ul, ol) {
+  margin-block: 1em;
+  padding-inline-start: 1.5em;
+}
+
+.cms-rich-content :where(ul) {
+  list-style: disc;
+}
+
+.cms-rich-content :where(ol) {
+  list-style: decimal;
+}
+
+.cms-rich-content :where(li) {
+  margin-block: 0.35em;
+  padding-inline-start: 0.25em;
+}
+
+.cms-rich-content :where(li)::marker {
+  color: var(--theme-primary);
+  font-weight: 700;
+}
+
+.cms-rich-content :where(blockquote) {
+  margin-block: 1.25em;
+  border-inline-start: 3px solid var(--theme-primary);
+  border-radius: 0.5rem;
+  background: var(--theme-surface-muted);
+  padding: 0.8em 1em;
+  color: var(--theme-text);
+}
+
+.cms-rich-content :where(a) {
+  color: var(--theme-link);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.cms-rich-content :where(hr) {
+  margin-block: 1.5em;
+  border: 0;
+  border-top: 1px solid var(--theme-border);
+}
+
+.cms-rich-content :where(img) {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin-block: 1.25em;
+  border-radius: 0.75rem;
+}
+
+.cms-rich-content :where(table) {
+  width: 100%;
+  margin-block: 1.25em;
+  border-collapse: separate;
+  border-spacing: 0;
+  overflow: hidden;
+  border: 1px solid var(--theme-border);
+  border-radius: 0.75rem;
+  text-align: start;
+}
+
+.cms-rich-content :where(th, td) {
+  border-block-end: 1px solid var(--theme-border);
+  padding: 0.65em 0.8em;
+  vertical-align: top;
+}
+
+.cms-rich-content :where(th) {
+  background: var(--theme-surface-muted);
+  color: var(--theme-text);
+  font-weight: 700;
+}
+
+.cms-rich-content :where(tr:last-child td) {
+  border-block-end: 0;
+}
+
+.cms-rich-content :where(pre, code) {
+  border-radius: 0.5rem;
+  background: var(--theme-surface-muted);
+  padding: 0.15em 0.35em;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 0.9em;
+}
+
+.cms-rich-content :where(pre) {
+  overflow-x: auto;
+  padding: 1em;
+}

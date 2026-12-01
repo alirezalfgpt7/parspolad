@@ -108,8 +108,8 @@ class AdminContentRegistry
         ],
         'machinery' => [
             'description_fa' => 'فهرست ماشین‌آلات و تجهیزات تولیدی؛ همهٔ مشخصات اختیاری هستند و مقادیر ناموجود خالی می‌مانند.',
-            'usage_fa' => 'در بخش ماشین‌آلات صفحهٔ دربارهٔ شرکت نمایش داده می‌شود.',
-            'public_path' => '/about#machinery-inventory',
+            'usage_fa' => 'در صفحهٔ مستقل تجهیزات تولیدی نمایش داده می‌شود؛ مدیریت این رکوردها فقط از همین بخش انجام می‌شود.',
+            'public_path' => '/machinery',
             'related_admin_path' => null,
         ],
         'articles' => [

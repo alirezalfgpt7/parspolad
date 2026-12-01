@@ -14,6 +14,7 @@
     <!-- SEO_HEAD_START -->
     <title>پارس پولاد آقایی</title>
     <!-- SEO_HEAD_END -->
+    @viteReactRefresh
     @vite('resources/js/main.tsx')
 </head>
 <body class="antialiased selection:bg-red-700 selection:text-white">

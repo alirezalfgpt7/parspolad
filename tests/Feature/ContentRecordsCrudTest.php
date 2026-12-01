@@ -139,6 +139,15 @@ it('supports editable JSON metadata on public CMS pages', function (): void {
         'metadata' => ['image_url' => '/images/example.jpg'],
     ])->assertCreated()->json('data');
 
+    $longContent = '<p>'.str_repeat('متن ', 3000).'</p>';
+    $this->withToken($token)->putJson('/api/v1/admin/pages/'.$created['id'], [
+        'content_fa' => $longContent,
+    ])->assertOk()->assertJsonPath('data.content_fa', $longContent);
+
+    $this->withToken($token)->putJson('/api/v1/admin/pages/'.$created['id'], [
+        'content_fa' => str_repeat('م', 50001),
+    ])->assertUnprocessable()->assertJsonValidationErrors('content_fa');
+
     $this->withToken($token)->putJson('/api/v1/admin/pages/'.$created['id'], [
         'metadata' => [
             'image_url' => '/images/example.jpg',

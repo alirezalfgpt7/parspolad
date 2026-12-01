@@ -92,7 +92,7 @@ export const LegalPage: React.FC = () => {
       <CmsPageIntro slug="legal" className="mb-6" showContent={false} />
       <div className="rounded-2xl border border-(--theme-card-border) bg-(--theme-card-surface) p-6 shadow-(--theme-card-shadow) sm:p-8">
         <div
-          className="prose max-w-none text-sm leading-8 text-(--theme-text-muted) dark:prose-invert"
+          className="cms-rich-content max-w-none text-sm text-(--theme-text-muted)"
           style={cmsPageProseStyle(typography)}
           dangerouslySetInnerHTML={{ __html: sanitizeHtml(content) }}
         />

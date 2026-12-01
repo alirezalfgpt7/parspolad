@@ -75,7 +75,9 @@ abstract class AdminContentRecordRequest extends FormRequest
                 $fieldRules[] = 'numeric';
             } else {
                 $fieldRules[] = 'string';
-                $fieldRules[] = 'max:10000';
+                $fieldRules[] = in_array($field, ['content_fa', 'content_en'], true)
+                    ? 'max:50000'
+                    : 'max:10000';
             }
 
             if ($field === 'background_color') {
