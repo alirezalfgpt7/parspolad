@@ -5,7 +5,11 @@ import { mediaUrl } from '../../services/api.ts';
 import { useAppStore } from '../../store/useAppStore.ts';
 import type { Slide, SlideTextAnimation } from '../../types/index.ts';
 import { cn } from '../../utils/i18n.ts';
-import { DEFAULT_LANDING_HEADER_SETTINGS, isVideoMediaUrl } from '../../utils/brandingDefaults.ts';
+import {
+  DEFAULT_LANDING_HEADER_SETTINGS,
+  DEFAULT_SLIDE_TRANSITION_DURATION_MS,
+  isVideoMediaUrl,
+} from '../../utils/brandingDefaults.ts';
 import { ZeroBrokenImage } from '../ui/ZeroBrokenImage.tsx';
 import { usePrefersReducedMotion } from '../../hooks/usePrefersReducedMotion.ts';
 import { EffectAction, ParticleHoverNetwork, WaveHeroEffect } from '../effects/index.ts';
@@ -150,6 +154,7 @@ export const HeroSlider: React.FC<{ slides: Slide[] }> = ({ slides }) => {
     >
       {activeSlides.map((slide, index) => {
         const active = activeIndex === index;
+        const transitionDuration = slide.transition_duration_ms || DEFAULT_SLIDE_TRANSITION_DURATION_MS;
         const hasMobileMedia = isMobile && Boolean(slide.mobile_media);
         const mediaSrc = mediaUrl(hasMobileMedia ? slide.mobile_media : slide.desktop_media);
         const showVideo = isVideoMediaUrl(mediaSrc);
@@ -171,6 +176,7 @@ export const HeroSlider: React.FC<{ slides: Slide[] }> = ({ slides }) => {
             className="effect-hero-slide"
             data-active={active}
             data-transition={slide.effect}
+            style={{ transitionDuration: `${transitionDuration}ms` }}
             aria-hidden={!active}
           >
             {showVideo && active && !shouldReduceMotion ? (
@@ -184,6 +190,7 @@ export const HeroSlider: React.FC<{ slides: Slide[] }> = ({ slides }) => {
                 preload="auto"
                 aria-hidden="true"
                 className="effect-hero-media absolute inset-0 h-full w-full object-cover"
+                style={{ transitionDuration: `${transitionDuration}ms` }}
               />
             ) : showVideo ? (
               <ZeroBrokenImage
@@ -191,6 +198,7 @@ export const HeroSlider: React.FC<{ slides: Slide[] }> = ({ slides }) => {
                 alt=""
                 loading={index === 0 ? 'eager' : 'lazy'}
                 className="effect-hero-media absolute inset-0 h-full w-full object-cover"
+                style={{ transitionDuration: `${transitionDuration}ms` }}
               />
             ) : (
               <ZeroBrokenImage
@@ -198,6 +206,7 @@ export const HeroSlider: React.FC<{ slides: Slide[] }> = ({ slides }) => {
                 alt=""
                 loading={index === 0 ? 'eager' : 'lazy'}
                 className="effect-hero-media absolute inset-0 h-full w-full object-cover"
+                style={{ transitionDuration: `${transitionDuration}ms` }}
               />
             )}
 

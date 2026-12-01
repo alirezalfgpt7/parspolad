@@ -1,17 +1,17 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowRight, Download } from 'lucide-react';
+import { ArrowRight, Download, Lock } from 'lucide-react';
 import { ApiError, apiRequest } from '../../services/api.ts';
 import { useAppStore } from '../../store/useAppStore.ts';
 import type { Product } from '../../types/index.ts';
 import { SeoHead } from '../../components/common/SeoHead.tsx';
 import { Breadcrumb } from '../../components/ui/Breadcrumb.tsx';
 import { PagePreloader } from '../../components/common/PagePreloader.tsx';
-import { ZeroBrokenImage } from '../../components/ui/ZeroBrokenImage.tsx';
+import { MediaGallery } from '../../components/common/MediaGallery.tsx';
 
 export const ProductDetailPage: React.FC = () => {
   const { slug } = useParams();
-  const { bootstrap, language } = useAppStore();
+  const { bootstrap, language, user } = useAppStore();
   const [product, setProduct] = useState<Product | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
@@ -108,13 +108,14 @@ export const ProductDetailPage: React.FC = () => {
       />
 
       <article className="grid gap-8 rounded-2xl border border-(--theme-card-border) bg-(--theme-card-surface) p-5 shadow-(--theme-card-shadow) md:grid-cols-2 md:p-8">
-        <div className="flex min-h-72 items-center justify-center rounded-xl bg-(--theme-surface-muted) p-5 md:min-h-[28rem]">
-          <ZeroBrokenImage
-            src={product.image_url}
-            alt={name}
-            className="max-h-[28rem] w-full object-contain"
-          />
-        </div>
+        <MediaGallery
+          coverImage={product.image_url}
+          images={product.images}
+          videos={product.videos}
+          alt={name}
+          frameClassName="flex min-h-72 items-center justify-center rounded-xl bg-(--theme-surface-muted) p-5 md:min-h-[28rem]"
+          imageClassName="max-h-[28rem] w-full object-contain"
+        />
         <div className="flex flex-col">
           <p className="text-sm font-semibold text-(--theme-primary-ink)">
             {language === 'fa' ? product.category_fa : product.category_en}
@@ -138,6 +139,54 @@ export const ProductDetailPage: React.FC = () => {
                 </div>
               ))}
             </dl>
+          )}
+
+          {(product.documents?.length ?? 0) > 0 && (
+            <section className="mt-6 border-t border-(--theme-border) pt-4">
+              <h2 className="text-sm font-bold text-(--theme-text)">
+                {language === 'fa' ? 'مستندات محصول' : 'Product documents'}
+              </h2>
+              <div className="mt-3 space-y-2">
+                {product.documents?.map((document, index) => {
+                  const label = language === 'fa' ? document.title_fa : document.title_en;
+                  if (document.requires_auth && !user) {
+                    return (
+                      <Link
+                        key={document.id ?? `${document.file_url}-${index}`}
+                        to="/login"
+                        className="flex items-center justify-between rounded-xl border border-amber-200 bg-amber-50/70 px-4 py-3 text-xs font-semibold text-amber-900 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-200"
+                      >
+                        <span>{label} · {language === 'fa' ? 'فقط کاربران واردشده' : 'Registered users only'}</span>
+                        <Lock className="h-4 w-4 shrink-0" />
+                      </Link>
+                    );
+                  }
+                  if (!document.file_url) {
+                    return (
+                      <span
+                        key={document.id ?? `${label}-${index}`}
+                        className="flex items-center justify-between rounded-xl border border-(--theme-border) px-4 py-3 text-xs text-(--theme-text-muted)"
+                      >
+                        <span>{label} · {language === 'fa' ? 'فایل در دسترس نیست' : 'File unavailable'}</span>
+                        <Lock className="h-4 w-4 shrink-0" />
+                      </span>
+                    );
+                  }
+                  return (
+                    <a
+                      key={document.id ?? `${document.file_url}-${index}`}
+                      href={document.file_url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="flex items-center justify-between rounded-xl border border-(--theme-border) bg-(--theme-surface-muted) px-4 py-3 text-xs font-semibold text-(--theme-text) transition hover:border-(--theme-primary-ink) hover:text-(--theme-primary-ink)"
+                    >
+                      <span>{label} · {document.file_type}</span>
+                      <Download className="h-4 w-4 shrink-0 text-(--theme-primary-ink)" />
+                    </a>
+                  );
+                })}
+              </div>
+            </section>
           )}
 
           <div className="mt-auto flex flex-wrap gap-3 pt-8">

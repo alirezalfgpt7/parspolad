@@ -6,14 +6,13 @@ import { useAppStore } from '../../store/useAppStore.ts';
 import type { Project } from '../../types/index.ts';
 import { SeoHead } from '../../components/common/SeoHead.tsx';
 import { Breadcrumb } from '../../components/ui/Breadcrumb.tsx';
-import { ZeroBrokenImage } from '../../components/ui/ZeroBrokenImage.tsx';
 import { PagePreloader } from '../../components/common/PagePreloader.tsx';
+import { MediaGallery } from '../../components/common/MediaGallery.tsx';
 
 export const ProjectDetailPage: React.FC = () => {
   const { slug } = useParams();
   const { language, user } = useAppStore();
   const [project, setProject] = useState<Project | null>(null);
-  const [activeImage, setActiveImage] = useState('');
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
@@ -36,7 +35,6 @@ export const ProjectDetailPage: React.FC = () => {
       .then((result) => {
         if (!active) return;
         setProject(result);
-        setActiveImage(result.cover_image);
       })
       .catch((error: unknown) => {
         if (!active) return;
@@ -105,36 +103,12 @@ export const ProjectDetailPage: React.FC = () => {
       <div className="grid gap-8 lg:grid-cols-12">
         {/* Gallery & Video */}
         <div className="space-y-4 lg:col-span-7">
-          <div className="h-[380px] overflow-hidden rounded-2xl border border-(--theme-card-border) bg-(--theme-surface-muted) shadow-(--theme-card-shadow)">
-            <ZeroBrokenImage
-              src={activeImage || project.cover_image}
-              alt={project.title_fa}
-              className="h-full w-full object-cover"
-            />
-          </div>
-
-          {project.images.length > 0 && (
-            <div className="flex flex-wrap gap-3">
-              {project.images.map((img, i) => (
-                <button
-                  key={i}
-                  type="button"
-                  onClick={() => setActiveImage(img)}
-                  className={`h-20 w-28 overflow-hidden rounded-lg border-2 transition-colors ${
-                    activeImage === img ? 'border-(--theme-primary)' : 'border-transparent'
-                  }`}
-                >
-                  <ZeroBrokenImage src={img} alt="" className="h-full w-full object-cover" />
-                </button>
-              ))}
-            </div>
-          )}
-
-          {project.videos.map((video, index) => (
-            <div key={`${video}-${index}`} className="rounded-2xl border border-(--theme-card-border) bg-slate-950 p-3 shadow-(--theme-card-shadow)">
-              <video src={video} controls preload="metadata" className="max-h-80 w-full rounded-xl" />
-            </div>
-          ))}
+          <MediaGallery
+            coverImage={project.cover_image}
+            images={project.images}
+            videos={project.videos}
+            alt={project.title_fa}
+          />
         </div>
 
         {/* Specs & Documents */}

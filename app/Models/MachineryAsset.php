@@ -13,6 +13,7 @@ class MachineryAsset extends Model
     protected $fillable = [
         'name_fa',
         'name_en',
+        'image_url',
         'asset_code',
         'model',
         'year',

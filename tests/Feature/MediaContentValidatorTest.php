@@ -4,7 +4,9 @@ use App\Services\MediaContentValidator;
 use App\Models\MediaFile;
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 it('accepts a PDF whose detected content matches its extension', function (): void {
@@ -57,6 +59,60 @@ it('stores a valid PDF upload with its detected MIME type', function (): void {
         ->assertJsonPath('data.mime_type', 'application/pdf');
 
     Storage::disk('public')->assertExists($response->json('data.storage_path'));
+});
+
+it('assembles chunked WebM uploads and keeps generated previews out of the media file list', function (): void {
+    $this->seed(DatabaseSeeder::class);
+    $admin = User::role('super_admin')->firstOrFail();
+    Storage::fake('public');
+    Storage::fake('local');
+    $totalBytes = 1024 * 1024 + 1;
+    $contents = "\x1A\x45\xDF\xA3".str_repeat("\0", $totalBytes - 4);
+    $uploadId = (string) Str::uuid();
+    $manifest = [
+        'upload_id' => $uploadId,
+        'chunk_count' => 2,
+        'filename' => 'large-video.webm',
+        'folder' => 'uploads',
+        'total_bytes' => $totalBytes,
+    ];
+
+    $this->actingAs($admin, 'sanctum')
+        ->post('/api/v1/admin/media/upload-chunk', $manifest + [
+            'chunk_index' => 0,
+            'file' => UploadedFile::fake()->createWithContent('chunk.bin', substr($contents, 0, 1024 * 1024)),
+        ])
+        ->assertAccepted()
+        ->assertJsonPath('data.received_chunks', 1);
+
+    $uploadResponse = $this->post('/api/v1/admin/media/upload-chunk', $manifest + [
+        'chunk_index' => 1,
+        'file' => UploadedFile::fake()->createWithContent('chunk.bin', substr($contents, 1024 * 1024)),
+    ]);
+    $uploadResponse->assertCreated()
+        ->assertJsonPath('data.name', 'large-video.webm')
+        ->assertJsonPath('data.mime_type', 'video/webm');
+
+    $media = MediaFile::query()->findOrFail($uploadResponse->json('data.id'));
+    Storage::disk('public')->assertExists($media->storage_path);
+    $poster = MediaFile::query()->create([
+        'name' => 'large-video-poster.jpg',
+        'url' => '/storage/uploads/large-video-poster.jpg',
+        'mime_type' => 'image/jpeg',
+        'extension' => 'jpg',
+        'size_bytes' => 128,
+        'folder' => 'uploads',
+        'source_media_id' => $media->id,
+        'variant' => 'poster',
+    ]);
+
+    $libraryRows = $this->getJson('/api/v1/admin/media?type=all&per_page=100')
+        ->assertOk()
+        ->json('data');
+    $sourceRow = collect($libraryRows)->firstWhere('id', $media->id);
+
+    expect(collect($libraryRows)->pluck('id'))->toContain($media->id)->not->toContain($poster->id)
+        ->and(collect($sourceRow['derived_files'])->pluck('id'))->toContain($poster->id);
 });
 
 it('allows authorized administrators to edit media alt text and description', function (): void {

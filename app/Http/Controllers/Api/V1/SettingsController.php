@@ -29,6 +29,7 @@ class SettingsController extends Controller
             'logos',
             'pages_config',
             'preloader',
+            'media',
             'logs',
         ])->get();
         $groups = [];
@@ -76,6 +77,8 @@ class SettingsController extends Controller
             'logos' => ['sometimes', 'array'],
             'pages_config' => ['sometimes', 'array'],
             'preloader' => ['sometimes', 'array'],
+            'media' => ['sometimes', 'array:default_image_url'],
+            'media.default_image_url' => ['sometimes', 'nullable', 'string', 'max:2048'],
             'preloader.initial_display_duration_ms' => ['sometimes', 'integer', 'between:0,10000'],
             'preloader.initial' => ['sometimes', 'array:enabled,display_mode,background_color,background_image,background_overlay_opacity,show_background_media,transparent_background,remove_logo_background,text_fa,text_en,text_color,logo_url,show_logo,show_logo_frame,show_spinner,show_text,show_dots,show_particles,logo_size_mobile,logo_size_tablet,logo_size_desktop,text_size_mobile,text_size_tablet,text_size_desktop'],
             'preloader.internal' => ['sometimes', 'array:enabled,display_mode,background_color,background_image,background_overlay_opacity,show_background_media,transparent_background,remove_logo_background,text_fa,text_en,text_color,logo_url,show_logo,show_logo_frame,show_spinner,show_text,show_dots,show_particles,logo_size_mobile,logo_size_tablet,logo_size_desktop,text_size_mobile,text_size_tablet,text_size_desktop'],
@@ -145,7 +148,7 @@ class SettingsController extends Controller
             'sms.api_key_plain' => ['sometimes', 'nullable', 'string'],
         ]);
 
-        foreach (Arr::only($payload, ['company', 'map', 'seo', 'site', 'login', 'appearance', 'logos', 'pages_config', 'preloader', 'logs']) as $group => $entries) {
+        foreach (Arr::only($payload, ['company', 'map', 'seo', 'site', 'login', 'appearance', 'logos', 'pages_config', 'preloader', 'media', 'logs']) as $group => $entries) {
             foreach ($entries as $key => $value) {
                 Setting::query()->updateOrCreate(
                     ['key' => $key],

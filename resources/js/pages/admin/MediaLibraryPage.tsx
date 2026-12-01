@@ -259,44 +259,6 @@ export const MediaLibraryPage: React.FC = () => {
                     {f.description && <p className="line-clamp-2">{f.description}</p>}
                   </div>
                 )}
-                {f.derived_files && f.derived_files.length > 0 && (
-                  <details className="mt-3 rounded-lg border border-(--theme-border) px-2.5 py-2">
-                    <summary className="cursor-pointer text-xs font-semibold text-(--theme-text)">
-                      نسخه‌های تولیدشده ({f.derived_files.length})
-                    </summary>
-                    <div className="mt-2 space-y-2">
-                      {f.derived_files.map((variant) => (
-                        <div key={variant.id} className="rounded-md bg-(--theme-surface-muted) p-2 text-[11px]">
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="min-w-0 truncate font-semibold text-(--theme-text)">
-                              {variant.variant} · {variant.extension.toUpperCase()} · {Math.max(1, Math.round(variant.size_bytes / 1024))} KB
-                            </span>
-                            <div className="flex shrink-0 items-center gap-1">
-                              <button
-                                type="button"
-                                onClick={() => openPreview(variant)}
-                                className="rounded px-1.5 py-1 text-(--theme-link) hover:bg-(--theme-card-surface)"
-                              >
-                                نمایش
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => void copyMediaUrl(variant.url)}
-                                aria-label={`کپی آدرس نسخهٔ ${variant.variant}`}
-                                className="rounded p-1 text-(--theme-text-muted) hover:bg-(--theme-card-surface)"
-                              >
-                                <Copy className="h-3 w-3" />
-                              </button>
-                            </div>
-                          </div>
-                          <div className="mt-1 truncate font-mono text-[10px] text-(--theme-text-muted)" dir="ltr">
-                            {variant.storage_path || variant.folder}
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </details>
-                )}
               </div>
 
             <div className="mt-4 flex items-center justify-between border-t border-(--theme-border) pt-3">

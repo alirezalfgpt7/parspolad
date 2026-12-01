@@ -8,6 +8,10 @@ import { Pagination } from '../../components/ui/Pagination.tsx';
 import { apiRequest } from '../../services/api.ts';
 import { useAppStore } from '../../store/useAppStore.ts';
 import type { MediaFile, PhotoAlbum, PhotoAlbumMedia } from '../../types/index.ts';
+import {
+  DEFAULT_PHOTO_ALBUM_GALLERY3D_SETTINGS,
+  type PhotoAlbumGallery3DSettings,
+} from '../../utils/photoAlbumGallery3d.ts';
 
 interface AlbumForm {
   title_fa: string;
@@ -17,6 +21,7 @@ interface AlbumForm {
   description_en: string;
   cover_media_id: number | null;
   layout: PhotoAlbum['layout'];
+  gallery3d_settings: PhotoAlbumGallery3DSettings;
   columns: number;
   rows: number;
   transition: PhotoAlbum['transition'];
@@ -44,7 +49,8 @@ const emptyForm = (): AlbumForm => ({
   description_fa: '',
   description_en: '',
   cover_media_id: null,
-  layout: 'grid',
+  layout: 'gallery3d',
+  gallery3d_settings: { ...DEFAULT_PHOTO_ALBUM_GALLERY3D_SETTINGS },
   columns: 3,
   rows: 2,
   transition: 'fade',
@@ -161,6 +167,10 @@ export const PhotoAlbumsAdminPage: React.FC = () => {
         description_en: album.description_en || '',
         cover_media_id: album.cover_media_id,
         layout: album.layout,
+        gallery3d_settings: {
+          ...DEFAULT_PHOTO_ALBUM_GALLERY3D_SETTINGS,
+          ...album.gallery3d_settings,
+        },
         columns: album.columns,
         rows: album.rows,
         transition: album.transition,
@@ -183,6 +193,16 @@ export const PhotoAlbumsAdminPage: React.FC = () => {
 
   const updateForm = <K extends keyof AlbumForm>(key: K, value: AlbumForm[K]) => {
     setForm((current) => ({ ...current, [key]: value }));
+  };
+
+  const updateGallery3DSetting = <K extends keyof PhotoAlbumGallery3DSettings>(
+    key: K,
+    value: PhotoAlbumGallery3DSettings[K],
+  ) => {
+    setForm((current) => ({
+      ...current,
+      gallery3d_settings: { ...current.gallery3d_settings, [key]: value },
+    }));
   };
 
   const toggleMedia = (media: MediaFile) => {
@@ -477,6 +497,7 @@ export const PhotoAlbumsAdminPage: React.FC = () => {
                 <option value="masonry">نامنظم (Masonry)</option>
                 <option value="mosaic">موزاییکی</option>
                 <option value="slider">اسلایدر</option>
+                <option value="gallery3d">گالری سه‌بعدی</option>
               </select>
             </label>
             <label className="space-y-1.5 text-xs font-semibold text-(--theme-text)">
@@ -520,6 +541,108 @@ export const PhotoAlbumsAdminPage: React.FC = () => {
               انتشار عمومی
             </label>
           </section>
+
+          {form.layout === 'gallery3d' && (
+            <section className="space-y-4 rounded-2xl border border-(--theme-primary)/25 bg-(--theme-primary)/[0.035] p-4">
+              <div>
+                <h3 className="text-sm font-black text-(--theme-text)">تنظیم گالری سه‌بعدی</h3>
+                <p className="mt-1 text-xs leading-6 text-(--theme-text-muted)">
+                  سرعت جابه‌جایی، پخش خودکار و عمق کارت‌ها را برای همین آلبوم تنظیم کنید.
+                </p>
+              </div>
+              <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+                {([
+                  ['autoplay', 'پخش خودکار'],
+                  ['pauseOnHover', 'توقف هنگام رفتن ماوس روی گالری'],
+                  ['loop', 'چرخش بی‌نهایت'],
+                  ['showArrows', 'نمایش دکمه‌های قبلی و بعدی'],
+                  ['showDots', 'نمایش نشانگر تصاویر'],
+                  ['showCounter', 'نمایش شمارنده'],
+                  ['showCaptions', 'نمایش عنوان و توضیح تصاویر'],
+                  ['lightbox', 'بازکردن تصویر در اندازه بزرگ'],
+                ] as const).map(([key, label]) => (
+                  <label key={key} className="flex min-h-11 items-center gap-2 rounded-xl border border-(--theme-border) bg-(--theme-card-surface) px-3 py-2 text-xs font-semibold text-(--theme-text)">
+                    <input
+                      type="checkbox"
+                      checked={form.gallery3d_settings[key]}
+                      onChange={(event) => updateGallery3DSetting(key, event.target.checked)}
+                    />
+                    {label}
+                  </label>
+                ))}
+              </div>
+              <div className="grid gap-3 sm:grid-cols-3">
+                <label className="space-y-1.5 text-xs font-semibold text-(--theme-text)">
+                  <span>فاصلهٔ پخش خودکار (ثانیه)</span>
+                  <input
+                    type="number"
+                    min={1}
+                    max={15}
+                    step={0.5}
+                    value={form.gallery3d_settings.autoplayInterval / 1000}
+                    onChange={(event) => updateGallery3DSetting('autoplayInterval', Math.round(Number(event.target.value) * 1000))}
+                    className={fieldClass}
+                  />
+                </label>
+                <label className="space-y-1.5 text-xs font-semibold text-(--theme-text)">
+                  <span>مدت حرکت سه‌بعدی (میلی‌ثانیه)</span>
+                  <input
+                    type="number"
+                    min={100}
+                    max={2500}
+                    step={50}
+                    value={form.gallery3d_settings.transitionSpeed}
+                    onChange={(event) => updateGallery3DSetting('transitionSpeed', Number(event.target.value))}
+                    className={fieldClass}
+                  />
+                </label>
+                <label className="space-y-1.5 text-xs font-semibold text-(--theme-text)">
+                  <span>تعداد کارت‌های کناری</span>
+                  <input
+                    type="number"
+                    min={1}
+                    max={3}
+                    value={form.gallery3d_settings.visibleSideCards}
+                    onChange={(event) => updateGallery3DSetting('visibleSideCards', Number(event.target.value))}
+                    className={fieldClass}
+                  />
+                </label>
+              </div>
+              <details className="rounded-xl border border-(--theme-border) bg-(--theme-card-surface) p-3">
+                <summary className="cursor-pointer text-xs font-bold text-(--theme-text)">تنظیم اندازه و عمق کارت‌ها</summary>
+                <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                  <label className="space-y-1.5 text-xs font-semibold text-(--theme-text)">
+                    <span>عرض کارت (پیکسل)</span>
+                    <input type="number" min={220} max={700} step={20} value={form.gallery3d_settings.cardWidth} onChange={(event) => updateGallery3DSetting('cardWidth', Number(event.target.value))} className={fieldClass} />
+                  </label>
+                  <label className="space-y-1.5 text-xs font-semibold text-(--theme-text)">
+                    <span>فاصلهٔ کارت‌ها (پیکسل)</span>
+                    <input type="number" min={0} max={100} step={4} value={form.gallery3d_settings.gap} onChange={(event) => updateGallery3DSetting('gap', Number(event.target.value))} className={fieldClass} />
+                  </label>
+                  <label className="space-y-1.5 text-xs font-semibold text-(--theme-text)">
+                    <span>پرسپکتیو ({form.gallery3d_settings.perspective}px)</span>
+                    <input type="range" min={500} max={2000} step={100} value={form.gallery3d_settings.perspective} onChange={(event) => updateGallery3DSetting('perspective', Number(event.target.value))} className="w-full accent-(--theme-primary)" />
+                  </label>
+                  <label className="space-y-1.5 text-xs font-semibold text-(--theme-text)">
+                    <span>مقیاس کارت‌های کناری ({form.gallery3d_settings.sideScale.toFixed(2)})</span>
+                    <input type="range" min={0.4} max={1} step={0.05} value={form.gallery3d_settings.sideScale} onChange={(event) => updateGallery3DSetting('sideScale', Number(event.target.value))} className="w-full accent-(--theme-primary)" />
+                  </label>
+                  <label className="space-y-1.5 text-xs font-semibold text-(--theme-text)">
+                    <span>شفافیت کارت‌های کناری ({form.gallery3d_settings.sideOpacity.toFixed(2)})</span>
+                    <input type="range" min={0} max={1} step={0.05} value={form.gallery3d_settings.sideOpacity} onChange={(event) => updateGallery3DSetting('sideOpacity', Number(event.target.value))} className="w-full accent-(--theme-primary)" />
+                  </label>
+                  <label className="space-y-1.5 text-xs font-semibold text-(--theme-text)">
+                    <span>محو‌شدگی کارت‌های کناری ({form.gallery3d_settings.sideBlur}px)</span>
+                    <input type="range" min={0} max={10} step={1} value={form.gallery3d_settings.sideBlur} onChange={(event) => updateGallery3DSetting('sideBlur', Number(event.target.value))} className="w-full accent-(--theme-primary)" />
+                  </label>
+                  <label className="space-y-1.5 text-xs font-semibold text-(--theme-text)">
+                    <span>انحنای چیدمان ({form.gallery3d_settings.curve}px)</span>
+                    <input type="range" min={0} max={100} step={5} value={form.gallery3d_settings.curve} onChange={(event) => updateGallery3DSetting('curve', Number(event.target.value))} className="w-full accent-(--theme-primary)" />
+                  </label>
+                </div>
+              </details>
+            </section>
+          )}
 
           <button
             type="submit"

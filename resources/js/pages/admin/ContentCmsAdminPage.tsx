@@ -60,11 +60,12 @@ const fontFamilyValue = (value: string): FontFamilyKey | 'inherit' =>
 
 const publicPagePaths: Record<string, string> = {
   about: '/about',
-  'contracts-licenses': '/contracts-licenses',
+  contracts: '/contracts',
   contact: '/contact',
   faq: '/faq',
   'home-spotlight': '/#home-spotlight',
   legal: '/legal',
+  licenses: '/licenses',
   news: '/news',
   'org-chart': '/org-chart',
   products: '/products',

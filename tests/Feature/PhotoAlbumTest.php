@@ -52,7 +52,27 @@ it('creates public albums with selected original photos and serves generated thu
         'description_fa' => 'تصاویر عملیات',
         'description_en' => 'Field operation photos',
         'cover_media_id' => $image->id,
-        'layout' => 'slider',
+        'layout' => 'gallery3d',
+        'gallery3d_settings' => [
+            'autoplay' => true,
+            'autoplayInterval' => 3000,
+            'transitionSpeed' => 700,
+            'pauseOnHover' => true,
+            'visibleSideCards' => 2,
+            'showArrows' => true,
+            'showDots' => true,
+            'showCounter' => true,
+            'showCaptions' => true,
+            'lightbox' => true,
+            'loop' => true,
+            'cardWidth' => 420,
+            'gap' => 32,
+            'sideScale' => 0.82,
+            'sideOpacity' => 0.68,
+            'sideBlur' => 0,
+            'curve' => 18,
+            'perspective' => 1200,
+        ],
         'columns' => 3,
         'rows' => 2,
         'transition' => 'fade',
@@ -63,7 +83,10 @@ it('creates public albums with selected original photos and serves generated thu
         'is_active' => true,
         'media_ids' => [$image->id],
     ]);
-    $response->assertCreated()->assertJsonPath('data.layout', 'slider');
+    $response->assertCreated()
+        ->assertJsonPath('data.layout', 'gallery3d')
+        ->assertJsonPath('data.gallery3d_settings.transitionSpeed', 700)
+        ->assertJsonPath('data.gallery3d_settings.visibleSideCards', 2);
 
     $this->getJson('/api/v1/albums')
         ->assertOk()
@@ -72,7 +95,7 @@ it('creates public albums with selected original photos and serves generated thu
     $this->getJson('/api/v1/albums/field-operations')
         ->assertOk()
         ->assertJsonPath('data.media.0.id', $image->id)
-        ->assertJsonPath('data.media.0.thumbnail_url', '/albums/field-operations/media/'.$image->id.'/thumbnail');
+        ->assertJsonPath('data.media.0.thumbnail_url', '/storage/albums/field-thumb.webp');
     $this->get('/api/v1/albums/field-operations/media/'.$image->id.'/thumbnail')
         ->assertOk()
         ->assertHeader('Content-Type', 'image/webp')
@@ -96,7 +119,7 @@ it('creates public albums with selected original photos and serves generated thu
     Storage::disk('public')->assertExists('albums/field-thumb.webp');
 });
 
-it('generates and reuses a public thumbnail for a selected image without a saved variant', function (): void {
+it('uses generated public thumbnails when supported and falls back to original images otherwise', function (): void {
     $this->seed(DatabaseSeeder::class);
     $admin = User::role('super_admin')->firstOrFail();
     $image = imagecreatetruecolor(640, 480);
@@ -134,6 +157,16 @@ it('generates and reuses a public thumbnail for a selected image without a saved
     ])
         ->assertCreated()
         ->assertJsonPath('data.media.0.thumbnail_url', '/albums/image-without-thumbnail/media/'.$media->id.'/thumbnail');
+
+    $this->getJson('/api/v1/albums/image-without-thumbnail')
+        ->assertOk()
+        ->assertJsonPath('data.media.0.thumbnail_url', '/albums/image-without-thumbnail/media/'.$media->id.'/original');
+
+    if (! extension_loaded('gd') || ! function_exists('imagewebp')) {
+        $this->get($thumbnailUrl)->assertStatus(503);
+
+        return;
+    }
 
     $firstResponse = $this->get($thumbnailUrl)->assertOk()->assertHeader('Content-Type', 'image/webp');
     expect($media->fresh()->storage_path)->toBe('albums/unoptimized.png');

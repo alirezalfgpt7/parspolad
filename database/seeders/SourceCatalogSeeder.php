@@ -29,10 +29,11 @@ class SourceCatalogSeeder extends Seeder
         }
 
         foreach ($data['products'] as $product) {
-            Product::withTrashed()->firstOrCreate(
+            $record = Product::withTrashed()->firstOrCreate(
                 ['slug' => $product['slug']],
                 Arr::only($product, (new Product)->getFillable()),
             );
+            ProductMediaSeeder::sync($record, $product);
         }
     }
 }

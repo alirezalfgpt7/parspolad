@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, useLocation } from 'react-router-dom';
 import { ChevronDown, ChevronLeft, Globe, Search, X } from 'lucide-react';
@@ -23,6 +23,7 @@ export const PublicNavbar: React.FC = () => {
   const [activeMegaChildId, setActiveMegaChildId] = useState<number | null>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [expandedMobileMenuId, setExpandedMobileMenuId] = useState<number | null>(null);
+  const [mobileSearch, setMobileSearch] = useState('');
   const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
@@ -54,6 +55,22 @@ export const PublicNavbar: React.FC = () => {
 
   const headerMenu = bootstrap?.menus?.find((m) => m.key === 'header');
   const navItems: MenuItem[] = (headerMenu?.items || []).filter((i) => i.is_active);
+  const filteredMobileItems = useMemo(() => {
+    const query = mobileSearch.trim().toLocaleLowerCase();
+    if (!query) return navItems;
+
+    return navItems.flatMap((item) => {
+      const itemMatches = [item.title_fa, item.title_en, item.url]
+        .some((value) => value.toLocaleLowerCase().includes(query));
+      if (itemMatches) return [item];
+
+      const matchingChildren = item.children?.filter((child) =>
+        [child.title_fa, child.title_en, child.url, child.description_fa ?? '', child.description_en ?? '']
+          .some((value) => value.toLocaleLowerCase().includes(query)),
+      );
+      return matchingChildren?.length ? [{ ...item, children: matchingChildren }] : [];
+    });
+  }, [navItems, mobileSearch]);
   const companyName = language === 'fa' ? bootstrap?.company?.name_fa : bootstrap?.company?.name_en;
   const menuBrandName = companyName || (language === 'fa' ? 'شرکت پارس پولاد آقایی' : 'PARS POOLAD AGHAEE');
   const configuredCtaUrl = bootstrap?.site?.header_cta_url || '/rfq';
@@ -73,6 +90,7 @@ export const PublicNavbar: React.FC = () => {
   const closeMobileMenu = () => {
     setMobileOpen(false);
     setExpandedMobileMenuId(null);
+    setMobileSearch('');
   };
 
   const activeMegaItem = navItems.find((i) => i.id === activeMegaId && i.children?.length);
@@ -100,6 +118,7 @@ export const PublicNavbar: React.FC = () => {
             onClick={() => {
               setMobileOpen((open) => !open);
               setExpandedMobileMenuId(null);
+              setMobileSearch('');
             }}
             className="flex h-10 w-10 items-center justify-center rounded-lg transition-opacity hover:opacity-75 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--theme-header-ink)"
             style={{ color: 'var(--theme-header-ink)' }}
@@ -316,8 +335,31 @@ export const PublicNavbar: React.FC = () => {
               <X aria-hidden="true" />
             </button>
           </div>
+          <label className="effect-mobile-menu-search">
+            <Search aria-hidden="true" />
+            <input
+              type="search"
+              value={mobileSearch}
+              onChange={(event) => setMobileSearch(event.target.value)}
+              placeholder={language === 'fa' ? 'جستجوی صفحه‌ها...' : 'Search pages...'}
+              aria-label={language === 'fa' ? 'جستجو در منو' : 'Search menu'}
+            />
+            {mobileSearch && (
+              <button
+                type="button"
+                onClick={() => setMobileSearch('')}
+                aria-label={language === 'fa' ? 'پاک کردن جستجو' : 'Clear menu search'}
+              >
+                <X aria-hidden="true" />
+              </button>
+            )}
+          </label>
           <nav className="effect-mobile-menu-nav" aria-label={language === 'fa' ? 'فهرست اصلی' : 'Main menu'}>
-            {navItems.map((item) => {
+            {filteredMobileItems.length === 0 ? (
+              <p className="effect-mobile-menu-empty">
+                {language === 'fa' ? 'صفحه‌ای پیدا نشد.' : 'No pages found.'}
+              </p>
+            ) : filteredMobileItems.map((item) => {
               const label = language === 'fa' ? item.title_fa : item.title_en;
               const hasChildren = Boolean(item.children?.length);
               const expanded = expandedMobileMenuId === item.id;
@@ -378,6 +420,24 @@ export const PublicNavbar: React.FC = () => {
               );
             })}
           </nav>
+          <div className="effect-mobile-menu-utilities">
+            <span>{language === 'fa' ? 'حالت شب' : 'Night mode'}</span>
+            <ThemeModeToggle
+              dark={effectiveColorMode === 'dark'}
+              onToggle={toggleColorMode}
+              compact
+              label={language === 'fa' ? 'تغییر حالت روشن/تاریک' : 'Toggle light/dark mode'}
+            />
+            <button
+              type="button"
+              onClick={() => setLanguage(language === 'fa' ? 'en' : 'fa')}
+              aria-label={language === 'fa' ? 'Switch to English' : 'Change language to Persian'}
+              className="effect-mobile-menu-language"
+            >
+              <Globe aria-hidden="true" />
+              <span>{language === 'fa' ? 'English' : 'فارسی'}</span>
+            </button>
+          </div>
           <div className="effect-mobile-menu-footer">
             <Link
               to={user ? '/admin' : '/login'}

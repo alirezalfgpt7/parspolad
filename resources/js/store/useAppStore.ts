@@ -49,6 +49,7 @@ export interface BootstrapPayload {
   logos?: Partial<BrandLogosSettings>;
   pages_config?: PagesConfigSettings;
   preloader?: Partial<PreloaderSettings>;
+  media?: SiteSettings['media'];
   is_authenticated: boolean;
 }
 

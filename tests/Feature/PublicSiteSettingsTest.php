@@ -30,6 +30,9 @@ it('persists public logo, social, contact bar, and SEO settings', function (): v
                 'info_bar_enabled' => false,
                 'info_bar_phone' => '09360000000',
             ],
+            'media' => [
+                'default_image_url' => '/storage/default-images/fallback.jpg',
+            ],
             'email' => [
                 'smtp_host' => '',
             ],
@@ -47,5 +50,6 @@ it('persists public logo, social, contact bar, and SEO settings', function (): v
         ->assertJsonPath('seo.meta_image', '/storage/seo/share.png')
         ->assertJsonPath('seo.robots', 'noindex,follow')
         ->assertJsonPath('site.info_bar_enabled', false)
-        ->assertJsonPath('site.info_bar_phone', '09360000000');
+        ->assertJsonPath('site.info_bar_phone', '09360000000')
+        ->assertJsonPath('media.default_image_url', '/storage/default-images/fallback.jpg');
 });

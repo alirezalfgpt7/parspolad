@@ -182,6 +182,23 @@ it('authenticates seeded super admin with Sanctum token and updates theme', func
         ->assertOk()
         ->assertJsonPath('public_page_title_settings.header_decoration', 'none');
 
+    $legacyTitleSettings = $updateTheme->json();
+    $legacyTitleSettings['public_page_title_settings']['about_show_decorative_cube'] = false;
+    $legacyTitleSettings['public_page_title_settings']['about_header_decoration'] = 'cube';
+    $this->withToken($token)->putJson('/api/v1/admin/themes', $legacyTitleSettings)
+        ->assertOk()
+        ->assertJsonPath('public_page_title_settings.header_decoration', 'none')
+        ->assertJsonMissingPath('public_page_title_settings.about_show_decorative_cube')
+        ->assertJsonMissingPath('public_page_title_settings.about_header_decoration');
+
+    $legacyOnlyTitleSettings = $updateTheme->json();
+    unset($legacyOnlyTitleSettings['public_page_title_settings']['header_decoration']);
+    $legacyOnlyTitleSettings['public_page_title_settings']['about_show_decorative_cube'] = true;
+    $this->withToken($token)->putJson('/api/v1/admin/themes', $legacyOnlyTitleSettings)
+        ->assertOk()
+        ->assertJsonPath('public_page_title_settings.header_decoration', 'cube')
+        ->assertJsonMissingPath('public_page_title_settings.about_show_decorative_cube');
+
     $invalidHeaderSettings = $updateTheme->json();
     $invalidHeaderSettings['landing_header_settings']['radius'] = 999;
     $this->withToken($token)->putJson('/api/v1/admin/themes', $invalidHeaderSettings)

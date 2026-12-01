@@ -29,6 +29,8 @@ export const DEFAULT_THEME_PALETTE: ThemePalette = {
 
 export const DEFAULT_INFO_BAR_ICON_COLOR = DEFAULT_THEME_PALETTE.primary;
 export const DEFAULT_INFO_BAR_ICON_HOVER_COLOR = '#991B1B';
+export const DEFAULT_SLIDE_TRANSITION_DURATION_MS = 1800;
+export const DEFAULT_SITE_IMAGE_URL = '/storage/hero/hero-rig.jpg';
 
 export const DEFAULT_LANDING_HEADER_SETTINGS: LandingHeaderSettings = {
   border_color: '#E2E8F0',

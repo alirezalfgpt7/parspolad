@@ -9,7 +9,11 @@ import { SeoHead } from '../../components/common/SeoHead.tsx';
 import { Breadcrumb } from '../../components/ui/Breadcrumb.tsx';
 import { PagePreloader } from '../../components/common/PagePreloader.tsx';
 import { sanitizeHtml } from '../../utils/sanitizeHtml.ts';
-import { DEFAULT_PUBLIC_PAGE_TITLE_SETTINGS } from '../../utils/brandingDefaults.ts';
+import { ZeroBrokenImage } from '../../components/ui/ZeroBrokenImage.tsx';
+import {
+  DEFAULT_PUBLIC_PAGE_TITLE_SETTINGS,
+  DEFAULT_SITE_IMAGE_URL,
+} from '../../utils/brandingDefaults.ts';
 import {
   cmsPageProseStyle,
   readCmsPageTypography,
@@ -90,7 +94,7 @@ export const AboutPage: React.FC = () => {
       <SeoHead
         title={page ? (language === 'fa' ? page.meta_title : page.meta_title_en || page.title_en) : ''}
         description={page ? (language === 'fa' ? page.meta_description : page.meta_description_en || page.meta_description) : ''}
-        image={page?.meta_image || imageUrl}
+        image={page?.meta_image || imageUrl || DEFAULT_SITE_IMAGE_URL}
         canonicalUrl={page?.canonical_url || undefined}
         language={language}
       />
@@ -109,8 +113,8 @@ export const AboutPage: React.FC = () => {
             titleClassName="text-2xl font-extrabold sm:text-3xl"
           />
 
-          <section className={`grid gap-6 ${imageUrl ? 'lg:grid-cols-12' : ''}`}>
-            <div className={`flex flex-col gap-5 rounded-3xl border border-(--theme-card-border) bg-(--theme-card-surface) p-5 shadow-(--theme-card-shadow) sm:p-7 ${imageUrl ? 'lg:col-span-7' : ''}`}>
+          <section className="grid gap-6 lg:grid-cols-12">
+            <div className="flex flex-col gap-5 rounded-3xl border border-(--theme-card-border) bg-(--theme-card-surface) p-5 shadow-(--theme-card-shadow) sm:p-7 lg:col-span-7">
               <div
                 className="cms-rich-content text-sm text-(--theme-text-muted)"
                 style={cmsPageProseStyle(resolvedTypography)}
@@ -127,22 +131,18 @@ export const AboutPage: React.FC = () => {
                 <ArrowLeft className="h-4 w-4 shrink-0 transition-transform group-hover:-translate-x-1" aria-hidden="true" />
               </Link>
             </div>
-            {imageUrl && (
-              <figure className="relative h-fit overflow-hidden rounded-3xl border border-(--theme-card-border) bg-(--theme-surface-muted) shadow-(--theme-card-shadow) lg:col-span-5">
-                <img
-                  src={imageUrl}
-                  alt={language === 'fa' ? 'محیط کارخانه پارس پولاد آقایی' : 'Pars Poolad Aghaee factory'}
-                  loading="lazy"
-                  decoding="async"
-                  className="block aspect-[4/3] w-full object-cover"
-                />
-                <div className="absolute inset-x-0 bottom-0 bg-linear-to-t from-black/70 to-transparent px-5 pb-5 pt-14">
-                  <figcaption className="text-sm font-bold text-white">
-                    {language === 'fa' ? 'پارس پولاد آقایی · توانمندی‌های تولیدی' : 'Pars Poolad Aghaee · Manufacturing'}
-                  </figcaption>
-                </div>
-              </figure>
-            )}
+            <figure className="relative h-fit overflow-hidden rounded-3xl border border-(--theme-card-border) bg-(--theme-surface-muted) shadow-(--theme-card-shadow) lg:col-span-5">
+              <ZeroBrokenImage
+                src={imageUrl || undefined}
+                alt={language === 'fa' ? 'محیط کارخانه پارس پولاد آقایی' : 'Pars Poolad Aghaee factory'}
+                className="block aspect-[4/3] w-full object-cover"
+              />
+              <div className="absolute inset-x-0 bottom-0 bg-linear-to-t from-black/70 to-transparent px-5 pb-5 pt-14">
+                <figcaption className="text-sm font-bold text-white">
+                  {language === 'fa' ? 'پارس پولاد آقایی · توانمندی‌های تولیدی' : 'Pars Poolad Aghaee · Manufacturing'}
+                </figcaption>
+              </div>
+            </figure>
           </section>
 
           {/* Effect 004: Overlapping Card Reveal Stack */}

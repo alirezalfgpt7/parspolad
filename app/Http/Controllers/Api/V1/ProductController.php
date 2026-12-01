@@ -1,0 +1,123 @@
+<?php
+
+namespace App\Http\Controllers\Api\V1;
+
+use App\Http\Controllers\Controller;
+use App\Http\Requests\ProductRecordRequest;
+use App\Http\Resources\AdminProductListResource;
+use App\Http\Resources\ProductResource;
+use App\Models\Product;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+
+class ProductController extends Controller
+{
+    public function adminIndex(Request $request): AnonymousResourceCollection
+    {
+        $filters = $request->validate([
+            'q' => ['sometimes', 'nullable', 'string', 'max:120'],
+            'per_page' => ['sometimes', 'integer', 'between:1,100'],
+            'sort_by' => ['sometimes', Rule::in(['name_fa', 'category_fa', 'model_code', 'id'])],
+            'sort_order' => ['sometimes', Rule::in(['asc', 'desc'])],
+        ]);
+        $query = Product::query();
+
+        if (($search = trim((string) ($filters['q'] ?? ''))) !== '') {
+            $query->where(fn ($sub) => $sub
+                ->where('name_fa', 'like', "%{$search}%")
+                ->orWhere('name_en', 'like', "%{$search}%")
+                ->orWhere('category_fa', 'like', "%{$search}%")
+                ->orWhere('category_en', 'like', "%{$search}%")
+                ->orWhere('model_code', 'like', "%{$search}%"));
+        }
+
+        return AdminProductListResource::collection(
+            $query->orderBy($filters['sort_by'] ?? 'id', $filters['sort_order'] ?? 'asc')
+                ->paginate($filters['per_page'] ?? 10)
+                ->withQueryString(),
+        );
+    }
+
+    public function adminShow(Product $product): ProductResource
+    {
+        return new ProductResource($product->load(['images', 'videos', 'documents']));
+    }
+
+    public function store(ProductRecordRequest $request): JsonResponse
+    {
+        $data = $request->validated();
+        $data['slug'] = ($data['slug'] ?? null) ?: Str::slug($data['name_en']).'-'.Str::lower(Str::random(6));
+
+        $product = DB::transaction(function () use ($data): Product {
+            $product = Product::query()->create(Arr::except($data, ['images', 'videos', 'documents']));
+            $this->syncMediaRelations($product, $data);
+
+            return $product;
+        });
+
+        return response()->json([
+            'data' => new ProductResource($product->load(['images', 'videos', 'documents'])),
+        ], 201);
+    }
+
+    public function update(ProductRecordRequest $request, Product $product): JsonResponse
+    {
+        $data = $request->validated();
+
+        DB::transaction(function () use ($product, $data): void {
+            $product->update(Arr::except($data, ['images', 'videos', 'documents']));
+            $this->syncMediaRelations($product, $data);
+        });
+
+        return response()->json([
+            'data' => new ProductResource($product->fresh(['images', 'videos', 'documents'])),
+        ]);
+    }
+
+    private function syncMediaRelations(Product $product, array $data): void
+    {
+        if (array_key_exists('images', $data)) {
+            $product->images()->delete();
+            $product->images()->createMany(array_map(
+                fn (string $image, int $index): array => ['image_url' => $image, 'sort_order' => $index],
+                array_values($data['images']),
+                array_keys(array_values($data['images'])),
+            ));
+        }
+
+        if (array_key_exists('videos', $data)) {
+            $product->videos()->delete();
+            $product->videos()->createMany(array_map(
+                fn (string $video, int $index): array => ['video_url' => $video, 'sort_order' => $index],
+                array_values($data['videos']),
+                array_keys(array_values($data['videos'])),
+            ));
+        }
+
+        if (array_key_exists('documents', $data)) {
+            $product->documents()->delete();
+            $product->documents()->createMany(array_map(
+                fn (array $document, int $index): array => [
+                    ...$document,
+                    'file_type' => $document['file_type'] ?? 'pdf',
+                    'requires_auth' => $document['requires_auth'] ?? false,
+                    'sort_order' => $index,
+                ],
+                array_values($data['documents']),
+                array_keys(array_values($data['documents'])),
+            ));
+        }
+    }
+
+    public function destroy(Product $product): JsonResponse
+    {
+        $product->delete();
+
+        return response()->json(['message' => 'محصول حذف شد.']);
+    }
+}

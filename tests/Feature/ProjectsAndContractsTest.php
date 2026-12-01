@@ -16,6 +16,7 @@ use App\Models\ProjectCategory;
 use App\Models\Service;
 use App\Models\TeamMember;
 use Database\Seeders\DatabaseSeeder;
+use Database\Seeders\ProductMediaSeeder;
 
 beforeEach(fn () => $this->seed(DatabaseSeeder::class));
 
@@ -310,6 +311,82 @@ it('creates, edits, and returns project gallery images, videos, and documents', 
     $this->withToken($token)->getJson("/api/v1/admin/projects/{$projectId}")
         ->assertOk()
         ->assertJsonPath('data.videos.0', '/storage/videos/project-2.webm');
+});
+
+it('creates and edits product images, videos, and downloadable documents', function (): void {
+    $token = $this->postJson('/api/v1/auth/login', loginPayloadWithCaptcha($this))
+        ->assertOk()
+        ->json('token');
+
+    $created = $this->withToken($token)->postJson('/api/v1/admin/products', [
+        'slug' => 'product-media-editor-test',
+        'name_fa' => 'محصول دارای رسانه',
+        'name_en' => 'Product with media',
+        'category_fa' => 'تجهیزات سرچاهی',
+        'category_en' => 'Wellhead equipment',
+        'model_code' => 'PPA-MEDIA-1',
+        'pressure_rating' => '5000 PSI',
+        'standard' => 'API 6A',
+        'summary_fa' => 'شرح محصول',
+        'summary_en' => 'Product description',
+        'specs' => ['pressure' => '5000 PSI'],
+        'image_url' => '/storage/products/main.jpg',
+        'images' => ['/storage/products/gallery-1.jpg'],
+        'videos' => ['/storage/videos/product-1.webm'],
+        'documents' => [[
+            'title_fa' => 'راهنمای محصول',
+            'title_en' => 'Product manual',
+            'file_url' => '/storage/products/manual.pdf',
+            'file_type' => 'PDF',
+            'requires_auth' => false,
+        ]],
+    ])->assertCreated()
+        ->assertJsonPath('data.images.0', '/storage/products/gallery-1.jpg')
+        ->assertJsonPath('data.videos.0', '/storage/videos/product-1.webm')
+        ->assertJsonPath('data.documents.0.title_en', 'Product manual');
+
+    $this->withToken($token)->getJson('/api/v1/admin/products?q='.urlencode('PPA-MEDIA-1'))
+        ->assertOk()
+        ->assertJsonPath('data.0.slug', 'product-media-editor-test');
+
+    $productId = $created->json('data.id');
+    $this->withToken($token)->putJson("/api/v1/admin/products/{$productId}", [
+        'images' => [],
+        'videos' => ['/storage/videos/product-2.mp4'],
+        'documents' => [],
+    ])->assertOk()
+        ->assertJsonPath('data.images', [])
+        ->assertJsonPath('data.videos.0', '/storage/videos/product-2.mp4')
+        ->assertJsonPath('data.documents', []);
+
+    $this->withToken($token)->getJson("/api/v1/admin/products/{$productId}")
+        ->assertOk()
+        ->assertJsonPath('data.videos.0', '/storage/videos/product-2.mp4');
+
+    $this->getJson('/api/v1/products/product-media-editor-test')
+        ->assertOk()
+        ->assertJsonPath('data.images', [])
+        ->assertJsonPath('data.videos.0', '/storage/videos/product-2.mp4');
+});
+
+it('seeds optional product media collections when provided by product seed data', function (): void {
+    $product = Product::factory()->create();
+
+    ProductMediaSeeder::sync($product, [
+        'images' => ['/storage/products/seeded-gallery.jpg'],
+        'videos' => ['/storage/videos/seeded-product.mp4'],
+        'documents' => [[
+            'title_fa' => 'راهنمای محصول',
+            'title_en' => 'Product manual',
+            'file_url' => '/storage/products/seeded-manual.pdf',
+            'file_type' => 'PDF',
+            'requires_auth' => false,
+        ]],
+    ]);
+
+    expect($product->images()->pluck('image_url')->all())->toBe(['/storage/products/seeded-gallery.jpg'])
+        ->and($product->videos()->pluck('video_url')->all())->toBe(['/storage/videos/seeded-product.mp4'])
+        ->and($product->documents()->first()?->title_en)->toBe('Product manual');
 });
 
 it('rejects public messages that fill the honeypot field', function (): void {

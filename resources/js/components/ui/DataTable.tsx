@@ -36,10 +36,12 @@ interface DataTableProps<T> {
   onSortChange?: (sortBy: string, direction: TableSortDirection) => void;
   rowKey?: (row: T) => React.Key;
   loading?: boolean;
+  loadingText?: React.ReactNode;
   emptyText?: React.ReactNode;
   actions?: React.ReactNode;
-  mobileRenderer?: (row: T) => React.ReactNode;
+  mobileRenderer?: (row: T, visibleColumnKeys: string[]) => React.ReactNode;
   tableLabel?: string;
+  headerVariant?: 'default' | 'primary';
   showCount?: boolean;
   visibleColumnKeys?: string[];
   onVisibleColumnKeysChange?: (keys: string[]) => void;
@@ -67,10 +69,12 @@ export function DataTable<T>({
   onSortChange,
   rowKey,
   loading = false,
+  loadingText = 'در حال بارگذاری...',
   emptyText = 'داده‌ای برای نمایش وجود ندارد.',
   actions,
   mobileRenderer,
   tableLabel,
+  headerVariant = 'default',
   showCount = true,
   visibleColumnKeys,
   onVisibleColumnKeysChange,
@@ -176,7 +180,11 @@ export function DataTable<T>({
     <div className={responsive ? 'hidden overflow-x-auto rounded-t-2xl md:block' : 'overflow-x-auto rounded-t-2xl'}>
       <table aria-label={tableLabel} className="w-full border-collapse text-start text-sm tabular-nums">
         <thead>
-          <tr className="border-b border-(--theme-border) bg-(--theme-surface-muted) text-xs font-semibold text-(--theme-text-muted)">
+          <tr className={`border-b border-(--theme-border) text-xs font-semibold ${
+            headerVariant === 'primary'
+              ? 'bg-(--theme-primary) text-(--theme-primary-foreground)'
+              : 'bg-(--theme-surface-muted) text-(--theme-text-muted)'
+          }`}>
             {displayedColumns.map((column) => {
               const sortKey = column.sortKey ?? column.key;
               const sortable = onSortChange ? Boolean(column.sortKey || column.sortValue) : Boolean(column.sortValue);
@@ -320,8 +328,13 @@ export function DataTable<T>({
               ? `نمایش ${firstRow.toLocaleString('fa-IR')} تا ${lastRow.toLocaleString('fa-IR')} از ${totalRows.toLocaleString('fa-IR')}`
               : 'رکوردی برای نمایش نیست'}
           </span>
-          {loading && <span aria-live="polite">در حال بارگذاری...</span>}
+          {loading && <span aria-live="polite">{loadingText}</span>}
         </div>
+      )}
+      {loading && !showCount && (
+        <p role="status" className="px-4 py-2.5 text-center text-xs text-(--theme-text-muted)">
+          {loadingText}
+        </p>
       )}
 
       {mobileRenderer ? (
@@ -336,7 +349,7 @@ export function DataTable<T>({
               <div className="px-3 py-10 text-center text-sm text-(--theme-text-muted)">{emptyText}</div>
             ) : visible.map((row, index) => (
               <React.Fragment key={rowKey ? rowKey(row) : index}>
-                {mobileRenderer(row)}
+                {mobileRenderer(row, displayedColumns.map((column) => column.key))}
               </React.Fragment>
             ))}
           </div>

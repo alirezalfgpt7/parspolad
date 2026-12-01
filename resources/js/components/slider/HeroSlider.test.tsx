@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useAppStore } from '../../store/useAppStore.ts';
 import type { Slide } from '../../types/index.ts';
 import { HeroSlider } from './HeroSlider.tsx';
+import { DEFAULT_SLIDE_TRANSITION_DURATION_MS } from '../../utils/brandingDefaults.ts';
 
 vi.mock('../../services/api.ts', () => ({
   mediaUrl: (path: string) => (
@@ -31,6 +32,7 @@ const videoSlide: Slide = {
   button_color: '#B91C1C',
   overlay_gradient: '',
   duration_ms: 6000,
+  transition_duration_ms: DEFAULT_SLIDE_TRANSITION_DURATION_MS,
   effect: 'fade',
   text_animation: 'fade-up',
   particles_enabled: false,
@@ -148,5 +150,22 @@ describe('HeroSlider responsive media', () => {
       expect(container.querySelector('section')?.getAttribute('style')).toBe('height: calc(100dvh - 104px);');
     });
     header.remove();
+  });
+
+  it('uses the configured transition duration for slide and media effects', () => {
+    const slide: Slide = {
+      ...videoSlide,
+      media_type: 'image',
+      desktop_media: '/storage/hero/slide.jpg',
+      transition_duration_ms: 2400,
+    };
+    const { container } = render(
+      <MemoryRouter>
+        <HeroSlider slides={[slide]} />
+      </MemoryRouter>,
+    );
+
+    expect(container.querySelector('.effect-hero-slide')?.getAttribute('style')).toContain('transition-duration: 2400ms');
+    expect(container.querySelector('.effect-hero-media')?.getAttribute('style')).toContain('transition-duration: 2400ms');
   });
 });

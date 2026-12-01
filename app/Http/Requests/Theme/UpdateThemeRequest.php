@@ -9,13 +9,30 @@ class UpdateThemeRequest extends FormRequest
     protected function prepareForValidation(): void
     {
         $settings = $this->input('public_page_title_settings');
-        if (! is_string($settings)) {
-            return;
+        if ($settings instanceof \stdClass) {
+            $settings = (array) $settings;
         }
 
-        $decoded = json_decode($settings, true);
-        if (json_last_error() === JSON_ERROR_NONE && is_array($decoded)) {
-            $this->merge(['public_page_title_settings' => $decoded]);
+        if (is_string($settings)) {
+            $decoded = json_decode($settings, true);
+            if (json_last_error() === JSON_ERROR_NONE && is_array($decoded)) {
+                $settings = $decoded;
+            }
+        }
+
+        if (is_array($settings)) {
+            if (! array_key_exists('header_decoration', $settings)) {
+                if (in_array($settings['about_header_decoration'] ?? null, ['icon', 'cube', 'none'], true)) {
+                    $settings['header_decoration'] = $settings['about_header_decoration'];
+                } elseif (is_bool($settings['about_show_decorative_cube'] ?? null)) {
+                    $settings['header_decoration'] = $settings['about_show_decorative_cube'] ? 'cube' : 'icon';
+                }
+            }
+            unset(
+                $settings['about_header_decoration'],
+                $settings['about_show_decorative_cube'],
+            );
+            $this->merge(['public_page_title_settings' => $settings]);
         }
     }
 

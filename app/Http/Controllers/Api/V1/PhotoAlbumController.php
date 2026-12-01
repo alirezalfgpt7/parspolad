@@ -46,7 +46,7 @@ class PhotoAlbumController extends Controller
                 'cover_url' => $album->cover?->requires_auth ? null : $album->cover?->url,
                 'cover_thumbnail_url' => $album->cover?->requires_auth
                     ? null
-                    : ($album->cover ? $this->thumbnailUrl($album, $album->cover) : null),
+                    : ($album->cover ? $this->publicPreviewUrl($album, $album->cover) : null),
                 'media_count' => $album->media_count,
                 'updated_at' => $album->updated_at,
             ])->values(),
@@ -220,7 +220,26 @@ class PhotoAlbumController extends Controller
             'description_fa' => ['nullable', 'string', 'max:2000'],
             'description_en' => ['nullable', 'string', 'max:2000'],
             'cover_media_id' => ['nullable', 'integer'],
-            'layout' => ['required', Rule::in(['grid', 'masonry', 'mosaic', 'slider'])],
+            'layout' => ['required', Rule::in(['grid', 'masonry', 'mosaic', 'slider', 'gallery3d'])],
+            'gallery3d_settings' => ['sometimes', 'array:autoplay,autoplayInterval,transitionSpeed,pauseOnHover,visibleSideCards,showArrows,showDots,showCounter,showCaptions,lightbox,loop,cardWidth,gap,sideScale,sideOpacity,sideBlur,curve,perspective'],
+            'gallery3d_settings.autoplay' => ['required_with:gallery3d_settings', 'boolean'],
+            'gallery3d_settings.autoplayInterval' => ['required_with:gallery3d_settings', 'integer', 'between:1000,15000'],
+            'gallery3d_settings.transitionSpeed' => ['required_with:gallery3d_settings', 'integer', 'between:100,2500'],
+            'gallery3d_settings.pauseOnHover' => ['required_with:gallery3d_settings', 'boolean'],
+            'gallery3d_settings.visibleSideCards' => ['required_with:gallery3d_settings', 'integer', 'between:1,3'],
+            'gallery3d_settings.showArrows' => ['required_with:gallery3d_settings', 'boolean'],
+            'gallery3d_settings.showDots' => ['required_with:gallery3d_settings', 'boolean'],
+            'gallery3d_settings.showCounter' => ['required_with:gallery3d_settings', 'boolean'],
+            'gallery3d_settings.showCaptions' => ['required_with:gallery3d_settings', 'boolean'],
+            'gallery3d_settings.lightbox' => ['required_with:gallery3d_settings', 'boolean'],
+            'gallery3d_settings.loop' => ['required_with:gallery3d_settings', 'boolean'],
+            'gallery3d_settings.cardWidth' => ['required_with:gallery3d_settings', 'integer', 'between:220,700'],
+            'gallery3d_settings.gap' => ['required_with:gallery3d_settings', 'integer', 'between:0,100'],
+            'gallery3d_settings.sideScale' => ['required_with:gallery3d_settings', 'numeric', 'between:0.4,1'],
+            'gallery3d_settings.sideOpacity' => ['required_with:gallery3d_settings', 'numeric', 'between:0,1'],
+            'gallery3d_settings.sideBlur' => ['required_with:gallery3d_settings', 'numeric', 'between:0,10'],
+            'gallery3d_settings.curve' => ['required_with:gallery3d_settings', 'integer', 'between:0,100'],
+            'gallery3d_settings.perspective' => ['required_with:gallery3d_settings', 'integer', 'between:500,2000'],
             'columns' => ['required', 'integer', 'between:2,8'],
             'rows' => ['required', 'integer', 'between:1,10'],
             'transition' => ['required', Rule::in(['fade', 'slide', 'zoom'])],
@@ -292,6 +311,7 @@ class PhotoAlbumController extends Controller
             'description_en' => $album->description_en,
             'cover_media_id' => $album->cover_media_id,
             'layout' => $album->layout,
+            'gallery3d_settings' => $album->gallery3d_settings,
             'columns' => $album->columns,
             'rows' => $album->rows,
             'transition' => $album->transition,
@@ -305,7 +325,9 @@ class PhotoAlbumController extends Controller
                     'id' => $file->id,
                     'name' => $file->name,
                     'url' => $public ? $this->originalUrl($album, $file) : $file->url,
-                    'thumbnail_url' => $this->thumbnailUrl($album, $file),
+                    'thumbnail_url' => $public
+                        ? $this->publicPreviewUrl($album, $file)
+                        : $this->thumbnailUrl($album, $file),
                     'hero_url' => $public ? null : ($file->relationLoaded('variants')
                         ? $file->variants->firstWhere('variant', 'hero')?->url
                         : null),
@@ -322,6 +344,17 @@ class PhotoAlbumController extends Controller
     private function thumbnailUrl(PhotoAlbum $album, MediaFile $media): string
     {
         return '/albums/'.$album->slug.'/media/'.$media->id.'/thumbnail';
+    }
+
+    private function publicPreviewUrl(PhotoAlbum $album, MediaFile $media): string
+    {
+        $thumbnail = $media->relationLoaded('variants')
+            ? $media->variants->firstWhere('variant', 'thumbnail')
+            : null;
+
+        return filled($thumbnail?->url)
+            ? $thumbnail->url
+            : $this->originalUrl($album, $media);
     }
 
     private function originalUrl(PhotoAlbum $album, MediaFile $media): string

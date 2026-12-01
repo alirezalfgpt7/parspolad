@@ -1,6 +1,6 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, RotateCcw, Search, SlidersHorizontal } from 'lucide-react';
 import { z } from 'zod';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -17,6 +17,15 @@ import { sanitizeHtml } from '../../utils/sanitizeHtml.ts';
 import { InlineLoader } from '../../components/common/InlineLoader.tsx';
 import { CmsPageIntro } from '../../components/common/CmsPageIntro.tsx';
 import { getArticleImageObjectFit } from '../../utils/articleImageFit.ts';
+import { SearchableSelect } from '../../components/ui/SearchableSelect.tsx';
+import { NewsArticleCard } from '../../components/public/NewsArticleCard.tsx';
+
+interface ArticleCategoryOption {
+  id: number;
+  slug: string;
+  name_fa: string;
+  name_en: string;
+}
 
 interface ArticleComment {
   id: number;
@@ -41,6 +50,12 @@ export const NewsPage: React.FC = () => {
   const { language, bootstrap } = useAppStore();
   const addToast = useAppStore((s) => s.addToast);
   const [articles, setArticles] = useState<Article[]>([]);
+  const [articleCategories, setArticleCategories] = useState<ArticleCategoryOption[]>([]);
+  const [category, setCategory] = useState('');
+  const [searchInput, setSearchInput] = useState('');
+  const [search, setSearch] = useState('');
+  const [articlesLoading, setArticlesLoading] = useState(true);
+  const [articlesError, setArticlesError] = useState('');
   const [articlePage, setArticlePage] = useState(1);
   const [articleLastPage, setArticleLastPage] = useState(1);
   const [single, setSingle] = useState<Article | null>(null);
@@ -69,6 +84,32 @@ export const NewsPage: React.FC = () => {
     setCaptchaRefreshToken((token) => token + 1);
     setValue('captcha', '', { shouldValidate: false });
   };
+
+  useEffect(() => {
+    if (slug) return;
+    let active = true;
+    apiRequest<{ data: ArticleCategoryOption[] }>('/articles/filters')
+      .then((response) => {
+        if (active) setArticleCategories(response.data);
+      })
+      .catch((error: unknown) => {
+        if (active) {
+          addToast('error', error instanceof Error ? error.message : 'دریافت دسته‌های اخبار ناموفق بود.');
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [slug, addToast]);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setSearch(searchInput.trim());
+      setArticlePage(1);
+    }, 250);
+    return () => window.clearTimeout(timer);
+  }, [searchInput]);
 
   useEffect(() => {
     let active = true;
@@ -126,21 +167,55 @@ export const NewsPage: React.FC = () => {
   useEffect(() => {
     if (slug) return;
     let active = true;
-    apiRequest<{ data: Article[]; meta: { last_page: number } }>(`/articles?page=${articlePage}&per_page=9`)
-      .then((response) => {
-        if (active) {
-          setArticles(response.data);
-          setArticleLastPage(response.meta.last_page);
-        }
-      })
-      .catch((error: unknown) => {
-        if (active) addToast('error', error instanceof Error ? error.message : 'دریافت فهرست مقالات ناموفق بود.');
-      });
+    const query = new URLSearchParams({ page: String(articlePage), per_page: '9' });
+    if (search) query.set('q', search);
+    if (category) query.set('category', category);
+    setArticlesLoading(true);
+    setArticlesError('');
+    const timer = window.setTimeout(() => {
+      apiRequest<{ data: Article[]; meta: { last_page: number } }>(`/articles?${query.toString()}`)
+        .then((response) => {
+          if (active) {
+            setArticles(response.data);
+            setArticleLastPage(response.meta.last_page);
+          }
+        })
+        .catch((error: unknown) => {
+          if (active) {
+            const message = error instanceof Error ? error.message : 'دریافت فهرست مقالات ناموفق بود.';
+            setArticlesError(message);
+            addToast('error', message);
+          }
+        })
+        .finally(() => {
+          if (active) setArticlesLoading(false);
+        });
+    }, 200);
 
     return () => {
       active = false;
+      window.clearTimeout(timer);
     };
-  }, [slug, articlePage, addToast]);
+  }, [slug, articlePage, category, search, addToast]);
+
+  const categoryOptions = useMemo(
+    () => [
+      { value: '', label: language === 'fa' ? 'همهٔ دسته‌ها' : 'All categories' },
+      ...articleCategories.map((item) => ({
+        value: item.slug,
+        label: language === 'fa' ? item.name_fa : item.name_en || item.name_fa,
+      })),
+    ],
+    [articleCategories, language],
+  );
+
+  const hasActiveFilters = Boolean(searchInput.trim() || category);
+  const resetArticleFilters = () => {
+    setSearchInput('');
+    setSearch('');
+    setCategory('');
+    setArticlePage(1);
+  };
 
   const submitComment = async (data: CommentFormValues) => {
     if (!slug) return;
@@ -326,44 +401,92 @@ export const NewsPage: React.FC = () => {
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
       <CmsPageIntro slug="news" className="mb-8" />
-      <div id="news-list" className="grid grid-cols-1 gap-6 md:grid-cols-3">
-        {articles.map((art) => (
-          <Link
-            key={art.id}
-            to={`/news/${art.slug}`}
-            className="group overflow-hidden rounded-2xl border border-(--theme-card-border) bg-(--theme-card-surface) shadow-(--theme-card-shadow) transition-[border-color,box-shadow,transform] hover:-translate-y-0.5 hover:border-(--theme-card-border-hover) hover:shadow-(--theme-card-shadow-hover)"
-          >
-            <div className="h-48 overflow-hidden bg-(--theme-surface-muted)">
-              <ZeroBrokenImage
-                src={art.cover_image}
-                alt={art.title_fa}
-                className="h-full w-full transition-transform duration-300 group-hover:scale-105"
-                style={{ objectFit: getArticleImageObjectFit(art.image_fit), objectPosition: 'center' }}
+      <div
+        id="news-list"
+        className="grid items-start gap-5 lg:grid-cols-[17rem_minmax(0,1fr)]"
+        dir={language === 'fa' ? 'rtl' : 'ltr'}
+      >
+        <aside className="min-w-0 lg:sticky lg:top-6 lg:self-start">
+          <section className="rounded-2xl border border-(--theme-card-border) bg-(--theme-card-surface) p-4 shadow-(--theme-card-shadow) sm:p-5">
+            <div className="mb-4 flex items-center justify-between gap-3">
+              <h2 className="flex items-center gap-2 text-sm font-bold text-(--theme-text)">
+                <SlidersHorizontal className="h-4 w-4 text-(--theme-primary-ink)" aria-hidden="true" />
+                {language === 'fa' ? 'جستجو و فیلتر اخبار' : 'News search & filters'}
+              </h2>
+              {hasActiveFilters && (
+                <button
+                  type="button"
+                  onClick={resetArticleFilters}
+                  className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold text-(--theme-primary-ink) transition hover:bg-(--theme-surface-muted)"
+                >
+                  <RotateCcw className="h-3 w-3" aria-hidden="true" />
+                  {language === 'fa' ? 'پاک‌کردن' : 'Clear'}
+                </button>
+              )}
+            </div>
+            <div className="space-y-3">
+              <div>
+                <label htmlFor="news-search" className="mb-1.5 block text-xs font-medium text-(--theme-text-muted)">
+                  {language === 'fa' ? 'جستجوی عنوان یا متن مقاله' : 'Search title or article text'}
+                </label>
+                <div className="relative">
+                  <Search className="pointer-events-none absolute inset-s-3 top-1/2 h-4 w-4 -translate-y-1/2 text-(--theme-placeholder)" aria-hidden="true" />
+                  <input
+                    id="news-search"
+                    type="search"
+                    value={searchInput}
+                    onChange={(event) => {
+                      setSearchInput(event.target.value);
+                      setArticlePage(1);
+                    }}
+                    placeholder={language === 'fa' ? 'جستجو...' : 'Search...'}
+                    className="h-10.5 w-full rounded-xl border border-(--theme-input-border) bg-(--theme-input-bg) pe-3 ps-9 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) focus:border-(--theme-primary) focus:outline-none"
+                  />
+                </div>
+              </div>
+              <SearchableSelect
+                label={language === 'fa' ? 'دسته‌بندی' : 'Category'}
+                options={categoryOptions}
+                value={category}
+                onChange={(value) => {
+                  setCategory(value);
+                  setArticlePage(1);
+                }}
+                placeholder={language === 'fa' ? 'همهٔ دسته‌ها' : 'All categories'}
+                searchPlaceholder={language === 'fa' ? 'جستجوی دسته...' : 'Search categories...'}
+                allowClear
               />
             </div>
-            <div className="p-5">
-              <div className="flex items-center gap-2 text-xs text-(--theme-text-muted) tabular-nums">
-                <span>{language === 'fa' ? art.category_fa : art.category_en}</span>
-                <span>·</span>
-                <span>{art.published_at}</span>
-                {art.author_fa && (
-                  <>
-                    <span>·</span>
-                    <span>نویسنده: {art.author_fa}</span>
-                  </>
-                )}
-              </div>
-              <h2 className="mt-2 text-base font-bold text-(--theme-text) group-hover:text-(--theme-primary-ink)">
-                {language === 'fa' ? art.title_fa : art.title_en}
-              </h2>
-              <p className="mt-2 line-clamp-3 text-xs text-(--theme-text-muted)">
-                {language === 'fa' ? art.excerpt_fa : art.excerpt_en}
-              </p>
+          </section>
+        </aside>
+
+        <section className="min-w-0" aria-busy={articlesLoading}>
+          {articlesLoading ? (
+            <div className="grid grid-cols-1 gap-5 md:grid-cols-2 2xl:grid-cols-3">
+              {Array.from({ length: 3 }, (_, index) => (
+                <div key={index} className="h-[25rem] animate-pulse rounded-2xl bg-(--theme-surface-muted)" />
+              ))}
             </div>
-          </Link>
-        ))}
+          ) : articlesError ? (
+            <div role="alert" className="rounded-2xl border border-red-500/20 bg-(--theme-card-surface) p-6 text-sm text-red-600">
+              {articlesError}
+            </div>
+          ) : articles.length === 0 ? (
+            <div className="rounded-2xl border border-(--theme-card-border) bg-(--theme-card-surface) p-12 text-center text-sm text-(--theme-text-muted) shadow-(--theme-card-shadow)">
+              {language === 'fa' ? 'مقاله‌ای با این جستجو و فیلترها پیدا نشد.' : 'No articles match these search and filter options.'}
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 items-stretch gap-5 md:grid-cols-2 2xl:grid-cols-3">
+              {articles.map((article) => (
+                <NewsArticleCard key={article.id} article={article} language={language} />
+              ))}
+            </div>
+          )}
+          {!articlesLoading && !articlesError && (
+            <Pagination page={articlePage} lastPage={articleLastPage} onChange={setArticlePage} />
+          )}
+        </section>
       </div>
-      <Pagination page={articlePage} lastPage={articleLastPage} onChange={setArticlePage} />
     </div>
   );
 };

@@ -17,7 +17,7 @@ return new class extends Migration
             $table->text('description_fa')->nullable();
             $table->text('description_en')->nullable();
             $table->foreignId('cover_media_id')->nullable()->constrained('media_files')->nullOnDelete();
-            $table->string('layout', 20)->default('grid');
+            $table->string('layout', 20)->default('gallery3d');
             $table->unsignedTinyInteger('columns')->default(3);
             $table->unsignedTinyInteger('rows')->default(2);
             $table->string('transition', 20)->default('fade');

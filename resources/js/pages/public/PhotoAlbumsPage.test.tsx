@@ -29,13 +29,14 @@ const album: PhotoAlbum = {
     { id: 3, name: 'image-3.jpg', url: '/storage/image-3.jpg', thumbnail_url: '/storage/image-3-thumb.webp' },
   ],
 };
+let albumResponse = album;
 
 vi.mock('../../services/api.ts', () => ({
   apiUrl: (path: string) => `/api/v1${path}`,
   mediaUrl: (path: string) => path.startsWith('/storage/') ? path : `/api/v1${path}`,
   apiRequest: vi.fn((path: string) => {
     if (path === '/albums/field-operations') {
-      return Promise.resolve({ data: album });
+      return Promise.resolve({ data: albumResponse });
     }
 
     return Promise.resolve({
@@ -86,7 +87,10 @@ vi.mock('../../components/common/SeoHead.tsx', () => ({ SeoHead: () => null }));
 vi.mock('../../components/effects/AnimatedBackground.tsx', () => ({ AnimatedBackground: () => null }));
 
 describe('PhotoAlbumsPage', () => {
-  beforeEach(() => cleanup());
+  beforeEach(() => {
+    cleanup();
+    albumResponse = album;
+  });
 
   it('lists albums with their cover thumbnails', async () => {
     render(
@@ -144,5 +148,34 @@ describe('PhotoAlbumsPage', () => {
     fireEvent.keyDown(window, { key: 'Escape' });
     await waitFor(() => expect(document.body.querySelector('.photo-album-fullscreen')).toBeNull());
     expect(screen.getByRole('button', { name: 'شبکه‌ای' })).toBeTruthy();
+  });
+
+  it('renders the configurable 3D gallery and opens the active image in a lightbox', async () => {
+    albumResponse = {
+      ...album,
+      layout: 'gallery3d',
+      gallery3d_settings: {
+        autoplay: false,
+        transitionSpeed: 900,
+        visibleSideCards: 1,
+      },
+    };
+
+    const { container } = render(
+      <MemoryRouter initialEntries={['/albums/field-operations']}>
+        <Routes>
+          <Route path="/albums/:slug" element={<PhotoAlbumsPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    await screen.findByRole('heading', { name: 'عملیات میدانی', level: 1 });
+    expect(container.querySelector('.gallery3d')).toBeTruthy();
+    expect(container.querySelector('.gallery3d__card')?.getAttribute('style')).toContain('900ms');
+
+    fireEvent.click(screen.getByRole('button', { name: 'تصویر بعدی' }));
+    expect(screen.getByText('02 / 03')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'image-2.jpg' }));
+    expect(screen.getByRole('dialog', { name: 'image-2.jpg' })).toBeTruthy();
   });
 });

@@ -350,6 +350,7 @@ class AdminContentController extends Controller
             'slides.*.button_color' => ['required', 'string', 'max:20'],
             'slides.*.overlay_gradient' => ['nullable', 'string', 'max:255'],
             'slides.*.duration_ms' => ['required', 'integer', 'min:3000', 'max:30000'],
+            'slides.*.transition_duration_ms' => ['sometimes', 'integer', 'min:500', 'max:5000'],
             'slides.*.effect' => ['required', new \Illuminate\Validation\Rules\Enum(SlideEffectEnum::class)],
             'slides.*.text_animation' => ['required', new \Illuminate\Validation\Rules\Enum(SlideTextAnimationEnum::class)],
             'slides.*.particles_enabled' => ['required', 'boolean'],

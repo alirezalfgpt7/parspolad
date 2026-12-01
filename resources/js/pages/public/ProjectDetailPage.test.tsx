@@ -73,6 +73,7 @@ describe('ProjectDetailPage', () => {
     expect(await screen.findByRole('heading', { name: project.title_fa })).toBeTruthy();
     expect(apiRequest).toHaveBeenCalledWith(`/projects/${project.slug}`);
     expect(screen.queryByText('در حال دریافت اطلاعات پروژه...')).toBeNull();
+    expect(screen.getByAltText(project.title_fa)).toBeTruthy();
   });
 
   it('shows a retry and return option instead of an endless loader on failure', async () => {

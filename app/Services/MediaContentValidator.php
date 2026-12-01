@@ -36,7 +36,7 @@ class MediaContentValidator
 
         abort_unless($valid, 422, 'محتوای فایل با پسوند آن مطابقت ندارد یا این فرمت پشتیبانی نمی‌شود.');
 
-        return $mimeType;
+        return $extension === 'webm' ? 'video/webm' : $mimeType;
     }
 
     private function isOfficeArchive(string $content, string $requiredEntry): bool

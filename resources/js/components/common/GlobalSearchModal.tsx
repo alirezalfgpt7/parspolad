@@ -147,7 +147,7 @@ export const GlobalSearchModal: React.FC = () => {
                     <button
                       key={l.id}
                       type="button"
-                      onClick={() => go('/contracts-licenses')}
+                      onClick={() => go('/licenses')}
                       className="flex w-full items-center justify-between rounded-lg px-3 py-2 text-start text-sm text-(--theme-text) transition-colors hover:bg-(--theme-surface-muted)"
                     >
                       <span>{language === 'fa' ? l.title_fa : l.title_en}</span>

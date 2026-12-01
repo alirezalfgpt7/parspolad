@@ -17,7 +17,8 @@ import { useMinimumDisplayDuration } from './hooks/useMinimumDisplayDuration.ts'
 
 const AboutPage = lazy(() => import('./pages/public/AboutPage.tsx').then((module) => ({ default: module.AboutPage })));
 const ContactPage = lazy(() => import('./pages/public/ContactPage.tsx').then((module) => ({ default: module.ContactPage })));
-const ContractsLicensesPage = lazy(() => import('./pages/public/ContractsLicensesPage.tsx').then((module) => ({ default: module.ContractsLicensesPage })));
+const ContractsPage = lazy(() => import('./pages/public/ContractsPage.tsx').then((module) => ({ default: module.ContractsPage })));
+const LicensesPage = lazy(() => import('./pages/public/LicensesPage.tsx').then((module) => ({ default: module.LicensesPage })));
 const HomePage = lazy(() => import('./pages/public/HomePage.tsx').then((module) => ({ default: module.HomePage })));
 const MachineryPage = lazy(() => import('./pages/public/MachineryPage.tsx').then((module) => ({ default: module.MachineryPage })));
 const PhotoAlbumsPage = lazy(() => import('./pages/public/PhotoAlbumsPage.tsx').then((module) => ({ default: module.PhotoAlbumsPage })));
@@ -119,7 +120,9 @@ export default function App() {
               <Route path="/products/:slug" element={<ProductDetailPage />} />
               <Route path="/projects" element={<ProjectsPage />} />
               <Route path="/projects/:slug" element={<ProjectDetailPage />} />
-              <Route path="/contracts-licenses" element={<ContractsLicensesPage />} />
+              <Route path="/contracts" element={<ContractsPage />} />
+              <Route path="/licenses" element={<LicensesPage />} />
+              <Route path="/contracts-licenses" element={<Navigate to="/contracts" replace />} />
               <Route path="/org-chart" element={<OrgChartPage />} />
               <Route path="/news" element={<NewsPage />} />
               <Route path="/news/:slug" element={<NewsPage />} />

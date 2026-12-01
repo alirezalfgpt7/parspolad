@@ -5,8 +5,10 @@ namespace App\Http\Controllers\Api\V1;
 use App\Enums\NotificationChannelEnum;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Contact\StoreContactMessageRequest;
+use App\Http\Resources\ProductResource;
 use App\Jobs\DispatchNotificationJob;
 use App\Models\Article;
+use App\Models\ArticleCategory;
 use App\Models\ContactMessage;
 use App\Models\Contract;
 use App\Models\Department;
@@ -26,6 +28,7 @@ use App\Services\SitemapService;
 use App\Services\TicketService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class PublicController extends Controller
 {
@@ -51,6 +54,7 @@ class PublicController extends Controller
             'logos' => $data['settings']['logos'] ?? [],
             'pages_config' => $data['settings']['pages_config'] ?? [],
             'preloader' => $data['settings']['preloader'] ?? [],
+            'media' => $data['settings']['media'] ?? [],
             'is_authenticated' => $request->user('sanctum') !== null,
         ])->header('Cache-Control', 'no-store, private, max-age=0');
     }
@@ -136,7 +140,12 @@ class PublicController extends Controller
     public function product(string $slug): JsonResponse
     {
         return response()->json([
-            'data' => Product::query()->where('slug', $slug)->firstOrFail(),
+            'data' => new ProductResource(
+                Product::query()
+                    ->with(['images', 'videos', 'documents'])
+                    ->where('slug', $slug)
+                    ->firstOrFail(),
+            ),
         ]);
     }
 
@@ -145,6 +154,25 @@ class PublicController extends Controller
         $filters = $request->validate([
             'search' => ['sometimes', 'nullable', 'string', 'max:120'],
             'per_page' => ['sometimes', 'integer', 'min:1', 'max:100'],
+            'sort_by' => [
+                'sometimes',
+                'string',
+                Rule::in([
+                    'name_fa',
+                    'name_en',
+                    'asset_code',
+                    'model',
+                    'year',
+                    'location_fa',
+                    'location_en',
+                    'manufacturer_fa',
+                    'manufacturer_en',
+                    'serial_number',
+                    'notes_fa',
+                    'notes_en',
+                ]),
+            ],
+            'sort_order' => ['sometimes', Rule::in(['asc', 'desc'])],
         ]);
         $query = MachineryAsset::query()
             ->select(['id', ...(new MachineryAsset)->getFillable()])
@@ -173,10 +201,13 @@ class PublicController extends Controller
         }
 
         $perPage = min(max((int) ($filters['per_page'] ?? 12), 1), 100);
+        $sortBy = $filters['sort_by'] ?? 'id';
+        $sortOrder = $filters['sort_order'] ?? 'asc';
 
         return $this->paginatedResponse(
             $query
-                ->orderBy('id')
+                ->orderBy($sortBy, $sortOrder)
+                ->when($sortBy !== 'id', fn ($query) => $query->orderBy('id'))
                 ->paginate($perPage)
                 ->withQueryString(),
         );
@@ -250,11 +281,57 @@ class PublicController extends Controller
 
     public function articles(Request $request): JsonResponse
     {
-        $perPage = min(max($request->integer('per_page', 9), 1), 100);
+        $filters = $request->validate([
+            'q' => ['sometimes', 'nullable', 'string', 'max:120'],
+            'category' => ['sometimes', 'nullable', 'string', 'exists:article_categories,slug'],
+            'per_page' => ['sometimes', 'integer', 'min:1', 'max:100'],
+        ]);
+        $query = Article::query();
+        $search = trim((string) ($filters['q'] ?? ''));
 
-        return $this->paginatedResponse(
-            Article::query()->orderByDesc('published_at')->paginate($perPage)->withQueryString(),
-        );
+        if ($search !== '') {
+            $query->where(function ($query) use ($search): void {
+                foreach ([
+                    'title_fa',
+                    'title_en',
+                    'excerpt_fa',
+                    'excerpt_en',
+                    'content_fa',
+                    'content_en',
+                    'category_fa',
+                    'category_en',
+                    'author_fa',
+                ] as $field) {
+                    $query->orWhere($field, 'like', '%'.$search.'%');
+                }
+            });
+        }
+
+        if (! empty($filters['category'])) {
+            $category = ArticleCategory::query()->where('slug', $filters['category'])->firstOrFail();
+            $query->where(function ($query) use ($category): void {
+                $query->where('article_category_id', $category->id)
+                    ->orWhere(function ($query) use ($category): void {
+                        $query->whereNull('article_category_id')
+                            ->where(fn ($query) => $query
+                                ->where('category_fa', $category->name_fa)
+                                ->orWhere('category_en', $category->name_en));
+                    });
+            });
+        }
+
+        $perPage = min(max((int) ($filters['per_page'] ?? 9), 1), 100);
+
+        return $this->paginatedResponse($query->orderByDesc('published_at')->paginate($perPage)->withQueryString());
+    }
+
+    public function articleFilters(): JsonResponse
+    {
+        return response()->json([
+            'data' => ArticleCategory::query()
+                ->orderBy('name_fa')
+                ->get(['id', 'slug', 'name_fa', 'name_en']),
+        ]);
     }
 
     public function article(string $slug): JsonResponse

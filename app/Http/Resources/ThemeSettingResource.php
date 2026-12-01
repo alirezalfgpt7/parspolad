@@ -160,6 +160,10 @@ class ThemeSettingResource extends JsonResource
                     : 'icon';
             }
         }
+        unset(
+            $publicPageTitleSettings['about_header_decoration'],
+            $publicPageTitleSettings['about_show_decorative_cube'],
+        );
         if (! in_array($publicPageTitleSettings['header_decoration'], ['icon', 'cube', 'none'], true)) {
             $publicPageTitleSettings['header_decoration'] = self::DEFAULT_PUBLIC_PAGE_TITLE_SETTINGS['header_decoration'];
         }

@@ -8,7 +8,7 @@ beforeEach(fn () => $this->seed(DatabaseSeeder::class));
 it('provides editable public page intros and footer settings through bootstrap', function (): void {
     $response = $this->getJson('/api/v1/bootstrap')->assertOk();
 
-    foreach (['home', 'services', 'products', 'projects', 'contracts-licenses', 'org-chart', 'contact', 'rfq', 'news', 'sitemap'] as $slug) {
+    foreach (['home', 'services', 'products', 'projects', 'contracts', 'licenses', 'org-chart', 'contact', 'rfq', 'news', 'sitemap'] as $slug) {
         $response->assertJsonFragment(['slug' => $slug]);
     }
 
@@ -24,7 +24,7 @@ it('uses the same dynamic page and content entries in HTML and XML sitemaps', fu
     $paths = collect($this->getJson('/api/v1/sitemap')->assertOk()->json('data'))
         ->pluck('path');
 
-    expect($paths)->toContain('/sitemap', '/machinery', '/projects/nisoc-surface-safety-valve-wellhead');
+    expect($paths)->toContain('/sitemap', '/machinery', '/contracts', '/licenses', '/projects/nisoc-surface-safety-valve-wellhead');
 
     $this->get('/sitemap.xml')
         ->assertOk()

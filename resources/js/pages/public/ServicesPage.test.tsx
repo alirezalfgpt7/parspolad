@@ -7,6 +7,7 @@ import { ServicesPage } from './ServicesPage.tsx';
 const addToast = vi.hoisted(() => vi.fn());
 
 vi.mock('../../services/api.ts', () => ({
+  mediaUrl: (path: string) => path.startsWith('/storage/') ? path : `/api/v1${path}`,
   apiRequest: vi.fn(() => Promise.resolve({
     data: [
       {
@@ -41,6 +42,7 @@ describe('ServicesPage', () => {
     );
 
     expect(await screen.findByRole('heading', { name: 'طراحی مهندسی' })).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: 'فرآیند ارائه خدمات' })).toBeNull();
     await waitFor(() => {
       expect(apiRequest).toHaveBeenCalledWith('/services?page=1&per_page=3');
     });

@@ -35,7 +35,7 @@ describe('MediaUrlField', () => {
     const onChange = vi.fn();
 
     render(<MediaUrlField label="لوگوی متحرک" value="" onChange={onChange} />);
-    fireEvent.click(screen.getByRole('button', { name: 'کتابخانه رسانه' }));
+    fireEvent.click(screen.getByRole('button', { name: 'انتخاب از کتابخانه رسانه' }));
     fireEvent.click(await screen.findByRole('button', { name: /Rotating_red_glass_logo_9f2c7c41\.mp4/ }));
 
     expect(onChange).toHaveBeenCalledWith('/api/v1/media/57/preview#video');

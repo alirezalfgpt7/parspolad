@@ -193,7 +193,10 @@ class PortalContentSeeder extends Seeder
         }
 
         foreach ($data['products'] as $product) {
-            $this->upsert(Product::class, 'slug', $product);
+            ProductMediaSeeder::sync(
+                $this->upsert(Product::class, 'slug', $product),
+                $product,
+            );
         }
     }
 

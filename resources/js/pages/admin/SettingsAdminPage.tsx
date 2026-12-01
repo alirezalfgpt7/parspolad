@@ -6,6 +6,7 @@ import {
   Download,
   FileUp,
   Handshake,
+  Images,
   Mail,
   MapPinned,
   MessageSquareText,
@@ -33,11 +34,12 @@ import { DynamicLucideIcon, LUCIDE_ICON_REGISTRY } from '../../components/ui/Luc
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog.tsx';
 import { ColorPicker } from '../../components/ui/ColorPicker.tsx';
 import {
+  DEFAULT_SITE_IMAGE_URL,
   DEFAULT_INFO_BAR_ICON_COLOR,
   DEFAULT_INFO_BAR_ICON_HOVER_COLOR,
 } from '../../utils/brandingDefaults.ts';
 
-type SettingsTabId = 'company' | 'social' | 'email' | 'sms' | 'map_seo' | 'backup' | 'partners' | 'logs';
+type SettingsTabId = 'company' | 'social' | 'email' | 'sms' | 'map_seo' | 'backup' | 'partners' | 'logs' | 'media';
 
 const settingsTabs: Array<{
   id: SettingsTabId;
@@ -46,6 +48,7 @@ const settingsTabs: Array<{
   icon: LucideIcon;
 }> = [
   { id: 'company', label: 'اطلاعات شرکت و لوگو', description: 'هویت و اطلاعات سازمانی', icon: Building2 },
+  { id: 'media', label: 'تعریف تصاویر', description: 'تصویر جایگزین محتوای بدون تصویر', icon: Images },
   { id: 'social', label: 'نوار تماس و شبکه‌های اجتماعی', description: 'راه‌های ارتباطی سایت', icon: Share2 },
   { id: 'email', label: 'تنظیمات ایمیل و قالب HTML', description: 'ارسال ایمیل و قالب‌ها', icon: Mail },
   { id: 'sms', label: 'تنظیمات پنل پیامک (SMS)', description: 'سرویس و ارسال پیامک', icon: MessageSquareText },
@@ -253,6 +256,10 @@ export const SettingsAdminPage: React.FC = () => {
             : DEFAULT_INFO_BAR_ICON_HOVER_COLOR,
         })),
       },
+      media: {
+        ...r.data.media,
+        default_image_url: r.data.media?.default_image_url || DEFAULT_SITE_IMAGE_URL,
+      },
     })).catch((error: unknown) => {
       addToast('error', error instanceof Error ? error.message : 'دریافت تنظیمات ناموفق بود.');
     });
@@ -292,6 +299,12 @@ export const SettingsAdminPage: React.FC = () => {
           return {
             company: settings.company,
             ...(settings.logos ? { logos: settings.logos } : {}),
+          };
+        case 'media':
+          return {
+            media: {
+              default_image_url: settings.media?.default_image_url || DEFAULT_SITE_IMAGE_URL,
+            },
           };
         case 'social':
           return {
@@ -627,6 +640,30 @@ export const SettingsAdminPage: React.FC = () => {
             </div>
           </div>
         </EffectTabPanel>
+        </SettingsSection>
+      )}
+
+      {tab === 'media' && (
+        <SettingsSection
+          title="تصویر پیش‌فرض محتوای سایت"
+          description="این تصویر در صفحات عمومی و بخش‌های مدیریتی، هنگام نبودن تصویر اصلی یا در دسترس نبودن آن نمایش داده می‌شود."
+          icon={Images}
+        >
+          <EffectTabPanel className="space-y-4 p-5">
+            <MediaUrlField
+              label="تصویر جایگزین عمومی"
+              value={settings.media?.default_image_url || DEFAULT_SITE_IMAGE_URL}
+              onChange={(url) => setSettings({
+                ...settings,
+                media: { default_image_url: url },
+              })}
+              folder="default-images"
+              placeholder={DEFAULT_SITE_IMAGE_URL}
+            />
+            <p className="text-xs leading-6 text-(--theme-text-muted)">
+              این تصویر فقط برای محتوایی استفاده می‌شود که تصویر ندارد یا فایل تصویر آن قابل بارگذاری نیست؛ لوگوها و تصاویر اختصاصی هر بخش مستقل باقی می‌مانند.
+            </p>
+          </EffectTabPanel>
         </SettingsSection>
       )}
 

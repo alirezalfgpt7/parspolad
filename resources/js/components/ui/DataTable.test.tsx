@@ -1,5 +1,5 @@
-import { fireEvent, render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it } from 'vitest';
 import { DataTable, type Column } from './DataTable.tsx';
 
 interface Row {
@@ -20,6 +20,25 @@ const columns: Column<Row>[] = [
 ];
 
 describe('DataTable', () => {
+  afterEach(() => {
+    cleanup();
+  });
+
+  it('announces loading when the count summary is hidden', () => {
+    render(
+      <DataTable
+        data={[]}
+        columns={columns}
+        loading
+        loadingText="Loading machinery..."
+        pageSizeOptions={[]}
+        showCount={false}
+      />,
+    );
+
+    expect(screen.getByRole('status').textContent).toBe('Loading machinery...');
+  });
+
   it('offers the five-row page size and lets users hide optional columns', () => {
     render(
       <DataTable

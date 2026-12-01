@@ -1,3 +1,5 @@
+import type { PhotoAlbumGallery3DSettings } from '../utils/photoAlbumGallery3d.ts';
+
 export type Language = 'fa' | 'en';
 export type ColorMode = 'light' | 'dark';
 
@@ -161,6 +163,7 @@ export interface Slide {
   button_color: string;
   overlay_gradient: string;
   duration_ms: number;
+  transition_duration_ms: number;
   effect: SlideEffect;
   text_animation: SlideTextAnimation;
   particles_enabled: boolean;
@@ -306,10 +309,22 @@ export interface Product {
   standard: string;
   summary_fa: string;
   summary_en: string;
-  specs: Record<string, string> | null;
-  specs_en?: Record<string, string> | null;
+  specs: Record<string, string | number> | null;
+  specs_en?: Record<string, string | number> | null;
   image_url: string;
   catalog_url?: string;
+  images?: string[];
+  videos?: string[];
+  documents?: ProductDocument[];
+}
+
+export interface ProductDocument {
+  id?: number;
+  title_fa: string;
+  title_en: string;
+  file_url: string | null;
+  file_type: string;
+  requires_auth: boolean;
 }
 
 export interface Department {
@@ -514,7 +529,8 @@ export interface PhotoAlbum {
   cover_url?: string | null;
   cover_thumbnail_url?: string | null;
   media_count?: number;
-  layout: 'grid' | 'masonry' | 'mosaic' | 'slider';
+  layout: 'grid' | 'masonry' | 'mosaic' | 'slider' | 'gallery3d';
+  gallery3d_settings?: Partial<PhotoAlbumGallery3DSettings> | null;
   columns: number;
   rows: number;
   transition: 'fade' | 'slide' | 'zoom';
@@ -803,5 +819,8 @@ export interface SiteSettings {
   preloader?: Partial<PreloaderSettings>;
   logs?: {
     activity_logs_retention_months: 1 | 3 | 6 | 12;
+  };
+  media?: {
+    default_image_url: string;
   };
 }

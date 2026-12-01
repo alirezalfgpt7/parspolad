@@ -110,6 +110,31 @@ it('removes only the unverified factory image from existing About page metadata'
         ]);
 });
 
+it('splits the existing public contracts and licenses CMS page', function (): void {
+    Page::query()->create([
+        'slug' => 'contracts-licenses',
+        'title_fa' => 'قراردادها و گواهینامه‌ها',
+        'title_en' => 'Contracts and Certifications',
+        'content_fa' => '',
+        'metadata' => ['path' => '/contracts-licenses'],
+    ]);
+
+    $migration = require database_path('migrations/2026_12_01_030000_split_public_contracts_and_licenses.php');
+    $migration->up();
+
+    $this->assertDatabaseMissing('pages', ['slug' => 'contracts-licenses']);
+    $this->assertDatabaseHas('pages', [
+        'slug' => 'contracts',
+        'title_fa' => 'قراردادها',
+        'metadata' => json_encode(['path' => '/contracts']),
+    ]);
+    $this->assertDatabaseHas('pages', [
+        'slug' => 'licenses',
+        'title_fa' => 'گواهینامه‌ها',
+        'metadata' => json_encode(['path' => '/licenses']),
+    ]);
+});
+
 it('keeps optional machinery records editable without requiring source-missing fields', function (): void {
     $this->seed(DatabaseSeeder::class);
     $admin = User::query()->firstOrFail();
@@ -118,27 +143,51 @@ it('keeps optional machinery records editable without requiring source-missing f
         ->getJson('/api/v1/admin/content-schema/machinery')
         ->assertOk()
         ->assertJsonFragment(['name' => 'serial_number', 'required' => false])
-        ->assertJsonFragment(['name' => 'asset_code', 'required' => false]);
+        ->assertJsonFragment(['name' => 'asset_code', 'required' => false])
+        ->assertJsonFragment(['name' => 'image_url', 'required' => false]);
 
     $createdMachinery = $this->actingAs($admin, 'sanctum')
-        ->postJson('/api/v1/admin/machinery', [])
+        ->postJson('/api/v1/admin/machinery', [
+            'image_url' => '/storage/machinery/new-machine.jpg',
+        ])
         ->assertCreated()
+        ->assertJsonPath('data.image_url', '/storage/machinery/new-machine.jpg')
         ->json('data.id');
 
     $this->actingAs($admin, 'sanctum')
         ->putJson("/api/v1/admin/machinery/{$createdMachinery}", [
-            'name_fa' => 'دستگاه آزمایشی',
+            'name_fa' => 'fixture-sort-a',
             'serial_number' => 'TEST-UNIQUE-9945',
+            'image_url' => '/storage/machinery/updated-machine.jpg',
         ])
         ->assertOk()
-        ->assertJsonPath('data.name_fa', 'دستگاه آزمایشی');
+        ->assertJsonPath('data.name_fa', 'fixture-sort-a')
+        ->assertJsonPath('data.image_url', '/storage/machinery/updated-machine.jpg');
     $this->getJson('/api/v1/machinery?search=TEST-UNIQUE-9945')
         ->assertOk()
         ->assertJsonCount(1, 'data')
         ->assertJsonPath('meta.total', 1)
-        ->assertJsonFragment(['name_fa' => 'دستگاه آزمایشی']);
+        ->assertJsonPath('data.0.image_url', '/storage/machinery/updated-machine.jpg')
+        ->assertJsonFragment(['name_fa' => 'fixture-sort-a']);
+
+    $secondMachinery = $this->actingAs($admin, 'sanctum')
+        ->postJson('/api/v1/admin/machinery', ['name_fa' => 'fixture-sort-z'])
+        ->assertCreated()
+        ->json('data.id');
+    $this->getJson('/api/v1/machinery?search=fixture-sort&sort_by=name_fa&sort_order=desc')
+        ->assertOk()
+        ->assertJsonCount(2, 'data')
+        ->assertJsonPath('data.0.name_fa', 'fixture-sort-z')
+        ->assertJsonPath('data.1.name_fa', 'fixture-sort-a');
+    $this->getJson('/api/v1/machinery?sort_by=invalid_column')
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('sort_by');
+
     $this->actingAs($admin, 'sanctum')
         ->deleteJson("/api/v1/admin/machinery/{$createdMachinery}")
+        ->assertOk();
+    $this->actingAs($admin, 'sanctum')
+        ->deleteJson("/api/v1/admin/machinery/{$secondMachinery}")
         ->assertOk();
 
     $this->getJson('/api/v1/machinery?per_page=20&page=2')

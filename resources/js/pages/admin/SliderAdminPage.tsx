@@ -10,7 +10,10 @@ import { Modal } from '../../components/ui/Modal.tsx';
 import { SearchableSelect } from '../../components/ui/SearchableSelect.tsx';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog.tsx';
 import { ZeroBrokenImage } from '../../components/ui/ZeroBrokenImage.tsx';
-import { isVideoMediaUrl } from '../../utils/brandingDefaults.ts';
+import {
+  DEFAULT_SLIDE_TRANSITION_DURATION_MS,
+  isVideoMediaUrl,
+} from '../../utils/brandingDefaults.ts';
 import { AdminPageHeader } from '../../components/admin/AdminPageHeader.tsx';
 
 const EFFECTS: Array<{ value: SlideEffect; label: string }> = [
@@ -34,7 +37,8 @@ const CTA_DESTINATIONS = [
   { value: '/services', label: 'خدمات' },
   { value: '/products', label: 'محصولات' },
   { value: '/projects', label: 'پروژه‌ها' },
-  { value: '/contracts-licenses', label: 'قراردادها و گواهینامه‌ها' },
+  { value: '/contracts', label: 'قراردادها' },
+  { value: '/licenses', label: 'گواهینامه‌ها' },
   { value: '/org-chart', label: 'ساختار سازمانی' },
   { value: '/news', label: 'اخبار و مقالات' },
   { value: '/contact', label: 'تماس با ما' },
@@ -76,6 +80,7 @@ const slideFormSchema = z.object({
   button_color: z.string().min(1).max(20),
   overlay_gradient: z.string().max(255).nullish().transform((value) => value ?? ''),
   duration_ms: z.number().int().min(3000).max(30000),
+  transition_duration_ms: z.number().int().min(500).max(5000),
   effect: z.enum(['ken-burns', 'fade', 'slide', 'zoom-in', 'parallax']),
   text_animation: z.enum(['fade-up', 'split-text', 'typewriter', 'mask-reveal']),
   particles_enabled: z.boolean(),
@@ -206,6 +211,7 @@ export const SliderAdminPage: React.FC = () => {
       button_color: '#B91C1C',
       overlay_gradient: 'linear-gradient(90deg, rgba(10,15,28,0.88) 0%, rgba(15,23,42,0.4) 100%)',
       duration_ms: 6000,
+      transition_duration_ms: DEFAULT_SLIDE_TRANSITION_DURATION_MS,
       effect: 'ken-burns',
       text_animation: 'fade-up',
       particles_enabled: false,
@@ -322,7 +328,7 @@ export const SliderAdminPage: React.FC = () => {
               <div className="min-w-0">
                 <div className="truncate text-sm font-bold text-(--theme-text)">{slide.title_fa}</div>
                 <div className="mt-1 text-xs text-(--theme-text-muted) tabular-nums">
-                  افکت: {slide.effect} · ورود متن: {slide.text_animation} · مدت: {slide.duration_ms / 1000}ثانیه · {slide.is_active ? 'فعال' : 'غیرفعال'}
+                  افکت: {slide.effect} · ورود متن: {slide.text_animation} · ترنزیشن: {slide.transition_duration_ms / 1000}ثانیه · مدت نمایش: {slide.duration_ms / 1000}ثانیه · {slide.is_active ? 'فعال' : 'غیرفعال'}
                 </div>
               </div>
             </div>
@@ -419,6 +425,13 @@ export const SliderAdminPage: React.FC = () => {
                 <input type="number" min={3000} max={30000} step={500} value={editing.duration_ms} onChange={(e) => setEditing({ ...editing, duration_ms: Number(e.target.value) })} className="w-full rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none focus:border-(--theme-primary)" />
                 <p className="mt-1 text-[11px] text-(--theme-text-muted)">
                   معادل {(editing.duration_ms / 1000).toLocaleString('fa-IR', { maximumFractionDigits: 2 })} ثانیه؛ حد مجاز ۳ تا ۳۰ ثانیه است.
+                </p>
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-medium text-(--theme-text)">مدت ترنزیشن (میلی‌ثانیه)</label>
+                <input type="number" min={500} max={5000} step={100} value={editing.transition_duration_ms} onChange={(e) => setEditing({ ...editing, transition_duration_ms: Number(e.target.value) })} className="w-full rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none focus:border-(--theme-primary)" />
+                <p className="mt-1 text-[11px] text-(--theme-text-muted)">
+                  پیش‌فرض {(DEFAULT_SLIDE_TRANSITION_DURATION_MS / 1000).toLocaleString('fa-IR')} ثانیه؛ بازهٔ مجاز ۰٫۵ تا ۵ ثانیه است.
                 </p>
               </div>
             </div>

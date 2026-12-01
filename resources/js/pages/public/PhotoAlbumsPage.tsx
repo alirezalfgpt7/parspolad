@@ -7,10 +7,13 @@ import { AnimatedBackground } from '../../components/effects/AnimatedBackground.
 import { SeoHead } from '../../components/common/SeoHead.tsx';
 import { Modal } from '../../components/ui/Modal.tsx';
 import { Pagination } from '../../components/ui/Pagination.tsx';
+import { ZeroBrokenImage } from '../../components/ui/ZeroBrokenImage.tsx';
+import { Gallery3D } from '../../components/public/Gallery3D.tsx';
 import { usePrefersReducedMotion } from '../../hooks/usePrefersReducedMotion.ts';
 import { apiRequest, mediaUrl } from '../../services/api.ts';
 import { useAppStore } from '../../store/useAppStore.ts';
 import type { PhotoAlbum, PhotoAlbumMedia, PhotoAlbumSummary } from '../../types/index.ts';
+import { DEFAULT_PHOTO_ALBUM_GALLERY3D_SETTINGS } from '../../utils/photoAlbumGallery3d.ts';
 import './PhotoAlbumsPage.css';
 
 interface AlbumListResponse {
@@ -22,7 +25,6 @@ const localized = (fa: string | null | undefined, en: string | null | undefined,
   language === 'fa' ? fa || en || '' : en || fa || '';
 
 const AlbumCard: React.FC<{ album: PhotoAlbumSummary; language: string }> = ({ album, language }) => {
-  const [imageFailed, setImageFailed] = useState(false);
   const title = localized(album.title_fa, album.title_en, language);
   const description = localized(album.description_fa, album.description_en, language);
 
@@ -30,20 +32,12 @@ const AlbumCard: React.FC<{ album: PhotoAlbumSummary; language: string }> = ({ a
     <article className="photo-album-card group overflow-hidden rounded-2xl border border-(--theme-card-border) bg-(--theme-card-surface) shadow-(--theme-card-shadow)">
       <Link to={`/albums/${album.slug}`} className="block">
         <div className="photo-album-card-cover relative overflow-hidden bg-(--theme-surface-muted)">
-          {album.cover_thumbnail_url && !imageFailed ? (
-            <img
-              src={mediaUrl(album.cover_thumbnail_url)}
-              alt={title}
-              loading="lazy"
-              decoding="async"
-              onError={() => setImageFailed(true)}
-              className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
-            />
-          ) : (
-            <div className="grid h-full place-items-center text-(--theme-text-muted)">
-              <Images className="h-10 w-10 opacity-60" aria-hidden="true" />
-            </div>
-          )}
+          <ZeroBrokenImage
+            src={album.cover_thumbnail_url || album.cover_url || undefined}
+            fallbackSrc={album.cover_url || undefined}
+            alt={title}
+            className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
+          />
           <span className="absolute bottom-3 end-3 rounded-full border border-white/30 bg-black/55 px-3 py-1 text-xs font-semibold text-white backdrop-blur-sm">
             {album.media_count.toLocaleString(language === 'fa' ? 'fa-IR' : 'en-US')} {language === 'fa' ? 'تصویر' : 'photos'}
           </span>
@@ -74,11 +68,11 @@ const GalleryImageButton: React.FC<{
     aria-label={`${image.alt_text || image.name}، تصویر ${index + 1}`}
     className={`photo-album-image photo-album-image--${effect} photo-album-card-effect--${cardEffect} group relative block w-full overflow-hidden rounded-2xl bg-(--theme-surface-muted)`}
   >
-    <img
-      src={mediaUrl(image.thumbnail_url || image.url)}
+    <ZeroBrokenImage
+      src={image.thumbnail_url || image.url}
+      fallbackSrc={image.url}
       alt={image.alt_text || image.name}
       loading="lazy"
-      decoding="async"
       className="h-full w-full object-cover"
     />
     <span className="absolute inset-0 grid place-items-center bg-black/0 text-white opacity-0 transition group-hover:bg-black/30 group-hover:opacity-100">
@@ -99,10 +93,15 @@ const AlbumGallery: React.FC<{
   const [isPlaying, setIsPlaying] = useState(true);
   const [isHovered, setIsHovered] = useState(false);
   const [lastGridMode, setLastGridMode] = useState<PhotoAlbum['layout']>(album.layout === 'slider' ? 'grid' : album.layout);
+  const gallery3dSettings = {
+    ...DEFAULT_PHOTO_ALBUM_GALLERY3D_SETTINGS,
+    ...album.gallery3d_settings,
+  };
   const columns = Math.max(2, Math.min(8, album.columns));
   const initialCount = columns * Math.max(1, album.rows);
   const visibleImages = showAll ? album.media : album.media.slice(0, initialCount);
   const slider = viewMode === 'slider';
+  const gallery3d = viewMode === 'gallery3d';
 
   useEffect(() => {
     if (!slider || !isPlaying || isHovered || prefersReducedMotion || album.media.length < 2) return;
@@ -134,6 +133,7 @@ const AlbumGallery: React.FC<{
     { value: 'grid', label: language === 'fa' ? 'شبکه‌ای' : 'Grid' },
     { value: 'masonry', label: language === 'fa' ? 'نامنظم' : 'Masonry' },
     { value: 'mosaic', label: language === 'fa' ? 'مترو' : 'Metro' },
+    { value: 'gallery3d', label: language === 'fa' ? 'سه‌بعدی' : '3D Gallery' },
     { value: 'slider', label: language === 'fa' ? 'اسلایدر' : 'Slideshow' },
   ];
 
@@ -156,7 +156,11 @@ const AlbumGallery: React.FC<{
                     ? 'border-(--theme-primary) bg-(--theme-primary) text-(--theme-primary-foreground)'
                     : 'border-(--theme-border) bg-(--theme-surface-muted) text-(--theme-text) hover:border-(--theme-primary-ink)'}`}
                 >
-                  {mode.value === 'slider' ? <SlidersHorizontal className="me-1 inline h-3.5 w-3.5" aria-hidden="true" /> : <LayoutGrid className="me-1 inline h-3.5 w-3.5" aria-hidden="true" />}
+                  {mode.value === 'slider'
+                    ? <SlidersHorizontal className="me-1 inline h-3.5 w-3.5" aria-hidden="true" />
+                    : mode.value === 'gallery3d'
+                      ? <Images className="me-1 inline h-3.5 w-3.5" aria-hidden="true" />
+                      : <LayoutGrid className="me-1 inline h-3.5 w-3.5" aria-hidden="true" />}
                   {mode.label}
                 </button>
               ))}
@@ -164,7 +168,18 @@ const AlbumGallery: React.FC<{
           </div>
         )}
 
-        {!slider && (
+        {!slider && gallery3d && (
+          <Gallery3D
+            images={album.media}
+            settings={gallery3dSettings}
+            title={localized(album.title_fa, album.title_en, language)}
+            subtitle={localized(album.description_fa, album.description_en, language)}
+            direction={language === 'fa' ? 'rtl' : 'ltr'}
+            language={language}
+          />
+        )}
+
+        {!slider && !gallery3d && (
           <>
             <div
               className={`photo-album-gallery photo-album-gallery--${viewMode}`}
@@ -241,11 +256,12 @@ const AlbumGallery: React.FC<{
               </button>
             )}
             <div className="photo-album-fullscreen-image-wrap">
-              <img
+              <ZeroBrokenImage
                 key={album.media[activeIndex].id}
-                src={mediaUrl(album.media[activeIndex].url)}
+                src={album.media[activeIndex].url}
                 alt={album.media[activeIndex].alt_text || album.media[activeIndex].name}
                 className={`photo-album-fullscreen-image photo-album-fullscreen-image--${album.transition}`}
+                loading="eager"
               />
             </div>
             {album.media.length > 1 && (
@@ -276,7 +292,7 @@ const AlbumGallery: React.FC<{
                   aria-current={index === activeIndex ? 'true' : undefined}
                   className={`photo-album-film-frame ${index === activeIndex ? 'is-active' : ''}`}
                 >
-                  <img src={mediaUrl(item.thumbnail_url || item.url)} alt="" loading="lazy" />
+                  <ZeroBrokenImage src={item.thumbnail_url || item.url} fallbackSrc={item.url} alt="" loading="lazy" />
                 </button>
               ))}
             </div>
@@ -415,11 +431,11 @@ export const PhotoAlbumsPage: React.FC = () => {
         size="xl"
       >
         {selectedImage && (
-          <img
-            src={mediaUrl(selectedImage.url)}
+          <ZeroBrokenImage
+            src={selectedImage.url}
             alt={selectedImage.alt_text || selectedImage.name}
             className="mx-auto max-h-[75vh] max-w-full object-contain"
-            onError={() => addToast('error', isPersian ? 'فایل اصلی تصویر در دسترس نیست.' : 'The original image is not available.')}
+            loading="eager"
           />
         )}
       </Modal>

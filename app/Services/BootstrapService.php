@@ -78,6 +78,7 @@ class BootstrapService
             'logos',
             'pages_config',
             'preloader',
+            'media',
         ])->get();
         $result = [];
         foreach ($rows as $row) {

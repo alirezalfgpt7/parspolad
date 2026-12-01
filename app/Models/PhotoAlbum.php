@@ -16,6 +16,7 @@ class PhotoAlbum extends Model
         'description_en',
         'cover_media_id',
         'layout',
+        'gallery3d_settings',
         'columns',
         'rows',
         'transition',
@@ -30,6 +31,7 @@ class PhotoAlbum extends Model
     {
         return [
             'cover_media_id' => 'integer',
+            'gallery3d_settings' => 'array',
             'columns' => 'integer',
             'rows' => 'integer',
             'interval_ms' => 'integer',

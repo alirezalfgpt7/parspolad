@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { CheckCircle2, Compass, Settings, Wrench } from 'lucide-react';
 import { apiRequest } from '../../services/api.ts';
 import { useAppStore } from '../../store/useAppStore.ts';
 import type { Service } from '../../types/index.ts';
@@ -39,74 +38,9 @@ export const ServicesPage: React.FC = () => {
     };
   }, [page, addToast]);
 
-  const workflowCards = [
-    {
-      id: '01',
-      badge: language === 'fa' ? 'گام ۱' : 'Step 1',
-      title: language === 'fa' ? 'نیازسنجی و مهندسی معکوس' : 'Field Survey & R&D',
-      description: language === 'fa' ? 'بازدید میدانی، اسکن سه‌بعدی قطعات و تدوین نقشه‌های ساخت.' : 'Dimensional scanning, material assay & detailed manufacturing drawings.',
-      icon: <Compass className="h-5 w-5" />,
-    },
-    {
-      id: '02',
-      badge: language === 'fa' ? 'گام ۲' : 'Step 2',
-      title: language === 'fa' ? 'ساخت و ماشین‌کاری CNC' : 'Heavy CNC Fabrication',
-      description: language === 'fa' ? 'تولید با تلرانس میکرونی و عملیات حرارتی کنترل‌شده.' : 'Tight-tolerance multi-axis machining and certified heat treatment.',
-      icon: <Settings className="h-5 w-5" />,
-    },
-    {
-      id: '03',
-      badge: language === 'fa' ? 'گام ۳' : 'Step 3',
-      title: language === 'fa' ? 'تست فشار و بازرسی فنی' : 'Witness Hydro Testing',
-      description: language === 'fa' ? 'آزمون هیدرواستاتیک و NDT با صدور گواهی‌نامه معتبر.' : 'Full pressure & NDT validation with third-party witness.',
-      icon: <CheckCircle2 className="h-5 w-5" />,
-    },
-    {
-      id: '04',
-      badge: language === 'fa' ? 'گام ۴' : 'Step 4',
-      title: language === 'fa' ? 'نصب و خدمات پس از تحویل' : 'Commissioning & Support',
-      description: language === 'fa' ? 'پشتیبانی کامل بهره‌برداری در میادین نفت و گاز.' : 'On-site commissioning, maintenance & rapid spare dispatch.',
-      icon: <Wrench className="h-5 w-5" />,
-    },
-  ];
-
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
       <CmsPageIntro slug="services" />
-
-      <section className="mb-12">
-        <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <h2 className="text-xl font-extrabold text-(--theme-text)">
-              {language === 'fa' ? 'فرآیند ارائه خدمات' : 'Our Service Process'}
-            </h2>
-            <p className="mt-1 text-sm text-(--theme-text-muted)">
-              {language === 'fa' ? 'از نیازسنجی تا پشتیبانی، همراه پروژه شما هستیم.' : 'From initial assessment to field support, we work alongside your project.'}
-            </p>
-          </div>
-          <span className="rounded-full bg-(--theme-primary)/12 px-3 py-1 text-xs font-semibold text-(--theme-primary-ink)">
-            {language === 'fa' ? '۴ گام تخصصی' : '4 steps'}
-          </span>
-        </div>
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          {workflowCards.map((card) => (
-            <article
-              key={card.id}
-              className="relative overflow-hidden rounded-2xl border border-(--theme-card-border) bg-(--theme-card-surface) p-4 shadow-(--theme-card-shadow) transition-colors hover:border-(--theme-card-border-hover)"
-            >
-              <div className="flex items-center justify-between">
-                <span className="grid h-9 w-9 place-items-center rounded-xl bg-(--theme-primary)/12 text-(--theme-primary-ink)">
-                  {card.icon}
-                </span>
-                <span className="font-mono text-xs font-bold tracking-wider text-(--theme-text-muted)">{card.id}</span>
-              </div>
-              <p className="mt-3 text-[11px] font-semibold text-(--theme-primary-ink)">{card.badge}</p>
-              <h3 className="mt-1 text-sm font-bold text-(--theme-text)">{card.title}</h3>
-              <p className="mt-2 text-xs leading-6 text-(--theme-text-muted)">{card.description}</p>
-            </article>
-          ))}
-        </div>
-      </section>
 
       <section id="services-list" aria-busy={isLoading}>
         <div className="mb-5 flex flex-wrap items-end justify-between gap-3">

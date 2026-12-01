@@ -209,15 +209,11 @@ export const HomePage: React.FC = () => {
         } as React.CSSProperties}
       >
         {performanceBackgroundUrl && (
-          <img
+          <ZeroBrokenImage
             src={performanceBackgroundUrl}
             alt=""
             aria-hidden="true"
             className="industrial-performance-background-image"
-            onError={(event) => {
-              console.error('Could not load the industrial KPI background image:', event.currentTarget.src);
-              event.currentTarget.hidden = true;
-            }}
           />
         )}
         <div className="industrial-performance-overlay" aria-hidden="true" />
@@ -482,15 +478,11 @@ export const HomePage: React.FC = () => {
           } as React.CSSProperties}
         >
           {productsBackgroundUrl && (
-            <img
+            <ZeroBrokenImage
               src={productsBackgroundUrl}
               alt=""
               aria-hidden="true"
               className="home-product-chain-background"
-              onError={(event) => {
-                console.error('Could not load the home product section background:', event.currentTarget.src);
-                event.currentTarget.hidden = true;
-              }}
             />
           )}
           {productsBackgroundUrl && <div className="home-product-chain-overlay" aria-hidden="true" />}
@@ -569,15 +561,11 @@ export const HomePage: React.FC = () => {
           } as React.CSSProperties}
         >
           {spotlightBackgroundUrl && (
-            <img
+            <ZeroBrokenImage
               src={spotlightBackgroundUrl}
               alt=""
               aria-hidden="true"
               className="absolute inset-0 -z-10 h-full w-full object-cover"
-              onError={(event) => {
-                console.error('Could not load the home spotlight background image:', event.currentTarget.src);
-                event.currentTarget.hidden = true;
-              }}
             />
           )}
           {spotlightBackgroundUrl && (

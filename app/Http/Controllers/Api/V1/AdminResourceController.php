@@ -18,6 +18,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Maatwebsite\Excel\Facades\Excel;
 use Spatie\Activitylog\Models\Activity;
@@ -26,6 +27,8 @@ use Spatie\Permission\Models\Role;
 
 class AdminResourceController extends Controller
 {
+    private const MEDIA_UPLOAD_CHUNK_BYTES = 1048576;
+
     public function users(Request $request): JsonResponse
     {
         $this->ensurePermission($request, 'users.view');
@@ -451,6 +454,111 @@ class AdminResourceController extends Controller
         );
 
         return response()->json(['data' => $record], 201);
+    }
+
+    public function uploadMediaChunk(
+        Request $request,
+        PrivateMediaStorageService $storage,
+        MediaContentValidator $contentValidator,
+    ): JsonResponse {
+        $this->ensurePermission($request, 'media.manage');
+        $data = $request->validate([
+            'upload_id' => ['required', 'uuid'],
+            'chunk_index' => ['required', 'integer', 'min:0', 'max:24'],
+            'chunk_count' => ['required', 'integer', 'min:1', 'max:25'],
+            'filename' => ['required', 'string', 'max:255'],
+            'folder' => ['nullable', 'string', 'max:60'],
+            'total_bytes' => ['required', 'integer', 'min:1', 'max:26214400'],
+            'requires_auth' => ['sometimes', 'boolean'],
+            'file' => ['required', 'file', 'max:1024'],
+        ]);
+        $chunkIndex = (int) $data['chunk_index'];
+        $chunkCount = (int) $data['chunk_count'];
+        $totalBytes = (int) $data['total_bytes'];
+        abort_unless(
+            $chunkIndex < $chunkCount
+                && $chunkCount === (int) ceil($totalBytes / self::MEDIA_UPLOAD_CHUNK_BYTES),
+            422,
+            'اطلاعات بخش‌های فایل بارگذاری‌شده معتبر نیست.',
+        );
+
+        $userRoot = 'media-upload-chunks/'.$request->user()->getAuthIdentifier();
+        $this->cleanupStaleMediaUploadChunks($userRoot);
+        $directory = $userRoot.'/'.$data['upload_id'];
+        $disk = Storage::disk('local');
+        $manifestPath = $directory.'/manifest.json';
+        $manifest = [
+            'filename' => $data['filename'],
+            'folder' => $data['folder'] ?? 'uploads',
+            'total_bytes' => $totalBytes,
+            'chunk_count' => $chunkCount,
+            'requires_auth' => (bool) ($data['requires_auth'] ?? false),
+        ];
+
+        if ($chunkIndex === 0 && ! $disk->exists($manifestPath)) {
+            $disk->put($manifestPath, json_encode($manifest, JSON_THROW_ON_ERROR));
+        } else {
+            abort_unless($disk->exists($manifestPath), 409, 'بخش آغازین این فایل پیدا نشد؛ بارگذاری را از ابتدا شروع کنید.');
+            $storedManifest = json_decode($disk->get($manifestPath), true, flags: JSON_THROW_ON_ERROR);
+            abort_unless($storedManifest === $manifest, 409, 'مشخصات بخش‌های فایل با یکدیگر مطابقت ندارند.');
+        }
+
+        $chunk = $request->file('file')->get();
+        abort_unless(is_string($chunk), 422, 'خواندن بخش بارگذاری‌شده ناموفق بود.');
+        $expectedBytes = min(
+            self::MEDIA_UPLOAD_CHUNK_BYTES,
+            $totalBytes - ($chunkIndex * self::MEDIA_UPLOAD_CHUNK_BYTES),
+        );
+        abort_unless(strlen($chunk) === $expectedBytes, 422, 'اندازهٔ بخش بارگذاری‌شده معتبر نیست.');
+        abort_unless(
+            $disk->put($directory.'/'.sprintf('%02d', $chunkIndex), $chunk),
+            500,
+            'ذخیرهٔ موقت بخش فایل ناموفق بود.',
+        );
+
+        if ($chunkIndex < $chunkCount - 1) {
+            return response()->json(['data' => ['received_chunks' => $chunkIndex + 1]], 202);
+        }
+
+        for ($index = 0; $index < $chunkCount; $index++) {
+            abort_unless($disk->exists($directory.'/'.sprintf('%02d', $index)), 409, 'بخشی از فایل دریافت نشده است.');
+        }
+
+        try {
+            $contents = '';
+            for ($index = 0; $index < $chunkCount; $index++) {
+                $part = $disk->get($directory.'/'.sprintf('%02d', $index));
+                abort_unless(is_string($part), 500, 'خواندن بخش موقت فایل ناموفق بود.');
+                $contents .= $part;
+            }
+
+            abort_unless(strlen($contents) === $totalBytes, 422, 'اندازهٔ فایل نهایی با اطلاعات بارگذاری مطابقت ندارد.');
+            $filename = basename(str_replace('\\', '/', $manifest['filename']));
+            $mimeType = $contentValidator->validate($filename, $contents);
+            $record = $storage->store(
+                $manifest['folder'],
+                $filename,
+                $contents,
+                $mimeType,
+                $manifest['requires_auth'],
+            );
+
+            return response()->json(['data' => $record], 201);
+        } finally {
+            $disk->deleteDirectory($directory);
+        }
+    }
+
+    private function cleanupStaleMediaUploadChunks(string $userRoot): void
+    {
+        $disk = Storage::disk('local');
+        $expiredBefore = now()->subDay()->timestamp;
+
+        foreach ($disk->directories($userRoot) as $directory) {
+            if ($disk->lastModified($directory) < $expiredBefore) {
+                $disk->deleteDirectory($directory);
+            }
+        }
     }
 
     public function activityLogs(Request $request): JsonResponse

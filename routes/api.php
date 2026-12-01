@@ -13,6 +13,7 @@ use App\Http\Controllers\Api\V1\MediaOptimizationController;
 use App\Http\Controllers\Api\V1\MediaPreviewController;
 use App\Http\Controllers\Api\V1\MediaThumbnailController;
 use App\Http\Controllers\Api\V1\PhotoAlbumController;
+use App\Http\Controllers\Api\V1\ProductController;
 use App\Http\Controllers\Api\V1\ProjectController;
 use App\Http\Controllers\Api\V1\PublicController;
 use App\Http\Controllers\Api\V1\SettingsController;
@@ -53,6 +54,7 @@ Route::prefix('v1')->middleware(MaintenanceMode::class)->group(function (): void
     Route::get('/partners', [PublicController::class, 'partners']);
     Route::get('/departments', [PublicController::class, 'departments']);
     Route::get('/faqs', [PublicController::class, 'faqs']);
+    Route::get('/articles/filters', [PublicController::class, 'articleFilters']);
     Route::get('/articles', [PublicController::class, 'articles']);
     Route::get('/articles/{slug}/comments', [ArticleCommentController::class, 'publicIndex'])->middleware('throttle:60,1');
     Route::post('/articles/{slug}/comments', [ArticleCommentController::class, 'store'])->middleware('throttle:3,1');
@@ -92,6 +94,10 @@ Route::prefix('v1')->middleware(MaintenanceMode::class)->group(function (): void
         Route::prefix('admin')->group(function (): void {
             Route::get('/dashboard', [AdminContentController::class, 'dashboard'])->middleware('permission:dashboard.view');
             Route::get('/analytics', [VisitAnalyticsController::class, 'analytics'])->middleware('permission:analytics.view');
+            Route::get('/products', [ProductController::class, 'adminIndex'])->middleware('permission:pages.manage');
+            Route::get('/products/{product}', [ProductController::class, 'adminShow'])
+                ->whereNumber('product')
+                ->middleware('permission:pages.manage');
             Route::get('/projects', [ProjectController::class, 'adminIndex'])->middleware('permission:projects.view');
             Route::get('/projects/{project}', [ProjectController::class, 'adminShow'])
                 ->whereNumber('project')
@@ -152,6 +158,13 @@ Route::prefix('v1')->middleware(MaintenanceMode::class)->group(function (): void
             Route::post('/projects', [ProjectController::class, 'store']);
             Route::put('/projects/{project}', [ProjectController::class, 'update']);
             Route::delete('/projects/{project}', [ProjectController::class, 'destroy']);
+            Route::post('/products', [ProductController::class, 'store'])->middleware('permission:pages.manage');
+            Route::put('/products/{product}', [ProductController::class, 'update'])
+                ->whereNumber('product')
+                ->middleware('permission:pages.manage');
+            Route::delete('/products/{product}', [ProductController::class, 'destroy'])
+                ->whereNumber('product')
+                ->middleware('permission:pages.manage');
             Route::get('/projects-export', [ProjectController::class, 'export'])->middleware('permission:reports.export');
 
             Route::post('/contracts', [ContractController::class, 'store']);
@@ -201,6 +214,7 @@ Route::prefix('v1')->middleware(MaintenanceMode::class)->group(function (): void
             Route::get('/notifications', [AdminResourceController::class, 'notifications'])
                 ->middleware('permission:notifications.view');
             Route::post('/media/upload', [AdminResourceController::class, 'uploadMedia']);
+            Route::post('/media/upload-chunk', [AdminResourceController::class, 'uploadMediaChunk']);
             Route::get('/activity-logs', [AdminResourceController::class, 'activityLogs'])
                 ->middleware('permission:logs.view');
             Route::get('/activity-logs-export', [AdminResourceController::class, 'exportLogs'])

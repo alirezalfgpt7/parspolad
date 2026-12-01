@@ -283,13 +283,26 @@
               "id": 33,
               "menu_id": 1,
               "parent_id": 3,
-              "title_fa": "قراردادها و گواهینامه‌ها",
-              "title_en": "Contracts & Licenses",
-              "url": "/contracts-licenses",
-              "image": "/storage/certificates/iso-29001.jpg",
-              "description_fa": "گواهینامه‌های API 6FA، دانش‌بنیان و ایزوهای بین‌المللی",
-              "description_en": "ISO, API & Knowledge-Based Certificates",
+              "title_fa": "قراردادها",
+              "title_en": "Contracts",
+              "url": "/contracts",
+              "image": "/storage/projects/wellhead-project.jpg",
+              "description_fa": "سوابق قراردادها و پروژه‌های شاخص شرکت",
+              "description_en": "Selected contract and project history",
               "sort_order": 3,
+              "is_active": true
+            },
+            {
+              "id": 34,
+              "menu_id": 1,
+              "parent_id": 3,
+              "title_fa": "گواهینامه‌ها",
+              "title_en": "Certificates",
+              "url": "/licenses",
+              "image": "/storage/certificates/iso-29001.jpg",
+              "description_fa": "گواهینامه‌های API، دانش‌بنیان و ایزوهای بین‌المللی",
+              "description_en": "ISO, API and Knowledge-Based Certificates",
+              "sort_order": 4,
               "is_active": true
             }
           ]
@@ -392,8 +405,19 @@
           "parent_id": null,
           "title_fa": "گواهینامه‌ها و افتخارات",
           "title_en": "Certificates",
-          "url": "/contracts-licenses",
+          "url": "/licenses",
           "icon": "Award",
+          "sort_order": 3,
+          "is_active": true
+        },
+        {
+          "id": 107,
+          "menu_id": 2,
+          "parent_id": null,
+          "title_fa": "قراردادها",
+          "title_en": "Contracts",
+          "url": "/contracts",
+          "icon": "FileText",
           "sort_order": 2,
           "is_active": true
         },
@@ -405,7 +429,7 @@
           "title_en": "Request Quote",
           "url": "/rfq",
           "icon": "MessageCircle",
-          "sort_order": 3,
+          "sort_order": 4,
           "is_active": true
         },
         {
@@ -416,7 +440,7 @@
           "title_en": "FAQ",
           "url": "/faq",
           "icon": "HelpCircle",
-          "sort_order": 4,
+          "sort_order": 5,
           "is_active": true
         },
         {
@@ -427,7 +451,7 @@
           "title_en": "Legal",
           "url": "/legal",
           "icon": "ShieldCheck",
-          "sort_order": 5,
+          "sort_order": 6,
           "is_active": true
         },
         {
@@ -438,7 +462,7 @@
           "title_en": "Sitemap",
           "url": "/sitemap",
           "icon": "Globe",
-          "sort_order": 6,
+          "sort_order": 7,
           "is_active": true
         }
       ]
@@ -1217,7 +1241,7 @@
           "subtitle_en": "Certified under ISO 29001:2020, ISO 10423:2022, API 6FA and National Knowledge-Based accreditation.",
           "cta_text_fa": "مشاهده گواهینامه‌ها",
           "cta_text_en": "View Certifications",
-          "cta_link": "/contracts-licenses",
+          "cta_link": "/licenses",
           "media_type": "image",
           "desktop_media": "/storage/hero/hero-deployment.jpg",
           "mobile_media": "/storage/hero/hero-deployment.jpg",
@@ -1595,7 +1619,7 @@
         "primary_link": "/about",
         "primary_label_fa": "تاریخچه و توان تولید",
         "primary_label_en": "Plant and heritage",
-        "secondary_link": "/contracts-licenses",
+        "secondary_link": "/licenses",
         "secondary_label_fa": "گواهینامه‌های API و ISO",
         "secondary_label_en": "API and ISO certificates",
         "image_url": "/images/factory_ahvaz_exterior_1794834721582.jpg",
@@ -1693,17 +1717,34 @@
     },
     {
       "id": 9,
-      "slug": "contracts-licenses",
-      "title_fa": "قراردادها و گواهینامه‌ها",
-      "title_en": "Contracts and Certifications",
-      "subtitle_fa": "گواهینامه‌ها، تأییدیه‌ها و سوابق قراردادهای شاخص شرکت.",
-      "subtitle_en": "Company certifications, approvals and selected contract history.",
+      "slug": "contracts",
+      "title_fa": "قراردادها",
+      "title_en": "Contracts",
+      "subtitle_fa": "سوابق قراردادها و پروژه‌های شاخص شرکت.",
+      "subtitle_en": "Selected contract and project history.",
       "content_fa": "",
       "content_en": "",
-      "meta_title": "قراردادها و گواهینامه‌ها | پارس پولاد آقایی",
-      "meta_description": "گواهینامه‌ها و سوابق قراردادهای شرکت.",
+      "meta_title": "قراردادها | پارس پولاد آقایی",
+      "meta_description": "سوابق قراردادها و پروژه‌های شاخص شرکت.",
       "metadata": {
-        "path": "/contracts-licenses"
+        "path": "/contracts"
+      }
+    },
+    {
+      "id": 16,
+      "slug": "licenses",
+      "title_fa": "گواهینامه‌ها",
+      "title_en": "Certificates and Accreditations",
+      "subtitle_fa": "گواهینامه‌ها، تأییدیه‌ها و استانداردهای شرکت.",
+      "subtitle_en": "Company certifications, accreditations and standards.",
+      "content_fa": "",
+      "content_en": "",
+      "meta_title": "گواهینامه‌ها | پارس پولاد آقایی",
+      "meta_description": "گواهینامه‌ها، تأییدیه‌ها و استانداردهای شرکت.",
+      "meta_title_en": "Certificates and Accreditations | Pars Poolad Aghaei",
+      "meta_description_en": "Company certifications, accreditations and standards.",
+      "metadata": {
+        "path": "/licenses"
       }
     },
     {
@@ -2060,6 +2101,9 @@
       "font_navbar": "vazirmatn",
       "font_footer": "vazirmatn",
       "base_font_size": 16
+    },
+    "media": {
+      "default_image_url": "/storage/hero/hero-rig.jpg"
     },
     "pages_config": {
       "error_404": {
