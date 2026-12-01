@@ -1,8 +1,10 @@
 <?php
 
 use App\Models\Contract;
+use App\Models\License;
 use App\Models\MachineryAsset;
 use App\Models\MachineryCategory;
+use App\Models\MediaFile;
 use App\Models\Page;
 use App\Models\Product;
 use App\Models\ProductCategory;
@@ -13,6 +15,7 @@ use Database\Seeders\SourceCatalogSeeder;
 use Database\Seeders\SourceDocumentsSeeder;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Storage;
 
 it('migrates the database cache and safely seeds portal content more than once', function (): void {
     expect(Schema::hasTable('cache'))->toBeTrue()
@@ -35,6 +38,7 @@ it('migrates the database cache and safely seeds portal content more than once',
     $this->assertDatabaseCount('products', 37);
     expect(Product::query()->whereNotNull('category_id')->count())->toBeGreaterThan(0);
     $this->assertDatabaseCount('contracts', 140);
+    $this->assertDatabaseCount('licenses', 24);
     $this->assertDatabaseCount('machinery_assets', 40);
     expect(MachineryCategory::query()->count())->toBe(10)
         ->and(MachineryAsset::query()->whereNull('category_id')->count())->toBe(0);
@@ -75,6 +79,21 @@ it('migrates the database cache and safely seeds portal content more than once',
         'url' => '/storage/documents/qc-equipment-list.pdf',
         'requires_auth' => false,
     ]);
+    $certificate = License::query()->where('code', 'API-6FA-5000')->firstOrFail();
+    $this->assertDatabaseHas('media_files', [
+        'url' => $certificate->image_url,
+        'folder' => 'certificates',
+        'mime_type' => 'image/jpeg',
+    ]);
+    $this->assertDatabaseHas('media_files', [
+        'url' => $certificate->document_url,
+        'folder' => 'certificates',
+        'mime_type' => 'application/pdf',
+    ]);
+    expect(Storage::disk('public')->exists('certificates/api-6fa-5000-image.jpg'))->toBeTrue()
+        ->and(Storage::disk('public')->exists('certificates/api-6fa-5000-document.pdf'))->toBeTrue()
+        ->and(is_file(public_path('storage/certificates/api-6fa-5000-image.jpg')))->toBeTrue()
+        ->and(MediaFile::query()->where('folder', 'certificates')->count())->toBe(28);
 });
 
 it('does not overwrite existing records when adding source catalog data', function (): void {

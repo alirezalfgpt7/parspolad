@@ -77,7 +77,7 @@ describe('public contracts and licenses pages', () => {
         title_en: 'Fire test certificate',
         issuer_fa: 'مرجع صادرکننده',
         issuer_en: 'Issuing body',
-        issue_date: '1403/01/01',
+        issue_date: null,
         category: 'api',
         image_url: '/storage/certificates/api-6fa.jpg',
         document_url: '/storage/documents/api-6fa.pdf',
@@ -108,6 +108,7 @@ describe('public contracts and licenses pages', () => {
 
     expect(pdfDownload.getAttribute('href')).toBe('/storage/documents/api-6fa.pdf');
     expect(imageDownload.getAttribute('href')).toBe('/storage/certificates/iso-9001.jpg');
+    expect(screen.getAllByText(/تاریخ در دسترس نیست/).length).toBeGreaterThan(0);
     expect(pdfDownload.closest('article')?.classList.contains('effect-sliding-profile-card')).toBe(true);
     expect(screen.getByRole('button', { name: 'بزرگنمایی گواهینامه آزمون آتش' })).toBeTruthy();
   });

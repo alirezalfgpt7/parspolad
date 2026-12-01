@@ -275,7 +275,7 @@ export interface License {
   title_en: string;
   issuer_fa: string;
   issuer_en: string;
-  issue_date: string;
+  issue_date: string | null;
   expiry_date?: string | null;
   category: 'iso' | 'api' | 'knowledge_based' | 'association';
   image_url: string;

@@ -1,0 +1,237 @@
+{
+  "licenses": [
+    {
+      "code": "ISO-29001:2020",
+      "title_fa": "گواهینامه سیستم مدیریت صنایع نفت، گاز و پتروشیمی (ISO 29001:2020)",
+      "title_en": "ISO 29001:2020 Petroleum, Petrochemical and Natural Gas Industries",
+      "issuer_fa": "مرجع صدور درج‌شده روی اصل گواهینامه",
+      "issuer_en": "Certification body shown on the original certificate",
+      "issue_date": "1403/11/20",
+      "category": "iso",
+      "image": "ISO-29001-2020-403-11-20.JPG"
+    },
+    {
+      "code": "ISO-10423:2022",
+      "title_fa": "گواهینامه تجهیزات سرچاهی و درخت کریسمس (ISO 10423:2022)",
+      "title_en": "ISO 10423:2022 Wellhead and Christmas Tree Equipment",
+      "issuer_fa": "مرجع صدور درج‌شده روی اصل گواهینامه",
+      "issuer_en": "Certification body shown on the original certificate",
+      "issue_date": "1403/11/20",
+      "category": "iso",
+      "image": "ISO-10423-2022-403-11-20.JPG"
+    },
+    {
+      "code": "ISO-9001:2015",
+      "title_fa": "گواهینامه سیستم مدیریت کیفیت (ISO 9001:2015)",
+      "title_en": "ISO 9001:2015 Quality Management System",
+      "issuer_fa": "مرجع صدور درج‌شده روی اصل گواهینامه",
+      "issuer_en": "Certification body shown on the original certificate",
+      "issue_date": "1403/11/20",
+      "category": "iso",
+      "image": "ISO-QMS-9001-2015-403-11-20.JPG"
+    },
+    {
+      "code": "ISO-45001:2018",
+      "title_fa": "گواهینامه سیستم مدیریت ایمنی و بهداشت شغلی (ISO 45001:2018)",
+      "title_en": "ISO 45001:2018 Occupational Health and Safety Management System",
+      "issuer_fa": "مرجع صدور درج‌شده روی اصل گواهینامه",
+      "issuer_en": "Certification body shown on the original certificate",
+      "issue_date": "1403/11/20",
+      "category": "iso",
+      "image": "ISO-OH&SMS-45001-2018-403-11-20.JPG"
+    },
+    {
+      "code": "ISO-14001:2015",
+      "title_fa": "گواهینامه سیستم مدیریت زیست‌محیطی (ISO 14001:2015)",
+      "title_en": "ISO 14001:2015 Environmental Management System",
+      "issuer_fa": "مرجع صدور درج‌شده روی اصل گواهینامه",
+      "issuer_en": "Certification body shown on the original certificate",
+      "issue_date": "1403/11/20",
+      "category": "iso",
+      "image": "ISO-EMS-14001-2015-403-11-20.JPG"
+    },
+    {
+      "code": "ISO-IMS-HSEMS",
+      "title_fa": "گواهینامه سیستم مدیریت یکپارچه (IMS)",
+      "title_en": "Integrated Management System Certificate (IMS)",
+      "issuer_fa": "مرجع صدور درج‌شده روی اصل گواهینامه",
+      "issuer_en": "Certification body shown on the original certificate",
+      "issue_date": "1403/11/20",
+      "category": "iso",
+      "image": "ISO-IMS-403-11-20.JPG"
+    },
+    {
+      "code": "ISO-HSEMS",
+      "title_fa": "گواهینامه سیستم مدیریت ایمنی، بهداشت و محیط‌زیست (HSE-MS)",
+      "title_en": "Health, Safety and Environmental Management System (HSE-MS)",
+      "issuer_fa": "مرجع صدور درج‌شده روی اصل گواهینامه",
+      "issuer_en": "Certification body shown on the original certificate",
+      "issue_date": "1403/11/20",
+      "category": "iso",
+      "image": "ISO-HSEMS-403-11-20.JPG"
+    },
+    {
+      "code": "DANESH-BONYAN-1403",
+      "title_fa": "گواهی تأییدیه شرکت دانش‌بنیان",
+      "title_en": "Knowledge-Based Enterprise Certificate",
+      "issuer_fa": "کارگروه ارزیابی و تشخیص صلاحیت شرکت‌های دانش‌بنیان",
+      "issuer_en": "Knowledge-Based Enterprise Assessment and Qualification Committee",
+      "issue_date": "1403/11/13",
+      "category": "knowledge_based",
+      "image": "@preview/knowledge-based-1403.jpg",
+      "document": "گواهی تاییدیه دانش بنیان 1403-11-13.pdf"
+    },
+    {
+      "code": "API-6FA-5000",
+      "title_fa": "گواهی آزمون آتش شیر دروازه‌ای ۵۰۰۰ PSI مطابق API 6FA",
+      "title_en": "API 6FA Fire-Test Certificate for 5,000 PSI Gate Valve",
+      "issuer_fa": "مرجع بازرسی درج‌شده روی گواهی آزمون",
+      "issuer_en": "Inspection body shown on the fire-test certificate",
+      "category": "api",
+      "image": "@preview/api-6fa-fire-test.jpg",
+      "document": "FIRE TEST GATE VALVE5000--API 6FA.pdf"
+    },
+    {
+      "code": "SAFETY-CONTRACTOR-QUALIFICATION",
+      "title_fa": "گواهی تأیید صلاحیت ایمنی پیمانکاری",
+      "title_en": "Contractor Safety Qualification Certificate",
+      "issuer_fa": "مرجع دولتی صادرکننده درج‌شده روی گواهی",
+      "issuer_en": "Government authority shown on the original certificate",
+      "category": "association",
+      "image": "@preview/safety-qualification.jpg",
+      "document": "گواهی صلاحیت ایمنی جدید.pdf"
+    },
+    {
+      "code": "PETROLEUM-KNOWLEDGE-BASED-EVALUATION-COURSE",
+      "title_fa": "گواهی دورهٔ ارزیابی و تشخیص صلاحیت محصولات دانش‌بنیان صنعت نفت",
+      "title_en": "Petroleum Industry Knowledge-Based Product Evaluation Course Certificate",
+      "issuer_fa": "مرجع آموزشی درج‌شده در اصل گواهی",
+      "issuer_en": "Training provider shown on the original certificate",
+      "category": "knowledge_based",
+      "image": "@preview/timan-product-evaluation.jpg",
+      "document": "TIMANارزیابی و تشخصی صلاحیت دانش بنیات محصولات نفتی .pdf.pdf"
+    },
+    {
+      "code": "METAL-INDUSTRIES-ASSOCIATION-MEMBERSHIP",
+      "title_fa": "گواهی عضویت در انجمن صنایع همگن فلزی استان خوزستان",
+      "title_en": "Membership Certificate - Khuzestan Province Metal Industries Association",
+      "issuer_fa": "انجمن صنایع همگن فلزی استان خوزستان",
+      "issuer_en": "Khuzestan Province Metal Industries Association",
+      "category": "association",
+      "image": "گواهی انجمن صنایع همگن فلزی .JPG"
+    },
+    {
+      "code": "OIL-GAS-PETROCHEMICAL-ASSOCIATION-MEMBERSHIP",
+      "title_fa": "گواهی عضویت در انجمن تخصصی سازندگان تجهیزات نفت، گاز و پتروشیمی خوزستان",
+      "title_en": "Membership Certificate - Khuzestan Oil, Gas and Petrochemical Equipment Manufacturers Association",
+      "issuer_fa": "انجمن تخصصی صنایع همگن سازندگان تجهیزات نفت، گاز و پتروشیمی خوزستان",
+      "issuer_en": "Khuzestan Association of Homogeneous Oil, Gas and Petrochemical Equipment Manufacturers",
+      "category": "association",
+      "image": "گواهی عضویت انجمن تخصصی صنایع ، همگن سازندگان تجهیزات نفت و گاز و پتروشیمی.JPG"
+    },
+    {
+      "code": "OIL-GAS-ASSOCIATION-MEMBERSHIP-LETTER",
+      "title_fa": "نامهٔ عضویت در انجمن سازندگان تجهیزات نفت، گاز و پتروشیمی",
+      "title_en": "Membership Letter - Oil, Gas and Petrochemical Equipment Manufacturers Association",
+      "issuer_fa": "انجمن سازندگان تجهیزات نفت، گاز و پتروشیمی",
+      "issuer_en": "Oil, Gas and Petrochemical Equipment Manufacturers Association",
+      "category": "association",
+      "image": "site/jpg/Membership in the Specialized Association of Homogeneous Industries of Oil, Gas and Petrochemical Equipment Manufacturers of Khuzestan Province.jpg"
+    },
+    {
+      "code": "IRAN-CODE-1404",
+      "title_fa": "گواهی عضویت در نظام ملی طبقه‌بندی و شناسایی کالا و خدمات (ایران‌کد)",
+      "title_en": "Iran Code National Classification and Identification Membership Certificate",
+      "issuer_fa": "مرکز ملی شماره‌گذاری کالا و خدمات ایران",
+      "issuer_en": "Iran National Goods and Services Numbering Center",
+      "issue_date": "1404/04/16",
+      "category": "association",
+      "image": "1404-1405-----1404-4-16.jpg"
+    },
+    {
+      "code": "INDUSTRIAL-EXPLOITATION-LICENSE",
+      "title_fa": "پروانهٔ بهره‌برداری وزارت صنعت، معدن و تجارت",
+      "title_en": "Exploitation License - Ministry of Industry, Mine and Trade",
+      "issuer_fa": "وزارت صنعت، معدن و تجارت",
+      "issuer_en": "Ministry of Industry, Mine and Trade",
+      "category": "association",
+      "image": "site/jpg/Exploitation license from the Ministry of Industry, Mines and Trade.jpg"
+    },
+    {
+      "code": "TAXPAYER-REGISTRATION-CERTIFICATE",
+      "title_fa": "گواهی ثبت‌نام مؤدی مالیاتی شرکت",
+      "title_en": "Company Taxpayer Registration Certificate",
+      "issuer_fa": "سازمان امور مالیاتی کشور",
+      "issuer_en": "Iranian National Tax Administration",
+      "category": "association",
+      "image": "site/jpg/Taxpayer registration certificate.jpg"
+    },
+    {
+      "code": "OPERATIONAL-ROBOTS-INDUSTRY-CONFERENCE",
+      "title_fa": "گواهی حضور در کنفرانس فناوری ربات‌های عملیاتی در صنعت نفت",
+      "title_en": "Certificate of Attendance - Operational Robots in the Oil Industry Conference",
+      "issuer_fa": "مرجع برگزارکنندهٔ درج‌شده روی گواهی",
+      "issuer_en": "Conference organizer shown on the original certificate",
+      "category": "association",
+      "image": "site/jpg/Technical Conferance on Operational Robots in the Oil Industry.jpg"
+    },
+    {
+      "code": "EFQM-CONFERENCE-2013",
+      "title_fa": "گواهی حضور در کنفرانس بین‌المللی مدیریت کیفیت جامع EFQM",
+      "title_en": "International Conference on European Foundation for Quality Management Certificate",
+      "issuer_fa": "دانشگاه تهران و Petro Imen Sharif",
+      "issuer_en": "University of Tehran and Petro Imen Sharif",
+      "issue_date": "1392/08/06",
+      "category": "association",
+      "image": "scan0005.jpg"
+    },
+    {
+      "code": "DQS-EFQM-SEMINAR-2013",
+      "title_fa": "گواهی حضور در سمینار تعالی سازمانی و EFQM",
+      "title_en": "EFQM and Organizational Excellence Seminar Certificate",
+      "issuer_fa": "آکادمی تعالی و DQS",
+      "issuer_en": "Academy of Excellence and DQS",
+      "issue_date": "1392/08/06",
+      "category": "association",
+      "image": "@preview/efqm-training-dqs.jpg"
+    },
+    {
+      "code": "GLOBAL-BRAND-FORUM-2013",
+      "title_fa": "گواهی حضور در سومین کنفرانس بین‌المللی برند جهانی، تهران",
+      "title_en": "Certificate of Attendance - 3rd International Conference on Global Brand, Tehran",
+      "issuer_fa": "گروه بین‌المللی برگزارکنندهٔ کنفرانس",
+      "issuer_en": "International conference organizing group",
+      "issue_date": "1392/08/06",
+      "category": "association",
+      "image": "scan0006.jpg"
+    },
+    {
+      "code": "GLOBAL-EXCELLENCE-MANAGEMENT-SUMMIT",
+      "title_fa": "گواهی حضور در اجلاس جهانی تعالی مدیریت",
+      "title_en": "Certificate of Attendance - Global Summit on Excellence in Management",
+      "issuer_fa": "مرجع صادرکنندهٔ درج‌شده روی اصل گواهی",
+      "issuer_en": "Issuer shown on the original certificate",
+      "category": "association",
+      "image": "scan0007.jpg"
+    },
+    {
+      "code": "KAMYARAN-ACADEMY-INDUSTRY-COURSE",
+      "title_fa": "گواهی پایان دورهٔ آموزشی صنعت نفت",
+      "title_en": "Oil Industry Training Course Certificate",
+      "issuer_fa": "آکادمی کامیاران",
+      "issuer_en": "Kamyarān Academy",
+      "category": "association",
+      "image": "scan0003.jpg"
+    },
+    {
+      "code": "EUROPEAN-BUSINESS-COMPETENCE-LEVEL-A",
+      "title_fa": "گواهینامهٔ بین‌المللی شایستگی کسب‌وکار اروپا، سطح A",
+      "title_en": "European Business Competence Licence, Level A",
+      "issuer_fa": "European Business Competence Licence",
+      "issuer_en": "European Business Competence Licence",
+      "issue_date": "1394/08/27",
+      "category": "association",
+      "image": "Scan10006.JPG"
+    }
+  ]
+}

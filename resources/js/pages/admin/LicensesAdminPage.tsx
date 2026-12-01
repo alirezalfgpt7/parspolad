@@ -19,7 +19,7 @@ const licenseFormSchema = z.object({
   title_en: z.string().trim().min(1, 'عنوان انگلیسی الزامی است.').max(255),
   issuer_fa: z.string().trim().min(1, 'مرجع فارسی الزامی است.').max(255),
   issuer_en: z.string().trim().min(1, 'مرجع انگلیسی الزامی است.').max(255),
-  issue_date: z.string().trim().min(1, 'تاریخ صدور الزامی است.').max(30),
+  issue_date: z.string().trim().max(30).nullable().optional(),
   expiry_date: z.string().max(30).nullable().optional(),
   category: z.enum(['iso', 'api', 'knowledge_based', 'association']),
   image_url: z.string().trim().min(1, 'تصویر گواهینامه الزامی است.').max(255),
@@ -179,7 +179,7 @@ export const LicensesAdminPage: React.FC = () => {
     { key: 'title', sortKey: 'title_fa', header: 'عنوان گواهینامه', className: 'min-w-[180px]', render: (row) => <span className="font-semibold">{row.title_fa}</span> },
     { key: 'issuer', sortKey: 'issuer_fa', hideable: true, header: 'مرجع صادرکننده', className: 'hidden md:table-cell min-w-[150px]', render: (row) => row.issuer_fa },
     { key: 'category', sortKey: 'category', hideable: true, header: 'دسته', className: 'whitespace-nowrap', render: (row) => <span className="rounded-full bg-(--theme-surface-muted) px-2.5 py-1 text-xs">{CATEGORY_LABELS[row.category]}</span> },
-    { key: 'issue', sortKey: 'issue_date', hideable: true, header: 'تاریخ صدور', className: 'hidden sm:table-cell whitespace-nowrap', render: (row) => row.issue_date },
+    { key: 'issue', sortKey: 'issue_date', hideable: true, header: 'تاریخ صدور', className: 'hidden sm:table-cell whitespace-nowrap', render: (row) => row.issue_date || '—' },
     { key: 'expiry', hideable: true, header: 'انقضا', className: 'hidden lg:table-cell whitespace-nowrap', render: (row) => row.expiry_date || 'بدون انقضا' },
     {
       key: 'actions',
@@ -214,7 +214,7 @@ export const LicensesAdminPage: React.FC = () => {
               title_en: '',
               issuer_fa: '',
               issuer_en: '',
-              issue_date: '1404/01/01',
+              issue_date: null,
               category: 'iso',
               image_url: '/storage/certificates/iso-9001.jpg',
               requires_auth: false,
@@ -285,8 +285,8 @@ export const LicensesAdminPage: React.FC = () => {
             </label>
             <div className="grid gap-3 sm:grid-cols-2">
               <label className="block min-w-0 text-xs text-(--theme-text)">
-                <span className="mb-1.5 block">تاریخ صدور *</span>
-                <PersianDatePicker value={licenseModal.issue_date || ''} onChange={(issue_date) => setLicenseModal({ ...licenseModal, issue_date })} />
+                <span className="mb-1.5 block">تاریخ صدور (اختیاری)</span>
+                <PersianDatePicker value={licenseModal.issue_date || ''} onChange={(issue_date) => setLicenseModal({ ...licenseModal, issue_date: issue_date || null })} />
               </label>
               <label className="block min-w-0 text-xs text-(--theme-text)">
                 <span className="mb-1.5 block">تاریخ انقضا (اختیاری)</span>

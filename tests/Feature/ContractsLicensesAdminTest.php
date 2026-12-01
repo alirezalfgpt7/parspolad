@@ -46,3 +46,28 @@ it('searches and paginates lean license rows while loading full details on deman
         ->assertJsonPath('data.id', $license->id)
         ->assertJsonStructure(['data' => ['title_en', 'issuer_en', 'image_url', 'document_url']]);
 });
+
+it('allows imported certificates without a verified issue date', function (): void {
+    $token = $this->postJson('/api/v1/auth/login', loginPayloadWithCaptcha($this))
+        ->assertOk()->json('token');
+    $license = License::query()->firstOrFail();
+
+    $this->withToken($token)
+        ->postJson('/api/v1/admin/licenses', [
+            'code' => 'SOURCE-DOCUMENT-WITHOUT-DATE',
+            'title_fa' => 'مدرک با تاریخ نامشخص',
+            'title_en' => 'Certificate with an unknown issue date',
+            'issuer_fa' => 'مرجع صادرکننده',
+            'issuer_en' => 'Issuing authority',
+            'category' => 'association',
+            'image_url' => $license->image_url,
+            'requires_auth' => false,
+        ])
+        ->assertCreated()
+        ->assertJsonPath('data.issue_date', null);
+
+    $this->assertDatabaseHas('licenses', [
+        'code' => 'SOURCE-DOCUMENT-WITHOUT-DATE',
+        'issue_date' => null,
+    ]);
+});

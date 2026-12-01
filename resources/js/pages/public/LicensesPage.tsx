@@ -56,6 +56,7 @@ export const LicensesPage: React.FC = () => {
             {licenses.map((license) => {
               const title = language === 'fa' ? license.title_fa : license.title_en;
               const issuer = language === 'fa' ? license.issuer_fa : license.issuer_en;
+              const issueDate = license.issue_date || (language === 'fa' ? 'تاریخ در دسترس نیست' : 'Date unavailable');
 
               return (
                 <SlidingProfileCardEffect
@@ -63,7 +64,7 @@ export const LicensesPage: React.FC = () => {
                   className="min-h-80"
                   name={title}
                   role={issuer}
-                  bio={`${license.code} · ${language === 'fa' ? 'تاریخ صدور' : 'Issued'}: ${license.issue_date}`}
+                  bio={`${license.code} · ${language === 'fa' ? 'تاریخ صدور' : 'Issued'}: ${issueDate}`}
                   imageUrl={license.image_url}
                   viewLabel={language === 'fa' ? 'مشاهده گواهینامه' : 'View certificate'}
                   meta={
@@ -118,7 +119,7 @@ export const LicensesPage: React.FC = () => {
               <span>
                 {language === 'fa' ? 'صادرکننده' : 'Issuer'}: {language === 'fa' ? previewLicense.issuer_fa : previewLicense.issuer_en}
                 {' · '}
-                {language === 'fa' ? 'تاریخ صدور' : 'Issued'}: {previewLicense.issue_date}
+                {language === 'fa' ? 'تاریخ صدور' : 'Issued'}: {previewLicense.issue_date || (language === 'fa' ? 'تاریخ در دسترس نیست' : 'Date unavailable')}
               </span>
               {previewLicense.document_url && (
                 <a
