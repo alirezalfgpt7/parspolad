@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { ArrowDown, ArrowUp, ArrowUpDown, Columns3, Search } from 'lucide-react';
 import { Pagination } from './Pagination.tsx';
 
@@ -45,9 +45,26 @@ interface DataTableProps<T> {
   showCount?: boolean;
   visibleColumnKeys?: string[];
   onVisibleColumnKeysChange?: (keys: string[]) => void;
+  columnVisibilityKey?: string;
 }
 
 const DEFAULT_PAGE_SIZES = [5, 10, 20, 50] as const;
+
+const readHiddenColumnKeys = (storageKey: string): string[] => {
+  if (typeof window === 'undefined') return [];
+  const saved = window.localStorage.getItem(storageKey);
+  if (!saved) return [];
+
+  try {
+    const parsed: unknown = JSON.parse(saved);
+    return Array.isArray(parsed)
+      ? parsed.filter((key): key is string => typeof key === 'string')
+      : [];
+  } catch (error) {
+    if (error instanceof SyntaxError) return [];
+    throw error;
+  }
+};
 
 export function DataTable<T>({
   data,
@@ -78,13 +95,28 @@ export function DataTable<T>({
   showCount = true,
   visibleColumnKeys,
   onVisibleColumnKeysChange,
+  columnVisibilityKey,
 }: DataTableProps<T>) {
   const [uncontrolledSearch, setUncontrolledSearch] = useState('');
   const [uncontrolledSortBy, setUncontrolledSortBy] = useState<string | null>(null);
   const [uncontrolledSortDirection, setUncontrolledSortDirection] = useState<TableSortDirection>('asc');
   const [uncontrolledPage, setUncontrolledPage] = useState(1);
   const [uncontrolledPageSize, setUncontrolledPageSize] = useState(pageSize);
-  const [hiddenColumnKeys, setHiddenColumnKeys] = useState<string[]>([]);
+  const hideableColumnSignature = columns
+    .filter((column) => column.hideable ?? !['actions', 'select'].includes(column.key))
+    .map((column) => column.key)
+    .join('|');
+  const storageKey = `ppa:table-columns:${columnVisibilityKey || tableLabel || hideableColumnSignature}`;
+  const [hiddenColumnKeys, setHiddenColumnKeys] = useState<string[]>(() => readHiddenColumnKeys(storageKey));
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const currentColumns = new Set(hideableColumnSignature.split('|').filter(Boolean));
+      window.localStorage.setItem(
+        storageKey,
+        JSON.stringify(hiddenColumnKeys.filter((key) => currentColumns.has(key))),
+      );
+    }
+  }, [hiddenColumnKeys, hideableColumnSignature, storageKey]);
   const isRemote = Boolean(onPageChange);
   const query = onSearchChange ? (searchValue ?? '') : uncontrolledSearch;
   const activeSortBy = onSortChange ? sortBy ?? null : uncontrolledSortBy;

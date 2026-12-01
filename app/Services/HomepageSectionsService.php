@@ -41,6 +41,7 @@ class HomepageSectionsService
         $limit = filter_var($value['limit'] ?? $defaultLimit, FILTER_VALIDATE_INT);
 
         return [
+            'enabled' => ($value['enabled'] ?? true) !== false,
             'mode' => $mode,
             'limit' => max(0, min(50, $limit === false ? $defaultLimit : $limit)),
             'selected_items' => is_array($value['selected_items'] ?? null) ? $value['selected_items'] : [],
@@ -134,7 +135,7 @@ class HomepageSectionsService
 
     private function selectRecords(Builder $query, array $settings, array $ordering): Collection
     {
-        if ($settings['limit'] === 0) {
+        if (! $settings['enabled'] || $settings['limit'] === 0) {
             return collect();
         }
 

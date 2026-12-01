@@ -13,6 +13,7 @@ class Department extends Model
     use HasFactory, SoftDeletes;
 
     protected $fillable = [
+        'source_key',
         'parent_id',
         'name_fa',
         'name_en',

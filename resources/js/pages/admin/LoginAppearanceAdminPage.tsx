@@ -55,7 +55,6 @@ const STUDIO_TAB_LABELS: Record<StudioTab, string> = {
 };
 
 const SYSTEM_PAGE_CARDS: Array<{ key: string; label: string; hasBadge?: boolean; hasCta?: boolean }> = [
-  { key: 'home_spotlight', label: 'بخش اسپات‌لایت صفحه اصلی', hasBadge: true },
   { key: 'maintenance', label: 'صفحه حالت تعمیرات فنی' },
   { key: 'error_404', label: 'صفحه خطای ۴۰۴ (یافت نشد)', hasCta: true },
   { key: 'error_403', label: 'صفحه خطای ۴۰۳ (عدم دسترسی)', hasCta: true },
@@ -138,11 +137,7 @@ export const LoginAppearanceAdminPage: React.FC = () => {
         }
         setLogosCfg(savedLogos);
         setAppearanceCfg({ ...DEFAULT_APPEARANCE_SETTINGS, ...(s.appearance || {}) });
-        const savedPagesConfig = s.pages_config || {};
-        const systemPageConfig = Object.fromEntries(
-          Object.entries(savedPagesConfig).filter(([key]) => SYSTEM_PAGE_CARDS.some((card) => card.key === key)),
-        );
-        setPagesConfig({ ...DEFAULT_PAGES_CONFIG, ...systemPageConfig });
+        setPagesConfig({ ...DEFAULT_PAGES_CONFIG, ...(s.pages_config || {}) });
         setPreloaderCfg(normalizePreloaderSettings(s.preloader));
       })
       .catch((error: unknown) => {
@@ -249,7 +244,10 @@ export const LoginAppearanceAdminPage: React.FC = () => {
         setLogosCfg({ ...DEFAULT_BRAND_LOGOS });
         break;
       case 'pages':
-        setPagesConfig({ ...DEFAULT_PAGES_CONFIG });
+        setPagesConfig((current) => ({
+          ...DEFAULT_PAGES_CONFIG,
+          home_spotlight: current.home_spotlight || DEFAULT_PAGES_CONFIG.home_spotlight,
+        }));
         break;
       case 'preloader':
         setPreloaderCfg({ ...DEFAULT_PRELOADER_SETTINGS });
@@ -709,7 +707,7 @@ export const LoginAppearanceAdminPage: React.FC = () => {
         <div className="space-y-6">
           {/* System Pages */}
           <section className="rounded-2xl border border-(--theme-card-border) bg-(--theme-card-surface) p-5 shadow-(--theme-card-shadow)">
-            <h2 className="mb-4 text-base font-extrabold text-(--theme-text)">متون و لوگوی صفحات سیستمی و بخش ویژه صفحه اصلی</h2>
+            <h2 className="mb-4 text-base font-extrabold text-(--theme-text)">متون و لوگوی صفحات سیستمی</h2>
             <div className="space-y-4">
               <label className="block max-w-xl space-y-1.5 text-xs">
                 <span className="font-semibold text-(--theme-text-muted)">انتخاب صفحه برای ویرایش</span>
@@ -750,154 +748,6 @@ export const LoginAppearanceAdminPage: React.FC = () => {
                         </>
                       )}
                     </div>
-                    {card.key === 'home_spotlight' && (
-                      <div className="space-y-3 rounded-xl border border-(--theme-border) bg-(--theme-surface) p-3">
-                        <div>
-                          <h4 className="text-xs font-bold text-(--theme-text)">متن و پس‌زمینه شاخص‌های عملکرد صفحه اصلی</h4>
-                          <p className="mt-1 text-[11px] leading-5 text-(--theme-text-muted)">
-                            تصویر پیش‌فرض همان تصویرسازی صنعتی فعلی است؛ تصویر انتخابی به‌صورت لایه پس‌زمینه اضافه می‌شود.
-                          </p>
-                        </div>
-                        <div className="grid gap-2.5 sm:grid-cols-2">
-                          <TextField label="برچسب بالای شاخص‌ها (فارسی)" value={entry.performance_eyebrow_fa || ''} onChange={(v) => updatePageOverride(card.key, { performance_eyebrow_fa: v })} />
-                          <TextField label="Eyebrow (EN)" dir="ltr" value={entry.performance_eyebrow_en || ''} onChange={(v) => updatePageOverride(card.key, { performance_eyebrow_en: v })} />
-                          <TextField label="تیتر (فارسی)" value={entry.performance_title_fa || ''} onChange={(v) => updatePageOverride(card.key, { performance_title_fa: v })} />
-                          <TextField label="Title (EN)" dir="ltr" value={entry.performance_title_en || ''} onChange={(v) => updatePageOverride(card.key, { performance_title_en: v })} />
-                          <TextField label="واژه تأکیدی قرمز (فارسی)" value={entry.performance_title_accent_fa || ''} onChange={(v) => updatePageOverride(card.key, { performance_title_accent_fa: v })} />
-                          <TextField label="Highlighted word (EN)" dir="ltr" value={entry.performance_title_accent_en || ''} onChange={(v) => updatePageOverride(card.key, { performance_title_accent_en: v })} />
-                          <TextField label="توضیح (فارسی)" value={entry.performance_subtitle_fa || ''} onChange={(v) => updatePageOverride(card.key, { performance_subtitle_fa: v })} />
-                          <TextField label="Description (EN)" dir="ltr" value={entry.performance_subtitle_en || ''} onChange={(v) => updatePageOverride(card.key, { performance_subtitle_en: v })} />
-                          <TextField label="متن پایانی (فارسی)" value={entry.performance_footer_fa || ''} onChange={(v) => updatePageOverride(card.key, { performance_footer_fa: v })} />
-                          <TextField label="Footer text (EN)" dir="ltr" value={entry.performance_footer_en || ''} onChange={(v) => updatePageOverride(card.key, { performance_footer_en: v })} />
-                        </div>
-                        <MediaUrlField
-                          label="تصویر پس‌زمینه اختیاری"
-                          value={entry.performance_background_url || ''}
-                          onChange={(url) => updatePageOverride(card.key, { performance_background_url: url })}
-                          folder="pages"
-                          accept=".jpg,.jpeg,.png,.webp,.gif,.svg"
-                          placeholder="/storage/pages/performance-background.jpg"
-                          hint="در صورت خالی بودن، تصویرسازی صنعتی فعلی حفظ می‌شود."
-                        />
-                        <div className="grid gap-3 sm:grid-cols-2">
-                          <ColorPicker
-                            label="رنگ پایه پس‌زمینه شاخص‌ها"
-                            value={entry.performance_background_color || '#080d17'}
-                            onChange={(color) => updatePageOverride(card.key, { performance_background_color: color })}
-                          />
-                          <ColorPicker
-                            label="رنگ لایه روی تصویر"
-                            value={entry.performance_overlay_color || '#080d17'}
-                            onChange={(color) => updatePageOverride(card.key, { performance_overlay_color: color })}
-                          />
-                          <label className="space-y-1 rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2">
-                            <span className="flex items-center justify-between text-[11px] font-semibold text-(--theme-text-muted)">
-                              <span>تیرگی لایه</span>
-                              <span>{entry.performance_overlay_opacity ?? 0}%</span>
-                            </span>
-                            <input
-                              type="range"
-                              min="0"
-                              max="100"
-                              step="1"
-                              value={entry.performance_overlay_opacity ?? 0}
-                              onChange={(event) =>
-                                updatePageOverride(card.key, {
-                                  performance_overlay_opacity: Number(event.target.value),
-                                })
-                              }
-                              className="w-full accent-(--theme-primary)"
-                            />
-                          </label>
-                        </div>
-                        {entry.performance_background_color && (
-                          <button
-                            type="button"
-                            onClick={() => updatePageOverride(card.key, { performance_background_color: '' })}
-                            className="text-[11px] font-semibold text-(--theme-text-muted) underline-offset-2 hover:text-(--theme-primary-ink) hover:underline"
-                          >
-                            بازگشت به پس‌زمینهٔ صنعتی پیش‌فرض
-                          </button>
-                        )}
-                      </div>
-                    )}
-                    {card.key === 'home_spotlight' && (
-                      <div className="space-y-3 rounded-xl border border-(--theme-border) bg-(--theme-surface) p-3">
-                        <div>
-                          <h4 className="text-xs font-bold text-(--theme-text)">ظاهرسازی سکشن زنجیرهٔ محصولات</h4>
-                          <p className="mt-1 text-[11px] leading-5 text-(--theme-text-muted)">
-                            عنوان، رنگ پایه و تصویر پس‌زمینهٔ کارت‌های تجهیزات صفحهٔ اصلی را تنظیم کنید.
-                          </p>
-                        </div>
-                        <div className="grid gap-2.5 sm:grid-cols-2">
-                          <TextField label="برچسب محصولات (فارسی)" value={entry.products_eyebrow_fa || ''} onChange={(v) => updatePageOverride(card.key, { products_eyebrow_fa: v })} />
-                          <TextField label="Products eyebrow (EN)" dir="ltr" value={entry.products_eyebrow_en || ''} onChange={(v) => updatePageOverride(card.key, { products_eyebrow_en: v })} />
-                          <TextField label="عنوان سکشن محصولات (فارسی)" value={entry.products_title_fa || ''} onChange={(v) => updatePageOverride(card.key, { products_title_fa: v })} />
-                          <TextField label="Products title (EN)" dir="ltr" value={entry.products_title_en || ''} onChange={(v) => updatePageOverride(card.key, { products_title_en: v })} />
-                        </div>
-                        <MediaUrlField
-                          label="پس‌زمینهٔ سکشن محصولات"
-                          value={entry.products_background_url || ''}
-                          onChange={(url) => updatePageOverride(card.key, { products_background_url: url })}
-                          folder="pages"
-                          accept=".jpg,.jpeg,.png,.webp,.gif,.svg"
-                          placeholder="/storage/pages/home-products-background.jpg"
-                        />
-                        <div className="grid gap-3 sm:grid-cols-2">
-                          <ColorPicker
-                            label="رنگ پایه سکشن"
-                            value={entry.products_background_color || '#07111f'}
-                            onChange={(color) => updatePageOverride(card.key, { products_background_color: color })}
-                          />
-                          <label className="space-y-1 rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2">
-                            <span className="flex items-center justify-between text-[11px] font-semibold text-(--theme-text-muted)">
-                              <span>تیرگی روی تصویر</span>
-                              <span>{entry.products_overlay_opacity ?? 0}%</span>
-                            </span>
-                            <input
-                              type="range"
-                              min="0"
-                              max="100"
-                              step="1"
-                              value={entry.products_overlay_opacity ?? 0}
-                              onChange={(event) =>
-                                updatePageOverride(card.key, {
-                                  products_overlay_opacity: Number(event.target.value),
-                                })
-                              }
-                              className="w-full accent-(--theme-primary)"
-                            />
-                          </label>
-                        </div>
-                      </div>
-                    )}
-                    {card.key === 'home_spotlight' && (
-                      <div className="space-y-3 rounded-xl border border-(--theme-border) bg-(--theme-surface) p-3">
-                        <div>
-                          <h4 className="text-xs font-bold text-(--theme-text)">رنگ‌بندی بخش معرفی صفحه اصلی</h4>
-                          <p className="mt-1 text-[11px] leading-5 text-(--theme-text-muted)">
-                            رنگ متن و زمینهٔ بخش معرفی و رنگ تأکیدی نشان، زیرعنوان و دکمه اصلی را تنظیم کنید.
-                          </p>
-                        </div>
-                        <div className="grid gap-3 sm:grid-cols-3">
-                          <ColorPicker
-                            label="رنگ پس‌زمینه"
-                            value={entry.section_background_color || '#0f172a'}
-                            onChange={(color) => updatePageOverride(card.key, { section_background_color: color })}
-                          />
-                          <ColorPicker
-                            label="رنگ متن"
-                            value={entry.section_text_color || '#ffffff'}
-                            onChange={(color) => updatePageOverride(card.key, { section_text_color: color })}
-                          />
-                          <ColorPicker
-                            label="رنگ تأکیدی"
-                            value={entry.section_accent_color || '#fbbf24'}
-                            onChange={(color) => updatePageOverride(card.key, { section_accent_color: color })}
-                          />
-                        </div>
-                      </div>
-                    )}
                     <MediaUrlField
                       label="لوگو / تصویر این صفحه"
                       value={entry.logo_url || ''}

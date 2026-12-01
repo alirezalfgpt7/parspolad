@@ -19,6 +19,7 @@ import { CmsPageIntro } from '../../components/common/CmsPageIntro.tsx';
 import { getArticleImageObjectFit } from '../../utils/articleImageFit.ts';
 import { SearchableSelect } from '../../components/ui/SearchableSelect.tsx';
 import { NewsArticleCard } from '../../components/public/NewsArticleCard.tsx';
+import { usePublicListingLimit } from '../../hooks/usePublicListingLimit.ts';
 
 interface ArticleCategoryOption {
   id: number;
@@ -49,6 +50,7 @@ export const NewsPage: React.FC = () => {
   const { slug } = useParams();
   const { language, bootstrap } = useAppStore();
   const addToast = useAppStore((s) => s.addToast);
+  const perPage = usePublicListingLimit('articles');
   const [articles, setArticles] = useState<Article[]>([]);
   const [articleCategories, setArticleCategories] = useState<ArticleCategoryOption[]>([]);
   const [category, setCategory] = useState('');
@@ -167,7 +169,7 @@ export const NewsPage: React.FC = () => {
   useEffect(() => {
     if (slug) return;
     let active = true;
-    const query = new URLSearchParams({ page: String(articlePage), per_page: '9' });
+    const query = new URLSearchParams({ page: String(articlePage), per_page: String(perPage) });
     if (search) query.set('q', search);
     if (category) query.set('category', category);
     setArticlesLoading(true);
@@ -196,7 +198,7 @@ export const NewsPage: React.FC = () => {
       active = false;
       window.clearTimeout(timer);
     };
-  }, [slug, articlePage, category, search, addToast]);
+  }, [slug, articlePage, category, search, perPage, addToast]);
 
   const categoryOptions = useMemo(
     () => [

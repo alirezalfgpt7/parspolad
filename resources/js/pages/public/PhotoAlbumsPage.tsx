@@ -14,6 +14,7 @@ import { apiRequest, mediaUrl } from '../../services/api.ts';
 import { useAppStore } from '../../store/useAppStore.ts';
 import type { PhotoAlbum, PhotoAlbumMedia, PhotoAlbumSummary } from '../../types/index.ts';
 import { DEFAULT_PHOTO_ALBUM_GALLERY3D_SETTINGS } from '../../utils/photoAlbumGallery3d.ts';
+import { usePublicListingLimit } from '../../hooks/usePublicListingLimit.ts';
 import './PhotoAlbumsPage.css';
 
 interface AlbumListResponse {
@@ -319,6 +320,7 @@ const AlbumGallery: React.FC<{
 
 export const PhotoAlbumsPage: React.FC = () => {
   const { language, addToast } = useAppStore();
+  const perPage = usePublicListingLimit('albums');
   const { slug } = useParams<{ slug: string }>();
   const [searchParams, setSearchParams] = useSearchParams();
   const page = Math.max(1, Number(searchParams.get('page')) || 1);
@@ -350,7 +352,7 @@ export const PhotoAlbumsPage: React.FC = () => {
               setLoadedSlug(slug);
             }
           })
-      : apiRequest<AlbumListResponse>(`/albums?page=${page}&per_page=12`)
+      : apiRequest<AlbumListResponse>(`/albums?page=${page}&per_page=${perPage}`)
           .then((response) => {
             if (active) {
               setAlbums(response.data);
@@ -372,7 +374,7 @@ export const PhotoAlbumsPage: React.FC = () => {
     return () => {
       active = false;
     };
-  }, [addToast, page, slug]);
+  }, [addToast, page, perPage, slug]);
 
   if (slug && (loading || (loadedSlug !== slug && errorSlug !== slug))) {
     return createPortal(

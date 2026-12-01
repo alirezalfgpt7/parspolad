@@ -1,16 +1,22 @@
 import React, { useEffect, useState } from 'react';
 import { ArrowDown, ArrowUp, Search } from 'lucide-react';
 import { apiRequest } from '../../services/api.ts';
+import { publicListingDefinitions } from '../../utils/homepageSections.ts';
 import type {
   HomepageSectionKey,
   HomepageSectionSetting,
   HomepageSectionsSettings,
   HomepageSelectedItem,
+  PublicListingKey,
+  PublicListingLimits,
 } from '../../utils/homepageSections.ts';
+import { SearchableSelect } from '../ui/SearchableSelect.tsx';
 
 interface HomepageSectionsSettingsEditorProps {
   settings: HomepageSectionsSettings;
   onChange: (settings: HomepageSectionsSettings) => void;
+  publicListingLimits: PublicListingLimits;
+  onPublicListingLimitsChange: (limits: PublicListingLimits) => void;
 }
 
 interface SectionDefinition {
@@ -23,27 +29,14 @@ interface SectionDefinition {
 
 const sectionDefinitions: SectionDefinition[] = [
   {
-    key: 'projects',
-    label: 'کارنامهٔ اجرایی · پروژه‌ها',
-    resource: 'projects',
+    key: 'kpis',
+    label: 'شاخص‌های عملکرد',
+    resource: 'kpis',
     modes: [
-      { value: 'latest', label: 'پروژه‌های جدیدتر' },
-      { value: 'oldest', label: 'پروژه‌های قدیمی‌تر' },
-      { value: 'featured', label: 'پروژه‌های ویژه' },
+      { value: 'ordered', label: 'ترتیب ثبت‌شده' },
       { value: 'selected', label: 'انتخاب دستی' },
     ],
-    max: 12,
-  },
-  {
-    key: 'articles',
-    label: 'اخبار و مقالات',
-    resource: 'articles',
-    modes: [
-      { value: 'latest', label: 'جدیدترین' },
-      { value: 'oldest', label: 'قدیمی‌ترین' },
-      { value: 'selected', label: 'انتخاب دستی' },
-    ],
-    max: 12,
+    max: 50,
   },
   {
     key: 'services',
@@ -66,6 +59,18 @@ const sectionDefinitions: SectionDefinition[] = [
     max: 12,
   },
   {
+    key: 'projects',
+    label: 'کارنامهٔ اجرایی',
+    resource: 'projects',
+    modes: [
+      { value: 'latest', label: 'پروژه‌های جدیدتر' },
+      { value: 'oldest', label: 'پروژه‌های قدیمی‌تر' },
+      { value: 'featured', label: 'پروژه‌های ویژه' },
+      { value: 'selected', label: 'انتخاب دستی' },
+    ],
+    max: 12,
+  },
+  {
     key: 'partners',
     label: 'کارفرمایان و شرکا',
     resource: 'partners',
@@ -76,14 +81,15 @@ const sectionDefinitions: SectionDefinition[] = [
     max: 50,
   },
   {
-    key: 'kpis',
-    label: 'شاخص‌های عملکرد',
-    resource: 'kpis',
+    key: 'articles',
+    label: 'اخبار و مقالات',
+    resource: 'articles',
     modes: [
-      { value: 'ordered', label: 'ترتیب ثبت‌شده' },
+      { value: 'latest', label: 'جدیدترین' },
+      { value: 'oldest', label: 'قدیمی‌ترین' },
       { value: 'selected', label: 'انتخاب دستی' },
     ],
-    max: 50,
+    max: 12,
   },
   {
     key: 'banners',
@@ -266,69 +272,151 @@ const HomepageRecordPicker: React.FC<HomepageRecordPickerProps> = ({
 export const HomepageSectionsSettingsEditor: React.FC<HomepageSectionsSettingsEditorProps> = ({
   settings,
   onChange,
+  publicListingLimits,
+  onPublicListingLimitsChange,
 }) => {
+  const [selection, setSelection] = useState('');
+  const options = [
+    ...sectionDefinitions.map((definition) => ({
+      value: `home:${definition.key}`,
+      label: definition.label,
+      sublabel: 'بخش صفحهٔ خانه',
+    })),
+    ...publicListingDefinitions.map((definition) => ({
+      value: `page:${definition.key}`,
+      label: definition.label,
+      sublabel: 'صفحهٔ عمومی',
+    })),
+  ];
+  const [selectionType, selectionKey] = selection.split(':');
+  const selectedSection = selectionType === 'home'
+    ? sectionDefinitions.find((definition) => definition.key === selectionKey)
+    : undefined;
+  const selectedSetting = selectedSection ? settings[selectedSection.key] : undefined;
+  const selectedListing = selectionType === 'page'
+    ? publicListingDefinitions.find((definition) => definition.key === selectionKey)
+    : undefined;
+
   const updateSection = (key: HomepageSectionKey, patch: Partial<HomepageSectionSetting>) => {
     onChange({ ...settings, [key]: { ...settings[key], ...patch } });
+  };
+
+  const updatePublicListingLimit = (key: PublicListingKey, value: string, max: number) => {
+    const count = Number(value);
+    onPublicListingLimitsChange({
+      ...publicListingLimits,
+      [key]: Number.isFinite(count) ? Math.min(max, Math.max(1, Math.floor(count))) : 1,
+    });
   };
 
   return (
     <section className="space-y-4 rounded-2xl border border-(--theme-card-border) bg-(--theme-card-surface) p-4 shadow-(--theme-card-shadow)">
       <header>
-        <h3 className="text-sm font-extrabold text-(--theme-text)">منبع و تعداد نمایش بخش‌های صفحهٔ خانه</h3>
+        <h3 className="text-sm font-extrabold text-(--theme-text)">منبع و تعداد نمایش</h3>
         <p className="mt-1 text-xs leading-5 text-(--theme-text-muted)">
-          هر بخش فقط رکوردهای موردنیاز را از سرور می‌گیرد؛ در انتخاب دستی، ترتیب همین فهرست در سایت رعایت می‌شود.
-          اسلایدر و محتوای معرفی صفحه تنظیمات اختصاصی خود را دارند.
+          بخش یا صفحهٔ عمومی را جست‌وجو و انتخاب کنید؛ تنظیمات همان مورد در کنار فهرست باز می‌شود.
         </p>
       </header>
 
-      <div className="grid items-start gap-4 xl:grid-cols-2">
-        {sectionDefinitions.map((definition) => {
-          const setting = settings[definition.key];
-          const isManual = setting.mode === 'selected';
-          return (
-            <article key={definition.key} className="space-y-3 rounded-xl border border-(--theme-border) bg-(--theme-surface-muted) p-3">
-              <h4 className="text-xs font-bold text-(--theme-text)">{definition.label}</h4>
-              <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_8rem]">
-                <label className="space-y-1 text-[11px] font-semibold text-(--theme-text-muted)">
-                  روش انتخاب
-                  <select
-                    value={setting.mode}
-                    onChange={(event) => updateSection(definition.key, { mode: event.target.value })}
-                    className="h-10 w-full rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-2 text-xs text-(--theme-input-text)"
-                  >
-                    {definition.modes.map((mode) => (
-                      <option key={mode.value} value={mode.value}>{mode.label}</option>
-                    ))}
-                  </select>
-                </label>
-                <label className="space-y-1 text-[11px] font-semibold text-(--theme-text-muted)">
-                  تعداد نمایش
-                  <input
-                    type="number"
-                    min="0"
-                    max={definition.max}
-                    value={setting.limit}
-                    onChange={(event) => {
-                      const count = Number(event.target.value);
-                      updateSection(definition.key, {
-                        limit: Number.isFinite(count) ? Math.min(definition.max, Math.max(0, Math.floor(count))) : 0,
-                      });
-                    }}
-                    className="h-10 w-full rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 text-sm text-(--theme-input-text)"
-                  />
-                </label>
-              </div>
-              {isManual && (
-                <HomepageRecordPicker
-                  resource={definition.resource}
-                  sectionLabel={definition.label}
-                  selectedItems={setting.selected_items}
-                  onChange={(selected_items) => updateSection(definition.key, { selected_items })}
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(15rem,0.8fr)_minmax(0,1.5fr)]">
+        <div className="space-y-2">
+          <SearchableSelect
+            options={options}
+            value={selection}
+            onChange={setSelection}
+            label="انتخاب بخش یا صفحه"
+            placeholder="انتخاب کنید..."
+            searchPlaceholder="جست‌وجوی بخش‌ها و صفحه‌ها..."
+          />
+          <p className="text-[11px] leading-5 text-(--theme-text-muted)">
+            در بخش صفحهٔ خانه می‌توانید منبع، ترتیب و وضعیت نمایش را تنظیم کنید. برای صفحات داخلی، تعداد ردیف هر صفحه قابل تغییر است.
+          </p>
+        </div>
+
+        {selectedSection && selectedSetting ? (
+          <article className="space-y-3 rounded-xl border border-(--theme-border) bg-(--theme-surface-muted) p-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h4 className="text-xs font-bold text-(--theme-text)">{selectedSection.label}</h4>
+              <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-semibold text-(--theme-text)">
+                <input
+                  type="checkbox"
+                  checked={selectedSetting.enabled}
+                  onChange={(event) => updateSection(selectedSection.key, { enabled: event.target.checked })}
+                  className="h-4 w-4 accent-(--theme-primary)"
                 />
-              )}
-            </article>
-          );
-        })}
+                نمایش این بخش در صفحهٔ خانه
+              </label>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_8rem]">
+              <label className="space-y-1 text-[11px] font-semibold text-(--theme-text-muted)">
+                روش انتخاب منبع
+                <select
+                  value={selectedSetting.mode}
+                  onChange={(event) => updateSection(selectedSection.key, { mode: event.target.value })}
+                  className="h-10 w-full rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-2 text-xs text-(--theme-input-text)"
+                >
+                  {selectedSection.modes.map((mode) => (
+                    <option key={mode.value} value={mode.value}>{mode.label}</option>
+                  ))}
+                </select>
+              </label>
+              <label className="space-y-1 text-[11px] font-semibold text-(--theme-text-muted)">
+                تعداد نمایش
+                <input
+                  type="number"
+                  min="0"
+                  max={selectedSection.max}
+                  value={selectedSetting.limit}
+                  onChange={(event) => {
+                    const count = Number(event.target.value);
+                    updateSection(selectedSection.key, {
+                      limit: Number.isFinite(count)
+                        ? Math.min(selectedSection.max, Math.max(0, Math.floor(count)))
+                        : 0,
+                    });
+                  }}
+                  className="h-10 w-full rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 text-sm text-(--theme-input-text)"
+                />
+              </label>
+            </div>
+            {selectedSetting.mode === 'selected' && (
+              <HomepageRecordPicker
+                resource={selectedSection.resource}
+                sectionLabel={selectedSection.label}
+                selectedItems={selectedSetting.selected_items}
+                onChange={(selected_items) => updateSection(selectedSection.key, { selected_items })}
+              />
+            )}
+          </article>
+        ) : selectedListing ? (
+          <article className="space-y-3 rounded-xl border border-(--theme-border) bg-(--theme-surface-muted) p-4">
+            <div>
+              <h4 className="text-xs font-bold text-(--theme-text)">{selectedListing.label}</h4>
+              <p className="mt-1 text-[11px] text-(--theme-text-muted)">
+                تعداد رکوردهای هر صفحه در فهرست عمومی.
+              </p>
+            </div>
+            <label className="block max-w-48 space-y-1 text-[11px] font-semibold text-(--theme-text-muted)">
+              تعداد نمایش در هر صفحه
+              <input
+                type="number"
+                min="1"
+                max={selectedListing.maxLimit}
+                value={publicListingLimits[selectedListing.key]}
+                onChange={(event) => updatePublicListingLimit(
+                  selectedListing.key,
+                  event.target.value,
+                  selectedListing.maxLimit,
+                )}
+                className="h-10 w-full rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 text-sm text-(--theme-input-text)"
+              />
+            </label>
+          </article>
+        ) : (
+          <p className="rounded-xl border border-dashed border-(--theme-border) p-4 text-xs leading-5 text-(--theme-text-muted)">
+            پس از انتخاب یک بخش یا صفحه، تنظیمات آن در این قسمت نمایش داده می‌شود.
+          </p>
+        )}
       </div>
     </section>
   );

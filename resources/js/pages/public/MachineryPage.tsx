@@ -8,6 +8,7 @@ import { CmsPageHeader } from '../../components/common/CmsPageHeader.tsx';
 import { SeoHead } from '../../components/common/SeoHead.tsx';
 import { MachineryCard, type MachineryAssetRecord } from '../../components/public/MachineryCard.tsx';
 import { DEFAULT_PUBLIC_PAGE_TITLE_SETTINGS } from '../../utils/brandingDefaults.ts';
+import { usePublicListingLimit } from '../../hooks/usePublicListingLimit.ts';
 
 interface MachineryListResponse {
   data: MachineryAssetRecord[];
@@ -24,11 +25,10 @@ interface MachineryDocument {
   label: string;
 }
 
-const PAGE_SIZE = 12;
-
 export const MachineryPage: React.FC = () => {
   const language = useAppStore((state) => state.language);
   const theme = useAppStore((state) => state.previewTheme || state.bootstrap?.theme);
+  const perPage = usePublicListingLimit('machinery');
   const [assets, setAssets] = useState<MachineryAssetRecord[]>([]);
   const [searchInput, setSearchInput] = useState('');
   const [search, setSearch] = useState('');
@@ -61,7 +61,7 @@ export const MachineryPage: React.FC = () => {
     let active = true;
     const query = new URLSearchParams({
       page: String(page),
-      per_page: String(PAGE_SIZE),
+      per_page: String(perPage),
     });
     if (search) query.set('search', search);
 
@@ -86,7 +86,7 @@ export const MachineryPage: React.FC = () => {
     return () => {
       active = false;
     };
-  }, [page, retry, search]);
+  }, [page, perPage, retry, search]);
 
   useEffect(() => {
     let active = true;

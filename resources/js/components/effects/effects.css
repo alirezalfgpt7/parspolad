@@ -304,14 +304,11 @@
   inset: 0;
   z-index: 60;
   border: 0;
+  border-radius: 0;
   background: rgb(2 6 23 / 34%);
   opacity: 0;
   visibility: hidden;
   transition: opacity 220ms ease, visibility 0s linear 220ms;
-}
-
-:root[data-button-shape] .effect-mobile-menu-backdrop {
-  border-radius: 0;
 }
 
 .effect-mobile-menu-backdrop[data-open="true"] {

@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { ArrowUpRight, FileText, LayoutGrid, ListFilter, PanelTop, Plus, Save, Sparkles, Type, Wrench, type LucideIcon } from 'lucide-react';
+import { ArrowUpRight, FileText, LayoutGrid, PanelTop, Plus, Save, Sparkles, Type, Wrench, type LucideIcon } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { apiRequest } from '../../services/api.ts';
 import { useAppStore } from '../../store/useAppStore.ts';
-import type { CmsPageTypographyOverrides, FontFamilyKey, PageContent } from '../../types/index.ts';
+import type { CmsPageTypographyOverrides, FontFamilyKey, PageContent, PageOverrideEntry } from '../../types/index.ts';
 import { RichTextEditor } from '../../components/ui/RichTextEditor.tsx';
 import { MediaUrlField } from '../../components/ui/MediaUrlField.tsx';
 import { ColorPicker } from '../../components/ui/ColorPicker.tsx';
@@ -12,20 +12,31 @@ import { CmsPageHeader } from '../../components/common/CmsPageHeader.tsx';
 import { ContentRecordsAdminPage } from './ContentRecordsAdminPage.tsx';
 import { AdminPageHeader } from '../../components/admin/AdminPageHeader.tsx';
 import { HomepageSectionsSettingsEditor } from '../../components/admin/HomepageSectionsSettingsEditor.tsx';
-import { normalizeHomepageSectionsSettings } from '../../utils/homepageSections.ts';
-import { BUNDLED_FONTS, DEFAULT_PUBLIC_PAGE_TITLE_SETTINGS, FONT_CSS_MAP } from '../../utils/brandingDefaults.ts';
+import { HomepageContentSettingsEditor } from '../../components/admin/HomepageContentSettingsEditor.tsx';
+import {
+  defaultPublicListingLimits,
+  normalizeHomepageSectionsSettings,
+  normalizePublicListingLimits,
+} from '../../utils/homepageSections.ts';
+import {
+  BUNDLED_FONTS,
+  DEFAULT_PAGES_CONFIG,
+  DEFAULT_PUBLIC_PAGE_TITLE_SETTINGS,
+  FONT_CSS_MAP,
+} from '../../utils/brandingDefaults.ts';
 import { cmsPageProseStyle, readCmsPageTypography, resolveCmsPageTypography } from '../../utils/cmsPageTypography.ts';
 import { sanitizeHtml } from '../../utils/sanitizeHtml.ts';
+import { orderPagesByNavigation } from '../../utils/cmsPageOrdering.ts';
 import { AnimatedTabsEffect } from '../../components/effects/index.ts';
 
-type Tab = 'pages' | 'services' | 'banners' | 'kpis' | 'sections';
+type Tab = 'pages' | 'home' | 'services' | 'banners' | 'kpis';
 
 const tabs: Array<{ key: Tab; label: string; description: string; icon: LucideIcon }> = [
   { key: 'pages', label: 'صفحات داینامیک', description: 'عنوان و محتوای معرفی صفحات عمومی', icon: FileText },
+  { key: 'home', label: 'بخش‌های خانه', description: 'متن، ظاهر، منبع و تعداد نمایش بخش‌های خانه', icon: LayoutGrid },
   { key: 'services', label: 'خدمات مهندسی', description: 'کارت‌های خدمات صفحهٔ اصلی و خدمات', icon: Wrench },
   { key: 'banners', label: 'بنرها و CTA', description: 'انتخاب محل نمایش بنرهای سایت', icon: PanelTop },
   { key: 'kpis', label: 'شاخص‌های آماری', description: 'مقدار، آیکون و رنگ هر شاخص', icon: Sparkles },
-  { key: 'sections', label: 'منبع و تعداد نمایش', description: 'منابع و چیدمان بخش‌های صفحهٔ خانه', icon: ListFilter },
 ];
 
 interface PageTypographyRangeProps {
@@ -60,11 +71,13 @@ const fontFamilyValue = (value: string): FontFamilyKey | 'inherit' =>
     : BUNDLED_FONTS.find((font) => font.key === value)?.key || 'inherit';
 
 const publicPagePaths: Record<string, string> = {
+  albums: '/albums',
   about: '/about',
   contracts: '/contracts',
   contact: '/contact',
   faq: '/faq',
   'home-spotlight': '/#home-spotlight',
+  home: '/',
   legal: '/legal',
   licenses: '/licenses',
   news: '/news',
@@ -77,13 +90,18 @@ const publicPagePaths: Record<string, string> = {
 };
 
 export const ContentCmsAdminPage: React.FC = () => {
-  const { addToast, bootstrap } = useAppStore();
+  const { addToast, bootstrap, fetchBootstrap } = useAppStore();
   const [tab, setTab] = useState<Tab>('pages');
   const [pages, setPages] = useState<PageContent[]>([]);
   const [editPage, setEditPage] = useState<PageContent | null>(null);
   const [homeSpotlightPage, setHomeSpotlightPage] = useState<PageContent | null>(null);
   const [homeSections, setHomeSections] = useState(() => normalizeHomepageSectionsSettings(null));
+  const [publicListingLimits, setPublicListingLimits] = useState(() => defaultPublicListingLimits());
   const [savingPage, setSavingPage] = useState(false);
+  const [savingHomepageConfig, setSavingHomepageConfig] = useState(false);
+  const [homePageConfig, setHomePageConfig] = useState<PageOverrideEntry>(() => ({
+    ...DEFAULT_PAGES_CONFIG.home_spotlight,
+  }));
   const isHomeSpotlight = editPage?.slug === 'home-spotlight';
   const getPageMetadataText = (key: string, fallback = ''): string => {
     const value = editPage?.metadata?.[key];
@@ -107,7 +125,15 @@ export const ContentCmsAdminPage: React.FC = () => {
     ...DEFAULT_PUBLIC_PAGE_TITLE_SETTINGS,
     ...bootstrap?.theme?.public_page_title_settings,
   };
+  const headerMenuItems = bootstrap?.menus?.find((menu) => menu.key === 'header')?.items ?? [];
+  const orderedPages = orderPagesByNavigation(pages, headerMenuItems);
   const resolvedPageTypography = resolveCmsPageTypography(titleSettings, pageTypographyOverrides);
+  useEffect(() => {
+    setHomePageConfig({
+      ...DEFAULT_PAGES_CONFIG.home_spotlight,
+      ...(bootstrap?.pages_config?.home_spotlight || {}),
+    });
+  }, [bootstrap?.pages_config?.home_spotlight]);
   const updatePageTypography = (patch: CmsPageTypographyOverrides) => {
     updatePageMetadataValue('cms_typography', { ...pageTypographyOverrides, ...patch });
   };
@@ -122,10 +148,11 @@ export const ContentCmsAdminPage: React.FC = () => {
     setPages(pg.data);
     setEditPage((current) => current
       ? pg.data.find((page) => page.id === current.id) || current
-      : pg.data[0] || null);
+      : orderPagesByNavigation(pg.data, headerMenuItems)[0] || null);
     const homePage = pg.data.find((page) => page.slug === 'home-spotlight') || null;
     setHomeSpotlightPage(homePage);
     setHomeSections(normalizeHomepageSectionsSettings(homePage?.metadata?.home_sections));
+    setPublicListingLimits(normalizePublicListingLimits(homePage?.metadata?.public_listing_limits));
   };
 
   useEffect(() => {
@@ -157,7 +184,7 @@ export const ContentCmsAdminPage: React.FC = () => {
       {tab === 'pages' && (
         <div className="grid gap-6 lg:grid-cols-12">
           <div className="space-y-2 lg:col-span-3">
-            {pages.map((p) => (
+            {orderedPages.map((p) => (
               <button
                 key={p.id}
                 type="button"
@@ -340,7 +367,8 @@ export const ContentCmsAdminPage: React.FC = () => {
                     />
                     <div
                       className="cms-rich-content mt-4 max-w-none text-sm leading-relaxed"
-                      style={cmsPageProseStyle(resolvedPageTypography)}
+                      dir="rtl"
+                      style={{ ...cmsPageProseStyle(resolvedPageTypography), textAlign: 'right' }}
                       dangerouslySetInnerHTML={{
                         __html: sanitizeHtml(editPage.content_fa || '<p>پیش‌نمایش متن این صفحه</p>'),
                       }}
@@ -388,11 +416,15 @@ export const ContentCmsAdminPage: React.FC = () => {
                 </section>
               )}
               {isHomeSpotlight && (
-                <div className="space-y-2 rounded-xl border border-amber-500/25 bg-amber-500/5 p-3 text-[11px] leading-5 text-(--theme-text-muted)">
-                  عنوان/نشان و لوگوی بخش ویژه در تنظیمات ظاهر است؛ تصاویر، توضیحات و دکمه‌های همین اسلاید در این فرم ویرایش می‌شوند.
-                  <Link to="/admin/login-appearance" className="inline-flex items-center gap-1 font-bold text-(--theme-link) hover:underline">
-                    تنظیمات ظاهر و هدرهای صفحه <ArrowUpRight className="h-3 w-3" />
-                  </Link>
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-500/25 bg-amber-500/5 p-3 text-[11px] leading-5 text-(--theme-text-muted)">
+                  تنظیمات متن و ظاهر سکشن‌های صفحهٔ خانه در تب «بخش‌های خانه» یکپارچه شده است.
+                  <button
+                    type="button"
+                    onClick={() => setTab('home')}
+                    className="inline-flex items-center gap-1 font-bold text-(--theme-link) hover:underline"
+                  >
+                    رفتن به بخش‌های خانه <ArrowUpRight className="h-3 w-3" />
+                  </button>
                 </div>
               )}
               {editPage.slug === 'about' && (
@@ -577,56 +609,6 @@ export const ContentCmsAdminPage: React.FC = () => {
                       className="w-full accent-(--theme-primary)"
                     />
                   </label>
-                  <section className="space-y-3 rounded-xl border border-(--theme-border) bg-(--theme-surface-muted) p-4">
-                    <div>
-                      <h3 className="text-xs font-bold text-(--theme-text)">بخش زنجیرهٔ محصولات صفحهٔ اصلی</h3>
-                      <p className="mt-1 text-[11px] leading-5 text-(--theme-text-muted)">
-                        متن‌ها و پس‌زمینهٔ سکشن را اینجا تنظیم کنید؛ انتخاب و تعداد کارت‌ها از تب «منبع و تعداد نمایش» و اطلاعات واقعی هر کارت از «مدیریت محصولات» دریافت می‌شود.
-                      </p>
-                    </div>
-                    <div className="grid gap-3 sm:grid-cols-2">
-                      {([
-                        ['products_eyebrow_fa', 'برچسب بالای عنوان (فارسی)'],
-                        ['products_eyebrow_en', 'Section eyebrow (English)'],
-                        ['products_title_fa', 'عنوان سکشن (فارسی)'],
-                        ['products_title_en', 'Section title (English)'],
-                      ] as const).map(([key, label]) => (
-                        <label key={key} className="space-y-1 text-[11px] font-semibold text-(--theme-text-muted)">
-                          {label}
-                          <input
-                            dir={key.endsWith('_en') ? 'ltr' : 'rtl'}
-                            value={getPageMetadataText(key)}
-                            onChange={(event) => updatePageMetadata(key, event.target.value)}
-                            className="w-full rounded-xl border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text)"
-                          />
-                        </label>
-                      ))}
-                    </div>
-                    <MediaUrlField
-                      label="تصویر پس‌زمینه سکشن محصولات"
-                      value={getPageMetadataText('products_background_url')}
-                      onChange={(url) => updatePageMetadata('products_background_url', url)}
-                      folder="pages"
-                      accept=".jpg,.jpeg,.png,.webp,.gif,.svg"
-                      placeholder="/storage/pages/home-products-background.jpg"
-                      hint="اگر خالی باشد، رنگ پایه و تصویرسازی گرافیکی سکشن استفاده می‌شود."
-                    />
-                    <label className="block space-y-1 rounded-xl border border-(--theme-border) bg-(--theme-surface) p-3">
-                      <span className="flex items-center justify-between text-[11px] font-semibold text-(--theme-text)">
-                        <span>تیرگی روی پس‌زمینهٔ سکشن محصولات</span>
-                        <span>{getPageMetadataText('products_overlay_opacity') || '0'}%</span>
-                      </span>
-                      <input
-                        type="range"
-                        min="0"
-                        max="100"
-                        step="1"
-                        value={getPageMetadataText('products_overlay_opacity') || '0'}
-                        onChange={(event) => updatePageMetadata('products_overlay_opacity', event.target.value)}
-                        className="w-full accent-(--theme-primary)"
-                      />
-                    </label>
-                  </section>
                   <div className="grid gap-4 lg:grid-cols-2">
                     <RichTextEditor
                       label="توضیحات بخش (فارسی)"
@@ -673,15 +655,63 @@ export const ContentCmsAdminPage: React.FC = () => {
         </div>
       )}
 
-      {tab === 'sections' && (
+      {tab === 'home' && (
         <section className="space-y-4">
+          <div className="space-y-3 rounded-2xl border border-(--theme-border) bg-(--theme-surface-muted) p-4">
+            <HomepageContentSettingsEditor
+              settings={homePageConfig}
+              onChange={(patch) => setHomePageConfig((current) => ({ ...current, ...patch }))}
+            />
+            <div className="flex justify-end">
+              <button
+                type="button"
+                disabled={savingHomepageConfig}
+                onClick={() => {
+                  setHomePageConfig({ ...DEFAULT_PAGES_CONFIG.home_spotlight });
+                  addToast('info', 'بخش‌های خانه به مقادیر پیش‌فرض برگشت؛ برای ثبت، ذخیره را بزنید.');
+                }}
+                className="me-2 rounded-xl border border-(--theme-border) px-4 py-2.5 text-xs font-semibold text-(--theme-text-muted) disabled:opacity-60"
+              >
+                بازگردانی پیش‌فرض‌ها
+              </button>
+              <button
+                type="button"
+                disabled={savingHomepageConfig}
+                onClick={async () => {
+                  setSavingHomepageConfig(true);
+                  try {
+                    await apiRequest('/admin/settings', {
+                      method: 'PUT',
+                      body: JSON.stringify({ pages_config: { home_spotlight: homePageConfig } }),
+                    });
+                    await fetchBootstrap();
+                    addToast('success', 'تنظیمات متن و ظاهر بخش‌های خانه ذخیره شد.');
+                  } catch (error) {
+                    addToast('error', error instanceof Error ? error.message : 'ذخیرهٔ تنظیمات بخش‌های خانه ناموفق بود.');
+                  } finally {
+                    setSavingHomepageConfig(false);
+                  }
+                }}
+                className="inline-flex items-center gap-2 rounded-xl bg-(--theme-btn-bg) px-4 py-2.5 text-xs font-bold text-(--theme-btn-text) disabled:opacity-60"
+              >
+                <Save className="h-4 w-4" />
+                {savingHomepageConfig ? 'در حال ذخیره...' : 'ذخیرهٔ متن و ظاهر بخش‌های خانه'}
+              </button>
+            </div>
+          </div>
+
           {!homeSpotlightPage ? (
             <p className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-(--theme-text)">
               صفحهٔ «تولید بومی تجهیزات حیاتی نفت و گاز» پیدا نشد؛ ابتدا رکورد صفحهٔ خانه را در بخش صفحات ایجاد یا بازیابی کنید.
             </p>
           ) : (
             <>
-              <HomepageSectionsSettingsEditor settings={homeSections} onChange={setHomeSections} />
+              <HomepageSectionsSettingsEditor
+                settings={homeSections}
+                onChange={setHomeSections}
+                publicListingLimits={publicListingLimits}
+                onPublicListingLimitsChange={setPublicListingLimits}
+              />
               <div className="flex justify-end">
                 <button
                   type="button"
@@ -691,14 +721,18 @@ export const ContentCmsAdminPage: React.FC = () => {
                     try {
                       const updatedPage: PageContent = {
                         ...homeSpotlightPage,
-                        metadata: { ...(homeSpotlightPage.metadata || {}), home_sections: homeSections },
+                        metadata: {
+                          ...(homeSpotlightPage.metadata || {}),
+                          home_sections: homeSections,
+                          public_listing_limits: publicListingLimits,
+                        },
                       };
                       await apiRequest(`/admin/pages/${homeSpotlightPage.id}`, {
                         method: 'PUT',
                         body: JSON.stringify(updatedPage),
                       });
                       setHomeSpotlightPage(updatedPage);
-                      addToast('success', 'منبع و تعداد نمایش بخش‌های صفحهٔ خانه ذخیره شد.');
+                      addToast('success', 'تنظیمات منبع و تعداد نمایش ذخیره شد.');
                       await load();
                     } catch (error) {
                       addToast('error', error instanceof Error ? error.message : 'ذخیرهٔ تنظیمات بخش‌های صفحهٔ خانه ناموفق بود.');
@@ -709,7 +743,7 @@ export const ContentCmsAdminPage: React.FC = () => {
                   className="inline-flex items-center gap-2 rounded-xl bg-(--theme-btn-bg) px-4 py-2.5 text-xs font-bold text-(--theme-btn-text) disabled:opacity-60"
                 >
                   <Save className="h-4 w-4" />
-                  {savingPage ? 'در حال ذخیره...' : 'ذخیرهٔ تنظیمات بخش‌ها'}
+                  {savingPage ? 'در حال ذخیره...' : 'ذخیرهٔ منبع و تعداد نمایش'}
                 </button>
               </div>
             </>
@@ -717,7 +751,7 @@ export const ContentCmsAdminPage: React.FC = () => {
         </section>
       )}
 
-      {tab !== 'pages' && tab !== 'sections' && (
+      {tab !== 'pages' && tab !== 'home' && (
         <>
           <ContentRecordsAdminPage
             key={tab}

@@ -8,9 +8,11 @@ import { Pagination } from '../../components/ui/Pagination.tsx';
 import { SearchableSelect } from '../../components/ui/SearchableSelect.tsx';
 import { AnimatedTabsEffect } from '../../components/effects/index.ts';
 import { ProductCard } from '../../components/public/ProductCard.tsx';
+import { usePublicListingLimit } from '../../hooks/usePublicListingLimit.ts';
 
 export const ProductsPage: React.FC = () => {
   const { language, addToast } = useAppStore();
+  const perPage = usePublicListingLimit('products');
   const [products, setProducts] = useState<Product[]>([]);
   const [categoryFilters, setCategoryFilters] = useState<Array<{ category_fa: string; category_en: string }>>([]);
   const [catFilter, setCatFilter] = useState('');
@@ -24,7 +26,7 @@ export const ProductsPage: React.FC = () => {
   }, [addToast]);
 
   useEffect(() => {
-    const query = new URLSearchParams({ page: String(page), per_page: '12' });
+    const query = new URLSearchParams({ page: String(page), per_page: String(perPage) });
     if (catFilter) query.set('category', catFilter);
     apiRequest<{ data: Product[]; meta: { last_page: number } }>(`/products?${query.toString()}`)
       .then((response) => {
@@ -32,7 +34,7 @@ export const ProductsPage: React.FC = () => {
         setLastPage(response.meta.last_page);
       })
       .catch((error: unknown) => addToast('error', error instanceof Error ? error.message : 'دریافت محصولات ناموفق بود.'));
-  }, [catFilter, page, addToast]);
+  }, [catFilter, page, perPage, addToast]);
 
   const categories = useMemo(() => {
     return [

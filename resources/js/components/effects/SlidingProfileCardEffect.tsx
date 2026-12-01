@@ -7,7 +7,7 @@ import './SlidingProfileCardEffect.css';
 interface SlidingProfileCardEffectProps {
   name: string;
   role: string;
-  bio: string;
+  bio?: string;
   imageUrl?: string;
   viewLabel?: string;
   meta?: React.ReactNode;
@@ -56,7 +56,7 @@ export const SlidingProfileCardEffect: React.FC<SlidingProfileCardEffectProps> =
       <div className="effect-sliding-profile-content">
         <h3 className="text-base font-extrabold text-white">{name}</h3>
         <div className="mt-1 text-xs font-bold text-amber-400">{role}</div>
-        <p className="mt-3 text-xs leading-relaxed text-slate-300">{bio}</p>
+        {bio && <p className="mt-3 text-xs leading-relaxed text-slate-300">{bio}</p>}
         {meta && <div className="mt-4 border-t border-white/15 pt-3 text-[11px] text-slate-200">{meta}</div>}
       </div>
     </div>

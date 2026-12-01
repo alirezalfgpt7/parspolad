@@ -15,6 +15,7 @@ import {
   resolveCmsPageTypography,
 } from '../../utils/cmsPageTypography.ts';
 import { Error404Effect, Win11BootSpinnerEffect } from '../../components/effects/index.ts';
+import { usePublicListingLimit } from '../../hooks/usePublicListingLimit.ts';
 
 interface FaqItem {
   id: number;
@@ -27,6 +28,7 @@ interface FaqItem {
 
 export const FaqPage: React.FC = () => {
   const language = useAppStore((state) => state.language);
+  const perPage = usePublicListingLimit('faqs');
   const [openIdx, setOpenIdx] = useState<number | null>(0);
   const [faqs, setFaqs] = useState<FaqItem[]>([]);
   const [page, setPage] = useState(1);
@@ -34,7 +36,7 @@ export const FaqPage: React.FC = () => {
   const [error, setError] = useState('');
 
   useEffect(() => {
-    apiRequest<{ data: FaqItem[]; meta: { last_page: number } }>(`/faqs?page=${page}&per_page=20`)
+    apiRequest<{ data: FaqItem[]; meta: { last_page: number } }>(`/faqs?page=${page}&per_page=${perPage}`)
       .then((response) => {
         if (page > response.meta.last_page) {
           setPage(Math.max(1, response.meta.last_page));
@@ -46,7 +48,7 @@ export const FaqPage: React.FC = () => {
         setError('');
       })
       .catch(() => setError('دریافت سوالات متداول با خطا روبه‌رو شد.'));
-  }, [page]);
+  }, [page, perPage]);
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6 lg:px-8">

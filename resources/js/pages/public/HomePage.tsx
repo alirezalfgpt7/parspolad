@@ -97,15 +97,18 @@ export const HomePage: React.FC = () => {
   const featuredProjects = homeContent?.projects || [];
   const articles = homeContent?.articles || [];
   const ArrowIcon = language === 'fa' ? ArrowLeft : ArrowRight;
-  const homeText = (key: string): string => {
-    const value = spotlight?.metadata?.[`${key}_${language}`];
-    return typeof value === 'string' ? value : '';
-  };
-
   const spotlightOverride = {
     ...DEFAULT_PAGES_CONFIG.home_spotlight,
     ...(bootstrap?.pages_config?.home_spotlight || {}),
     ...(previewPagesConfig?.home_spotlight || {}),
+  };
+  const homeText = (key: string): string => {
+    const metadataKey = `${key}_${language}`;
+    const configuredValue = spotlightOverride[metadataKey as keyof typeof spotlightOverride];
+    if (typeof configuredValue === 'string' && configuredValue.trim()) return configuredValue;
+
+    const pageValue = spotlight?.metadata?.[metadataKey];
+    return typeof pageValue === 'string' ? pageValue : '';
   };
   const performanceText = {
     eyebrow: language === 'fa' ? spotlightOverride.performance_eyebrow_fa : spotlightOverride.performance_eyebrow_en,
@@ -491,7 +494,7 @@ export const HomePage: React.FC = () => {
             <Reveal>
               <header className="home-product-chain-heading">
                 <div>
-                  <p className="home-product-chain-eyebrow">{productsEyebrow} / 02</p>
+                  <p className="home-product-chain-eyebrow">{productsEyebrow}</p>
                   {(() => {
                     const accentIndex = productsTitle.indexOf('،');
                     if (accentIndex >= 0) {
@@ -539,10 +542,6 @@ export const HomePage: React.FC = () => {
                   </article>
                 </Reveal>
               ))}
-            </div>
-            <div className="home-product-chain-bottom-note" aria-hidden="true">
-              <span>DESIGNED FOR OPERATIONAL RELIABILITY</span>
-              <span>02 / 04</span>
             </div>
           </div>
         </section>
@@ -618,7 +617,15 @@ export const HomePage: React.FC = () => {
                   </EffectAction>
                 )}
                 {spotlightSecondaryLink && spotlightSecondaryLabel && (
-                  <Link to={spotlightSecondaryLink} style={{ borderColor: `${spotlightTextColor}55`, color: spotlightTextColor }} className="inline-flex items-center gap-2 rounded-lg border px-5 py-2.5 text-xs font-semibold hover:bg-white/10 whitespace-nowrap">
+                  <Link
+                    to={spotlightSecondaryLink}
+                    style={{
+                      backgroundColor: spotlightBackgroundColor,
+                      borderColor: `${spotlightTextColor}55`,
+                      color: pickReadableForeground(spotlightBackgroundColor, spotlightTextColor, 4.5),
+                    }}
+                    className="inline-flex items-center gap-2 rounded-lg border px-5 py-2.5 text-xs font-semibold transition-opacity hover:opacity-85 whitespace-nowrap"
+                  >
                     <PlayCircle className="h-4 w-4" />
                     <span>{spotlightSecondaryLabel}</span>
                   </Link>

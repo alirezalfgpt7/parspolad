@@ -6,21 +6,30 @@ import { useAppStore } from '../../store/useAppStore.ts';
 import type { Contract } from '../../types/index.ts';
 import { CmsPageIntro } from '../../components/common/CmsPageIntro.tsx';
 import { DataTable, type Column } from '../../components/ui/DataTable.tsx';
+import { usePublicListingLimit } from '../../hooks/usePublicListingLimit.ts';
 
 const CONTRACT_PAGE_SIZES = [5, 10, 20, 50] as const;
 
 export const ContractsPage: React.FC = () => {
   const { language, user, addToast } = useAppStore();
+  const configuredPerPage = usePublicListingLimit('contracts');
   const [contracts, setContracts] = useState<Contract[]>([]);
   const [contractPage, setContractPage] = useState(1);
   const [contractLastPage, setContractLastPage] = useState(1);
   const [contractTotal, setContractTotal] = useState(0);
-  const [contractPerPage, setContractPerPage] = useState<number>(10);
+  const [contractPerPage, setContractPerPage] = useState<number>(configuredPerPage);
   const [contractSearch, setContractSearch] = useState('');
   const [appliedContractSearch, setAppliedContractSearch] = useState('');
   const [contractSortBy, setContractSortBy] = useState('start_year');
   const [contractSortDirection, setContractSortDirection] = useState<'asc' | 'desc'>('desc');
   const [contractsLoading, setContractsLoading] = useState(false);
+  const contractPageSizes = [...new Set([...CONTRACT_PAGE_SIZES, configuredPerPage])]
+    .sort((first, second) => first - second);
+
+  useEffect(() => {
+    setContractPerPage(configuredPerPage);
+    setContractPage(1);
+  }, [configuredPerPage]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => setAppliedContractSearch(contractSearch.trim()), 300);
@@ -137,7 +146,7 @@ export const ContractsPage: React.FC = () => {
           rowKey={(contract) => contract.id}
           tableLabel="فهرست قراردادهای شاخص"
           pageSize={contractPerPage}
-          pageSizeOptions={CONTRACT_PAGE_SIZES}
+          pageSizeOptions={contractPageSizes}
           onPageSizeChange={(size) => {
             setContractPerPage(size);
             setContractPage(1);

@@ -330,6 +330,7 @@ export interface ProductDocument {
 
 export interface Department {
   id: number;
+  source_key?: string | null;
   parent_id: number | null;
   name_fa: string;
   name_en: string;
@@ -344,6 +345,7 @@ export interface Department {
 
 export interface TeamMember {
   id: number;
+  source_key?: string | null;
   department_id: number;
   name_fa: string;
   name_en: string;
@@ -717,6 +719,12 @@ export interface PageOverrideEntry {
   products_eyebrow_en?: string;
   products_title_fa?: string;
   products_title_en?: string;
+  projects_eyebrow_fa?: string;
+  projects_eyebrow_en?: string;
+  projects_title_fa?: string;
+  projects_title_en?: string;
+  projects_all_fa?: string;
+  projects_all_en?: string;
   products_background_url?: string;
   products_background_color?: string;
   products_overlay_opacity?: number;

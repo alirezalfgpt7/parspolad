@@ -202,37 +202,43 @@ class PortalContentSeeder extends Seeder
 
     private function seedOrganization(array $data): void
     {
-        $departmentIds = [];
+        $sourceChartExists = Department::withTrashed()
+            ->where('source_key', 'like', 'source-chart-%')
+            ->exists();
 
-        foreach ($data['departments'] as $departmentData) {
-            if ($departmentData['parent_id'] !== null) {
-                continue;
+        if (! $sourceChartExists) {
+            $departmentIds = [];
+
+            foreach ($data['departments'] as $departmentData) {
+                if ($departmentData['parent_id'] !== null) {
+                    continue;
+                }
+
+                $department = $this->upsert(Department::class, 'name_en', $departmentData);
+                $departmentIds[$departmentData['id']] = $department->id;
             }
 
-            $department = $this->upsert(Department::class, 'name_en', $departmentData);
-            $departmentIds[$departmentData['id']] = $department->id;
-        }
+            foreach ($data['departments'] as $departmentData) {
+                if ($departmentData['parent_id'] === null) {
+                    continue;
+                }
 
-        foreach ($data['departments'] as $departmentData) {
-            if ($departmentData['parent_id'] === null) {
-                continue;
+                $departmentData['parent_id'] = $departmentIds[$departmentData['parent_id']];
+                $department = $this->upsert(Department::class, 'name_en', $departmentData);
+                $departmentIds[$departmentData['id']] = $department->id;
             }
 
-            $departmentData['parent_id'] = $departmentIds[$departmentData['parent_id']];
-            $department = $this->upsert(Department::class, 'name_en', $departmentData);
-            $departmentIds[$departmentData['id']] = $department->id;
-        }
-
-        foreach ($data['team_members'] as $memberData) {
-            $memberData['department_id'] = $departmentIds[$memberData['department_id']];
-            $member = new TeamMember;
-            $this->queryFor(TeamMember::class)->updateOrCreate(
-                [
-                    'department_id' => $memberData['department_id'],
-                    'name_en' => $memberData['name_en'],
-                ],
-                Arr::only($memberData, $member->getFillable()),
-            );
+            foreach ($data['team_members'] as $memberData) {
+                $memberData['department_id'] = $departmentIds[$memberData['department_id']];
+                $member = new TeamMember;
+                $this->queryFor(TeamMember::class)->updateOrCreate(
+                    [
+                        'department_id' => $memberData['department_id'],
+                        'name_en' => $memberData['name_en'],
+                    ],
+                    Arr::only($memberData, $member->getFillable()),
+                );
+            }
         }
 
         foreach ($data['partners'] as $partner) {

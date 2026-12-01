@@ -12,6 +12,7 @@ class TeamMember extends Model
     use HasFactory, SoftDeletes;
 
     protected $fillable = [
+        'source_key',
         'department_id',
         'name_fa',
         'name_en',

@@ -22,6 +22,7 @@ const columns: Column<Row>[] = [
 describe('DataTable', () => {
   afterEach(() => {
     cleanup();
+    window.localStorage.clear();
   });
 
   it('announces loading when the count summary is hidden', () => {
@@ -84,5 +85,20 @@ describe('DataTable', () => {
     expect(screen.queryByRole('columnheader', { name: 'Name' })).toBeNull();
     expect(emailColumn).toHaveProperty('disabled', true);
     expect(screen.getByRole('columnheader', { name: 'Actions' })).toBeTruthy();
+  });
+
+  it('remembers hidden columns after the table is remounted', () => {
+    const { unmount } = render(
+      <DataTable data={rows} columns={columns} tableLabel="User directory" />,
+    );
+
+    fireEvent.click(screen.getByText('ستون‌ها'));
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Email' }));
+    unmount();
+
+    render(<DataTable data={rows} columns={columns} tableLabel="User directory" />);
+
+    expect(screen.queryByRole('columnheader', { name: 'Email' })).toBeNull();
+    expect(screen.getByRole('columnheader', { name: 'Name' })).toBeTruthy();
   });
 });

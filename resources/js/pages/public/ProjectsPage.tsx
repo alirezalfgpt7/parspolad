@@ -9,6 +9,7 @@ import { Pagination } from '../../components/ui/Pagination.tsx';
 import { SearchableSelect } from '../../components/ui/SearchableSelect.tsx';
 import { PublicBanner } from '../../components/common/PublicBanner.tsx';
 import { ProjectCard } from '../../components/public/ProjectCard.tsx';
+import { usePublicListingLimit } from '../../hooks/usePublicListingLimit.ts';
 
 interface ProjectFilterOptions {
   categories: Array<{ id: number; slug: string; name_fa: string; name_en: string }>;
@@ -20,6 +21,7 @@ interface ProjectFilterOptions {
 
 export const ProjectsPage: React.FC = () => {
   const { language, addToast, bootstrap } = useAppStore();
+  const perPage = usePublicListingLimit('projects');
   const [searchParams, setSearchParams] = useSearchParams();
   const category = searchParams.get('category') || '';
   const [filterOptions, setFilterOptions] = useState<ProjectFilterOptions>({
@@ -73,7 +75,7 @@ export const ProjectsPage: React.FC = () => {
   }, [addToast]);
 
   useEffect(() => {
-    const params = new URLSearchParams({ page: String(page), per_page: '6' });
+    const params = new URLSearchParams({ page: String(page), per_page: String(perPage) });
     if (category) params.set('category', category);
     if (year) params.set('year', year);
     if (client) params.set('client', client);
@@ -104,7 +106,7 @@ export const ProjectsPage: React.FC = () => {
       active = false;
       window.clearTimeout(timer);
     };
-  }, [category, year, client, location, contractType, status, q, page, addToast]);
+  }, [category, year, client, location, contractType, status, q, page, perPage, addToast]);
 
   const categoryOpts = useMemo(
     () => [

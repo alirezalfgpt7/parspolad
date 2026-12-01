@@ -40,11 +40,11 @@ vi.mock('../../store/useAppStore.ts', () => ({
   useAppStore: (selector: (state: {
     language: string;
     previewTheme: null;
-    bootstrap: { theme: { public_page_title_settings: { title_color: string } } };
+    bootstrap: { theme: { public_page_title_settings: { title_color: string } }; pages: [] };
   }) => unknown) => selector({
     language: 'fa',
     previewTheme: null,
-    bootstrap: { theme: { public_page_title_settings: { title_color: '#123456' } } },
+    bootstrap: { theme: { public_page_title_settings: { title_color: '#123456' } }, pages: [] },
   }),
 }));
 

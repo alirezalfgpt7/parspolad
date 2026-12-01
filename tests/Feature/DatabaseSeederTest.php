@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\Contract;
+use App\Models\Department;
 use App\Models\License;
 use App\Models\MachineryAsset;
 use App\Models\MachineryCategory;
@@ -10,6 +11,7 @@ use App\Models\Product;
 use App\Models\ProductCategory;
 use App\Models\ProjectCategory;
 use App\Models\User;
+use App\Models\TeamMember;
 use Database\Seeders\DatabaseSeeder;
 use Database\Seeders\SourceCatalogSeeder;
 use Database\Seeders\SourceDocumentsSeeder;
@@ -43,6 +45,10 @@ it('migrates the database cache and safely seeds portal content more than once',
     expect(MachineryCategory::query()->count())->toBe(10)
         ->and(MachineryAsset::query()->whereNull('category_id')->count())->toBe(0);
     $this->assertDatabaseCount('partners', 10);
+    expect(Department::query()->count())->toBe(10)
+        ->and(TeamMember::query()->count())->toBe(31)
+        ->and(TeamMember::query()->where('source_key', 'like', 'source-chart-%')->count())->toBe(26)
+        ->and(TeamMember::query()->where('source_key', 'like', 'prior-key-person-%')->count())->toBe(5);
     $this->assertDatabaseCount('slides', 3);
     $this->assertDatabaseHas('projects', ['slug' => 'nisoc-wellhead-150-liner-hanger']);
     $this->assertDatabaseHas('products', ['slug' => 'ppa-lh001', 'model_code' => 'PPA/LH001']);
@@ -71,8 +77,55 @@ it('migrates the database cache and safely seeds portal content more than once',
         'asset_code' => null,
         'serial_number' => null,
     ]);
+    $ceoDepartmentId = Department::query()
+        ->where('source_key', 'source-chart-ceo')
+        ->value('id');
+    $this->assertDatabaseHas('departments', [
+        'source_key' => 'source-chart-board',
+        'name_fa' => 'هیئت مدیره',
+        'parent_id' => null,
+    ]);
+    $this->assertDatabaseHas('departments', [
+        'source_key' => 'source-chart-wellhead-operations',
+        'parent_id' => $ceoDepartmentId,
+    ]);
+    $this->assertDatabaseHas('departments', [
+        'source_key' => 'source-chart-ceo',
+        'head_name_fa' => 'مهندس پرویز آقایی',
+    ]);
+    $this->assertDatabaseHas('departments', [
+        'source_key' => 'source-chart-production',
+        'head_name_fa' => 'مهندس حمید موسوی',
+    ]);
+    $this->assertDatabaseHas('departments', [
+        'source_key' => 'source-chart-engineering',
+        'head_name_fa' => 'دکتر رضا کریمی',
+    ]);
+    $this->assertDatabaseHas('departments', [
+        'source_key' => 'source-chart-quality',
+        'head_name_fa' => 'مهندس مریم حسینی',
+    ]);
+    $this->assertDatabaseHas('departments', [
+        'source_key' => 'source-chart-commercial',
+        'head_name_fa' => 'سیده نجمه صالحپور',
+    ]);
+    $this->assertDatabaseHas('team_members', [
+        'source_key' => 'source-chart-wellhead-transport',
+        'department_id' => Department::query()->where('source_key', 'source-chart-wellhead-operations')->value('id'),
+        'name_fa' => 'کارمند ترابری ادوات سرچاهی',
+        'role_fa' => 'گروه حمل و نقل',
+    ]);
+    $this->assertDatabaseHas('team_members', [
+        'source_key' => 'prior-key-person-ceo',
+        'department_id' => $ceoDepartmentId,
+        'name_fa' => 'پرویز آقایی',
+        'role_fa' => 'مدیرعامل',
+    ]);
     $aboutContent = Page::query()->where('slug', 'about')->value('content_fa');
     $this->assertStringContainsString('اهداف کیفی ثبت‌شده در سند سال ۱۴۰۰', $aboutContent);
+    $this->assertStringContainsString('پایبندی به مجموعهٔ مقررات حفاری و الزامات قانونی', $aboutContent);
+    $this->assertStringContainsString('بیش از ۱۰۰۰ پروژهٔ موفق', $aboutContent);
+    $this->assertStringContainsString('حمایت از توقف کار مغایر با اصول HSE', $aboutContent);
     $aboutMetadata = Page::query()->where('slug', 'about')->firstOrFail()->metadata;
     $this->assertArrayNotHasKey('image_url', $aboutMetadata);
     $this->assertDatabaseHas('media_files', [
@@ -94,6 +147,78 @@ it('migrates the database cache and safely seeds portal content more than once',
         ->and(Storage::disk('public')->exists('certificates/api-6fa-5000-document.pdf'))->toBeTrue()
         ->and(is_file(public_path('storage/certificates/api-6fa-5000-image.jpg')))->toBeTrue()
         ->and(MediaFile::query()->where('folder', 'certificates')->count())->toBe(28);
+
+    Department::query()->where('source_key', 'source-chart-finance')
+        ->update(['head_name_fa' => 'رئیس امور مالی تکمیل‌شده']);
+    TeamMember::query()->where('source_key', 'source-chart-wellhead-transport')
+        ->update(['name_fa' => 'کارمند ترابری به‌روزشده']);
+    $this->seed(DatabaseSeeder::class);
+
+    $this->assertDatabaseHas('departments', [
+        'source_key' => 'source-chart-finance',
+        'head_name_fa' => 'رئیس امور مالی تکمیل‌شده',
+    ]);
+    $this->assertDatabaseHas('team_members', [
+        'source_key' => 'source-chart-wellhead-transport',
+        'name_fa' => 'کارمند ترابری به‌روزشده',
+    ]);
+});
+
+it('replaces only the previous source appendix and preserves surrounding About page content', function (): void {
+    Page::query()->create([
+        'slug' => 'about',
+        'title_fa' => 'درباره شرکت',
+        'title_en' => 'About us',
+        'content_fa' => '<p>محتوای ویرایش‌شدهٔ مدیر</p>'
+            .'<h2>دستاوردها و توانمندی‌های تکمیلی بر اساس اسناد منبع</h2>'
+            .'<p>متن قدیمی منبع</p>'
+            .'<p>سند «اهداف آرمانی» همچنین بر رضایت مشتری، رفاه کارکنان، رعایت مقررات و الزامات قانونی، مسئولیت اجتماعی، توسعه پایدار و بهبود مستمر تأکید دارد.</p>'
+            .'<p>ادامهٔ محتوای مدیر</p>',
+        'content_en' => '<p>Admin-edited content</p>'
+            .'<h2>Additional capabilities documented in source files</h2>'
+            .'<p>Old source text</p>'
+            .'<p>The source document on corporate aspirations also emphasizes customer satisfaction, employee welfare, legal compliance, social responsibility, sustainable development and continual improvement.</p>'
+            .'<p>The source machinery register states that the listed equipment belongs to the company and is not leased.</p>'
+            .'<p>Further admin content</p>',
+    ]);
+
+    $this->seed(SourceDocumentsSeeder::class);
+
+    $page = Page::query()->where('slug', 'about')->firstOrFail();
+    $this->assertStringContainsString('محتوای ویرایش‌شدهٔ مدیر', $page->content_fa);
+    $this->assertStringContainsString('ادامهٔ محتوای مدیر', $page->content_fa);
+    $this->assertStringNotContainsString('متن قدیمی منبع', $page->content_fa);
+    $this->assertStringContainsString('متن کامل سند منبع', $page->content_fa);
+    $this->assertStringContainsString('Admin-edited content', $page->content_en);
+    $this->assertStringContainsString('Further admin content', $page->content_en);
+    $this->assertStringNotContainsString('Old source text', $page->content_en);
+    $this->assertStringContainsString('complete source document', $page->content_en);
+});
+
+it('updates prior role placeholders with known names while preserving manually edited leads', function (): void {
+    $this->seed(DatabaseSeeder::class);
+    Department::query()->where('source_key', 'source-chart-production')->update([
+        'head_name_fa' => 'مدیر تولید',
+        'head_name_en' => 'Production Manager',
+        'head_title_fa' => 'سمت مدیریتی؛ نام شخص در سند منبع درج نشده',
+        'head_title_en' => 'Management role; no individual name in the source',
+    ]);
+    Department::query()->where('source_key', 'source-chart-finance')->update([
+        'head_name_fa' => 'مدیر مالی تکمیل‌شده',
+        'head_title_fa' => 'عنوان اصلاح‌شده توسط مدیر',
+    ]);
+
+    $this->seed(SourceDocumentsSeeder::class);
+
+    $this->assertDatabaseHas('departments', [
+        'source_key' => 'source-chart-production',
+        'head_name_fa' => 'مهندس حمید موسوی',
+    ]);
+    $this->assertDatabaseHas('departments', [
+        'source_key' => 'source-chart-finance',
+        'head_name_fa' => 'مدیر مالی تکمیل‌شده',
+        'head_title_fa' => 'عنوان اصلاح‌شده توسط مدیر',
+    ]);
 });
 
 it('does not overwrite existing records when adding source catalog data', function (): void {

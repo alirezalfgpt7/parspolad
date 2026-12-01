@@ -1,9 +1,11 @@
+import { useState } from 'react';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { FileUploader } from './FileUploader.tsx';
 
 const mocks = vi.hoisted(() => ({
   addToast: vi.fn(),
+  apiBlob: vi.fn(),
   apiMultipartRequest: vi.fn(),
   apiRequest: vi.fn(),
   createImageThumbnailInBrowser: vi.fn(),
@@ -12,9 +14,11 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock('../../services/api.ts', () => ({
+  apiBlob: mocks.apiBlob,
   apiMultipartRequest: mocks.apiMultipartRequest,
   apiRequest: mocks.apiRequest,
   fileToBase64: mocks.fileToBase64,
+  mediaUrl: (path: string) => path,
 }));
 
 vi.mock('../../services/browserVideoOptimizer.ts', () => ({
@@ -221,5 +225,51 @@ describe('FileUploader', () => {
 
     expect(onUploaded).toHaveBeenCalledWith(libraryMedia.url, libraryMedia);
     expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('uses the media-library thumbnail preview after selecting an image', async () => {
+    const libraryImage = {
+      id: 74,
+      name: 'equipment.png',
+      url: '/storage/uploads/equipment.png',
+      mime_type: 'image/png',
+      extension: 'png',
+      size_bytes: 4096,
+      folder: 'pages',
+      requires_auth: false,
+      created_at: '2026-01-01T00:00:00Z',
+    };
+    const onUploaded = vi.fn();
+    mocks.apiRequest.mockResolvedValue({
+      data: [libraryImage],
+      meta: { last_page: 1 },
+    });
+    mocks.apiBlob.mockResolvedValue(new Blob(['thumbnail'], { type: 'image/webp' }));
+
+    const ControlledUploader = () => {
+      const [value, setValue] = useState('');
+      return (
+        <FileUploader
+          accept=".png"
+          currentUrl={value}
+          onUploaded={(url, media) => {
+            onUploaded(url, media);
+            setValue(url);
+          }}
+        />
+      );
+    };
+
+    render(<ControlledUploader />);
+    fireEvent.click(screen.getByRole('button', { name: 'انتخاب از کتابخانه رسانه' }));
+
+    const fileButton = await screen.findByRole('button', { name: /equipment\.png/ });
+    mocks.apiBlob.mockClear();
+    fireEvent.click(fileButton);
+
+    await waitFor(() => {
+      expect(mocks.apiBlob).toHaveBeenCalledWith('/admin/media/74/thumbnail');
+    });
+    expect(onUploaded).toHaveBeenCalledWith(libraryImage.url, libraryImage);
   });
 });

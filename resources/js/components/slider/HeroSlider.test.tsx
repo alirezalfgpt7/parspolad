@@ -43,6 +43,7 @@ const videoSlide: Slide = {
 describe('HeroSlider responsive media', () => {
   beforeEach(() => {
     useAppStore.setState({ language: 'fa' });
+    vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {});
   });
 
   it('automatically plays the desktop video without using the mobile image', () => {
@@ -94,8 +95,38 @@ describe('HeroSlider responsive media', () => {
       </MemoryRouter>,
     );
 
-    expect(container.querySelectorAll('.effect-hero-slide')[1]?.querySelector('img')?.getAttribute('src'))
+    const inactiveVideo = container.querySelectorAll('.effect-hero-slide')[1]?.querySelector('video');
+    expect(inactiveVideo?.getAttribute('poster'))
       .toBe('https://api.example.test/storage/hero/second.webp');
+    expect(inactiveVideo?.hasAttribute('autoplay')).toBe(false);
+    expect(container.querySelectorAll('.effect-hero-slide')[1]?.querySelector('img')).toBeNull();
+  });
+
+  it('keeps a desktop video layer during its slide-out transition', () => {
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1280 });
+    const nextSlide: Slide = {
+      ...videoSlide,
+      id: 3,
+      media_type: 'image',
+      desktop_media: '/storage/hero/next.jpg',
+      mobile_media: '/storage/hero/next.jpg',
+      sort_order: 2,
+    };
+    const { container } = render(
+      <MemoryRouter>
+        <HeroSlider slides={[videoSlide, nextSlide]} />
+      </MemoryRouter>,
+    );
+
+    const nextButton = container.querySelector('button[aria-label="اسلاید بعد"]');
+    expect(nextButton).not.toBeNull();
+    if (nextButton) fireEvent.click(nextButton);
+
+    const outgoingSlide = container.querySelectorAll('.effect-hero-slide')[0];
+    expect(outgoingSlide?.getAttribute('data-active')).toBe('false');
+    expect(outgoingSlide?.querySelector('video')?.getAttribute('src'))
+      .toBe('https://api.example.test/storage/videos/desktop.mp4');
+    expect(outgoingSlide?.querySelector('img')).toBeNull();
   });
 
   it('resolves extensionless media-library previews against the API origin', () => {

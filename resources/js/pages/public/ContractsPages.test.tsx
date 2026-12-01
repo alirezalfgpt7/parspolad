@@ -19,7 +19,10 @@ vi.mock('../../services/api.ts', () => ({
 }));
 
 vi.mock('../../store/useAppStore.ts', () => ({
-  useAppStore: () => ({ language: 'fa', user: null, addToast }),
+  useAppStore: (selector?: (state: { language: string; user: null; addToast: typeof addToast; bootstrap: null }) => unknown) => {
+    const state = { language: 'fa', user: null, addToast, bootstrap: null };
+    return selector ? selector(state) : state;
+  },
 }));
 
 vi.mock('../../components/common/CmsPageIntro.tsx', () => ({

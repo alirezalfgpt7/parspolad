@@ -8,9 +8,11 @@ import { SlidingProfileCardEffect } from '../../components/effects/index.ts';
 import { Modal } from '../../components/ui/Modal.tsx';
 import { Pagination } from '../../components/ui/Pagination.tsx';
 import { ZeroBrokenImage } from '../../components/ui/ZeroBrokenImage.tsx';
+import { usePublicListingLimit } from '../../hooks/usePublicListingLimit.ts';
 
 export const LicensesPage: React.FC = () => {
   const { language, addToast } = useAppStore();
+  const perPage = usePublicListingLimit('licenses');
   const [licenses, setLicenses] = useState<License[]>([]);
   const [licensePage, setLicensePage] = useState(1);
   const [licenseLastPage, setLicenseLastPage] = useState(1);
@@ -29,7 +31,7 @@ export const LicensesPage: React.FC = () => {
 
   useEffect(() => {
     let active = true;
-    apiRequest<{ data: License[]; meta: { last_page: number } }>(`/licenses?page=${licensePage}&per_page=8`)
+    apiRequest<{ data: License[]; meta: { last_page: number } }>(`/licenses?page=${licensePage}&per_page=${perPage}`)
       .then((response) => {
         if (!active) return;
         setLicenses(response.data);
@@ -42,7 +44,7 @@ export const LicensesPage: React.FC = () => {
     return () => {
       active = false;
     };
-  }, [licensePage, addToast]);
+  }, [licensePage, perPage, addToast]);
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">

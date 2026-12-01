@@ -28,6 +28,7 @@ it('returns only configured homepage records in the chosen order and count', fun
             ],
             'articles' => ['mode' => 'oldest', 'limit' => 1],
             'services' => ['mode' => 'ordered', 'limit' => 0],
+            'products' => ['mode' => 'ordered', 'limit' => 4, 'enabled' => false],
         ],
     ];
     $page->save();
@@ -38,5 +39,6 @@ it('returns only configured homepage records in the chosen order and count', fun
         ->assertJsonPath('data.projects.0.id', $secondProject->id)
         ->assertJsonCount(1, 'data.articles')
         ->assertJsonPath('data.articles.0.id', $olderArticle->id)
-        ->assertJsonCount(0, 'data.services');
+        ->assertJsonCount(0, 'data.services')
+        ->assertJsonCount(0, 'data.products');
 });

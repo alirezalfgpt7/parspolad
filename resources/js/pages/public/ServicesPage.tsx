@@ -7,11 +7,13 @@ import { CmsPageIntro } from '../../components/common/CmsPageIntro.tsx';
 import { Pagination } from '../../components/ui/Pagination.tsx';
 import { ZeroBrokenImage } from '../../components/ui/ZeroBrokenImage.tsx';
 import { PublicBanner } from '../../components/common/PublicBanner.tsx';
+import { usePublicListingLimit } from '../../hooks/usePublicListingLimit.ts';
 import './ServicesPage.css';
 import '../../components/effects/FlipCard.css';
 
 export const ServicesPage: React.FC = () => {
   const { language, addToast, bootstrap } = useAppStore();
+  const perPage = usePublicListingLimit('services');
   const [services, setServices] = useState<Service[]>([]);
   const [page, setPage] = useState(1);
   const [lastPage, setLastPage] = useState(1);
@@ -20,7 +22,7 @@ export const ServicesPage: React.FC = () => {
   useEffect(() => {
     let active = true;
     setIsLoading(true);
-    apiRequest<{ data: Service[]; meta: { last_page: number } }>(`/services?page=${page}&per_page=3`)
+    apiRequest<{ data: Service[]; meta: { last_page: number } }>(`/services?page=${page}&per_page=${perPage}`)
       .then((response) => {
         if (!active) return;
         setServices(response.data);
@@ -36,7 +38,7 @@ export const ServicesPage: React.FC = () => {
     return () => {
       active = false;
     };
-  }, [page, addToast]);
+  }, [page, perPage, addToast]);
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">

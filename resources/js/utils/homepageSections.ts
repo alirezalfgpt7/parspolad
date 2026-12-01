@@ -8,12 +8,28 @@ export interface HomepageSelectedItem {
 }
 
 export interface HomepageSectionSetting {
+  enabled: boolean;
   mode: string;
   limit: number;
   selected_items: HomepageSelectedItem[];
 }
 
 export type HomepageSectionsSettings = Record<HomepageSectionKey, HomepageSectionSetting>;
+
+export const publicListingDefinitions = [
+  { key: 'products', label: 'صفحهٔ محصولات', defaultLimit: 12, maxLimit: 50 },
+  { key: 'projects', label: 'صفحهٔ پروژه‌ها', defaultLimit: 6, maxLimit: 50 },
+  { key: 'articles', label: 'صفحهٔ اخبار و مقالات', defaultLimit: 9, maxLimit: 50 },
+  { key: 'services', label: 'صفحهٔ خدمات', defaultLimit: 3, maxLimit: 50 },
+  { key: 'machinery', label: 'صفحهٔ ماشین‌آلات', defaultLimit: 12, maxLimit: 50 },
+  { key: 'contracts', label: 'صفحهٔ قراردادها', defaultLimit: 10, maxLimit: 50 },
+  { key: 'licenses', label: 'صفحهٔ گواهینامه‌ها', defaultLimit: 8, maxLimit: 50 },
+  { key: 'faqs', label: 'صفحهٔ پرسش‌های متداول', defaultLimit: 20, maxLimit: 50 },
+  { key: 'albums', label: 'صفحهٔ آلبوم‌ها', defaultLimit: 12, maxLimit: 24 },
+] as const;
+
+export type PublicListingKey = (typeof publicListingDefinitions)[number]['key'];
+export type PublicListingLimits = Record<PublicListingKey, number>;
 
 export type HomepageProject = Pick<
   Project,
@@ -61,14 +77,17 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
 export const defaultHomepageSectionsSettings = (): HomepageSectionsSettings => ({
-  projects: { mode: 'latest', limit: 6, selected_items: [] },
-  articles: { mode: 'latest', limit: 3, selected_items: [] },
-  services: { mode: 'ordered', limit: 4, selected_items: [] },
-  products: { mode: 'ordered', limit: 4, selected_items: [] },
-  partners: { mode: 'ordered', limit: 50, selected_items: [] },
-  kpis: { mode: 'ordered', limit: 50, selected_items: [] },
-  banners: { mode: 'ordered', limit: 50, selected_items: [] },
+  projects: { enabled: true, mode: 'latest', limit: 6, selected_items: [] },
+  articles: { enabled: true, mode: 'latest', limit: 3, selected_items: [] },
+  services: { enabled: true, mode: 'ordered', limit: 4, selected_items: [] },
+  products: { enabled: true, mode: 'ordered', limit: 4, selected_items: [] },
+  partners: { enabled: true, mode: 'ordered', limit: 50, selected_items: [] },
+  kpis: { enabled: true, mode: 'ordered', limit: 50, selected_items: [] },
+  banners: { enabled: true, mode: 'ordered', limit: 50, selected_items: [] },
 });
+
+export const defaultPublicListingLimits = (): PublicListingLimits =>
+  Object.fromEntries(publicListingDefinitions.map(({ key, defaultLimit }) => [key, defaultLimit])) as PublicListingLimits;
 
 export const normalizeHomepageSectionsSettings = (value: unknown): HomepageSectionsSettings => {
   const source = isRecord(value) ? value : {};
@@ -96,7 +115,29 @@ export const normalizeHomepageSectionsSettings = (value: unknown): HomepageSecti
           })
         : [];
 
-      return [key, { mode, limit, selected_items: selectedItems }];
+      return [
+        key,
+        {
+          enabled: typeof section.enabled === 'boolean' ? section.enabled : true,
+          mode,
+          limit,
+          selected_items: selectedItems,
+        },
+      ];
     }),
   ) as HomepageSectionsSettings;
+};
+
+export const normalizePublicListingLimits = (value: unknown): PublicListingLimits => {
+  const source = isRecord(value) ? value : {};
+
+  return Object.fromEntries(
+    publicListingDefinitions.map(({ key, defaultLimit, maxLimit }) => {
+      const rawLimit = Number(source[key]);
+      const limit = Number.isFinite(rawLimit)
+        ? Math.max(1, Math.min(maxLimit, Math.floor(rawLimit)))
+        : defaultLimit;
+      return [key, limit];
+    }),
+  ) as PublicListingLimits;
 };

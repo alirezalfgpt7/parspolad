@@ -1,6 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { Camera, FileCheck2, FileText, Film, FolderOpen, Image as ImageIcon, Upload } from 'lucide-react';
-import { apiMultipartRequest, apiRequest, fileToBase64 } from '../../services/api.ts';
+import { apiMultipartRequest, apiRequest, fileToBase64, mediaUrl } from '../../services/api.ts';
 import { useAppStore } from '../../store/useAppStore.ts';
 import type { MediaFile } from '../../types/index.ts';
 import { isVideoMediaUrl } from '../../utils/brandingDefaults.ts';
@@ -47,11 +47,21 @@ export const FileUploader: React.FC<FileUploaderProps> = ({
   const [libraryOpen, setLibraryOpen] = useState(false);
   const [libraryLoading, setLibraryLoading] = useState(false);
   const [mediaItems, setMediaItems] = useState<MediaFile[]>([]);
+  const [selectedMedia, setSelectedMedia] = useState<MediaFile | null>(null);
   const [libraryPage, setLibraryPage] = useState(1);
   const [libraryLastPage, setLibraryLastPage] = useState(1);
   const addToast = useAppStore((s) => s.addToast);
 
   const previewUrl = localPreview || currentUrl || '';
+  const selectedMediaMatchesPreview = selectedMedia !== null
+    && [selectedMedia.url, selectedMedia.preview_url, selectedMedia.optimized_preview_url]
+      .some((url) => Boolean(url && (url === previewUrl || mediaUrl(url) === previewUrl)));
+  const clearLocalPreview = () => {
+    setLocalPreview((url) => {
+      if (url.startsWith('blob:')) URL.revokeObjectURL(url);
+      return '';
+    });
+  };
   const acceptedTypes = accept
     .split(',')
     .map((item) => item.trim().toLowerCase())
@@ -98,8 +108,9 @@ export const FileUploader: React.FC<FileUploaderProps> = ({
         ? media.preview_url || media.url
         : media.url;
     onUploaded(isVideo && !isVideoMediaUrl(selectedUrl) ? `${selectedUrl}#video` : selectedUrl, media);
+    setSelectedMedia(media);
     setUploadedName(media.name);
-    setLocalPreview('');
+    clearLocalPreview();
     setLibraryOpen(false);
   };
 
@@ -115,10 +126,12 @@ export const FileUploader: React.FC<FileUploaderProps> = ({
           <div className="flex flex-wrap gap-2">
             {presets.map((preset) => (
               <button
-                key={preset.url}
+                key={`${preset.url}:${preset.label}`}
                 type="button"
                 onClick={() => {
                   onUploaded(preset.url);
+                  setSelectedMedia(null);
+                  clearLocalPreview();
                   setUploadedName(preset.label);
                   setLibraryOpen(false);
                 }}
@@ -271,6 +284,8 @@ export const FileUploader: React.FC<FileUploaderProps> = ({
         addToast('info', `فایل ذخیره شد اما پیش‌نمایش کوچک ساخته نشد: ${previewWarning}`);
       }
       onUploaded(media.url, media);
+      setSelectedMedia(media);
+      clearLocalPreview();
     } catch (err) {
       addToast('error', err instanceof Error ? err.message : 'خطا در آپلود فایل');
     } finally {
@@ -330,7 +345,9 @@ export const FileUploader: React.FC<FileUploaderProps> = ({
         {previewUrl && (
           <div className="flex items-center gap-3 rounded-xl border border-(--theme-border) bg-(--theme-surface) p-2.5">
             <div className="flex h-14 w-20 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-(--theme-border) bg-(--theme-surface-muted)">
-              {isVideoMediaUrl(previewUrl) ? (
+              {selectedMediaMatchesPreview && selectedMedia ? (
+                <MediaLibraryPreview item={selectedMedia} />
+              ) : isVideoMediaUrl(previewUrl) ? (
                 <video
                   src={previewUrl}
                   muted

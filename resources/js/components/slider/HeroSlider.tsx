@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react';
 import { mediaUrl } from '../../services/api.ts';
@@ -77,6 +77,7 @@ export const HeroSlider: React.FC<{ slides: Slide[] }> = ({ slides }) => {
   };
   const shouldReduceMotion = usePrefersReducedMotion();
   const [activeIndex, setActiveIndex] = useState(0);
+  const videoRefs = useRef(new Map<number, HTMLVideoElement>());
   const [isMobile, setIsMobile] = useState(
     () => typeof window !== 'undefined' && window.innerWidth < 768,
   );
@@ -126,6 +127,12 @@ export const HeroSlider: React.FC<{ slides: Slide[] }> = ({ slides }) => {
     );
     return () => window.clearTimeout(timer);
   }, [activeIndex, activeSlides, isPaused, selectedSlide?.duration_ms, shouldReduceMotion]);
+
+  useEffect(() => {
+    videoRefs.current.forEach((video, slideId) => {
+      if (slideId !== selectedSlide?.id || shouldReduceMotion) video.pause();
+    });
+  }, [selectedSlide?.id, shouldReduceMotion]);
 
   useEffect(() => {
     if (activeIndex >= activeSlides.length) setActiveIndex(0);
@@ -179,15 +186,19 @@ export const HeroSlider: React.FC<{ slides: Slide[] }> = ({ slides }) => {
             style={{ transitionDuration: `${transitionDuration}ms` }}
             aria-hidden={!active}
           >
-            {showVideo && active && !shouldReduceMotion ? (
+            {showVideo && !shouldReduceMotion ? (
               <video
                 src={mediaSrc}
                 poster={videoPoster}
-                autoPlay
+                ref={(element) => {
+                  if (element) videoRefs.current.set(slide.id, element);
+                  else videoRefs.current.delete(slide.id);
+                }}
+                autoPlay={active}
                 muted
                 loop
                 playsInline
-                preload="auto"
+                preload={active ? 'auto' : 'none'}
                 aria-hidden="true"
                 className="effect-hero-media absolute inset-0 h-full w-full object-cover"
                 style={{ transitionDuration: `${transitionDuration}ms` }}
