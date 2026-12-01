@@ -5,6 +5,7 @@ import './AnimatedTabsEffect.css';
 export interface AnimatedTabOption {
   id: string;
   label: string;
+  description?: string;
   icon?: React.ReactNode;
   badge?: string | number;
 }
@@ -116,8 +117,11 @@ export const AnimatedTabsEffect: React.FC<AnimatedTabsEffectProps> = ({
                   </span>
                 )}
 
-                <span className="modern-tab-text">
-                  {item.label}
+                <span className="modern-tab-copy">
+                  <span className="modern-tab-text">{item.label}</span>
+                  {item.description && (
+                    <span className="modern-tab-description">{item.description}</span>
+                  )}
                 </span>
 
                 {item.badge !== undefined && (

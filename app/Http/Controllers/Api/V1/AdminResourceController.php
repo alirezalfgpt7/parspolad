@@ -92,6 +92,7 @@ class AdminResourceController extends Controller
             'name' => ['required', 'string', 'max:120'],
             'email' => ['required', 'email', 'unique:users,email'],
             'phone' => ['nullable', 'string', 'max:30'],
+            'avatar' => ['nullable', 'string', 'max:255'],
             'password' => ['required', 'string', 'min:8'],
             'role' => ['required', 'string'],
         ]);
@@ -102,6 +103,7 @@ class AdminResourceController extends Controller
             'name' => $data['name'],
             'email' => $data['email'],
             'phone' => $data['phone'] ?? null,
+            'avatar' => $data['avatar'] ?? '/storage/logos/logo-small.png',
             'password' => Hash::make($data['password']),
             'is_active' => true,
         ]);
@@ -118,6 +120,7 @@ class AdminResourceController extends Controller
             'name' => ['sometimes', 'required', 'string', 'max:120'],
             'email' => ['sometimes', 'required', 'email', Rule::unique('users', 'email')->ignore($user->id)],
             'phone' => ['sometimes', 'nullable', 'string', 'max:30'],
+            'avatar' => ['sometimes', 'nullable', 'string', 'max:255'],
             'password' => ['sometimes', 'required', 'string', 'min:8'],
             'role' => ['sometimes', 'string'],
             'is_active' => ['sometimes', 'boolean'],

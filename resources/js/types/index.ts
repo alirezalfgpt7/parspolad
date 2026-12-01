@@ -302,6 +302,7 @@ export interface Product {
   slug: string;
   name_fa: string;
   name_en: string;
+  category_id?: number | null;
   category_fa: string;
   category_en: string;
   model_code: string;

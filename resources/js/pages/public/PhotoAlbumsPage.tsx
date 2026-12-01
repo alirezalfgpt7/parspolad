@@ -1,15 +1,15 @@
 import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Link, useParams, useSearchParams } from 'react-router-dom';
-import { ChevronLeft, ChevronRight, Images, LayoutGrid, Pause, Play, SlidersHorizontal, Maximize2, X } from 'lucide-react';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { ChevronLeft, ChevronRight, Images, LayoutGrid, Maximize2, Pause, Play, SlidersHorizontal, X } from 'lucide-react';
 import { CmsPageIntro } from '../../components/common/CmsPageIntro.tsx';
 import { AnimatedBackground } from '../../components/effects/AnimatedBackground.tsx';
 import { SeoHead } from '../../components/common/SeoHead.tsx';
 import { Modal } from '../../components/ui/Modal.tsx';
 import { Pagination } from '../../components/ui/Pagination.tsx';
 import { ZeroBrokenImage } from '../../components/ui/ZeroBrokenImage.tsx';
-import { Gallery3D } from '../../components/public/Gallery3D.tsx';
 import { usePrefersReducedMotion } from '../../hooks/usePrefersReducedMotion.ts';
+import { Gallery3D } from '../../components/public/Gallery3D.tsx';
 import { apiRequest, mediaUrl } from '../../services/api.ts';
 import { useAppStore } from '../../store/useAppStore.ts';
 import type { PhotoAlbum, PhotoAlbumMedia, PhotoAlbumSummary } from '../../types/index.ts';
@@ -60,48 +60,67 @@ const GalleryImageButton: React.FC<{
   index: number;
   effect: PhotoAlbum['image_effect'];
   cardEffect: PhotoAlbum['card_effect'];
+  showFilename: boolean;
   onOpen: () => void;
-}> = ({ image, index, effect, cardEffect, onOpen }) => (
+}> = ({ image, index, effect, cardEffect, showFilename, onOpen }) => (
   <button
     type="button"
     onClick={onOpen}
     aria-label={`${image.alt_text || image.name}، تصویر ${index + 1}`}
-    className={`photo-album-image photo-album-image--${effect} photo-album-card-effect--${cardEffect} group relative block w-full overflow-hidden rounded-2xl bg-(--theme-surface-muted)`}
+    className={`photo-album-image photo-album-image--${effect} photo-album-card-effect--${cardEffect} group relative block w-full text-center`}
   >
-    <ZeroBrokenImage
-      src={image.thumbnail_url || image.url}
-      fallbackSrc={image.url}
-      alt={image.alt_text || image.name}
-      loading="lazy"
-      className="h-full w-full object-cover"
-    />
-    <span className="absolute inset-0 grid place-items-center bg-black/0 text-white opacity-0 transition group-hover:bg-black/30 group-hover:opacity-100">
-      <Maximize2 className="h-6 w-6 drop-shadow" aria-hidden="true" />
+    <span className="photo-album-image-visual">
+      <ZeroBrokenImage
+        src={image.thumbnail_url || image.url}
+        fallbackSrc={image.url}
+        alt={image.alt_text || image.name}
+        loading="lazy"
+        className="photo-album-image-media"
+      />
+      <span className="photo-album-image-open">
+        <Maximize2 className="h-6 w-6 drop-shadow" aria-hidden="true" />
+      </span>
     </span>
+    {showFilename && <span className="photo-album-image-caption">{image.name}</span>}
   </button>
 );
 
 const AlbumGallery: React.FC<{
   album: PhotoAlbum;
   language: string;
+  isImageOpen: boolean;
   onOpenImage: (image: PhotoAlbumMedia) => void;
-}> = ({ album, language, onOpenImage }) => {
+}> = ({ album, language, isImageOpen, onOpenImage }) => {
   const prefersReducedMotion = usePrefersReducedMotion();
+  const navigate = useNavigate();
+  const gallery3dSettings = {
+    ...DEFAULT_PHOTO_ALBUM_GALLERY3D_SETTINGS,
+    ...album.gallery3d_settings,
+  };
   const [viewMode, setViewMode] = useState<PhotoAlbum['layout']>(album.layout);
   const [activeIndex, setActiveIndex] = useState(0);
   const [showAll, setShowAll] = useState(false);
   const [isPlaying, setIsPlaying] = useState(true);
   const [isHovered, setIsHovered] = useState(false);
-  const [lastGridMode, setLastGridMode] = useState<PhotoAlbum['layout']>(album.layout === 'slider' ? 'grid' : album.layout);
-  const gallery3dSettings = {
-    ...DEFAULT_PHOTO_ALBUM_GALLERY3D_SETTINGS,
-    ...album.gallery3d_settings,
-  };
-  const columns = Math.max(2, Math.min(8, album.columns));
-  const initialCount = columns * Math.max(1, album.rows);
-  const visibleImages = showAll ? album.media : album.media.slice(0, initialCount);
+  const activeImage = album.media[activeIndex];
+  const columns = viewMode === 'grid'
+    ? 10
+    : viewMode === 'masonry'
+      ? 6
+      : viewMode === 'mosaic'
+        ? 6
+        : Math.max(2, Math.min(8, album.columns));
+  const visibleImages = showAll ? album.media : album.media.slice(0, columns * Math.max(1, album.rows));
   const slider = viewMode === 'slider';
-  const gallery3d = viewMode === 'gallery3d';
+  const modeLabel = (mode: PhotoAlbum['layout']) => {
+    if (mode === 'grid') return language === 'fa' ? 'شبکه‌ای' : 'Grid';
+    if (mode === 'masonry') return language === 'fa' ? 'نامنظم' : 'Masonry';
+    if (mode === 'mosaic') return language === 'fa' ? 'مترو' : 'Metro';
+    if (mode === 'gallery3d') return language === 'fa' ? 'سه‌بعدی' : '3D Gallery';
+    return language === 'fa' ? 'اسلایدر' : 'Slideshow';
+  };
+  const displayModes: PhotoAlbum['layout'][] = ['grid', 'masonry', 'mosaic', 'gallery3d', 'slider'];
+  const changeActiveIndex = (index: number) => setActiveIndex((index + album.media.length) % album.media.length);
 
   useEffect(() => {
     if (!slider || !isPlaying || isHovered || prefersReducedMotion || album.media.length < 2) return;
@@ -112,14 +131,20 @@ const AlbumGallery: React.FC<{
   }, [album.interval_ms, album.media.length, isHovered, isPlaying, prefersReducedMotion, slider]);
 
   useEffect(() => {
-    if (!slider) return undefined;
-
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setViewMode(lastGridMode);
-      if (event.key === 'ArrowLeft') setActiveIndex((index) => (index + 1) % album.media.length);
-      if (event.key === 'ArrowRight') setActiveIndex((index) => (index + album.media.length - 1) % album.media.length);
+      if (event.key === 'Escape') {
+        if (!isImageOpen && !document.querySelector('.gallery3d__lightbox')) navigate('/albums');
+        return;
+      }
+      if (!slider) return;
+      if (event.key === 'ArrowLeft') {
+        setActiveIndex((index) => (index + (language === 'fa' ? 1 : album.media.length - 1)) % album.media.length);
+      }
+      if (event.key === 'ArrowRight') {
+        setActiveIndex((index) => (index + (language === 'fa' ? album.media.length - 1 : 1)) % album.media.length);
+      }
     };
     window.addEventListener('keydown', onKeyDown);
 
@@ -127,63 +152,117 @@ const AlbumGallery: React.FC<{
       document.body.style.overflow = previousOverflow;
       window.removeEventListener('keydown', onKeyDown);
     };
-  }, [album.media.length, lastGridMode, slider]);
+  }, [album.media.length, isImageOpen, language, navigate, slider]);
 
-  const displayModes: Array<{ value: PhotoAlbum['layout']; label: string }> = [
-    { value: 'grid', label: language === 'fa' ? 'شبکه‌ای' : 'Grid' },
-    { value: 'masonry', label: language === 'fa' ? 'نامنظم' : 'Masonry' },
-    { value: 'mosaic', label: language === 'fa' ? 'مترو' : 'Metro' },
-    { value: 'gallery3d', label: language === 'fa' ? 'سه‌بعدی' : '3D Gallery' },
-    { value: 'slider', label: language === 'fa' ? 'اسلایدر' : 'Slideshow' },
-  ];
+  if (!activeImage) return null;
 
-  return (
-    <>
-      <section className="space-y-5" aria-label={language === 'fa' ? 'نمایش تصاویر آلبوم' : 'Album display'}>
-        {!slider && (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-(--theme-card-border) bg-(--theme-card-surface) p-3 shadow-(--theme-card-shadow)">
-            <div className="flex flex-wrap gap-2" role="group" aria-label={language === 'fa' ? 'حالت نمایش آلبوم' : 'Album view mode'}>
-              {displayModes.map((mode) => (
-                <button
-                  key={mode.value}
-                  type="button"
-                  onClick={() => {
-                    if (mode.value !== 'slider') setLastGridMode(mode.value);
-                    setViewMode(mode.value);
-                  }}
-                  aria-pressed={viewMode === mode.value}
-                  className={`rounded-xl border px-3 py-2 text-xs font-bold transition ${viewMode === mode.value
-                    ? 'border-(--theme-primary) bg-(--theme-primary) text-(--theme-primary-foreground)'
-                    : 'border-(--theme-border) bg-(--theme-surface-muted) text-(--theme-text) hover:border-(--theme-primary-ink)'}`}
-                >
-                  {mode.value === 'slider'
-                    ? <SlidersHorizontal className="me-1 inline h-3.5 w-3.5" aria-hidden="true" />
-                    : mode.value === 'gallery3d'
-                      ? <Images className="me-1 inline h-3.5 w-3.5" aria-hidden="true" />
-                      : <LayoutGrid className="me-1 inline h-3.5 w-3.5" aria-hidden="true" />}
-                  {mode.label}
-                </button>
-              ))}
+  const renderModeSelect = () => (
+    <label className="photo-album-mode-select">
+      <Images className="h-4 w-4 shrink-0" aria-hidden="true" />
+      <span className="sr-only">{language === 'fa' ? 'حالت نمایش آلبوم' : 'Album display mode'}</span>
+      <select
+        value={viewMode}
+        onChange={(event) => setViewMode(event.target.value as PhotoAlbum['layout'])}
+        aria-label={language === 'fa' ? 'حالت نمایش آلبوم' : 'Album display mode'}
+      >
+        {displayModes.map((mode) => <option key={mode} value={mode}>{modeLabel(mode)}</option>)}
+      </select>
+    </label>
+  );
+
+  return createPortal(
+    <div
+      className="photo-album-fullscreen"
+      role="dialog"
+      aria-modal="true"
+      aria-label={language === 'fa' ? 'نمایش تمام‌صفحهٔ آلبوم' : 'Full-screen album slideshow'}
+      dir={language === 'fa' ? 'rtl' : 'ltr'}
+      onMouseEnter={() => setIsHovered(true)}
+      onMouseLeave={() => setIsHovered(false)}
+    >
+      <AnimatedBackground particles />
+      <header className="photo-album-fullscreen-header">
+        <h1 className="photo-album-fullscreen-title">{localized(album.title_fa, album.title_en, language)}</h1>
+        <div className="photo-album-fullscreen-info">
+          <span className="photo-album-image-count photo-album-image-count--fullscreen" dir="ltr">
+            {String(activeIndex + 1).padStart(2, '0')} / {String(album.media.length).padStart(2, '0')}
+          </span>
+        </div>
+        {renderModeSelect()}
+        <div className="photo-album-fullscreen-actions">
+          {slider && (
+            <button
+              type="button"
+              onClick={() => setIsPlaying((playing) => !playing)}
+              aria-pressed={isPlaying}
+              className="photo-album-icon-button photo-album-icon-button--fullscreen"
+              aria-label={isPlaying ? (language === 'fa' ? 'توقف پخش خودکار' : 'Pause slideshow') : (language === 'fa' ? 'ادامه پخش خودکار' : 'Resume slideshow')}
+              title={isPlaying ? (language === 'fa' ? 'توقف پخش' : 'Pause') : (language === 'fa' ? 'ادامه پخش' : 'Play')}
+            >
+              {isPlaying ? <Pause className="h-4 w-4" aria-hidden="true" /> : <Play className="h-4 w-4" aria-hidden="true" />}
+            </button>
+          )}
+          <Link
+            to="/albums"
+            className="photo-album-icon-button photo-album-icon-button--fullscreen"
+            aria-label={language === 'fa' ? 'خروج از آلبوم' : 'Exit album'}
+            title={language === 'fa' ? 'خروج' : 'Exit'}
+          >
+            <X className="h-4 w-4" aria-hidden="true" />
+          </Link>
+        </div>
+      </header>
+      <main className={`photo-album-fullscreen-content ${slider ? 'photo-album-fullscreen-content--slider' : ''}`}>
+        {slider ? (
+          <div className="photo-album-fullscreen-stage" aria-live={isPlaying ? 'off' : 'polite'}>
+            {album.media.length > 1 && (
+              <button
+                type="button"
+                onClick={() => changeActiveIndex(activeIndex - 1)}
+                className="photo-album-fullscreen-nav photo-album-fullscreen-nav--previous"
+                aria-label={language === 'fa' ? 'تصویر قبلی' : 'Previous image'}
+              >
+                {language === 'fa' ? <ChevronRight className="h-6 w-6" /> : <ChevronLeft className="h-6 w-6" />}
+              </button>
+            )}
+            <div className="photo-album-fullscreen-image-wrap">
+              <ZeroBrokenImage
+                key={activeImage.id}
+                src={activeImage.url}
+                alt={activeImage.alt_text || activeImage.name}
+                className={`photo-album-fullscreen-image photo-album-fullscreen-image--${album.transition}`}
+                loading="eager"
+              />
             </div>
+            {album.media.length > 1 && (
+              <button
+                type="button"
+                onClick={() => changeActiveIndex(activeIndex + 1)}
+                className="photo-album-fullscreen-nav photo-album-fullscreen-nav--next"
+                aria-label={language === 'fa' ? 'تصویر بعدی' : 'Next image'}
+              >
+                {language === 'fa' ? <ChevronLeft className="h-6 w-6" /> : <ChevronRight className="h-6 w-6" />}
+              </button>
+            )}
           </div>
-        )}
-
-        {!slider && gallery3d && (
-          <Gallery3D
-            images={album.media}
-            settings={gallery3dSettings}
-            title={localized(album.title_fa, album.title_en, language)}
-            subtitle={localized(album.description_fa, album.description_en, language)}
-            direction={language === 'fa' ? 'rtl' : 'ltr'}
-            language={language}
-          />
-        )}
-
-        {!slider && !gallery3d && (
-          <>
-            <div
+        ) : viewMode === 'gallery3d' ? (
+          <div className="photo-album-fullscreen-3d">
+            <Gallery3D
+              images={album.media}
+              settings={gallery3dSettings}
+              title=""
+              direction={language === 'fa' ? 'rtl' : 'ltr'}
+              language={language}
+              activeIndex={activeIndex}
+              onActiveIndexChange={setActiveIndex}
+            />
+          </div>
+        ) : (
+          <div className="photo-album-fullscreen-gallery">
+            <section
               className={`photo-album-gallery photo-album-gallery--${viewMode}`}
               style={{ '--album-columns': columns } as React.CSSProperties}
+              aria-label={language === 'fa' ? 'تصاویر آلبوم' : 'Album images'}
             >
               {visibleImages.map((image, index) => (
                 <GalleryImageButton
@@ -192,115 +271,49 @@ const AlbumGallery: React.FC<{
                   index={index}
                   effect={album.image_effect}
                   cardEffect={album.card_effect}
+                  showFilename={viewMode === 'grid'}
                   onOpen={() => onOpenImage(image)}
                 />
               ))}
-            </div>
+            </section>
             {visibleImages.length < album.media.length && (
               <button
                 type="button"
                 onClick={() => setShowAll(true)}
-                className="mt-6 rounded-xl border border-(--theme-border) bg-(--theme-card-surface) px-5 py-2.5 text-sm font-bold text-(--theme-text) transition hover:border-(--theme-primary-ink) hover:text-(--theme-primary-ink)"
+                className="photo-album-fullscreen-show-all"
               >
                 {language === 'fa' ? `نمایش همهٔ ${album.media.length} تصویر` : `Show all ${album.media.length} photos`}
               </button>
             )}
-          </>
-        )}
-      </section>
-      {slider && createPortal(
-        <div
-          className={`photo-album-fullscreen photo-album-transition--${album.transition}`}
-          role="dialog"
-          aria-modal="true"
-          aria-label={language === 'fa' ? 'نمایش تمام‌صفحهٔ آلبوم' : 'Full-screen album slideshow'}
-          onMouseEnter={() => setIsHovered(true)}
-          onMouseLeave={() => setIsHovered(false)}
-        >
-          <AnimatedBackground particles />
-          <header className="photo-album-fullscreen-header">
-            <div className="min-w-0">
-              <p className="truncate text-sm font-bold text-white">{localized(album.title_fa, album.title_en, language)}</p>
-              <p className="mt-1 text-xs text-white/60" dir="ltr">{activeIndex + 1} / {album.media.length}</p>
-            </div>
-            <div className="flex shrink-0 items-center gap-2">
-              <button
-                type="button"
-                onClick={() => setIsPlaying((playing) => !playing)}
-                aria-pressed={isPlaying}
-                className="photo-album-fullscreen-button"
-                aria-label={isPlaying ? (language === 'fa' ? 'توقف پخش خودکار' : 'Pause slideshow') : (language === 'fa' ? 'ادامه پخش خودکار' : 'Resume slideshow')}
-              >
-                {isPlaying ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
-              </button>
-              <button
-                type="button"
-                onClick={() => setViewMode(lastGridMode)}
-                className="photo-album-fullscreen-button"
-                aria-label={language === 'fa' ? 'خروج از نمایش تمام‌صفحه' : 'Exit full screen'}
-              >
-                <X className="h-5 w-5" />
-                <span className="hidden sm:inline">{language === 'fa' ? 'خروج' : 'Exit'}</span>
-              </button>
-            </div>
-          </header>
-          <div className="photo-album-fullscreen-stage">
-            {album.media.length > 1 && (
-              <button
-                type="button"
-                onClick={() => setActiveIndex((activeIndex + album.media.length - 1) % album.media.length)}
-                className="photo-album-fullscreen-nav photo-album-fullscreen-nav--previous"
-                aria-label={language === 'fa' ? 'تصویر قبلی' : 'Previous image'}
-              >
-                <ChevronRight className="h-6 w-6" />
-              </button>
-            )}
-            <div className="photo-album-fullscreen-image-wrap">
-              <ZeroBrokenImage
-                key={album.media[activeIndex].id}
-                src={album.media[activeIndex].url}
-                alt={album.media[activeIndex].alt_text || album.media[activeIndex].name}
-                className={`photo-album-fullscreen-image photo-album-fullscreen-image--${album.transition}`}
-                loading="eager"
-              />
-            </div>
-            {album.media.length > 1 && (
-              <button
-                type="button"
-                onClick={() => setActiveIndex((activeIndex + 1) % album.media.length)}
-                className="photo-album-fullscreen-nav photo-album-fullscreen-nav--next"
-                aria-label={language === 'fa' ? 'تصویر بعدی' : 'Next image'}
-              >
-                <ChevronLeft className="h-6 w-6" />
-              </button>
-            )}
           </div>
-          <footer className="photo-album-fullscreen-footer">
-            <div className="mb-2 flex items-center justify-between gap-3">
-              <p className="min-w-0 truncate text-xs font-semibold text-white/80">
-                {album.media[activeIndex].alt_text || album.media[activeIndex].name}
-              </p>
-              <span className="shrink-0 text-[11px] text-white/55">{language === 'fa' ? 'تصاویر آلبوم' : 'Album frames'}</span>
-            </div>
-            <div className="photo-album-filmstrip" aria-label={language === 'fa' ? 'انتخاب تصویر' : 'Select image'}>
-              {album.media.map((item, index) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => setActiveIndex(index)}
-                  aria-label={language === 'fa' ? `رفتن به تصویر ${index + 1}` : `Go to image ${index + 1}`}
-                  aria-current={index === activeIndex ? 'true' : undefined}
-                  className={`photo-album-film-frame ${index === activeIndex ? 'is-active' : ''}`}
-                >
-                  <ZeroBrokenImage src={item.thumbnail_url || item.url} fallbackSrc={item.url} alt="" loading="lazy" />
-                </button>
-              ))}
-            </div>
-          </footer>
-        </div>,
-        document.body,
+        )}
+      </main>
+      {slider && (
+        <footer className="photo-album-fullscreen-footer">
+          <div className="photo-album-fullscreen-caption-row flex items-center justify-between gap-3">
+            <p className="min-w-0 truncate text-xs font-semibold text-white/80">
+              {activeImage.alt_text || activeImage.name}
+            </p>
+            <span className="shrink-0 text-[11px] text-white/55">{language === 'fa' ? 'تصاویر آلبوم' : 'Album frames'}</span>
+          </div>
+          <div className="photo-album-filmstrip" aria-label={language === 'fa' ? 'انتخاب تصویر' : 'Select image'}>
+            {album.media.map((item, index) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setActiveIndex(index)}
+                aria-label={language === 'fa' ? `رفتن به تصویر ${index + 1}` : `Go to image ${index + 1}`}
+                aria-current={index === activeIndex ? 'true' : undefined}
+                className={`photo-album-film-frame ${index === activeIndex ? 'is-active' : ''}`}
+              >
+                <ZeroBrokenImage src={item.thumbnail_url || item.url} fallbackSrc={item.url} alt="" loading="lazy" />
+              </button>
+            ))}
+          </div>
+        </footer>
       )}
-    </>
+    </div>,
+    document.body,
   );
 };
 
@@ -311,6 +324,8 @@ export const PhotoAlbumsPage: React.FC = () => {
   const page = Math.max(1, Number(searchParams.get('page')) || 1);
   const [albums, setAlbums] = useState<PhotoAlbumSummary[]>([]);
   const [album, setAlbum] = useState<PhotoAlbum | null>(null);
+  const [loadedSlug, setLoadedSlug] = useState<string | null>(null);
+  const [errorSlug, setErrorSlug] = useState<string | null>(null);
   const [lastPage, setLastPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [selectedImage, setSelectedImage] = useState<PhotoAlbumMedia | null>(null);
@@ -324,12 +339,16 @@ export const PhotoAlbumsPage: React.FC = () => {
     let active = true;
     setLoading(true);
     setAlbum(null);
-    setSelectedImage(null);
+    setLoadedSlug(null);
+    setErrorSlug(null);
 
     const request = slug
       ? apiRequest<{ data: PhotoAlbum }>(`/albums/${encodeURIComponent(slug)}`)
           .then((response) => {
-            if (active) setAlbum(response.data);
+            if (active) {
+              setAlbum(response.data);
+              setLoadedSlug(slug);
+            }
           })
       : apiRequest<AlbumListResponse>(`/albums?page=${page}&per_page=12`)
           .then((response) => {
@@ -341,7 +360,10 @@ export const PhotoAlbumsPage: React.FC = () => {
 
     request
       .catch((error: unknown) => {
-        if (active) addToast('error', error instanceof Error ? error.message : 'دریافت آلبوم‌های تصاویر ناموفق بود.');
+        if (active) {
+          if (slug) setErrorSlug(slug);
+          addToast('error', error instanceof Error ? error.message : 'دریافت آلبوم‌های تصاویر ناموفق بود.');
+        }
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -351,6 +373,70 @@ export const PhotoAlbumsPage: React.FC = () => {
       active = false;
     };
   }, [addToast, page, slug]);
+
+  if (slug && (loading || (loadedSlug !== slug && errorSlug !== slug))) {
+    return createPortal(
+      <div className="photo-album-fullscreen photo-album-loading" role="status" aria-label={isPersian ? 'در حال بارگذاری آلبوم' : 'Loading album'}>
+        <AnimatedBackground particles />
+      </div>,
+      document.body,
+    );
+  }
+
+  if (slug) {
+    if (!album) {
+      return (
+        <main className="mx-auto min-h-[65vh] max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+          <div className="rounded-2xl border border-dashed border-(--theme-border-strong) p-12 text-center text-sm text-(--theme-text-muted)">
+            {isPersian ? 'این آلبوم پیدا نشد یا منتشر نشده است.' : 'This album was not found or is unpublished.'}
+          </div>
+        </main>
+      );
+    }
+
+    if (!album.media.length) {
+      return (
+        <main className="mx-auto min-h-[65vh] max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+          <div className="rounded-2xl border border-dashed border-(--theme-border-strong) p-12 text-center text-sm text-(--theme-text-muted)">
+            {isPersian ? 'تصویری برای نمایش در این آلبوم موجود نیست.' : 'There are no images in this album yet.'}
+          </div>
+        </main>
+      );
+    }
+
+    return (
+      <>
+        <SeoHead
+          title={localized(album.title_fa, album.title_en, language)}
+          description={localized(album.description_fa, album.description_en, language)
+            || (isPersian ? 'آلبوم تصاویر شرکت پارس پولاد آقایی' : 'Pars Poolad Aghaee photo album')}
+          image={seoImage ? mediaUrl(seoImage) : undefined}
+          language={language}
+        />
+        <AlbumGallery
+          album={album}
+          language={language}
+          isImageOpen={Boolean(selectedImage)}
+          onOpenImage={setSelectedImage}
+        />
+        <Modal
+          open={Boolean(selectedImage)}
+          onClose={() => setSelectedImage(null)}
+          title={selectedImage?.alt_text || selectedImage?.name || (isPersian ? 'تصویر' : 'Photo')}
+          size="xl"
+        >
+          {selectedImage && (
+            <ZeroBrokenImage
+              src={selectedImage.url}
+              alt={selectedImage.alt_text || selectedImage.name}
+              className="mx-auto max-h-[75vh] max-w-full object-contain"
+              loading="eager"
+            />
+          )}
+        </Modal>
+      </>
+    );
+  }
 
   return (
     <main className="mx-auto min-h-[65vh] max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
@@ -376,10 +462,6 @@ export const PhotoAlbumsPage: React.FC = () => {
       />
       {slug ? (
         <div className="space-y-7">
-          <Link to="/albums" className="inline-flex items-center gap-2 text-sm font-semibold text-(--theme-primary-ink) hover:underline">
-            <ChevronRight className="h-4 w-4" aria-hidden="true" />
-            {isPersian ? 'بازگشت به آلبوم‌ها' : 'Back to albums'}
-          </Link>
           {loading ? (
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {Array.from({ length: 6 }, (_, index) => <div key={index} className="aspect-4/3 animate-pulse rounded-2xl bg-(--theme-surface-muted)" />)}
@@ -387,7 +469,12 @@ export const PhotoAlbumsPage: React.FC = () => {
           ) : album ? (
             <>
               {album.media.length ? (
-                <AlbumGallery album={album} language={language} onOpenImage={setSelectedImage} />
+                <AlbumGallery
+                  album={album}
+                  language={language}
+                  isImageOpen={Boolean(selectedImage)}
+                  onOpenImage={setSelectedImage}
+                />
               ) : (
                 <div className="rounded-2xl border border-dashed border-(--theme-border-strong) p-12 text-center text-sm text-(--theme-text-muted)">
                   {isPersian ? 'تصویری برای نمایش در این آلبوم موجود نیست.' : 'There are no images in this album yet.'}

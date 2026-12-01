@@ -39,6 +39,17 @@ it('provides fillable-field metadata and CRUD for generic CMS resources', functi
         ->assertJsonPath('data.0.usage_fa', 'در فهرست و فیلتر پروژه‌های سایت استفاده می‌شود.')
         ->json('data');
 
+    expect(collect($resources)->pluck('key'))
+        ->not->toContain('articles', 'machinery', 'products');
+    expect(collect($resources)->pluck('key'))
+        ->toContain('article-categories', 'machinery-categories');
+    $this->withToken($token)->getJson('/api/v1/admin/content-resources?resource=articles')
+        ->assertOk()
+        ->assertJsonPath('data.0.key', 'articles');
+    $this->withToken($token)->getJson('/api/v1/admin/content-resources?resource=machinery')
+        ->assertOk()
+        ->assertJsonPath('data.0.related_admin_path', '/admin/content-records?resource=machinery-categories');
+
     expect(collect($resources)->firstWhere('key', 'kpis'))
         ->toMatchArray(['related_admin_path' => '/admin/login-appearance']);
 
@@ -62,9 +73,9 @@ it('provides fillable-field metadata and CRUD for generic CMS resources', functi
         ->assertJsonPath('data.fields.8.options.1.value', 'projects_top')
         ->assertJsonPath('data.fields.8.options.2.value', 'services_bottom');
 
-    $this->withToken($token)->getJson('/api/v1/admin/content-schema/products')
+    $this->withToken($token)->getJson('/api/v1/admin/content-schema/product-categories')
         ->assertOk()
-        ->assertJsonFragment(['name' => 'specs_en', 'type' => 'json']);
+        ->assertJsonFragment(['name' => 'name_fa', 'type' => 'string']);
 
     $this->withToken($token)->getJson('/api/v1/admin/content-schema/kpis')
         ->assertOk()
@@ -72,9 +83,14 @@ it('provides fillable-field metadata and CRUD for generic CMS resources', functi
         ->assertJsonFragment(['name' => 'background_color', 'type' => 'color']);
 
     $category = $this->withToken($token)->postJson('/api/v1/admin/article-categories', [
-        'slug' => 'technical-news',
+        'slug' => 'shared-category',
         'name_fa' => 'فنی',
         'name_en' => 'Technical',
+    ])->assertCreated()->json('data');
+    $machineryCategory = $this->withToken($token)->postJson('/api/v1/admin/machinery-categories', [
+        'slug' => 'shared-category',
+        'name_fa' => 'ماشین‌آلات CNC',
+        'name_en' => 'CNC machinery',
     ])->assertCreated()->json('data');
 
     $this->withToken($token)->getJson('/api/v1/admin/content-schema/articles')
@@ -84,6 +100,27 @@ it('provides fillable-field metadata and CRUD for generic CMS resources', functi
             'label_fa' => 'فنی',
             'label_en' => 'Technical',
         ]);
+
+    $machinerySchema = $this->withToken($token)->getJson('/api/v1/admin/content-schema/machinery')
+        ->assertOk()
+        ->json('data.fields');
+    expect(collect($machinerySchema)->firstWhere('name', 'category_id'))
+        ->toMatchArray([
+            'type' => 'select',
+            'options' => [[
+                'value' => (string) $machineryCategory['id'],
+                'label_fa' => 'ماشین‌آلات CNC',
+                'label_en' => 'CNC machinery',
+            ]],
+        ]);
+    $this->withToken($token)->postJson('/api/v1/admin/machinery', [
+        'name_fa' => 'دستگاه CNC آزمایشی',
+        'category_id' => $machineryCategory['id'],
+    ])->assertCreated()->assertJsonPath('data.category_id', $machineryCategory['id']);
+    $this->withToken($token)->postJson('/api/v1/admin/machinery', [
+        'name_fa' => 'دسته‌بندی نامعتبر',
+        'category_id' => $category['id'],
+    ])->assertUnprocessable();
 
     $article = $this->withToken($token)->postJson('/api/v1/admin/articles', [
         'slug' => 'categorized-news',

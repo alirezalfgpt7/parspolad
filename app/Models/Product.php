@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Product extends Model
@@ -15,6 +16,7 @@ class Product extends Model
         'slug',
         'name_fa',
         'name_en',
+        'category_id',
         'category_fa',
         'category_en',
         'model_code',
@@ -31,6 +33,11 @@ class Product extends Model
     protected function casts(): array
     {
         return ['specs' => 'array', 'specs_en' => 'array'];
+    }
+
+    public function category(): BelongsTo
+    {
+        return $this->belongsTo(ProductCategory::class, 'category_id');
     }
 
     public function images(): HasMany

@@ -16,6 +16,7 @@ import { normalizeHomepageSectionsSettings } from '../../utils/homepageSections.
 import { BUNDLED_FONTS, DEFAULT_PUBLIC_PAGE_TITLE_SETTINGS, FONT_CSS_MAP } from '../../utils/brandingDefaults.ts';
 import { cmsPageProseStyle, readCmsPageTypography, resolveCmsPageTypography } from '../../utils/cmsPageTypography.ts';
 import { sanitizeHtml } from '../../utils/sanitizeHtml.ts';
+import { AnimatedTabsEffect } from '../../components/effects/index.ts';
 
 type Tab = 'pages' | 'services' | 'banners' | 'kpis' | 'sections';
 
@@ -142,33 +143,16 @@ export const ContentCmsAdminPage: React.FC = () => {
         description="از اینجا صفحات، خدمات و بخش‌های اصلی سایت را مدیریت کنید. محصولات و اخبار در صفحه‌های مستقل خودشان قرار دارند."
       />
 
-      <nav aria-label="بخش‌های محتوای سایت" className="grid grid-cols-2 gap-2 rounded-2xl border border-(--theme-card-border) bg-(--theme-card-surface) p-2.5 shadow-(--theme-card-shadow) md:grid-cols-3 xl:grid-cols-5">
-        {tabs.map((t) => {
-          const Icon = t.icon;
-          const selected = tab === t.key;
-          return (
-          <button
-            key={t.key}
-            type="button"
-            onClick={() => setTab(t.key)}
-            aria-pressed={selected}
-            className={`flex min-h-20 min-w-0 items-start gap-2 rounded-xl border p-2.5 text-start transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--theme-primary) ${
-              selected
-                ? 'border-(--theme-primary)/35 bg-(--theme-primary)/10 text-(--theme-primary-ink)'
-                : 'border-transparent bg-(--theme-surface-muted) text-(--theme-text-muted) hover:border-(--theme-border) hover:bg-(--theme-surface) hover:text-(--theme-text)'
-            }`}
-          >
-            <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg ${selected ? 'bg-(--theme-primary) text-(--theme-primary-foreground)' : 'border border-(--theme-border) bg-(--theme-surface) text-(--theme-text-muted)'}`}>
-              <Icon className="h-4 w-4" aria-hidden="true" />
-            </span>
-            <span className="min-w-0">
-              <span className="block text-[11px] font-bold leading-5">{t.label}</span>
-              <span className="mt-0.5 block text-[9px] leading-4 text-(--theme-text-muted)">{t.description}</span>
-            </span>
-          </button>
-          );
-        })}
-      </nav>
+      <AnimatedTabsEffect
+        ariaLabel="بخش‌های محتوای سایت"
+        activeId={tab}
+        onChange={(next) => setTab(next as Tab)}
+        items={tabs.map((item) => ({
+          id: item.key,
+          label: item.label,
+          icon: React.createElement(item.icon, { className: 'h-4 w-4' }),
+        }))}
+      />
 
       {tab === 'pages' && (
         <div className="grid gap-6 lg:grid-cols-12">

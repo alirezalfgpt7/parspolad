@@ -11,6 +11,7 @@ class AdminLicenseListResource extends JsonResource
     {
         return [
             'id' => $this->id,
+            'image_url' => $this->image_url,
             'code' => $this->code,
             'title_fa' => $this->title_fa,
             'issuer_fa' => $this->issuer_fa,

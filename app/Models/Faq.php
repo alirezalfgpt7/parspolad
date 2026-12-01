@@ -15,6 +15,7 @@ class Faq extends Model
         'question_en',
         'answer_fa',
         'answer_en',
+        'color',
         'sort_order',
         'is_active',
     ];

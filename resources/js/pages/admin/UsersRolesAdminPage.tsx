@@ -8,11 +8,13 @@ import { DataTable, type Column } from '../../components/ui/DataTable.tsx';
 import { Modal } from '../../components/ui/Modal.tsx';
 import { SearchableSelect } from '../../components/ui/SearchableSelect.tsx';
 import { AdminPageHeader } from '../../components/admin/AdminPageHeader.tsx';
+import { MediaUrlField } from '../../components/ui/MediaUrlField.tsx';
 
 interface UserForm {
   name: string;
   email: string;
   phone: string;
+  avatar: string;
   role: string;
   password: string;
 }
@@ -24,7 +26,7 @@ interface RoleForm {
   permissions: string[];
 }
 
-const emptyUser: UserForm = { name: '', email: '', phone: '', role: '', password: '' };
+const emptyUser: UserForm = { name: '', email: '', phone: '', avatar: '', role: '', password: '' };
 const emptyRole: RoleForm = { name: '', label_fa: '', label_en: '', permissions: [] };
 const systemRoles = ['super-admin', 'admin', 'editor', 'project_manager', 'client', 'content-manager', 'operator', 'user'];
 const USER_PAGE_SIZES = [5, 10, 20, 50] as const;
@@ -174,7 +176,7 @@ export const UsersRolesAdminPage: React.FC = () => {
 
   const openEditUser = (user: User) => {
     setEditingUser(user);
-    setUserForm({ name: user.name, email: user.email, phone: user.phone ?? '', role: user.role, password: '' });
+    setUserForm({ name: user.name, email: user.email, phone: user.phone ?? '', avatar: user.avatar ?? '', role: user.role, password: '' });
     setUserModalOpen(true);
   };
 
@@ -189,6 +191,7 @@ export const UsersRolesAdminPage: React.FC = () => {
       name: parsed.data.name,
       email: parsed.data.email,
       phone: parsed.data.phone,
+      avatar: userForm.avatar,
       role: parsed.data.role,
     };
     if (parsed.data.password) body.password = parsed.data.password;
@@ -509,6 +512,14 @@ export const UsersRolesAdminPage: React.FC = () => {
             <span className="block">شماره تماس (اختیاری)</span>
             <input dir="ltr" maxLength={30} placeholder="شماره تماس" value={userForm.phone} onChange={(event) => setUserForm({ ...userForm, phone: event.target.value })} className="w-full rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none focus:border-(--theme-primary)" />
           </label>
+          <MediaUrlField
+            label="عکس پروفایل"
+            value={userForm.avatar}
+            onChange={(avatar) => setUserForm({ ...userForm, avatar })}
+            folder="profiles"
+            accept=".jpg,.jpeg,.png,.webp,.gif"
+            placeholder="/storage/logos/logo-small.png"
+          />
           <SearchableSelect label="نقش" options={roles.map((role) => ({ value: role.name, label: role.label_fa }))} value={userForm.role} onChange={(role) => setUserForm({ ...userForm, role })} />
           <label className="block space-y-1 text-xs font-medium text-(--theme-text)">
             <span className="block">{editingUser ? 'رمز عبور جدید (اختیاری)' : 'رمز عبور *'}</span>

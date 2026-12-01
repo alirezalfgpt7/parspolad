@@ -91,9 +91,12 @@ export function DataTable<T>({
   const activeSortDirection = onSortChange ? sortDirection ?? 'asc' : uncontrolledSortDirection;
   const activePage = onPageChange ? currentPage ?? 1 : uncontrolledPage;
   const activePageSize = onPageSizeChange ? pageSize : uncontrolledPageSize;
-  const hideableColumns = columns.filter((column) => column.hideable);
+  const canHideColumn = (column: Column<T>) => column.hideable
+    ?? !['actions', 'select'].includes(column.key);
+  const hideableColumns = columns.filter(canHideColumn);
+  const hideableColumnKeys = new Set(hideableColumns.map((column) => column.key));
   const displayedColumns = columns.filter((column) => (
-    !column.hideable
+    !hideableColumnKeys.has(column.key)
     || (onVisibleColumnKeysChange
       ? visibleColumnKeys?.includes(column.key) ?? true
       : !hiddenColumnKeys.includes(column.key))
@@ -161,8 +164,15 @@ export function DataTable<T>({
   };
 
   const toggleColumn = (columnKey: string) => {
+    const currentVisibleKeys = onVisibleColumnKeysChange
+      ? (visibleColumnKeys ?? hideableColumns.map((column) => column.key))
+        .filter((key) => hideableColumnKeys.has(key))
+      : hideableColumns
+        .filter((column) => !hiddenColumnKeys.includes(column.key))
+        .map((column) => column.key);
+    if (currentVisibleKeys.includes(columnKey) && currentVisibleKeys.length <= 1) return;
+
     if (onVisibleColumnKeysChange) {
-      const currentVisibleKeys = visibleColumnKeys ?? hideableColumns.map((column) => column.key);
       onVisibleColumnKeysChange(
         currentVisibleKeys.includes(columnKey)
           ? currentVisibleKeys.filter((key) => key !== columnKey)
@@ -306,6 +316,7 @@ export function DataTable<T>({
                         <input
                           type="checkbox"
                           checked={checked}
+                          disabled={checked && displayedColumns.filter((item) => hideableColumnKeys.has(item.key)).length <= 1}
                           onChange={() => toggleColumn(column.key)}
                           className="h-4 w-4 shrink-0 accent-(--theme-primary)"
                         />

@@ -68,17 +68,17 @@ export const adminNavGroups: AdminNavGroup[] = [
     label_en: 'Content & corporate assets',
     icon: Layers,
     items: [
-      { to: '/admin/projects', label_fa: 'پروژه‌ها و دسته‌ها', label_en: 'Projects', icon: FolderKanban },
-      { to: '/admin/contracts', label_fa: 'مدیریت قراردادها', label_en: 'Contracts', icon: FileSpreadsheet },
-      { to: '/admin/licenses', label_fa: 'مدیریت گواهینامه‌ها', label_en: 'Licenses & Certificates', icon: Award },
-      { to: '/admin/content', label_fa: 'صفحات و مدیریت محتوای سایت', label_en: 'Pages & Site Content', icon: FileText },
+      { to: '/admin/projects', label_fa: 'مدیریت پروژه‌ها', label_en: 'Projects', icon: FolderKanban },
       { to: '/admin/products', label_fa: 'مدیریت محصولات', label_en: 'Products', icon: Package },
       { to: '/admin/machinery', label_fa: 'ماشین‌آلات', label_en: 'Machinery', icon: Cog },
+      { to: '/admin/contracts', label_fa: 'مدیریت قراردادها', label_en: 'Contracts', icon: FileSpreadsheet },
+      { to: '/admin/licenses', label_fa: 'مدیریت گواهینامه‌ها', label_en: 'Licenses & Certificates', icon: Award },
       { to: '/admin/articles', label_fa: 'اخبار و مقالات', label_en: 'News & Articles', icon: Newspaper },
-      { to: '/admin/content-records', label_fa: 'CRUD کامل داده‌های محتوا', label_en: 'Content Data CRUD', icon: Files },
       { to: '/admin/faqs', label_fa: 'سوالات متداول', label_en: 'FAQs', icon: HelpCircle },
-      { to: '/admin/media', label_fa: 'کتابخانه رسانه و فایل‌ها', label_en: 'Media Library', icon: ImageIcon },
       { to: '/admin/albums', label_fa: 'آلبوم تصاویر', label_en: 'Photo Albums', icon: Images },
+      { to: '/admin/content', label_fa: 'صفحات و مدیریت محتوای سایت', label_en: 'Pages & Site Content', icon: FileText },
+      { to: '/admin/content-records', label_fa: 'مقادیر فیلدهای پویا', label_en: 'Dynamic Field Values', icon: Files },
+      { to: '/admin/organization', label_fa: 'ساختار سازمانی و شرکا', label_en: 'Org & Partners', icon: Building2 },
     ],
   },
   {
@@ -91,6 +91,8 @@ export const adminNavGroups: AdminNavGroup[] = [
       { to: '/admin/menus', label_fa: 'منو و مگامنو', label_en: 'Menus & Mega Menu', icon: Layers },
       { to: '/admin/themes', label_fa: 'تم و رنگ‌بندی صفحات', label_en: 'Themes & Colors', icon: Palette },
       { to: '/admin/login-appearance', label_fa: 'ظاهر، لوگو و صفحات ورود', label_en: 'Appearance & Login', icon: Sparkles },
+      { to: '/admin/media', label_fa: 'کتابخانه رسانه و فایل‌ها', label_en: 'Media Library', icon: ImageIcon },
+      { to: '/admin/settings', label_fa: 'تنظیمات و پشتیبان‌گیری', label_en: 'Settings & Backup', icon: Settings },
     ],
   },
   {
@@ -99,7 +101,6 @@ export const adminNavGroups: AdminNavGroup[] = [
     label_en: 'Organization & communication',
     icon: Building2,
     items: [
-      { to: '/admin/organization', label_fa: 'ساختار سازمانی و شرکا', label_en: 'Org & Partners', icon: Building2 },
       { to: '/admin/messages', label_fa: 'پیام‌ها و RFQ', label_en: 'Messages & RFQ', icon: MessageSquare },
       { to: '/admin/live-chat', label_fa: 'گفتگوی آنلاین', label_en: 'Live Chat', icon: MessagesSquare },
       { to: '/admin/comments', label_fa: 'دیدگاه‌های مقالات', label_en: 'Article Comments', icon: MessageSquare },
@@ -113,7 +114,6 @@ export const adminNavGroups: AdminNavGroup[] = [
     items: [
       { to: '/admin/users', label_fa: 'کاربران و ماتریس نقش‌ها', label_en: 'Users & RBAC', icon: Shield },
       { to: '/admin/reports', label_fa: 'گزارش اکسل و لاگ‌ها', label_en: 'Reports & Logs', icon: FileSpreadsheet },
-      { to: '/admin/settings', label_fa: 'تنظیمات و پشتیبان‌گیری', label_en: 'Settings & Backup', icon: Settings },
       { to: '/admin/profile', label_fa: 'پروفایل و امنیت 2FA', label_en: 'Profile & 2FA', icon: UserCircle },
       { to: '/admin/notifications', label_fa: 'مرکز اعلان‌ها', label_en: 'Notifications', icon: Bell },
     ],

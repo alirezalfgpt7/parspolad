@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ChevronDown, FolderKanban, Pencil, Plus, Search, Trash2 } from 'lucide-react';
+import { ArrowUpRight, FolderKanban, Pencil, Plus, Search, Trash2 } from 'lucide-react';
 import { apiRequest } from '../../services/api.ts';
 import { useAppStore } from '../../store/useAppStore.ts';
 import type { Project, ProjectCategory, ProjectStatus } from '../../types/index.ts';
@@ -13,6 +13,7 @@ import { SearchableSelect } from '../../components/ui/SearchableSelect.tsx';
 import { ZeroBrokenImage } from '../../components/ui/ZeroBrokenImage.tsx';
 import { z } from 'zod';
 import { AdminPageHeader } from '../../components/admin/AdminPageHeader.tsx';
+import { Link } from 'react-router-dom';
 
 const projectFormSchema = z.object({
   slug: z.string().max(160).nullish(),
@@ -304,18 +305,22 @@ export const ProjectsAdminPage: React.FC = () => {
 
   const cols: Column<ProjectListRow>[] = [
     {
+      key: 'image',
+      header: 'تصویر پروژه',
+      align: 'center',
+      className: 'w-24',
+      render: (p) => (
+        <div className="mx-auto h-9 w-12 overflow-hidden rounded-md bg-(--theme-surface-muted)">
+          <ZeroBrokenImage src={p.cover_image} alt={p.title_fa} className="h-full w-full object-cover" />
+        </div>
+      ),
+    },
+    {
       key: 'title',
       sortKey: 'title_fa',
       header: 'عنوان پروژه',
       className: 'min-w-[220px]',
-      render: (p) => (
-        <div className="flex items-center gap-2.5">
-          <div className="h-9 w-12 shrink-0 overflow-hidden rounded-md bg-(--theme-surface-muted)">
-            <ZeroBrokenImage src={p.cover_image} alt={p.title_fa} className="h-full w-full object-cover" />
-          </div>
-          <span className="font-semibold text-(--theme-text)">{p.title_fa}</span>
-        </div>
-      ),
+      render: (p) => <span className="font-semibold text-(--theme-text)">{p.title_fa}</span>,
     },
     {
       key: 'category',
@@ -355,92 +360,28 @@ export const ProjectsAdminPage: React.FC = () => {
       <AdminPageHeader
         icon={FolderKanban}
         eyebrow="Projects workspace"
-        title="مدیریت پروژه‌ها و دسته‌بندی‌های فنی"
+        title="مدیریت پروژه‌ها"
         description="پروژه‌ها و دسته‌های فنی را جست‌وجو، مشاهده و مدیریت کنید."
         actions={(
-          <button
-            type="button"
-            onClick={() => setEditing({ slug: `proj-${Date.now()}`, title_fa: '', title_en: '', category_id: categoryOptions[0]?.id || categories[0]?.id || 0, client_name_fa: '', client_name_en: '', contract_number: '', contract_type_fa: 'ساخت و تولید', contract_type_en: 'Manufacturing', location_fa: 'اهواز', location_en: 'Ahvaz', year: 1404, status: 'in_progress', summary_fa: '', summary_en: '', description_fa: '', description_en: '', cover_image: '/storage/hero/hero-rig.jpg', images: [], videos: [], documents: [], is_featured: true })}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-(--theme-btn-bg) px-4 py-2 text-xs font-semibold text-(--theme-btn-text) hover:bg-(--theme-btn-hover)"
-          >
-            <Plus className="h-4 w-4" />
-            <span>پروژه جدید</span>
-          </button>
-        )}
-      />
-
-      <section className="overflow-hidden rounded-xl border border-(--theme-border) bg-(--theme-surface) shadow-(--theme-card-shadow)">
-        <div className="flex flex-wrap items-center justify-between gap-3 p-4">
-          <button
-            type="button"
-            aria-label={categoriesExpanded ? 'بستن فهرست دسته‌بندی‌های فنی' : 'نمایش فهرست دسته‌بندی‌های فنی'}
-            aria-expanded={categoriesExpanded}
-            aria-controls="project-category-manager"
-            onClick={() => setCategoriesExpanded((expanded) => !expanded)}
-            className="flex min-w-0 flex-1 items-center gap-2 text-start"
-          >
-            <ChevronDown className={`h-4 w-4 shrink-0 text-(--theme-text-muted) transition-transform ${categoriesExpanded ? 'rotate-180' : ''}`} />
-            <span className="font-bold text-(--theme-text)">دسته‌بندی‌های فنی</span>
-            <span className="rounded-full bg-(--theme-surface-muted) px-2 py-0.5 text-xs text-(--theme-text-muted)">{categoryTotal}</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setCatModal({ name_fa: '', name_en: '', slug: `cat-${Date.now()}`, icon: 'Layers', color: '#B91C1C' })}
-            className="inline-flex items-center gap-1 rounded-lg border border-(--theme-border) bg-(--theme-surface) px-3 py-2 text-xs font-semibold text-(--theme-text) transition-colors hover:bg-(--theme-surface-muted)"
-          >
-            <Plus className="h-3.5 w-3.5" />
-            دسته فنی جدید
-          </button>
-        </div>
-        {categoriesExpanded && (
-          <div id="project-category-manager" className="space-y-4 border-t border-(--theme-border) p-4">
-            <div className="relative max-w-md">
-              <Search className="pointer-events-none absolute inset-s-3 top-1/2 h-4 w-4 -translate-y-1/2 text-(--theme-placeholder)" />
-              <input
-                type="search"
-                value={categorySearch}
-                onChange={(event) => {
-                  setCategorySearch(event.target.value);
-                  setCategoryPage(1);
-                }}
-                placeholder="جست‌وجوی دسته فنی..."
-                aria-label="جست‌وجوی دسته‌بندی فنی"
-                className="w-full rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) py-2 pe-3 ps-9 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none transition-colors focus:border-(--theme-primary)"
-              />
-            </div>
-            <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
-              {categoryLoading ? (
-                Array.from({ length: 4 }, (_, index) => (
-                  <div key={index} className="h-17 animate-pulse rounded-lg border border-(--theme-border) bg-(--theme-surface-muted)" />
-                ))
-              ) : categories.length ? categories.map((category) => (
-                <div key={category.id} className="flex min-w-0 items-center justify-between gap-3 rounded-lg border border-(--theme-border) bg-(--theme-surface) p-3">
-                  <div className="flex min-w-0 items-center gap-2.5">
-                    <span className="h-3 w-3 shrink-0 rounded-full" style={{ backgroundColor: category.color }} />
-                    <div className="min-w-0">
-                      <p className="truncate text-xs font-semibold text-(--theme-text)">{category.name_fa}</p>
-                      <p dir="ltr" className="truncate text-[10px] text-(--theme-text-muted)">{category.slug}</p>
-                    </div>
-                  </div>
-                  <button type="button" onClick={() => setCatModal(category)} className="shrink-0 rounded p-1.5 text-(--theme-primary-ink) transition-colors hover:bg-(--theme-surface-muted)" aria-label={`ویرایش دسته ${category.name_fa}`}>
-                    <Pencil className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-              )) : (
-                <p className="col-span-full py-4 text-center text-sm text-(--theme-text-muted)">
-                  {appliedCategorySearch ? 'دسته‌ای با این جست‌وجو پیدا نشد.' : 'هنوز دسته‌بندی فنی ثبت نشده است.'}
-                </p>
-              )}
-            </div>
-            <div className="flex flex-col items-center justify-between gap-2 border-t border-(--theme-border) pt-3 sm:flex-row">
-              <p className="text-xs text-(--theme-text-muted)">
-                نمایش {categories.length ? (categoryPage - 1) * CATEGORY_PAGE_SIZE + 1 : 0} تا {Math.min(categoryPage * CATEGORY_PAGE_SIZE, categoryTotal)} از {categoryTotal} دسته
-              </p>
-              <Pagination page={categoryPage} lastPage={categoryLastPage} onChange={setCategoryPage} />
-            </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <Link
+              to="/admin/content-records?resource=categories"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-(--theme-border) bg-(--theme-surface) px-3 py-2 text-xs font-semibold text-(--theme-primary-ink) hover:bg-(--theme-surface-muted)"
+            >
+              <ArrowUpRight className="h-3.5 w-3.5" />
+              <span>دسته‌بندی‌ها</span>
+            </Link>
+            <button
+              type="button"
+              onClick={() => setEditing({ slug: `proj-${Date.now()}`, title_fa: '', title_en: '', category_id: categoryOptions[0]?.id || categories[0]?.id || 0, client_name_fa: '', client_name_en: '', contract_number: '', contract_type_fa: 'ساخت و تولید', contract_type_en: 'Manufacturing', location_fa: 'اهواز', location_en: 'Ahvaz', year: 1404, status: 'in_progress', summary_fa: '', summary_en: '', description_fa: '', description_en: '', cover_image: '/storage/hero/hero-rig.jpg', images: [], videos: [], documents: [], is_featured: true })}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-(--theme-btn-bg) px-4 py-2 text-xs font-semibold text-(--theme-btn-text) hover:bg-(--theme-btn-hover)"
+            >
+              <Plus className="h-4 w-4" />
+              <span>پروژه جدید</span>
+            </button>
           </div>
         )}
-      </section>
+      />
 
       <DataTable
         data={projects}

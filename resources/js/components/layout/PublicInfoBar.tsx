@@ -123,7 +123,7 @@ export const PublicInfoBar: React.FC = () => {
             <div className="hidden lg:block">
               <ExpandingSearchEffect
                 placeholder={language === 'fa' ? 'جستجو در سایت...' : 'Search site...'}
-                onTriggerSearch={() => setSearchOpen(true)}
+                onTriggerSearch={(initialQuery) => setSearchOpen(true, initialQuery)}
               />
             </div>
             <button

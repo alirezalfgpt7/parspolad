@@ -10,7 +10,10 @@ const mocks = vi.hoisted(() => ({
   apiRequest: vi.fn(),
 }));
 
-vi.mock('../../services/api.ts', () => ({ apiRequest: mocks.apiRequest }));
+vi.mock('../../services/api.ts', () => ({
+  apiRequest: mocks.apiRequest,
+  mediaUrl: (path: string) => path,
+}));
 vi.mock('../../store/useAppStore.ts', () => ({ useAppStore: () => ({ addToast: mocks.addToast }) }));
 
 const contract: Contract = {
@@ -40,7 +43,7 @@ const license: License = {
   issue_date: '1404/01/01',
   expiry_date: '1407/01/01',
   category: 'iso',
-  image_url: '/certificates/sample.jpg',
+  image_url: '/storage/certificates/sample.jpg',
   document_url: undefined,
   requires_auth: false,
 };
@@ -96,6 +99,8 @@ describe('separate contract and license admin pages', () => {
 
     await screen.findByRole('columnheader', { name: 'کد استاندارد' });
     expect(screen.getByText('گواهینامه نمونه')).toBeTruthy();
+    expect((await screen.findByRole('img', { name: 'تصویر گواهینامه نمونه' })).getAttribute('src'))
+      .toBe('/storage/certificates/sample.jpg');
     expect(apiRequest).toHaveBeenCalledWith(expect.stringContaining('per_page=10'));
 
     fireEvent.change(screen.getByRole('searchbox', { name: 'جست‌وجوی گواهینامه‌ها' }), {

@@ -1,4 +1,5 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiRequest } from '../../services/api.ts';
 import { ProductsAdminPage } from './ProductsAdminPage.tsx';
@@ -29,6 +30,7 @@ const product = {
   slug: 'test-product',
   name_fa: 'محصول آزمایشی',
   name_en: 'Test product',
+  category_id: 4,
   category_fa: 'تجهیزات سرچاهی',
   category_en: 'Wellhead equipment',
   model_code: 'PPA-TEST',
@@ -67,12 +69,26 @@ describe('ProductsAdminPage', () => {
         });
       }
       if (path === `/admin/products/${product.id}`) return Promise.resolve({ data: product });
+      if (path.startsWith('/admin/product-categories')) {
+        return Promise.resolve({
+          data: [{
+            id: product.category_id,
+            slug: 'wellhead-equipment',
+            name_fa: product.category_fa,
+            name_en: product.category_en,
+          }],
+        });
+      }
       return Promise.resolve({ data: product });
     });
   });
 
   it('loads media relations and exposes add controls for product galleries, videos, and documents', async () => {
-    render(<ProductsAdminPage />);
+    render(
+      <MemoryRouter>
+        <ProductsAdminPage />
+      </MemoryRouter>,
+    );
 
     fireEvent.click(await screen.findByRole('button', { name: `ویرایش ${product.name_fa}` }));
     expect(await screen.findByText('گالری تصاویر محصول')).toBeTruthy();
@@ -90,11 +106,27 @@ describe('ProductsAdminPage', () => {
   });
 
   it('allows adding product images while creating a new product', () => {
-    render(<ProductsAdminPage />);
+    render(
+      <MemoryRouter>
+        <ProductsAdminPage />
+      </MemoryRouter>,
+    );
 
     fireEvent.click(screen.getByRole('button', { name: 'محصول جدید' }));
     expect(screen.getByLabelText('تصویر اصلی محصول')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'افزودن تصویر' }));
     expect(screen.getByLabelText('تصویر گالری 1')).toBeTruthy();
+  });
+
+  it('keeps the product image and title in separate table columns', async () => {
+    render(
+      <MemoryRouter>
+        <ProductsAdminPage />
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByRole('columnheader', { name: 'تصویر محصول' })).toBeTruthy();
+    expect(screen.getByRole('columnheader', { name: 'عنوان محصول' })).toBeTruthy();
+    expect(await screen.findByRole('img', { name: product.name_fa })).toBeTruthy();
   });
 });

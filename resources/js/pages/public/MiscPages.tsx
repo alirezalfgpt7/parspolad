@@ -22,6 +22,7 @@ interface FaqItem {
   question_en?: string | null;
   answer_fa: string;
   answer_en?: string | null;
+  color?: string | null;
 }
 
 export const FaqPage: React.FC = () => {
@@ -54,7 +55,7 @@ export const FaqPage: React.FC = () => {
         {error ? <p role="alert" className="text-sm text-red-600">{error}</p> : faqs.length === 0 ? (
           <p className="text-sm text-(--theme-text-muted)">سوال متداولی ثبت نشده است.</p>
         ) : faqs.map((item) => (
-          <div key={item.id} className="rounded-2xl border border-(--theme-card-border) bg-(--theme-card-surface) shadow-(--theme-card-shadow)">
+          <div key={item.id} className="rounded-2xl border border-(--theme-card-border) border-s-4 bg-(--theme-card-surface) shadow-(--theme-card-shadow)" style={{ borderInlineStartColor: item.color || undefined }}>
             <button
               type="button"
               onClick={() => setOpenIdx(openIdx === item.id ? null : item.id)}

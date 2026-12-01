@@ -24,6 +24,7 @@ use App\Models\Department;
 use App\Models\Faq;
 use App\Models\Kpi;
 use App\Models\License;
+use App\Models\MachineryCategory;
 use App\Models\Menu;
 use App\Models\MenuItem;
 use App\Models\Notification;
@@ -50,7 +51,13 @@ class AdminContentController extends Controller
 {
     public function resources(Request $request): JsonResponse
     {
+        $requestedResource = $request->query('resource');
+        $standaloneResources = ['products', 'machinery', 'articles', 'projects'];
         $resources = collect(AdminContentRegistry::MODELS)
+            ->filter(fn (string $modelClass, string $resource): bool => in_array($requestedResource, $standaloneResources, true)
+                ? $resource === $requestedResource
+                : ! in_array($resource, $standaloneResources, true)
+            )
             ->filter(fn (string $modelClass, string $resource): bool =>
                 $request->user()?->can(AdminContentRegistry::permission($resource)) ?? false
             )
@@ -155,8 +162,20 @@ class AdminContentController extends Controller
                     ])
                     ->all();
             }
+            if ($resource === 'machinery' && $field === 'category_id') {
+                $fieldOptions = MachineryCategory::query()
+                    ->orderBy('name_fa')
+                    ->get(['id', 'name_fa', 'name_en'])
+                    ->map(fn (MachineryCategory $category): array => [
+                        'value' => (string) $category->id,
+                        'label_fa' => $category->name_fa,
+                        'label_en' => $category->name_en,
+                    ])
+                    ->all();
+            }
             $type = match (true) {
-                $resource === 'articles' && $field === 'article_category_id' => 'select',
+                ($resource === 'articles' && $field === 'article_category_id')
+                    || ($resource === 'machinery' && $field === 'category_id') => 'select',
                 $fieldOptions !== [] => 'select',
                 is_string($cast) && enum_exists($cast) => 'select',
                 in_array($cast, ['boolean', 'bool'], true) => 'boolean',

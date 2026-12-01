@@ -2,8 +2,11 @@
 
 use App\Models\Contract;
 use App\Models\MachineryAsset;
+use App\Models\MachineryCategory;
 use App\Models\Page;
 use App\Models\Product;
+use App\Models\ProductCategory;
+use App\Models\ProjectCategory;
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
 use Database\Seeders\SourceCatalogSeeder;
@@ -26,11 +29,15 @@ it('migrates the database cache and safely seeds portal content more than once',
     $this->seed(DatabaseSeeder::class);
     $this->seed(DatabaseSeeder::class);
 
-    $this->assertDatabaseCount('project_categories', 4);
+    expect(ProjectCategory::query()->count())->toBe(4);
+    expect(ProductCategory::query()->count())->toBeGreaterThan(0);
     $this->assertDatabaseCount('projects', 6);
     $this->assertDatabaseCount('products', 37);
+    expect(Product::query()->whereNotNull('category_id')->count())->toBeGreaterThan(0);
     $this->assertDatabaseCount('contracts', 140);
     $this->assertDatabaseCount('machinery_assets', 40);
+    expect(MachineryCategory::query()->count())->toBe(10)
+        ->and(MachineryAsset::query()->whereNull('category_id')->count())->toBe(0);
     $this->assertDatabaseCount('partners', 10);
     $this->assertDatabaseCount('slides', 3);
     $this->assertDatabaseHas('projects', ['slug' => 'nisoc-wellhead-150-liner-hanger']);
@@ -53,6 +60,7 @@ it('migrates the database cache and safely seeds portal content more than once',
         'source_key' => 'site-machinery-01',
         'asset_code' => 'PPA-R-1',
         'serial_number' => '9945',
+        'category_id' => MachineryCategory::query()->where('slug', 'milling-boring-machines')->value('id'),
     ]);
     $this->assertDatabaseHas('machinery_assets', [
         'source_key' => 'site-machinery-36',

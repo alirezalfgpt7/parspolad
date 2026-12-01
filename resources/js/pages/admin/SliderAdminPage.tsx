@@ -15,6 +15,8 @@ import {
   isVideoMediaUrl,
 } from '../../utils/brandingDefaults.ts';
 import { AdminPageHeader } from '../../components/admin/AdminPageHeader.tsx';
+import { PartnerLogoManager } from '../../components/admin/PartnerLogoManager.tsx';
+import { AnimatedTabsEffect } from '../../components/effects/index.ts';
 
 const EFFECTS: Array<{ value: SlideEffect; label: string }> = [
   { value: 'ken-burns', label: 'Ken Burns (زوم نرم سینمایی)' },
@@ -127,6 +129,7 @@ export const SliderAdminPage: React.FC = () => {
   const [deleteId, setDeleteId] = useState<number | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [savingSlide, setSavingSlide] = useState(false);
+  const [sliderSection, setSliderSection] = useState<'slides' | 'partners'>('slides');
   const slider = sliders.find((item) => item.id === selectedSliderId) ?? null;
 
   useEffect(() => {
@@ -264,35 +267,68 @@ export const SliderAdminPage: React.FC = () => {
       <AdminPageHeader
         icon={PanelTop}
         eyebrow="Page sliders"
-        title="مدیریت اسلایدر صفحات"
-        description="اسلایدر را بر اساس صفحه انتخاب کنید؛ ترتیب اسلایدها را با کشیدن کارت‌ها تغییر دهید."
+        title={sliderSection === 'partners' ? 'لوگوهای اسلایدر صفحه اصلی' : 'مدیریت اسلایدر صفحات'}
+        description={sliderSection === 'partners'
+          ? 'لوگوها و برندهای همکار را برای نوار لوگوهای صفحهٔ اصلی مدیریت کنید.'
+          : 'اسلایدر را بر اساس صفحه انتخاب کنید؛ ترتیب اسلایدها را با کشیدن کارت‌ها تغییر دهید.'}
         actions={(
-          <>
+          sliderSection === 'slides' ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setCreatingSlider((open) => !open)}
+                className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-(--theme-border) bg-(--theme-surface) px-4 py-2.5 text-sm font-semibold text-(--theme-text) transition hover:border-(--theme-primary)/40 hover:bg-(--theme-surface-muted)"
+              >
+                اسلایدر صفحه جدید
+              </button>
+              <button
+                type="button"
+                onClick={openNewSlide}
+                disabled={!slider}
+                className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-(--theme-btn-bg) px-4 py-2.5 text-sm font-semibold text-(--theme-btn-text) shadow-sm transition hover:bg-(--theme-btn-hover) disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <Plus className="h-4 w-4" />
+                <span>افزودن اسلاید</span>
+              </button>
+            </div>
+          ) : null
+        )}
+      />
+
+      <AnimatedTabsEffect
+        ariaLabel="بخش‌های مدیریت اسلایدر"
+        activeId={sliderSection}
+        onChange={(next) => setSliderSection(next as 'slides' | 'partners')}
+        items={[
+          { id: 'slides', label: 'اسلایدهای صفحات', icon: <PanelTop className="h-4 w-4" /> },
+          { id: 'partners', label: 'لوگوهای اسلایدر صفحه اصلی', icon: <GripVertical className="h-4 w-4" /> },
+        ]}
+      />
+
+      {sliderSection === 'slides' && sliders.length > 1 && (
+        <div className="flex flex-col gap-2 rounded-2xl border border-(--theme-card-border) bg-(--theme-card-surface) p-4 shadow-(--theme-card-shadow) sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <label htmlFor="active-slider" className="block text-sm font-bold text-(--theme-text)">اسلایدر صفحه</label>
+            <p className="mt-1 text-xs text-(--theme-text-muted)">صفحه‌ای را که می‌خواهید ویرایش کنید انتخاب کنید.</p>
+          </div>
           <select
+            id="active-slider"
             aria-label="انتخاب اسلایدر"
             value={selectedSliderId ?? ''}
             onChange={(event) => setSelectedSliderId(Number(event.target.value) || null)}
-            className="rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-xs text-(--theme-input-text) outline-none focus:border-(--theme-primary)"
+            className="w-full rounded-xl border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2.5 text-sm text-(--theme-input-text) outline-none focus:border-(--theme-primary) sm:max-w-md"
           >
             {sliders.map((item) => (
               <option key={item.id} value={item.id}>{item.title_fa} · /{item.page_slug}</option>
             ))}
           </select>
-          <button type="button" onClick={() => setCreatingSlider((open) => !open)} className="rounded-lg border border-(--theme-border) bg-(--theme-surface) px-3 py-2 text-xs font-semibold text-(--theme-text) hover:bg-(--theme-surface-muted)">
-            اسلایدر صفحه جدید
-          </button>
-          <button
-            type="button"
-            onClick={openNewSlide}
-            disabled={!slider}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-(--theme-btn-bg) px-4 py-2 text-xs font-semibold text-(--theme-btn-text) hover:bg-(--theme-btn-hover) disabled:opacity-50"
-          >
-            <Plus className="h-4 w-4" />
-            <span>افزودن اسلاید</span>
-          </button>
-          </>
-        )}
-      />
+        </div>
+      )}
+
+      {sliderSection === 'partners' ? (
+        <PartnerLogoManager />
+      ) : (
+        <>
 
       {creatingSlider && (
         <form onSubmit={createSlider} className="grid gap-3 rounded-2xl border border-(--theme-card-border) bg-(--theme-card-surface) p-4 shadow-(--theme-card-shadow) sm:grid-cols-2">
@@ -529,6 +565,8 @@ export const SliderAdminPage: React.FC = () => {
           </form>
         )}
       </Modal>
+      </>
+      )}
 
       <ConfirmDialog
         open={deleteId !== null}

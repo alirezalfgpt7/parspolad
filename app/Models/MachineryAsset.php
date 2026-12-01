@@ -13,6 +13,7 @@ class MachineryAsset extends Model
     protected $fillable = [
         'name_fa',
         'name_en',
+        'category_id',
         'image_url',
         'asset_code',
         'model',
@@ -25,4 +26,9 @@ class MachineryAsset extends Model
         'notes_fa',
         'notes_en',
     ];
+
+    public function category(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(MachineryCategory::class, 'category_id');
+    }
 }

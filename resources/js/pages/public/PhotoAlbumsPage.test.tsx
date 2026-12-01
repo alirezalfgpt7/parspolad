@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiRequest, apiUrl } from '../../services/api.ts';
@@ -107,29 +107,7 @@ describe('PhotoAlbumsPage', () => {
     expect(apiRequest).toHaveBeenCalledWith('/albums?page=1&per_page=12');
   });
 
-  it('shows more selected images when requested in a grid album', async () => {
-    const { container } = render(
-      <MemoryRouter initialEntries={['/albums/field-operations']}>
-        <Routes>
-          <Route path="/albums/:slug" element={<PhotoAlbumsPage />} />
-        </Routes>
-      </MemoryRouter>,
-    );
-
-    await screen.findByRole('heading', { name: 'عملیات میدانی' });
-    expect(screen.getByRole('heading', { name: 'عملیات میدانی', level: 1 })).toBeTruthy();
-    expect(screen.getByRole('img', { name: 'image-1.jpg' }).getAttribute('src')).toBe('/storage/image-1-thumb.webp');
-    expect(screen.getByRole('img', { name: 'image-2.jpg' }).getAttribute('src')).toBe('/storage/image-2-thumb.webp');
-    fireEvent.click(screen.getByRole('button', { name: 'مترو' }));
-    expect(container.querySelector('.photo-album-gallery--mosaic')).toBeTruthy();
-    expect(screen.getAllByRole('button', { name: /تصویر \d/ })).toHaveLength(2);
-    fireEvent.click(screen.getByRole('button', { name: 'نمایش همهٔ 3 تصویر' }));
-    await waitFor(() => expect(screen.getAllByRole('button', { name: /تصویر \d/ })).toHaveLength(3));
-    fireEvent.click(screen.getByRole('button', { name: /تصویر 1/ }));
-    expect(screen.getByRole('dialog').querySelector('img[src="/storage/image-1.jpg"]')).toBeTruthy();
-  });
-
-  it('opens the slideshow as a full-screen filmstrip and exits with Escape', async () => {
+  it('keeps the dark fullscreen shell while preserving each gallery mode', async () => {
     render(
       <MemoryRouter initialEntries={['/albums/field-operations']}>
         <Routes>
@@ -138,19 +116,64 @@ describe('PhotoAlbumsPage', () => {
       </MemoryRouter>,
     );
 
-    await screen.findByRole('heading', { name: 'عملیات میدانی', level: 1 });
-    fireEvent.click(screen.getAllByRole('button', { name: 'اسلایدر' })[0]);
+    const dialog = await screen.findByRole('dialog', { name: 'نمایش تمام‌صفحهٔ آلبوم' });
+    const modeSelect = within(dialog).getByRole('combobox', { name: 'حالت نمایش آلبوم' });
+    expect(dialog.classList.contains('photo-album-fullscreen')).toBe(true);
+    expect(within(dialog).getByText('عملیات میدانی')).toBeTruthy();
+    expect(dialog.querySelector('.photo-album-gallery--grid')).toBeTruthy();
+    expect(dialog.querySelector('.photo-album-gallery--grid')?.getAttribute('style')).toContain('--album-columns: 10');
+    expect(within(dialog).getByText('image-1.jpg')).toBeTruthy();
+    expect(dialog.querySelector('.photo-album-fullscreen-stage')).toBeNull();
+    expect(dialog.querySelectorAll('.photo-album-film-frame')).toHaveLength(0);
 
-    expect(await screen.findByRole('dialog', { name: 'نمایش تمام‌صفحهٔ آلبوم' })).toBeTruthy();
-    expect(document.body.querySelectorAll('.photo-album-film-frame')).toHaveLength(3);
-    expect(screen.getByRole('button', { name: 'تصویر بعدی' })).toBeTruthy();
-
+    fireEvent.click(within(dialog).getByRole('button', { name: 'image-1.jpg، تصویر 1' }));
+    const previewDialog = await screen.findByRole('dialog', { name: 'image-1.jpg' });
+    expect(previewDialog.querySelector('img')?.getAttribute('src')).toBe('/storage/image-1.jpg');
     fireEvent.keyDown(window, { key: 'Escape' });
-    await waitFor(() => expect(document.body.querySelector('.photo-album-fullscreen')).toBeNull());
-    expect(screen.getByRole('button', { name: 'شبکه‌ای' })).toBeTruthy();
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'image-1.jpg' })).toBeNull());
+    expect(document.body.querySelector('.photo-album-fullscreen')).toBeTruthy();
+
+    fireEvent.change(modeSelect, { target: { value: 'masonry' } });
+    expect(dialog.querySelector('.photo-album-gallery--masonry')).toBeTruthy();
+    fireEvent.change(modeSelect, { target: { value: 'mosaic' } });
+    expect(dialog.querySelector('.photo-album-gallery--mosaic')).toBeTruthy();
+    expect(dialog.querySelector('.photo-album-fullscreen-stage')).toBeNull();
+
+    fireEvent.change(modeSelect, { target: { value: 'slider' } });
+    expect(dialog.querySelector('.photo-album-fullscreen-stage')).toBeTruthy();
+    expect(dialog.querySelectorAll('.photo-album-film-frame')).toHaveLength(3);
+    fireEvent.click(within(dialog).getByRole('button', { name: 'تصویر بعدی' }));
+    expect(within(dialog).getByText('02 / 03')).toBeTruthy();
+    expect(within(dialog).getByRole('img', { name: 'image-2.jpg' }).getAttribute('src')).toBe('/storage/image-2.jpg');
   });
 
-  it('renders the configurable 3D gallery and opens the active image in a lightbox', async () => {
+  it('exits the dark slideshow with Escape or its textless close control', async () => {
+    render(
+      <MemoryRouter initialEntries={['/albums/field-operations']}>
+        <Routes>
+          <Route path="/albums" element={<PhotoAlbumsPage />} />
+          <Route path="/albums/:slug" element={<PhotoAlbumsPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    const dialog = await screen.findByRole('dialog', { name: 'نمایش تمام‌صفحهٔ آلبوم' });
+    const exitLink = within(dialog).getByRole('link', { name: 'خروج از آلبوم' });
+    expect(exitLink.textContent).toBe('');
+    expect(dialog.querySelector('.photo-album-gallery--grid')).toBeTruthy();
+
+    fireEvent.click(exitLink);
+    expect(await screen.findByRole('heading', { name: 'آلبوم تصاویر', level: 1 })).toBeTruthy();
+    await waitFor(() => expect(document.body.querySelector('.photo-album-fullscreen')).toBeNull());
+
+    fireEvent.click(screen.getByRole('link', { name: /عملیات میدانی/ }));
+    await screen.findByRole('dialog', { name: 'نمایش تمام‌صفحهٔ آلبوم' });
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(await screen.findByRole('heading', { name: 'آلبوم تصاویر', level: 1 })).toBeTruthy();
+    await waitFor(() => expect(document.body.querySelector('.photo-album-fullscreen')).toBeNull());
+  });
+
+  it('shows the interactive 3D carousel inside the shared fullscreen shell', async () => {
     albumResponse = {
       ...album,
       layout: 'gallery3d',
@@ -161,7 +184,7 @@ describe('PhotoAlbumsPage', () => {
       },
     };
 
-    const { container } = render(
+    render(
       <MemoryRouter initialEntries={['/albums/field-operations']}>
         <Routes>
           <Route path="/albums/:slug" element={<PhotoAlbumsPage />} />
@@ -169,13 +192,11 @@ describe('PhotoAlbumsPage', () => {
       </MemoryRouter>,
     );
 
-    await screen.findByRole('heading', { name: 'عملیات میدانی', level: 1 });
-    expect(container.querySelector('.gallery3d')).toBeTruthy();
-    expect(container.querySelector('.gallery3d__card')?.getAttribute('style')).toContain('900ms');
-
-    fireEvent.click(screen.getByRole('button', { name: 'تصویر بعدی' }));
-    expect(screen.getByText('02 / 03')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'image-2.jpg' }));
-    expect(screen.getByRole('dialog', { name: 'image-2.jpg' })).toBeTruthy();
+    const dialog = await screen.findByRole('dialog', { name: 'نمایش تمام‌صفحهٔ آلبوم' });
+    expect(dialog.querySelector('.gallery3d__stage')).toBeTruthy();
+    expect(dialog.querySelector('.photo-album-fullscreen-stage')).toBeNull();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'رفتن به تصویر 2' }));
+    expect(dialog.querySelector('.photo-album-image-count')?.textContent).toBe('02 / 03');
+    expect(within(dialog).getByRole('img', { name: 'image-2.jpg' })).toBeTruthy();
   });
 });

@@ -9,10 +9,11 @@ use App\Models\Department;
 use App\Models\Faq;
 use App\Models\Kpi;
 use App\Models\MachineryAsset;
+use App\Models\MachineryCategory;
 use App\Models\NotificationTemplate;
 use App\Models\Page;
 use App\Models\Partner;
-use App\Models\Product;
+use App\Models\ProductCategory;
 use App\Models\ProjectCategory;
 use App\Models\Service;
 use App\Models\TeamMember;
@@ -21,9 +22,10 @@ class AdminContentRegistry
 {
     public const MODELS = [
         'categories' => ProjectCategory::class,
+        'product-categories' => ProductCategory::class,
+        'machinery-categories' => MachineryCategory::class,
         'faqs' => Faq::class,
         'services' => Service::class,
-        'products' => Product::class,
         'machinery' => MachineryAsset::class,
         'departments' => Department::class,
         'team' => TeamMember::class,
@@ -38,9 +40,10 @@ class AdminContentRegistry
 
     public const PERMISSIONS = [
         'categories' => 'projects.manage',
+        'product-categories' => 'pages.manage',
+        'machinery-categories' => 'pages.manage',
         'faqs' => 'pages.manage',
         'services' => 'pages.manage',
-        'products' => 'pages.manage',
         'machinery' => 'pages.manage',
         'departments' => 'pages.manage',
         'team' => 'pages.manage',
@@ -55,9 +58,10 @@ class AdminContentRegistry
 
     public const REQUIRED_FIELDS = [
         'categories' => ['slug', 'name_fa', 'name_en'],
+        'product-categories' => ['slug', 'name_fa', 'name_en'],
+        'machinery-categories' => ['slug', 'name_fa', 'name_en'],
         'faqs' => ['question_fa', 'answer_fa'],
         'services' => ['slug', 'title_fa', 'title_en', 'summary_fa', 'image_url'],
-        'products' => ['slug', 'name_fa', 'name_en', 'category_fa', 'category_en', 'model_code', 'standard', 'summary_fa', 'image_url'],
         'machinery' => [],
         'departments' => ['name_fa', 'name_en', 'head_name_fa', 'head_name_en', 'head_title_fa', 'head_title_en'],
         'team' => ['department_id', 'name_fa', 'name_en', 'role_fa', 'role_en'],
@@ -72,9 +76,10 @@ class AdminContentRegistry
 
     public const RESOURCE_LABELS = [
         'categories' => ['fa' => 'دسته‌بندی پروژه‌ها', 'en' => 'Project categories'],
+        'product-categories' => ['fa' => 'دسته‌بندی محصولات', 'en' => 'Product categories'],
+        'machinery-categories' => ['fa' => 'دسته‌بندی ماشین‌آلات', 'en' => 'Machinery categories'],
         'faqs' => ['fa' => 'پرسش‌های متداول', 'en' => 'FAQs'],
         'services' => ['fa' => 'خدمات', 'en' => 'Services'],
-        'products' => ['fa' => 'محصولات', 'en' => 'Products'],
         'machinery' => ['fa' => 'ماشین‌آلات', 'en' => 'Machinery'],
         'departments' => ['fa' => 'واحدهای سازمانی', 'en' => 'Departments'],
         'team' => ['fa' => 'اعضای تیم', 'en' => 'Team members'],
@@ -100,21 +105,21 @@ class AdminContentRegistry
             'public_path' => '/#home-capabilities',
             'related_admin_path' => null,
         ],
-        'products' => [
-            'description_fa' => 'اطلاعات دوزبانهٔ محصول، مدل، مشخصات فنی، گالری تصاویر، ویدئوها و مستندات.',
-            'usage_fa' => 'در صفحهٔ مدیریت محصولات رسانه‌ها و مستندات را همراه محصول ویرایش کنید؛ در صفحهٔ عمومی هر محصول نمایش داده می‌شوند.',
-            'public_path' => '/products#products-list',
-            'related_admin_path' => null,
-        ],
         'machinery' => [
             'description_fa' => 'فهرست ماشین‌آلات و تجهیزات تولیدی؛ همهٔ مشخصات اختیاری هستند و مقادیر ناموجود خالی می‌مانند.',
             'usage_fa' => 'در صفحهٔ مستقل تجهیزات تولیدی نمایش داده می‌شود؛ مدیریت این رکوردها فقط از همین بخش انجام می‌شود.',
             'public_path' => '/machinery',
+            'related_admin_path' => '/admin/content-records?resource=machinery-categories',
+        ],
+        'machinery-categories' => [
+            'description_fa' => 'دسته‌های دوزبانهٔ ماشین‌آلات را تعریف کنید و برای هر دستگاه در بخش مدیریت ماشین‌آلات انتخاب کنید.',
+            'usage_fa' => 'فقط در بخش ماشین‌آلات و تجهیزات تولیدی استفاده می‌شود.',
+            'public_path' => '/machinery',
             'related_admin_path' => null,
         ],
         'articles' => [
-            'description_fa' => 'مدیریت کامل خبر یا مقاله شامل عنوان و متن دوزبانه، دسته‌بندی، نویسنده، کاور و تاریخ انتشار شمسی.',
-            'usage_fa' => 'دسته‌ها را ابتدا در «دسته‌بندی اخبار و مقالات» تعریف کنید؛ خبرها در صفحهٔ اخبار و کارت‌های منتخب صفحهٔ اصلی دیده می‌شوند.',
+            'description_fa' => 'مدیریت خبر یا مقاله شامل عنوان، متن دوزبانه، دسته‌بندی، نویسنده، کاور و زمان انتشار.',
+            'usage_fa' => 'دسته‌ها را ابتدا در بخش دسته‌بندی اخبار و مقالات تعریف کنید؛ خبرها در صفحهٔ اخبار و مقالات نمایش داده می‌شوند.',
             'public_path' => '/news#news-list',
             'related_admin_path' => '/admin/content-records?resource=article-categories',
         ],
@@ -204,6 +209,7 @@ class AdminContentRegistry
         'meta_title' => ['fa' => 'عنوان سئو', 'en' => 'SEO title'],
         'meta_description' => ['fa' => 'توضیحات سئو', 'en' => 'SEO description'],
         'category' => ['fa' => 'دسته‌بندی', 'en' => 'Category'],
+        'category_id' => ['fa' => 'دسته‌بندی', 'en' => 'Category'],
         'article_category_id' => ['fa' => 'دسته‌بندی مقاله', 'en' => 'Article category'],
         'client' => ['fa' => 'کارفرما', 'en' => 'Client'],
         'contract' => ['fa' => 'قرارداد', 'en' => 'Contract'],

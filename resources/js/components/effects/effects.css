@@ -1847,6 +1847,13 @@
   opacity: 0.9;
 }
 
+.admin-sidebar-search input::-webkit-search-cancel-button,
+.admin-sidebar-search input::-webkit-search-decoration {
+  display: none;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
 .admin-sidebar-search-button,
 .admin-sidebar-search-clear {
   display: inline-grid;

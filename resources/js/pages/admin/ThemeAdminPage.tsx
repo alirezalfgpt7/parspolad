@@ -250,16 +250,7 @@ export const ThemeAdminPage: React.FC = () => {
 
   return (
     <div className="theme-studio-page space-y-6">
-      <ThemeStudioHero
-        onPreview={() => {
-          setPreviewTheme(settings, scope);
-          addToast('info', 'پیش‌نمایش محدودهٔ انتخاب‌شده فعال شد.');
-        }}
-        onResetPreview={() => {
-          setPreviewTheme(null);
-          addToast('info', 'پیش‌نمایش لغو شد.');
-        }}
-      />
+      <ThemeStudioHero />
 
       <ThemeScopeTabs selected={scope} onSelect={handleSelectScope} />
 

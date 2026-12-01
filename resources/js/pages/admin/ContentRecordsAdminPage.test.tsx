@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiRequest } from '../../services/api.ts';
+import { DEFAULT_SITE_IMAGE_URL } from '../../utils/brandingDefaults.ts';
 import { ContentRecordsAdminPage } from './ContentRecordsAdminPage.tsx';
 
 const mocks = vi.hoisted(() => ({
@@ -10,10 +11,32 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock('../../services/api.ts', () => ({
+  mediaUrl: (path: string) => path,
   apiRequest: vi.fn((path: string) => {
-    if (path === '/admin/content-resources') {
+    if (path.startsWith('/admin/content-resources')) {
+      if (path.includes('resource=machinery')) {
+        return Promise.resolve({
+          data: [{ key: 'machinery', label_fa: 'ماشین‌آلات', label_en: 'Machinery', description_fa: '', usage_fa: '', public_path: '/machinery', related_admin_path: null, count: 1 }],
+        });
+      }
       return Promise.resolve({
-        data: [{ key: 'articles', label_fa: 'اخبار و مقالات', label_en: 'Articles', description_fa: '', usage_fa: '', public_path: '/news', related_admin_path: null, count: 1 }],
+        data: [{ key: 'articles', label_fa: 'اخبار و مقالات', label_en: 'Articles', description_fa: '', usage_fa: '', public_path: '/news', related_admin_path: '/admin/content-records?resource=article-categories', count: 1 }],
+      });
+    }
+    if (path === '/admin/content-schema/machinery') {
+      return Promise.resolve({
+        data: {
+          fields: [
+            { name: 'title_fa', label_fa: 'عنوان', label_en: 'Title', type: 'string', required: true, unique: false },
+            { name: 'image_url', label_fa: 'تصویر', label_en: 'Image', type: 'string', required: false, unique: false },
+          ],
+        },
+      });
+    }
+    if (path.startsWith('/admin/machinery?')) {
+      return Promise.resolve({
+        data: [{ id: 21, title_fa: 'ماشین‌آلات بدون تصویر', image_url: null }],
+        meta: { current_page: 1, last_page: 1, per_page: 10, total: 1 },
       });
     }
     if (path === '/admin/content-schema/articles') {
@@ -21,6 +44,7 @@ vi.mock('../../services/api.ts', () => ({
         data: {
           fields: [
             { name: 'title_fa', label_fa: 'عنوان', label_en: 'Title', type: 'string', required: true, unique: false },
+            { name: 'cover_image', label_fa: 'تصویر کاور', label_en: 'Cover image', type: 'string', required: true, unique: false },
             {
               name: 'article_category_id',
               label_fa: 'دسته‌بندی مقاله',
@@ -36,7 +60,7 @@ vi.mock('../../services/api.ts', () => ({
     }
     if (path.startsWith('/admin/articles?')) {
       return Promise.resolve({
-        data: [{ id: 12, title_fa: 'مقاله آزمایشی', article_category_id: 4 }],
+        data: [{ id: 12, title_fa: 'مقاله آزمایشی', cover_image: '/storage/news/sample.jpg', article_category_id: 4 }],
         meta: { current_page: 1, last_page: 1, per_page: 10, total: 1 },
       });
     }
@@ -60,16 +84,44 @@ describe('ContentRecordsAdminPage', () => {
       </MemoryRouter>,
     );
 
+    const categoryLink = await screen.findByRole('link', { name: 'دسته‌بندی' });
+    const header = screen.getByRole('banner');
+    expect(header.className).toContain('lg:flex-row');
+    expect(header.className).not.toContain('lg:grid');
+    expect(categoryLink.closest('[class*="lg:flex-none"]')).toBeTruthy();
+
     fireEvent.click((await screen.findAllByRole('button', { name: 'ویرایش رکورد' }))[0]);
+    expect(screen.getByRole('link', { name: 'دسته‌بندی' }).getAttribute('href'))
+      .toBe('/admin/content-records?resource=article-categories');
     const categorySelect = await screen.findByRole('combobox', { name: /دسته‌بندی مقاله/ });
     expect((categorySelect as HTMLSelectElement).value).toBe('4');
+    expect((await screen.findAllByRole('img', { name: 'مقاله آزمایشی' }))[0].getAttribute('src'))
+      .toBe('/storage/news/sample.jpg');
+    const headers = screen.getAllByRole('columnheader');
+    expect(headers.findIndex((header) => header.textContent?.includes('تصویر')))
+      .toBe(headers.findIndex((header) => header.textContent?.includes('شناسه')) + 1);
     fireEvent.click(screen.getByRole('button', { name: 'ذخیرهٔ تغییرات' }));
 
     await waitFor(() => {
       expect(apiRequest).toHaveBeenCalledWith('/admin/articles/12', {
         method: 'PUT',
-        body: JSON.stringify({ title_fa: 'مقاله آزمایشی', article_category_id: 4 }),
+        body: JSON.stringify({
+          title_fa: 'مقاله آزمایشی',
+          cover_image: '/storage/news/sample.jpg',
+          article_category_id: 4,
+        }),
       });
     });
+  });
+
+  it('shows the configured site image when a machinery record has no image', async () => {
+    render(
+      <MemoryRouter>
+        <ContentRecordsAdminPage initialResource="machinery" lockedResource />
+      </MemoryRouter>,
+    );
+
+    const images = await screen.findAllByRole('img', { name: 'ماشین‌آلات بدون تصویر' });
+    expect(images[0].getAttribute('src')).toBe(DEFAULT_SITE_IMAGE_URL);
   });
 });

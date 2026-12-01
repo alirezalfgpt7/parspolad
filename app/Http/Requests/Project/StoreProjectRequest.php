@@ -4,6 +4,7 @@ namespace App\Http\Requests\Project;
 
 use App\Enums\ProjectStatusEnum;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Enum;
 
 class StoreProjectRequest extends FormRequest
@@ -19,7 +20,7 @@ class StoreProjectRequest extends FormRequest
             'slug' => ['nullable', 'string', 'max:160', 'unique:projects,slug'],
             'title_fa' => ['required', 'string', 'max:255'],
             'title_en' => ['required', 'string', 'max:255'],
-            'category_id' => ['required', 'integer', 'exists:project_categories,id'],
+            'category_id' => ['required', 'integer', Rule::exists('categories', 'id')->where('category_type', 'projects')],
             'client_name_fa' => ['required', 'string', 'max:255'],
             'client_name_en' => ['required', 'string', 'max:255'],
             'contract_number' => ['required', 'string', 'max:120'],

@@ -13,6 +13,7 @@ class DatabaseSeeder extends Seeder
             PortalContentSeeder::class,
             SourceCatalogSeeder::class,
             SourceDocumentsSeeder::class,
+            MachineryCategorySeeder::class,
         ]);
     }
 }

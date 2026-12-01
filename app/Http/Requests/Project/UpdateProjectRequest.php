@@ -20,7 +20,7 @@ class UpdateProjectRequest extends FormRequest
             'slug' => ['sometimes', 'string', 'max:160', Rule::unique('projects', 'slug')->ignore($this->route('project')?->id)],
             'title_fa' => ['sometimes', 'string', 'max:255'],
             'title_en' => ['sometimes', 'string', 'max:255'],
-            'category_id' => ['sometimes', 'integer', 'exists:project_categories,id'],
+            'category_id' => ['sometimes', 'integer', Rule::exists('categories', 'id')->where('category_type', 'projects')],
             'client_name_fa' => ['sometimes', 'string', 'max:255'],
             'client_name_en' => ['sometimes', 'string', 'max:255'],
             'contract_number' => ['sometimes', 'string', 'max:120'],

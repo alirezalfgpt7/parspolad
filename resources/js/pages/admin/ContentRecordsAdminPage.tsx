@@ -25,6 +25,7 @@ import { IconPicker } from '../../components/ui/IconPicker.tsx';
 import { InlineLoader } from '../../components/common/InlineLoader.tsx';
 import { RichTextEditor } from '../../components/ui/RichTextEditor.tsx';
 import { DataTable, type Column } from '../../components/ui/DataTable.tsx';
+import { ZeroBrokenImage } from '../../components/ui/ZeroBrokenImage.tsx';
 
 type FieldType = 'boolean' | 'color' | 'date' | 'datetime' | 'jalali-date' | 'json' | 'number' | 'richtext' | 'select' | 'string' | 'textarea';
 
@@ -70,7 +71,7 @@ interface ContentListResponse {
 }
 
 const emptyValue = (field: ContentField, index: number): unknown => {
-  if (field.name === 'article_category_id') return '';
+  if (field.name === 'article_category_id' || field.name === 'category_id') return '';
   if (field.unique && field.type !== 'boolean') return '';
   if (field.type === 'boolean') return field.name === 'is_active';
   if (field.type === 'json') return ['metadata', 'specs', 'specs_en'].includes(field.name) ? '{}' : '[]';
@@ -101,12 +102,25 @@ const getPrimaryField = (fields: ContentField[]): ContentField | undefined =>
   fields.find((field) => /^(title|name|question|label)_fa$/.test(field.name))
   ?? fields.find((field) => field.type === 'string' || field.type === 'textarea');
 
-const getDefaultColumns = (fields: ContentField[]): string[] => {
+const getDefaultColumns = (fields: ContentField[], resource: string): string[] => {
   const primary = getPrimaryField(fields);
+  const imageField = resource === 'machinery'
+    ? 'image_url'
+    : resource === 'articles'
+      ? 'cover_image'
+      : undefined;
   const otherFields = fields.filter((field) =>
-    field.name !== primary?.name && field.type !== 'json' && field.type !== 'textarea' && field.type !== 'boolean',
+    field.name !== primary?.name
+      && field.name !== imageField
+      && field.type !== 'json'
+      && field.type !== 'textarea'
+      && field.type !== 'boolean',
   );
-  return [primary?.name, ...otherFields.slice(0, 3).map((field) => field.name)]
+  return [
+    ...(imageField && fields.some((field) => field.name === imageField) ? [imageField] : []),
+    primary?.name,
+    ...otherFields.slice(0, 3).map((field) => field.name),
+  ]
     .filter((name): name is string => Boolean(name));
 };
 
@@ -129,6 +143,10 @@ export const ContentRecordsAdminPage: React.FC<ContentRecordsAdminPageProps> = (
 }) => {
   const { addToast, fetchBootstrap } = useAppStore();
   const [searchParams] = useSearchParams();
+  const requestedResource = initialResource ?? searchParams.get('resource');
+  const contentResourcesEndpoint = requestedResource
+    ? `/admin/content-resources?resource=${encodeURIComponent(requestedResource)}`
+    : '/admin/content-resources';
   const [resources, setResources] = useState<ContentResource[]>([]);
   const [resource, setResource] = useState(initialResource ?? searchParams.get('resource') ?? '');
   const [fields, setFields] = useState<ContentField[]>([]);
@@ -198,7 +216,7 @@ export const ContentRecordsAdminPage: React.FC<ContentRecordsAdminPageProps> = (
 
   useEffect(() => {
     let active = true;
-    apiRequest<{ data: ContentResource[] }>('/admin/content-resources')
+    apiRequest<{ data: ContentResource[] }>(contentResourcesEndpoint)
       .then(({ data }) => {
         if (!active) return;
         setResources(data);
@@ -215,7 +233,7 @@ export const ContentRecordsAdminPage: React.FC<ContentRecordsAdminPageProps> = (
     return () => {
       active = false;
     };
-  }, [addToast, initialResource, searchParams]);
+  }, [addToast, contentResourcesEndpoint, initialResource, searchParams]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -235,7 +253,7 @@ export const ContentRecordsAdminPage: React.FC<ContentRecordsAdminPageProps> = (
         setFields(data.fields);
         setVisibleColumns((current) => {
           const valid = current.filter((name) => data.fields.some((field) => field.name === name));
-          return valid.length > 0 ? valid : getDefaultColumns(data.fields);
+          return valid.length > 0 ? valid : getDefaultColumns(data.fields, resource);
         });
       })
       .catch((error: unknown) => {
@@ -295,8 +313,7 @@ export const ContentRecordsAdminPage: React.FC<ContentRecordsAdminPageProps> = (
     ? resources.filter((item) => item.key === initialResource)
     : resources;
   const primaryField = getPrimaryField(fields);
-  const sortableFields = fields.filter((field) => field.type !== 'json' && field.type !== 'textarea');
-  const displayedFields = sortableFields.filter((field) => visibleColumns.includes(field.name));
+  const tableFields = fields;
 
   const openCreate = () => {
     setEditingRecord(null);
@@ -381,7 +398,7 @@ export const ContentRecordsAdminPage: React.FC<ContentRecordsAdminPageProps> = (
         payload[field.name] = value === '' ? null : String(value).replace(/-/g, '/');
       } else if (field.type === 'boolean') {
         payload[field.name] = Boolean(value);
-      } else if (field.name === 'article_category_id') {
+      } else if (field.name === 'article_category_id' || field.name === 'category_id') {
         payload[field.name] = value === '' || value === null || value === undefined ? null : Number(value);
       } else {
         if (value === '' && !field.required && formMode === 'create') continue;
@@ -401,7 +418,7 @@ export const ContentRecordsAdminPage: React.FC<ContentRecordsAdminPageProps> = (
       setSortBy('id');
       setSortOrder('desc');
       setRefreshVersion((version) => version + 1);
-      apiRequest<{ data: ContentResource[] }>('/admin/content-resources')
+      apiRequest<{ data: ContentResource[] }>(contentResourcesEndpoint)
         .then(({ data }) => setResources(data))
         .catch((error: unknown) => addToast('error', error instanceof Error ? error.message : 'به‌روزرسانی شمارندهٔ بخش‌ها ناموفق بود.'));
       addToast('success', formMode === 'edit' ? 'تغییرات رکورد ذخیره شد.' : 'رکورد جدید ثبت شد.');
@@ -418,7 +435,7 @@ export const ContentRecordsAdminPage: React.FC<ContentRecordsAdminPageProps> = (
       await apiRequest(`/admin/${resource}/${deleteTarget.id}`, { method: 'DELETE' });
       setDeleteTarget(null);
       setRefreshVersion((version) => version + 1);
-      apiRequest<{ data: ContentResource[] }>('/admin/content-resources')
+      apiRequest<{ data: ContentResource[] }>(contentResourcesEndpoint)
         .then(({ data }) => setResources(data))
         .catch((error: unknown) => addToast('error', error instanceof Error ? error.message : 'به‌روزرسانی شمارندهٔ بخش‌ها ناموفق بود.'));
       addToast('success', 'رکورد حذف شد.');
@@ -432,6 +449,15 @@ export const ContentRecordsAdminPage: React.FC<ContentRecordsAdminPageProps> = (
 
   const renderValue = (record: ContentRecord, field: ContentField): React.ReactNode => {
     const value = record[field.name];
+    if (/(?:^|_)(?:image|logo|avatar|cover|thumbnail)(?:_(?:url|image))?$/i.test(field.name)) {
+      return (
+        <ZeroBrokenImage
+          src={typeof value === 'string' && value.trim() ? value : undefined}
+          alt={typeof record.title_fa === 'string' ? record.title_fa : field.label_fa}
+          className="h-12 w-16 rounded-lg border border-(--theme-border) object-cover"
+        />
+      );
+    }
     if (field.type === 'boolean') {
       const enabled = Boolean(value);
       return (
@@ -509,21 +535,29 @@ export const ContentRecordsAdminPage: React.FC<ContentRecordsAdminPageProps> = (
   const recordColumns: Column<ContentRecord>[] = [
     {
       key: 'id',
+      hideable: false,
       header: 'شناسه',
       sortKey: 'id',
       className: 'whitespace-nowrap',
       render: (record) => <span className="font-mono text-xs text-(--theme-text-muted)">#{record.id}</span>,
     },
-    ...sortableFields.map((field) => ({
+    ...[...tableFields].sort((a, b) => {
+      const priority = (name: string) => (
+        (resource === 'articles' && name === 'cover_image')
+        || (resource === 'machinery' && name === 'image_url')
+      ) ? 0 : 1;
+      if (priority(a.name) !== priority(b.name)) return priority(a.name) - priority(b.name);
+      return 0;
+    }).map((field) => ({
       key: field.name,
       hideable: true,
-      header: (
+      header: ['cover_image', 'image_url'].includes(field.name) ? 'تصویر' : (
         <span>
           <span className="block">{field.label_fa}</span>
           <span className="mt-0.5 block text-[10px] font-normal text-(--theme-text-muted)" dir="ltr">{field.label_en}</span>
         </span>
       ),
-      sortKey: field.name,
+      sortKey: field.type === 'json' || field.type === 'textarea' ? undefined : field.name,
       className: 'min-w-[140px]',
       render: (record: ContentRecord) => renderValue(record, field),
     })),
@@ -543,14 +577,10 @@ export const ContentRecordsAdminPage: React.FC<ContentRecordsAdminPageProps> = (
         eyebrow="Content workspace"
         title={pageTitle}
         description={pageDescription}
+        actionsPlacement={lockedResource ? 'left' : 'default'}
         actions={(
-          <div className="flex w-full items-end gap-3 lg:w-auto lg:min-w-104">
-            {lockedResource && selectedResource ? (
-              <div className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-xl border border-(--theme-border) bg-(--theme-surface-muted) px-3">
-                <span className="text-sm font-bold text-(--theme-text)">{selectedResource.label_fa}</span>
-                <span className="text-xs text-(--theme-text-muted)" dir="ltr">{selectedResource.label_en}</span>
-              </div>
-            ) : !lockedResource ? (
+          <div className={`flex w-full items-end gap-3 lg:w-auto ${lockedResource ? '' : 'lg:min-w-104'}`}>
+            {!lockedResource ? (
               <SearchableSelect
                 label="بخش محتوا / Content section"
                 options={availableResources.map((item) => ({
@@ -593,7 +623,9 @@ export const ContentRecordsAdminPage: React.FC<ContentRecordsAdminPageProps> = (
                   to={selectedResource.related_admin_path}
                   className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-(--theme-border) bg-(--theme-surface) px-3.5 py-2 text-xs font-bold text-(--theme-text) transition hover:border-(--theme-primary)/40 hover:bg-(--theme-surface-muted) hover:text-(--theme-primary-ink)"
                 >
-                  {selectedResource.key === 'articles' ? 'مدیریت دسته‌های مقالات' : 'تنظیمات عنوان و پس‌زمینه'}
+                  {['articles', 'machinery'].includes(selectedResource.key)
+                    ? 'دسته‌بندی'
+                    : 'تنظیمات عنوان و پس‌زمینه'}
                   <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
                 </Link>
               )}
@@ -623,18 +655,6 @@ export const ContentRecordsAdminPage: React.FC<ContentRecordsAdminPageProps> = (
         </div>
       ) : (
         <>
-          <div className="flex items-center gap-3 rounded-2xl border border-(--theme-card-border) bg-(--theme-card-surface) px-4 py-3 shadow-(--theme-card-shadow)">
-            <div className="rounded-xl border border-(--theme-border) bg-(--theme-surface-muted) p-2.5 text-(--theme-text-muted)">
-              <Database className="h-5 w-5" />
-            </div>
-            <div className="min-w-0">
-              <h2 className="truncate text-base font-extrabold text-(--theme-text)">
-                {selectedResource?.label_fa}
-                <span className="ms-2 text-xs font-medium text-(--theme-text-muted)" dir="ltr">{selectedResource?.label_en}</span>
-              </h2>
-            </div>
-          </div>
-
           <DataTable
             data={records}
             columns={recordColumns}
@@ -680,27 +700,32 @@ export const ContentRecordsAdminPage: React.FC<ContentRecordsAdminPageProps> = (
                 )}
               </div>
             )}
-            mobileRenderer={(record) => (
-              <article className="rounded-xl border border-(--theme-border) bg-(--theme-surface) p-3">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-bold text-(--theme-text)">
-                      {primaryField ? printableValue(record[primaryField.name]) : `رکورد ${record.id}`}
-                    </p>
-                    <p className="mt-1 font-mono text-[10px] text-(--theme-text-muted)">ID: {record.id}</p>
-                  </div>
-                  {recordActions(record)}
-                </div>
-                <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2 border-t border-(--theme-border) pt-3">
-                  {displayedFields.filter((field) => field.name !== primaryField?.name).map((field) => (
-                    <div key={field.name} className="min-w-0">
-                      <dt className="truncate text-[10px] text-(--theme-text-muted)">{field.label_fa}</dt>
-                      <dd className="mt-1 truncate text-xs font-medium text-(--theme-text)">{renderValue(record, field)}</dd>
+            mobileRenderer={(record, visibleColumnKeys) => {
+              const visibleFieldNames = new Set(visibleColumnKeys);
+              return (
+                <article className="rounded-xl border border-(--theme-border) bg-(--theme-surface) p-3">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-bold text-(--theme-text)">
+                        {primaryField ? printableValue(record[primaryField.name]) : `رکورد ${record.id}`}
+                      </p>
+                      <p className="mt-1 font-mono text-[10px] text-(--theme-text-muted)">ID: {record.id}</p>
                     </div>
-                  ))}
-                </dl>
-              </article>
-            )}
+                    {recordActions(record)}
+                  </div>
+                  <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2 border-t border-(--theme-border) pt-3">
+                    {fields.filter((field) =>
+                      field.name !== primaryField?.name && visibleFieldNames.has(field.name),
+                    ).map((field) => (
+                      <div key={field.name} className="min-w-0">
+                        <dt className="truncate text-[10px] text-(--theme-text-muted)">{field.label_fa}</dt>
+                        <dd className="mt-1 truncate text-xs font-medium text-(--theme-text)">{renderValue(record, field)}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                </article>
+              );
+            }}
           />
         </>
       )}

@@ -3,6 +3,7 @@
 namespace App\Http\Requests\AdminContent;
 
 use App\Models\Department;
+use App\Models\ContentCategory;
 use App\Support\AdminContentRegistry;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -36,6 +37,7 @@ abstract class AdminContentRecordRequest extends FormRequest
                 'question_en' => ['nullable', 'string', 'max:500'],
                 'answer_fa' => [$ignoreId === null ? 'required' : 'sometimes', 'string', 'max:10000'],
                 'answer_en' => ['nullable', 'string', 'max:10000'],
+                'color' => ['sometimes', 'required', 'regex:/^#[0-9a-fA-F]{6}$/'],
                 'sort_order' => ['sometimes', 'integer', 'min:0'],
                 'is_active' => ['sometimes', 'boolean'],
             ];
@@ -43,7 +45,7 @@ abstract class AdminContentRecordRequest extends FormRequest
 
         $columns = collect($model->getConnection()->getSchemaBuilder()->getColumns($model->getTable()))->keyBy('name');
         $uniqueFields = match ($resource) {
-            'categories', 'services', 'products', 'articles', 'article-categories', 'pages' => ['slug'],
+            'categories', 'product-categories', 'machinery-categories', 'article-categories', 'services', 'products', 'articles', 'pages' => ['slug'],
             'kpis' => ['key'],
             'notification-templates' => ['event_key'],
             default => [],
@@ -92,6 +94,9 @@ abstract class AdminContentRecordRequest extends FormRequest
                 if ($ignoreId !== null) {
                     $unique->ignore($ignoreId);
                 }
+                if ($model instanceof ContentCategory) {
+                    $unique->where('category_type', $model->categoryType());
+                }
                 if (isset($columns['deleted_at'])) {
                     $unique->withoutTrashed();
                 }
@@ -133,7 +138,9 @@ abstract class AdminContentRecordRequest extends FormRequest
         } elseif ($resource === 'team') {
             $rules['department_id'][] = Rule::exists('departments', 'id')->whereNull('deleted_at');
         } elseif ($resource === 'articles') {
-            $rules['article_category_id'][] = Rule::exists('article_categories', 'id');
+            $rules['article_category_id'][] = Rule::exists('categories', 'id')->where('category_type', 'articles');
+        } elseif ($resource === 'machinery') {
+            $rules['category_id'][] = Rule::exists('categories', 'id')->where('category_type', 'machinery');
         }
 
         return $rules;

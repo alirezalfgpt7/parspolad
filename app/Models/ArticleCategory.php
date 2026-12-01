@@ -2,9 +2,9 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Model;
-
-class ArticleCategory extends Model
+class ArticleCategory extends ContentCategory
 {
+    protected const CATEGORY_TYPE = 'articles';
+
     protected $fillable = ['slug', 'name_fa', 'name_en'];
 }

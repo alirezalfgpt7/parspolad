@@ -258,16 +258,16 @@ export const ReportsLogsAdminPage: React.FC = () => {
         title="گزارش‌های اکسل و لاگ فعالیت‌های سیستم"
         description="خروجی رسمی اکسل از پروژه‌ها، قراردادها و لاگ‌های امنیتی"
         actions={(
-          <>
-          <button type="button" onClick={() => exportExcel('projects')} className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-700 px-3.5 py-2 text-xs font-semibold text-white hover:bg-emerald-800">
+          <div className="grid w-full grid-cols-1 gap-2 sm:grid-cols-2 2xl:grid-cols-3">
+          <button type="button" onClick={() => exportExcel('projects')} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-emerald-700 px-3.5 py-2.5 text-center text-xs font-semibold text-white shadow-sm transition hover:bg-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2">
             <FileSpreadsheet className="h-4 w-4" />
             <span>خروجی اکسل پروژه‌ها</span>
           </button>
-          <button type="button" onClick={() => exportExcel('contracts')} className="inline-flex items-center gap-1.5 rounded-lg border border-(--theme-border) bg-(--theme-surface-muted) px-3.5 py-2 text-xs font-semibold text-(--theme-text) hover:bg-(--theme-surface)">
+          <button type="button" onClick={() => exportExcel('contracts')} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-(--theme-border) bg-(--theme-surface) px-3.5 py-2.5 text-center text-xs font-semibold text-(--theme-text) transition hover:border-(--theme-primary)/40 hover:bg-(--theme-surface-muted) focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--theme-primary) focus-visible:ring-offset-2">
             <FileSpreadsheet className="h-4 w-4" />
             <span>خروجی اکسل قراردادها</span>
           </button>
-          <button type="button" onClick={() => exportExcel('logs')} className="inline-flex items-center gap-1.5 rounded-lg border border-(--theme-border) bg-(--theme-surface) px-3.5 py-2 text-xs font-semibold text-(--theme-text) hover:bg-(--theme-surface-muted)">
+          <button type="button" onClick={() => exportExcel('logs')} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-(--theme-border) bg-(--theme-surface) px-3.5 py-2.5 text-center text-xs font-semibold text-(--theme-text) transition hover:border-(--theme-primary)/40 hover:bg-(--theme-surface-muted) focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--theme-primary) focus-visible:ring-offset-2">
             <FileSpreadsheet className="h-4 w-4" />
             <span>اکسل لاگ‌ها</span>
           </button>
@@ -276,7 +276,7 @@ export const ReportsLogsAdminPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setLogMaintenanceAction('prune')}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-amber-500/40 px-3.5 py-2 text-xs font-semibold text-amber-700 hover:bg-amber-50 dark:text-amber-300 dark:hover:bg-amber-950/30"
+                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-amber-500/40 bg-amber-50/60 px-3.5 py-2.5 text-center text-xs font-semibold text-amber-800 transition hover:bg-amber-100 dark:bg-amber-950/20 dark:text-amber-300 dark:hover:bg-amber-950/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:ring-offset-2"
               >
                 <Eraser className="h-4 w-4" />
                 <span>پاک‌سازی لاگ‌های منقضی</span>
@@ -284,19 +284,19 @@ export const ReportsLogsAdminPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setLogMaintenanceAction('reset')}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-red-700 px-3.5 py-2 text-xs font-semibold text-white hover:bg-red-800"
+                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-red-700 px-3.5 py-2.5 text-center text-xs font-semibold text-white shadow-sm transition hover:bg-red-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:ring-offset-2"
               >
                 <Trash2 className="h-4 w-4" />
                 <span>ریست همه لاگ‌ها</span>
               </button>
             </>
           )}
-          <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-(--theme-border) bg-(--theme-surface) px-3.5 py-2 text-xs font-semibold text-(--theme-text) hover:bg-(--theme-surface-muted)">
+          <label className="inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl border border-(--theme-border) bg-(--theme-surface) px-3.5 py-2.5 text-center text-xs font-semibold text-(--theme-text) transition hover:border-(--theme-primary)/40 hover:bg-(--theme-surface-muted) focus-within:outline-none focus-within:ring-2 focus-within:ring-(--theme-primary) focus-within:ring-offset-2">
             <Upload className="h-4 w-4" />
             <span>بررسی فایل اکسل پروژه‌ها</span>
             <input type="file" accept=".xlsx,.xls,.csv" className="hidden" onChange={(e) => previewImport(e.target.files?.[0])} />
           </label>
-          </>
+          </div>
         )}
       />
 

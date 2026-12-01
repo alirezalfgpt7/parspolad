@@ -61,4 +61,28 @@ describe('DataTable', () => {
     expect(screen.queryByRole('columnheader', { name: 'Email' })).toBeNull();
     expect(screen.getByRole('columnheader', { name: 'Name' })).toBeTruthy();
   });
+
+  it('offers all data columns while keeping actions fixed and one data column visible', () => {
+    render(
+      <DataTable
+        data={rows}
+        columns={[
+          { key: 'name', header: 'Name', render: (row) => row.name },
+          { key: 'email', header: 'Email', render: (row) => row.email },
+          { key: 'actions', header: 'Actions', render: () => 'Edit' },
+        ]}
+        pageSizeOptions={[]}
+      />,
+    );
+
+    fireEvent.click(screen.getByText('ستون‌ها'));
+    const nameColumn = screen.getByRole('checkbox', { name: 'Name' });
+    const emailColumn = screen.getByRole('checkbox', { name: 'Email' });
+    expect(screen.queryByRole('checkbox', { name: 'Actions' })).toBeNull();
+
+    fireEvent.click(nameColumn);
+    expect(screen.queryByRole('columnheader', { name: 'Name' })).toBeNull();
+    expect(emailColumn).toHaveProperty('disabled', true);
+    expect(screen.getByRole('columnheader', { name: 'Actions' })).toBeTruthy();
+  });
 });

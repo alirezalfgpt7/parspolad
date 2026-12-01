@@ -11,6 +11,7 @@ import { Modal } from '../../components/ui/Modal.tsx';
 import { AdminPageHeader } from '../../components/admin/AdminPageHeader.tsx';
 import { MediaThumbnail } from '../../components/admin/MediaThumbnail.tsx';
 import { MediaOptimizerTab } from '../../components/admin/MediaOptimizerTab.tsx';
+import { AnimatedTabsEffect } from '../../components/effects/AnimatedTabsEffect.tsx';
 
 type MediaTypeFilter = 'all' | 'images' | 'gifs' | 'videos' | 'documents' | 'other';
 type MediaSort = 'newest' | 'largest';
@@ -132,28 +133,15 @@ export const MediaLibraryPage: React.FC = () => {
         title="کتابخانه رسانه"
         description="مدیریت متمرکز فایل‌های بارگذاری‌شده در فضای ذخیره‌سازی سایت."
       />
-      <div className="flex flex-wrap gap-2 border-b border-(--theme-border)" role="tablist" aria-label="بخش‌های کتابخانه رسانه">
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === 'library'}
-          aria-controls="media-library-panel"
-          onClick={() => setActiveTab('library')}
-          className={`border-b-2 px-4 py-2.5 text-sm font-semibold transition ${activeTab === 'library' ? 'border-(--theme-primary) text-(--theme-text)' : 'border-transparent text-(--theme-text-muted) hover:text-(--theme-text)'}`}
-        >
-          همهٔ فایل‌ها
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === 'optimizer'}
-          aria-controls="media-optimizer-panel"
-          onClick={() => setActiveTab('optimizer')}
-          className={`border-b-2 px-4 py-2.5 text-sm font-semibold transition ${activeTab === 'optimizer' ? 'border-(--theme-primary) text-(--theme-text)' : 'border-transparent text-(--theme-text-muted) hover:text-(--theme-text)'}`}
-        >
-          بهینه‌سازی تصویر و ویدئو
-        </button>
-      </div>
+      <AnimatedTabsEffect
+        ariaLabel="بخش‌های کتابخانه رسانه"
+        activeId={activeTab}
+        onChange={(next) => setActiveTab(next as 'library' | 'optimizer')}
+        items={[
+          { id: 'library', label: 'همهٔ فایل‌ها', icon: <ImageIcon className="h-4 w-4" /> },
+          { id: 'optimizer', label: 'بهینه‌سازی تصویر و ویدئو', icon: <FileText className="h-4 w-4" /> },
+        ]}
+      />
       {activeTab === 'optimizer' ? (
         <div id="media-optimizer-panel" role="tabpanel">
           <MediaOptimizerTab

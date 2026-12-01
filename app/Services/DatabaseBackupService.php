@@ -34,6 +34,7 @@ class DatabaseBackupService
         'article_comments' => ['fa' => 'دیدگاه‌های مقالات', 'en' => 'Article comments'],
         'banners' => ['fa' => 'بنرها', 'en' => 'Banners'],
         'cache' => ['fa' => 'حافظهٔ موقت', 'en' => 'Cache'],
+        'categories' => ['fa' => 'دسته‌بندی‌ها', 'en' => 'Categories'],
         'contact_messages' => ['fa' => 'پیام‌های تماس', 'en' => 'Contact messages'],
         'contracts' => ['fa' => 'قراردادها', 'en' => 'Contracts'],
         'contract_documents' => ['fa' => 'اسناد قراردادها', 'en' => 'Contract documents'],
@@ -54,7 +55,6 @@ class DatabaseBackupService
         'partners' => ['fa' => 'کارفرمایان و شرکا', 'en' => 'Clients and partners'],
         'permissions' => ['fa' => 'مجوزهای سامانه', 'en' => 'Permissions'],
         'products' => ['fa' => 'محصولات', 'en' => 'Products'],
-        'project_categories' => ['fa' => 'دسته‌بندی پروژه‌ها', 'en' => 'Project categories'],
         'project_documents' => ['fa' => 'اسناد پروژه‌ها', 'en' => 'Project documents'],
         'project_images' => ['fa' => 'تصاویر پروژه‌ها', 'en' => 'Project images'],
         'project_videos' => ['fa' => 'ویدیوهای پروژه‌ها', 'en' => 'Project videos'],
@@ -92,7 +92,6 @@ class DatabaseBackupService
             'name' => $table,
             'label_fa' => $this->tableLabel($table)['fa'],
             'label_en' => $this->tableLabel($table)['en'],
-            'count' => DB::table($table)->count(),
             'sensitive' => in_array($table, ['users', 'roles', 'permissions', 'email_settings', 'sms_provider_settings'], true),
         ], $this->tableNames());
     }

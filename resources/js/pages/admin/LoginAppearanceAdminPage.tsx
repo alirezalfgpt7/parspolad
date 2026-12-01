@@ -29,6 +29,7 @@ import {
   DEFAULT_LOGIN_SETTINGS,
   DEFAULT_PAGES_CONFIG,
   DEFAULT_PRELOADER_SETTINGS,
+  DEFAULT_SITE_IMAGE_URL,
   FONT_CSS_MAP,
   normalizePreloaderSettings,
 } from '../../utils/brandingDefaults.ts';
@@ -118,6 +119,7 @@ export const LoginAppearanceAdminPage: React.FC = () => {
   const [preloaderCfg, setPreloaderCfg] = useState<PreloaderSettings>({ ...DEFAULT_PRELOADER_SETTINGS });
 
   const [previewFlip, setPreviewFlip] = useState<'login' | 'register'>('login');
+  const [selectedLogoKey, setSelectedLogoKey] = useState<LogoPlacement>('navbar');
   const [selectedSystemPageKey, setSelectedSystemPageKey] = useState(SYSTEM_PAGE_CARDS[0].key);
 
   useEffect(() => {
@@ -189,11 +191,15 @@ export const LoginAppearanceAdminPage: React.FC = () => {
           payload = { appearance: appearanceCfg };
           break;
         case 'logos':
+          if (!siteSettings) throw new Error('اطلاعات تنظیمات سایت هنوز بارگذاری نشده است.');
           payload = {
             company: {
               ...siteSettings.company,
               logo_url: logosCfg.footer || siteSettings.company.logo_url,
               logo_small_url: logosCfg.navbar || siteSettings.company.logo_small_url,
+            },
+            media: {
+              default_image_url: siteSettings.media?.default_image_url || DEFAULT_SITE_IMAGE_URL,
             },
             seo: {
               ...siteSettings.seo,
@@ -625,28 +631,55 @@ export const LoginAppearanceAdminPage: React.FC = () => {
             <strong>پشتیبانی کامل از آرم و فایل‌های متحرک:</strong> برای هر بخش از سایت (نوبار، فوتر، سایدبار پنل، لاگین، ثبت‌نام، پیش‌بارگذاری، صفحه درباره ما و فاوآیکون) می‌توانید تصویر ثابت (PNG/JPG/WEBP) یا فایل متحرک (GIF، MP4، WEBM) را انتخاب کنید. لوگوی پیش‌بارگذاری و سایدبار تنظیم‌های جداگانه دارند؛ برای استفاده از یک لوگو در هر دو بخش، از دکمهٔ «استفاده از این لوگو در سایدبار هم» استفاده کنید.
           </div>
 
-          <div className="grid gap-4 md:grid-cols-2">
-            {LOGO_FIELDS.map((field) => (
-              <div key={field.key} className="space-y-2">
-                <MediaUrlField
-                  label={field.label}
-                  value={logosCfg[field.key]}
-                  onChange={(url) => setLogosCfg({ ...logosCfg, [field.key]: url })}
-                  folder="logos"
-                  showAnimatedPresets
-                  hint={field.hint}
-                />
-                {field.key === 'preloader' && logosCfg.preloader && logosCfg.preloader !== logosCfg.admin_sidebar && (
-                  <button
-                    type="button"
-                    onClick={() => setLogosCfg({ ...logosCfg, admin_sidebar: logosCfg.preloader })}
-                    className="rounded-lg border border-(--theme-primary-ink)/30 px-3 py-2 text-[11px] font-semibold text-(--theme-primary-ink) hover:bg-(--theme-primary)/8"
-                  >
-                    استفاده از این لوگو در سایدبار هم
-                  </button>
-                )}
-              </div>
-            ))}
+          <label className="block max-w-xl space-y-1.5">
+            <span className="text-xs font-semibold text-(--theme-text)">انتخاب نوع لوگو یا فایل متحرک برای ویرایش</span>
+            <select
+              value={selectedLogoKey}
+              onChange={(event) => setSelectedLogoKey(event.target.value as LogoPlacement)}
+              className="w-full rounded-xl border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2.5 text-sm text-(--theme-input-text)"
+            >
+              {LOGO_FIELDS.map((field) => (
+                <option key={field.key} value={field.key}>{field.label}</option>
+              ))}
+            </select>
+          </label>
+          {LOGO_FIELDS.filter((field) => field.key === selectedLogoKey).map((field) => (
+            <div key={field.key} className="space-y-2 rounded-xl border border-(--theme-border) bg-(--theme-surface-muted) p-4">
+              <MediaUrlField
+                label={field.label}
+                value={logosCfg[field.key]}
+                onChange={(url) => setLogosCfg({ ...logosCfg, [field.key]: url })}
+                folder="logos"
+                showAnimatedPresets
+                hint={field.hint}
+              />
+              {field.key === 'preloader' && logosCfg.preloader && logosCfg.preloader !== logosCfg.admin_sidebar && (
+                <button
+                  type="button"
+                  onClick={() => setLogosCfg({ ...logosCfg, admin_sidebar: logosCfg.preloader })}
+                  className="rounded-lg border border-(--theme-primary-ink)/30 px-3 py-2 text-[11px] font-semibold text-(--theme-primary-ink) hover:bg-(--theme-primary)/8"
+                >
+                  استفاده از این لوگو در سایدبار هم
+                </button>
+              )}
+            </div>
+          ))}
+
+          <div className="grid gap-3 rounded-xl border border-(--theme-border) bg-(--theme-surface-muted) p-4 sm:grid-cols-2">
+            <MediaUrlField
+              label="تصویر پیش‌فرض محتوای بدون تصویر"
+              value={siteSettings?.media?.default_image_url || DEFAULT_SITE_IMAGE_URL}
+              onChange={(url) => {
+                if (!siteSettings) return;
+                setSiteSettings({
+                  ...siteSettings,
+                  media: { ...siteSettings.media, default_image_url: url },
+                });
+              }}
+              folder="default-images"
+              placeholder={DEFAULT_SITE_IMAGE_URL}
+              hint="این تصویر جایگزین محتوای فاقد تصویر در تمام صفحات عمومی و مدیریتی است."
+            />
           </div>
           <div className="flex flex-col gap-4 rounded-xl border border-(--theme-border) bg-(--theme-surface-muted) p-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-3">

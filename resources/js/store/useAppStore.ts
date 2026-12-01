@@ -70,6 +70,7 @@ interface AppState {
   previewPreloader: Partial<PreloaderSettings> | null;
   cachedPreloader: Partial<PreloaderSettings> | null;
   searchOpen: boolean;
+  searchQuery: string;
   toasts: ToastMessage[];
   setLanguage: (lang: Language) => void;
   setColorMode: (mode: ColorMode) => void;
@@ -90,7 +91,7 @@ interface AppState {
     pages_config?: PagesConfigSettings | null;
     preloader?: Partial<PreloaderSettings> | null;
   } | null) => void;
-  setSearchOpen: (open: boolean) => void;
+  setSearchOpen: (open: boolean, initialQuery?: string) => void;
   addToast: (type: ToastMessage['type'], text: string) => void;
   removeToast: (id: string) => void;
 }
@@ -165,6 +166,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   previewPreloader: null,
   cachedPreloader: savedPreloader,
   searchOpen: false,
+  searchQuery: '',
   toasts: [],
 
   setLanguage: (lang) => {
@@ -288,7 +290,10 @@ export const useAppStore = create<AppState>((set, get) => ({
           previewPreloader: patch.preloader !== undefined ? patch.preloader : state.previewPreloader,
         })),
 
-  setSearchOpen: (open) => set({ searchOpen: open }),
+  setSearchOpen: (open, initialQuery) => set((state) => ({
+    searchOpen: open,
+    searchQuery: open ? (initialQuery ?? state.searchQuery) : '',
+  })),
 
   addToast: (type, text) => {
     const id = `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;

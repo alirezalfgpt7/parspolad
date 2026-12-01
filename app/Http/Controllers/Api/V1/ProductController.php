@@ -7,6 +7,7 @@ use App\Http\Requests\ProductRecordRequest;
 use App\Http\Resources\AdminProductListResource;
 use App\Http\Resources\ProductResource;
 use App\Models\Product;
+use App\Models\ProductCategory;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
@@ -25,7 +26,7 @@ class ProductController extends Controller
             'sort_by' => ['sometimes', Rule::in(['name_fa', 'category_fa', 'model_code', 'id'])],
             'sort_order' => ['sometimes', Rule::in(['asc', 'desc'])],
         ]);
-        $query = Product::query();
+        $query = Product::query()->with('category');
 
         if (($search = trim((string) ($filters['q'] ?? ''))) !== '') {
             $query->where(fn ($sub) => $sub
@@ -33,6 +34,9 @@ class ProductController extends Controller
                 ->orWhere('name_en', 'like', "%{$search}%")
                 ->orWhere('category_fa', 'like', "%{$search}%")
                 ->orWhere('category_en', 'like', "%{$search}%")
+                ->orWhereHas('category', fn ($category) => $category
+                    ->where('name_fa', 'like', "%{$search}%")
+                    ->orWhere('name_en', 'like', "%{$search}%"))
                 ->orWhere('model_code', 'like', "%{$search}%"));
         }
 
@@ -45,12 +49,12 @@ class ProductController extends Controller
 
     public function adminShow(Product $product): ProductResource
     {
-        return new ProductResource($product->load(['images', 'videos', 'documents']));
+        return new ProductResource($product->load(['category', 'images', 'videos', 'documents']));
     }
 
     public function store(ProductRecordRequest $request): JsonResponse
     {
-        $data = $request->validated();
+        $data = $this->applyCategory($request->validated());
         $data['slug'] = ($data['slug'] ?? null) ?: Str::slug($data['name_en']).'-'.Str::lower(Str::random(6));
 
         $product = DB::transaction(function () use ($data): Product {
@@ -61,13 +65,13 @@ class ProductController extends Controller
         });
 
         return response()->json([
-            'data' => new ProductResource($product->load(['images', 'videos', 'documents'])),
+            'data' => new ProductResource($product->load(['category', 'images', 'videos', 'documents'])),
         ], 201);
     }
 
     public function update(ProductRecordRequest $request, Product $product): JsonResponse
     {
-        $data = $request->validated();
+        $data = $this->applyCategory($request->validated());
 
         DB::transaction(function () use ($product, $data): void {
             $product->update(Arr::except($data, ['images', 'videos', 'documents']));
@@ -75,8 +79,25 @@ class ProductController extends Controller
         });
 
         return response()->json([
-            'data' => new ProductResource($product->fresh(['images', 'videos', 'documents'])),
+            'data' => new ProductResource($product->fresh(['category', 'images', 'videos', 'documents'])),
         ]);
+    }
+
+    private function applyCategory(array $data): array
+    {
+        if (isset($data['category_id'])) {
+            $category = ProductCategory::query()->findOrFail($data['category_id']);
+            $data['category_fa'] = $category->name_fa;
+            $data['category_en'] = $category->name_en;
+        } elseif (isset($data['category_fa'], $data['category_en'])) {
+            $category = ProductCategory::query()
+                ->where('name_fa', $data['category_fa'])
+                ->where('name_en', $data['category_en'])
+                ->first();
+            $data['category_id'] = $category?->id;
+        }
+
+        return $data;
     }
 
     private function syncMediaRelations(Product $product, array $data): void

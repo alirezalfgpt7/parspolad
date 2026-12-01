@@ -1,4 +1,5 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { apiRequest } from '../../services/api.ts';
 import { ProjectsAdminPage } from './ProjectsAdminPage.tsx';
@@ -62,10 +63,16 @@ describe('ProjectsAdminPage', () => {
   afterEach(cleanup);
 
   it('shows project categories and searches with a selectable server page size', async () => {
-    render(<ProjectsAdminPage />);
+    render(<MemoryRouter><ProjectsAdminPage /></MemoryRouter>);
 
     await screen.findByText('دسته آزمایشی');
+    expect(screen.getByRole('heading', { name: 'مدیریت پروژه‌ها' })).toBeTruthy();
     expect(screen.getByRole('columnheader', { name: 'دسته فنی' })).toBeTruthy();
+    expect(screen.getByRole('columnheader', { name: 'تصویر پروژه' })).toBeTruthy();
+    expect(screen.getByRole('columnheader', { name: 'عنوان پروژه' })).toBeTruthy();
+    const projectCells = within(screen.getAllByRole('row')[1]).getAllByRole('cell');
+    expect(within(projectCells[0]).getByRole('img')).toBeTruthy();
+    expect(within(projectCells[1]).queryByRole('img')).toBeNull();
     expect(apiRequest).toHaveBeenCalledWith(expect.stringContaining('per_page=10'));
 
     fireEvent.change(screen.getByRole('combobox', { name: 'تعداد ردیف در هر صفحه' }), {
@@ -89,7 +96,7 @@ describe('ProjectsAdminPage', () => {
   });
 
   it('searches categories remotely in the project editor', async () => {
-    render(<ProjectsAdminPage />);
+    render(<MemoryRouter><ProjectsAdminPage /></MemoryRouter>);
 
     await screen.findByText('دسته آزمایشی');
     fireEvent.click(screen.getByRole('button', { name: 'پروژه جدید' }));
@@ -103,7 +110,7 @@ describe('ProjectsAdminPage', () => {
   });
 
   it('offers fields for project videos, gallery images, and downloadable documents', async () => {
-    render(<ProjectsAdminPage />);
+    render(<MemoryRouter><ProjectsAdminPage /></MemoryRouter>);
 
     await screen.findByText('دسته آزمایشی');
     fireEvent.click(screen.getByRole('button', { name: 'پروژه جدید' }));
@@ -115,18 +122,11 @@ describe('ProjectsAdminPage', () => {
     expect(await screen.findByText('ویدئوی پروژه 1')).toBeTruthy();
   });
 
-  it('saves an existing category with a nullable description', async () => {
-    render(<ProjectsAdminPage />);
+  it('links technical categories to their content CRUD page', async () => {
+    render(<MemoryRouter><ProjectsAdminPage /></MemoryRouter>);
 
-    fireEvent.click(screen.getByRole('button', { name: 'نمایش فهرست دسته‌بندی‌های فنی' }));
-    fireEvent.click(await screen.findByRole('button', { name: 'ویرایش دسته دسته آزمایشی' }));
-    fireEvent.click(screen.getByRole('button', { name: 'ذخیره' }));
-
-    await waitFor(() => {
-      expect(apiRequest).toHaveBeenCalledWith(
-        '/admin/categories/42',
-        expect.objectContaining({ method: 'PUT' }),
-      );
-    });
+    await screen.findByText('دسته آزمایشی');
+    expect(screen.getByRole('link', { name: 'دسته‌بندی‌ها' }).getAttribute('href'))
+      .toBe('/admin/content-records?resource=categories');
   });
 });

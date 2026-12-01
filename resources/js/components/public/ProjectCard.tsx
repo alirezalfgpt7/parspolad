@@ -92,7 +92,7 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({ project, language }) =
               className="mb-3 inline-flex min-h-8 items-center gap-1.5 self-start rounded-md px-2 text-[11px] font-semibold text-(--theme-text-muted) transition-colors hover:bg-(--theme-card-surface) hover:text-(--theme-text) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--theme-primary-ink)"
             >
               <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-              {isPersian ? 'بازگشت به تصویر' : 'Back to image'}
+              <span className="sr-only">{isPersian ? 'بازگشت به تصویر' : 'Back to image'}</span>
             </button>
 
             <div className="flex flex-wrap gap-1.5 text-[10px]">

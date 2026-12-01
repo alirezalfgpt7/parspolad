@@ -27,6 +27,7 @@ class ProductRecordRequest extends FormRequest
             ],
             'name_fa' => [$required, 'string', 'max:255'],
             'name_en' => [$required, 'string', 'max:255'],
+            'category_id' => ['sometimes', 'nullable', 'integer', Rule::exists('categories', 'id')->where('category_type', 'products')],
             'category_fa' => [$required, 'string', 'max:255'],
             'category_en' => [$required, 'string', 'max:255'],
             'model_code' => [$required, 'string', 'max:80'],

@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Award, Pencil, Plus, Trash2 } from 'lucide-react';
 import { z } from 'zod';
-import { apiRequest } from '../../services/api.ts';
+import { apiRequest, mediaUrl } from '../../services/api.ts';
 import { useAppStore } from '../../store/useAppStore.ts';
 import type { License } from '../../types/index.ts';
 import { DataTable, type Column } from '../../components/ui/DataTable.tsx';
@@ -33,7 +33,7 @@ type PaginatedResponse<T> = {
 };
 type LicenseListRow = Pick<
   License,
-  'id' | 'code' | 'title_fa' | 'issuer_fa' | 'issue_date' | 'expiry_date' | 'category'
+  'id' | 'code' | 'title_fa' | 'issuer_fa' | 'issue_date' | 'expiry_date' | 'category' | 'image_url'
 >;
 const PAGE_SIZES = [5, 10, 20, 50] as const;
 const CATEGORY_LABELS: Record<License['category'], string> = {
@@ -162,6 +162,19 @@ export const LicensesAdminPage: React.FC = () => {
   };
 
   const columns: Column<LicenseListRow>[] = [
+    {
+      key: 'image',
+      header: 'تصویر',
+      className: 'whitespace-nowrap',
+      render: (row) => row.image_url ? (
+        <img
+          src={mediaUrl(row.image_url)}
+          alt={`تصویر ${row.title_fa}`}
+          loading="lazy"
+          className="h-12 w-16 rounded-lg border border-(--theme-border) object-cover"
+        />
+      ) : <span className="text-xs text-(--theme-text-muted)">—</span>,
+    },
     { key: 'code', sortKey: 'code', header: 'کد استاندارد', className: 'min-w-[130px]', render: (row) => <span dir="ltr" className="font-mono text-xs font-semibold">{row.code}</span> },
     { key: 'title', sortKey: 'title_fa', header: 'عنوان گواهینامه', className: 'min-w-[180px]', render: (row) => <span className="font-semibold">{row.title_fa}</span> },
     { key: 'issuer', sortKey: 'issuer_fa', hideable: true, header: 'مرجع صادرکننده', className: 'hidden md:table-cell min-w-[150px]', render: (row) => row.issuer_fa },

@@ -5,8 +5,6 @@ import {
   Database,
   Download,
   FileUp,
-  Handshake,
-  Images,
   Mail,
   MapPinned,
   MessageSquareText,
@@ -28,8 +26,7 @@ import { MediaUrlField } from '../../components/ui/MediaUrlField.tsx';
 import { RichTextEditor } from '../../components/ui/RichTextEditor.tsx';
 import { SearchableSelect } from '../../components/ui/SearchableSelect.tsx';
 import { PagePreloader } from '../../components/common/PagePreloader.tsx';
-import { PartnerLogoManager } from '../../components/admin/PartnerLogoManager.tsx';
-import { EffectAction, EffectTabButton, EffectTabPanel } from '../../components/effects/index.ts';
+import { AnimatedTabsEffect, EffectAction, EffectTabPanel } from '../../components/effects/index.ts';
 import { DynamicLucideIcon, LUCIDE_ICON_REGISTRY } from '../../components/ui/LucideIconMap.tsx';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog.tsx';
 import { ColorPicker } from '../../components/ui/ColorPicker.tsx';
@@ -39,7 +36,7 @@ import {
   DEFAULT_INFO_BAR_ICON_HOVER_COLOR,
 } from '../../utils/brandingDefaults.ts';
 
-type SettingsTabId = 'company' | 'social' | 'email' | 'sms' | 'map_seo' | 'backup' | 'partners' | 'logs' | 'media';
+type SettingsTabId = 'company' | 'social' | 'email' | 'sms' | 'map_seo' | 'backup' | 'logs';
 
 const settingsTabs: Array<{
   id: SettingsTabId;
@@ -48,13 +45,11 @@ const settingsTabs: Array<{
   icon: LucideIcon;
 }> = [
   { id: 'company', label: 'اطلاعات شرکت و لوگو', description: 'هویت و اطلاعات سازمانی', icon: Building2 },
-  { id: 'media', label: 'تعریف تصاویر', description: 'تصویر جایگزین محتوای بدون تصویر', icon: Images },
   { id: 'social', label: 'نوار تماس و شبکه‌های اجتماعی', description: 'راه‌های ارتباطی سایت', icon: Share2 },
   { id: 'email', label: 'تنظیمات ایمیل و قالب HTML', description: 'ارسال ایمیل و قالب‌ها', icon: Mail },
   { id: 'sms', label: 'تنظیمات پنل پیامک (SMS)', description: 'سرویس و ارسال پیامک', icon: MessageSquareText },
   { id: 'map_seo', label: 'نقشه، سئو و حالت نگهداری', description: 'نمایش و تنظیمات سایت', icon: MapPinned },
   { id: 'backup', label: 'پشتیبان‌گیری دیتابیس', description: 'نسخه‌برداری و بازیابی', icon: Database },
-  { id: 'partners', label: 'لوگوهای اسلایدر صفحه اصلی', description: 'مدیریت شرکا و برندها', icon: Handshake },
   { id: 'logs', label: 'نگهداری لاگ‌ها', description: 'سیاست نگهداری گزارش‌ها', icon: ScrollText },
 ];
 
@@ -119,7 +114,6 @@ interface BackupTableInfo {
   name: string;
   label_fa: string;
   label_en: string;
-  count: number;
   sensitive: boolean;
 }
 
@@ -200,6 +194,8 @@ export const SettingsAdminPage: React.FC = () => {
   const [testingEmail, setTestingEmail] = useState(false);
   const [smsKeyPlain, setSmsKeyPlain] = useState('');
   const [tab, setTab] = useState<SettingsTabId>('company');
+  const [settingsLoadError, setSettingsLoadError] = useState<string | null>(null);
+  const [settingsLoadAttempt, setSettingsLoadAttempt] = useState(0);
   const [backupTables, setBackupTables] = useState<BackupTableInfo[]>([]);
   const [selectedBackupTables, setSelectedBackupTables] = useState<string[]>([]);
   const [loadingBackupTables, setLoadingBackupTables] = useState(false);
@@ -231,43 +227,65 @@ export const SettingsAdminPage: React.FC = () => {
   };
 
   useEffect(() => {
-    apiRequest<{ data: SiteSettings }>('/admin/settings').then((r) => setSettings({
-      ...r.data,
-      logs: {
-        activity_logs_retention_months: r.data.logs?.activity_logs_retention_months ?? 12,
-      },
-      site: {
-        ...r.data.site,
-        info_bar_phone_sync_with_theme: r.data.site.info_bar_phone_sync_with_theme !== false,
-        info_bar_phone_icon_color: /^#[\da-f]{6}$/i.test(r.data.site.info_bar_phone_icon_color || '')
-          ? r.data.site.info_bar_phone_icon_color
-          : DEFAULT_INFO_BAR_ICON_COLOR,
-        info_bar_phone_hover_color: /^#[\da-f]{6}$/i.test(r.data.site.info_bar_phone_hover_color || '')
-          ? r.data.site.info_bar_phone_hover_color
-          : DEFAULT_INFO_BAR_ICON_HOVER_COLOR,
-        social_links: (r.data.site.social_links ?? getLegacySocialLinks(r.data)).map((link) => ({
-          ...link,
-          sync_with_theme: link.sync_with_theme !== false,
-          icon_color: /^#[\da-f]{6}$/i.test(link.icon_color || '')
-            ? link.icon_color
-            : DEFAULT_INFO_BAR_ICON_COLOR,
-          hover_color: /^#[\da-f]{6}$/i.test(link.hover_color || '')
-            ? link.hover_color
-            : DEFAULT_INFO_BAR_ICON_HOVER_COLOR,
-        })),
-      },
-      media: {
-        ...r.data.media,
-        default_image_url: r.data.media?.default_image_url || DEFAULT_SITE_IMAGE_URL,
-      },
-    })).catch((error: unknown) => {
-      addToast('error', error instanceof Error ? error.message : 'دریافت تنظیمات ناموفق بود.');
-    });
+    const controller = new AbortController();
+    let active = true;
+    const timeout = window.setTimeout(() => controller.abort(), 12_000);
+    setSettingsLoadError(null);
+
+    apiRequest<{ data: SiteSettings }>('/admin/settings', { signal: controller.signal })
+      .then((r) => {
+        if (!active) return;
+        setSettings({
+          ...r.data,
+          logs: {
+            activity_logs_retention_months: r.data.logs?.activity_logs_retention_months ?? 12,
+          },
+          site: {
+            ...r.data.site,
+            info_bar_phone_sync_with_theme: r.data.site.info_bar_phone_sync_with_theme !== false,
+            info_bar_phone_icon_color: /^#[\da-f]{6}$/i.test(r.data.site.info_bar_phone_icon_color || '')
+              ? r.data.site.info_bar_phone_icon_color
+              : DEFAULT_INFO_BAR_ICON_COLOR,
+            info_bar_phone_hover_color: /^#[\da-f]{6}$/i.test(r.data.site.info_bar_phone_hover_color || '')
+              ? r.data.site.info_bar_phone_hover_color
+              : DEFAULT_INFO_BAR_ICON_HOVER_COLOR,
+            social_links: (r.data.site.social_links ?? getLegacySocialLinks(r.data)).map((link) => ({
+              ...link,
+              sync_with_theme: link.sync_with_theme !== false,
+              icon_color: /^#[\da-f]{6}$/i.test(link.icon_color || '')
+                ? link.icon_color
+                : DEFAULT_INFO_BAR_ICON_COLOR,
+              hover_color: /^#[\da-f]{6}$/i.test(link.hover_color || '')
+                ? link.hover_color
+                : DEFAULT_INFO_BAR_ICON_HOVER_COLOR,
+            })),
+          },
+          media: {
+            ...r.data.media,
+            default_image_url: r.data.media?.default_image_url || DEFAULT_SITE_IMAGE_URL,
+          },
+        });
+      })
+      .catch((error: unknown) => {
+        if (!active) return;
+        const message = controller.signal.aborted
+          ? 'دریافت تنظیمات بیش از ۱۲ ثانیه طول کشید. اتصال سرور را بررسی و دوباره تلاش کنید.'
+          : error instanceof Error ? error.message : 'دریافت تنظیمات ناموفق بود.';
+        setSettingsLoadError(message);
+        addToast('error', message);
+      })
+      .finally(() => window.clearTimeout(timeout));
+
     apiRequest<{ data: NotificationTemplate[] }>('/admin/notification-templates').then((r) => setTemplates(r.data)).catch(() => {});
-  }, [addToast]);
+    return () => {
+      active = false;
+      window.clearTimeout(timeout);
+      controller.abort();
+    };
+  }, [addToast, settingsLoadAttempt]);
 
   useEffect(() => {
-    if (tab !== 'backup' || !isSuperAdmin) return;
+    if (tab !== 'backup' || !isSuperAdmin || backupTables.length > 0) return;
     let active = true;
     setLoadingBackupTables(true);
     apiRequest<{ data: BackupTableInfo[] }>('/admin/backup/tables')
@@ -286,12 +304,30 @@ export const SettingsAdminPage: React.FC = () => {
     return () => {
       active = false;
     };
-  }, [tab, isSuperAdmin, addToast]);
+  }, [tab, isSuperAdmin, backupTables.length, addToast]);
 
-  if (!settings) return <PagePreloader label="در حال دریافت تنظیمات..." />;
+  if (!settings) {
+    if (settingsLoadError) {
+      return (
+        <div role="alert" className="mx-auto max-w-2xl rounded-2xl border border-(--theme-card-border) bg-(--theme-card-surface) p-6 text-center shadow-(--theme-card-shadow)">
+          <h1 className="text-lg font-bold text-(--theme-text)">بارگذاری تنظیمات کامل نشد</h1>
+          <p className="mt-2 text-sm leading-6 text-(--theme-text-muted)">{settingsLoadError}</p>
+          <button
+            type="button"
+            onClick={() => setSettingsLoadAttempt((attempt) => attempt + 1)}
+            className="mt-4 inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-(--theme-btn-bg) px-4 py-2 text-sm font-semibold text-(--theme-btn-text) transition hover:bg-(--theme-btn-hover)"
+          >
+            <RotateCcw className="h-4 w-4" />
+            تلاش دوباره
+          </button>
+        </div>
+      );
+    }
+    return <PagePreloader label="در حال دریافت تنظیمات..." />;
+  }
 
   const saveCurrentTab = async () => {
-    if (tab === 'backup' || tab === 'partners') return;
+    if (tab === 'backup') return;
 
     const payload = (() => {
       switch (tab) {
@@ -299,12 +335,6 @@ export const SettingsAdminPage: React.FC = () => {
           return {
             company: settings.company,
             ...(settings.logos ? { logos: settings.logos } : {}),
-          };
-        case 'media':
-          return {
-            media: {
-              default_image_url: settings.media?.default_image_url || DEFAULT_SITE_IMAGE_URL,
-            },
           };
         case 'social':
           return {
@@ -498,7 +528,7 @@ export const SettingsAdminPage: React.FC = () => {
         eyebrow="System settings"
         title="مرکز تنظیمات"
         description="مدیریت یکپارچهٔ پیکربندی و اطلاعات سامانه"
-        actions={tab !== 'backup' && tab !== 'partners' ? (
+        actions={tab !== 'backup' ? (
           <EffectAction
             type="button"
             onClick={saveCurrentTab}
@@ -511,43 +541,18 @@ export const SettingsAdminPage: React.FC = () => {
         ) : undefined}
       />
 
-      <nav aria-label="بخش‌های تنظیمات" className="rounded-2xl border border-(--theme-card-border) bg-(--theme-card-surface) p-2.5 shadow-(--theme-card-shadow) sm:p-3">
-        <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
-          {settingsTabs.map((item, index) => {
-            const Icon = item.icon;
-            const selected = tab === item.id;
-
-            return (
-            <EffectTabButton
-              key={item.id}
-              type="button"
-              onClick={() => setTab(item.id)}
-              selected={selected}
-              className={`group relative flex min-h-18 min-w-0 items-center gap-2.5 overflow-hidden rounded-xl border px-3 py-2.5 text-start transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--theme-primary) ${
-                selected
-                  ? 'border-(--theme-primary-ink)/35 bg-(--theme-primary)/10 text-(--theme-primary-ink) shadow-sm'
-                  : 'border-transparent bg-(--theme-surface-muted) text-(--theme-text-muted) hover:border-(--theme-border) hover:bg-(--theme-surface) hover:text-(--theme-text)'
-              }`}
-            >
-              <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-lg transition-colors ${
-                selected ? 'bg-(--theme-primary) text-(--theme-primary-foreground)' : 'bg-(--theme-surface) text-(--theme-text-muted) shadow-sm'
-              }`}>
-                <Icon className="h-4 w-4" aria-hidden="true" />
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-xs font-bold leading-5">{item.label}</span>
-                <span className={`mt-0.5 block truncate text-[10px] leading-4 ${
-                  selected ? 'text-(--theme-primary-ink)/85' : 'text-(--theme-text-muted)'
-                }`}>{item.description}</span>
-              </span>
-              <span className="absolute inset-e-2 top-1.5 text-[9px] font-bold tabular-nums text-(--theme-text-muted)/60">
-                {String(index + 1).padStart(2, '0')}
-              </span>
-            </EffectTabButton>
-            );
-          })}
-        </div>
-      </nav>
+      <AnimatedTabsEffect
+        ariaLabel="بخش‌های تنظیمات"
+        className="settings-tabs theme-aligned-tabs"
+        activeId={tab}
+        onChange={(next) => setTab(next as SettingsTabId)}
+        items={settingsTabs.map((item) => ({
+          id: item.id,
+          label: item.label,
+          description: item.description,
+          icon: React.createElement(item.icon, { className: 'h-4 w-4' }),
+        }))}
+      />
 
       {tab === 'company' && (
         <SettingsSection
@@ -640,30 +645,6 @@ export const SettingsAdminPage: React.FC = () => {
             </div>
           </div>
         </EffectTabPanel>
-        </SettingsSection>
-      )}
-
-      {tab === 'media' && (
-        <SettingsSection
-          title="تصویر پیش‌فرض محتوای سایت"
-          description="این تصویر در صفحات عمومی و بخش‌های مدیریتی، هنگام نبودن تصویر اصلی یا در دسترس نبودن آن نمایش داده می‌شود."
-          icon={Images}
-        >
-          <EffectTabPanel className="space-y-4 p-5">
-            <MediaUrlField
-              label="تصویر جایگزین عمومی"
-              value={settings.media?.default_image_url || DEFAULT_SITE_IMAGE_URL}
-              onChange={(url) => setSettings({
-                ...settings,
-                media: { default_image_url: url },
-              })}
-              folder="default-images"
-              placeholder={DEFAULT_SITE_IMAGE_URL}
-            />
-            <p className="text-xs leading-6 text-(--theme-text-muted)">
-              این تصویر فقط برای محتوایی استفاده می‌شود که تصویر ندارد یا فایل تصویر آن قابل بارگذاری نیست؛ لوگوها و تصاویر اختصاصی هر بخش مستقل باقی می‌مانند.
-            </p>
-          </EffectTabPanel>
         </SettingsSection>
       )}
 
@@ -889,18 +870,6 @@ export const SettingsAdminPage: React.FC = () => {
             </button>
           </div>
         </EffectTabPanel>
-        </SettingsSection>
-      )}
-
-      {tab === 'partners' && (
-        <SettingsSection
-          title="لوگوهای اسلایدر صفحه اصلی"
-          description="مدیریت لوگوها و برندهایی که در اسلایدر صفحهٔ اصلی نمایش داده می‌شوند."
-          icon={Handshake}
-        >
-          <EffectTabPanel className="p-5">
-            <PartnerLogoManager />
-          </EffectTabPanel>
         </SettingsSection>
       )}
 
@@ -1131,7 +1100,6 @@ export const SettingsAdminPage: React.FC = () => {
                       <span className="min-w-0 flex-1">
                         <span className="flex items-center justify-between gap-2">
                           <span className="truncate text-xs font-semibold text-(--theme-text)">{table.label_fa}</span>
-                          <span className="shrink-0 text-[10px] tabular-nums text-(--theme-text-muted)">{table.count.toLocaleString('fa-IR')}</span>
                         </span>
                         <span className="mt-0.5 block truncate text-[10px] text-(--theme-text-muted)" dir="ltr">{table.label_en} · {table.name}</span>
                         {table.sensitive && <span className="mt-1 inline-block text-[9px] font-semibold text-amber-700 dark:text-amber-300">حساس / Sensitive</span>}

@@ -3,8 +3,8 @@ import { Building2, Pencil, Plus, Trash2 } from 'lucide-react';
 import { apiRequest } from '../../services/api.ts';
 import { useAppStore } from '../../store/useAppStore.ts';
 import type { Department, TeamMember } from '../../types/index.ts';
-import { PartnerLogoManager } from '../../components/admin/PartnerLogoManager.tsx';
 import { Modal } from '../../components/ui/Modal.tsx';
+import { FileUploader } from '../../components/ui/FileUploader.tsx';
 import { AdminPageHeader } from '../../components/admin/AdminPageHeader.tsx';
 
 interface DepartmentForm {
@@ -331,8 +331,6 @@ export const OrganizationAdminPage: React.FC = () => {
         )}
       </section>
 
-      <PartnerLogoManager />
-
       <Modal
         open={departmentModalOpen}
         onClose={() => setDepartmentModalOpen(false)}
@@ -433,10 +431,16 @@ export const OrganizationAdminPage: React.FC = () => {
             <span>تلفن</span>
             <input type="tel" maxLength={30} dir="ltr" value={memberForm.phone} onChange={(event) => setMemberForm({ ...memberForm, phone: event.target.value })} className={inputClass} />
           </label>
-          <label className="space-y-1 text-xs font-semibold sm:col-span-2">
-            <span>نشانی تصویر پرسنلی</span>
-            <input maxLength={255} dir="ltr" value={memberForm.avatar_url} onChange={(event) => setMemberForm({ ...memberForm, avatar_url: event.target.value })} className={inputClass} placeholder="/storage/..." />
-          </label>
+          <div className="space-y-1 text-xs font-semibold sm:col-span-2">
+            <span className="block">تصویر پرسنلی</span>
+            <FileUploader
+              folder="team"
+              accept="image/*"
+              label="بارگذاری یا رها کردن تصویر پرسنلی"
+              currentUrl={memberForm.avatar_url || undefined}
+              onUploaded={(url) => setMemberForm({ ...memberForm, avatar_url: url })}
+            />
+          </div>
           <label className="space-y-1 text-xs font-semibold">
             <span>ترتیب نمایش کارت (عدد کمتر، بالاتر)</span>
             <input type="number" min="0" value={memberForm.sort_order} onChange={(event) => setMemberForm({ ...memberForm, sort_order: event.target.value })} className={inputClass} />

@@ -37,7 +37,7 @@ it('searches and paginates lean license rows while loading full details on deman
         ->assertJsonCount(1, 'data')
         ->assertJsonPath('data.0.id', $license->id)
         ->assertJsonPath('meta.per_page', 1)
-        ->assertJsonMissingPath('data.0.image_url')
+        ->assertJsonPath('data.0.image_url', $license->image_url)
         ->assertJsonMissingPath('data.0.document_url');
 
     $this->withToken($token)

@@ -36,6 +36,7 @@ export { ParticleHoverNetwork } from './ParticleHoverNetwork.tsx';
 export { ParticleTextEffect } from './ParticleTextEffect.tsx';
 export { ProfileCardEffect } from './ProfileCardEffect.tsx';
 export { Reveal } from './Reveal.tsx';
+export { RotatingCard } from './RotatingCard.tsx';
 export { RotatingText } from './RotatingText.tsx';
 export type { RotationAxisMode } from './RotatingText.tsx';
 export { ScrollingTitleEffect } from './ScrollingTitleEffect.tsx';

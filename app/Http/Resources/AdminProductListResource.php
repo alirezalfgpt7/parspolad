@@ -13,7 +13,7 @@ class AdminProductListResource extends JsonResource
             'id' => $this->id,
             'slug' => $this->slug,
             'name_fa' => $this->name_fa,
-            'category_fa' => $this->category_fa,
+            'category_fa' => $this->category?->name_fa ?? $this->category_fa,
             'model_code' => $this->model_code,
             'image_url' => $this->image_url,
             'catalog_url' => $this->catalog_url,

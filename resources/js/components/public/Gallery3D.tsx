@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Pause, Play, X } from 'lucide-react';
 import { ZeroBrokenImage } from '../ui/ZeroBrokenImage.tsx';
@@ -13,6 +13,8 @@ interface Gallery3DProps {
   subtitle?: string;
   direction: 'rtl' | 'ltr';
   language: string;
+  activeIndex?: number;
+  onActiveIndexChange?: (index: number) => void;
 }
 
 export const Gallery3D: React.FC<Gallery3DProps> = ({
@@ -22,8 +24,11 @@ export const Gallery3D: React.FC<Gallery3DProps> = ({
   subtitle,
   direction,
   language,
+  activeIndex: controlledActiveIndex,
+  onActiveIndexChange,
 }) => {
-  const [activeIndex, setActiveIndex] = useState(0);
+  const [internalActiveIndex, setInternalActiveIndex] = useState(0);
+  const activeIndex = Math.max(0, Math.min(images.length - 1, controlledActiveIndex ?? internalActiveIndex));
   const [isPlaying, setIsPlaying] = useState(settings.autoplay);
   const [isHovered, setIsHovered] = useState(false);
   const [lightboxOpen, setLightboxOpen] = useState(false);
@@ -49,14 +54,17 @@ export const Gallery3D: React.FC<Gallery3DProps> = ({
     settings.visibleSideCards,
   ]);
 
-  const moveTo = (index: number) => {
+  const moveTo = useCallback((index: number) => {
+    let nextIndex = index;
     if (settings.loop) {
-      setActiveIndex((index + images.length) % images.length);
-      return;
+      nextIndex = (index + images.length) % images.length;
+    } else {
+      nextIndex = Math.max(0, Math.min(images.length - 1, index));
     }
 
-    setActiveIndex(Math.max(0, Math.min(images.length - 1, index)));
-  };
+    if (controlledActiveIndex === undefined) setInternalActiveIndex(nextIndex);
+    onActiveIndexChange?.(nextIndex);
+  }, [controlledActiveIndex, images.length, onActiveIndexChange, settings.loop]);
 
   const previous = () => moveTo(activeIndex - 1);
   const next = () => moveTo(activeIndex + 1);
@@ -64,25 +72,17 @@ export const Gallery3D: React.FC<Gallery3DProps> = ({
   useEffect(() => {
     if (!settings.autoplay || !isPlaying || isHovered || prefersReducedMotion || images.length < 2) return undefined;
     const timer = window.setInterval(() => {
-      setActiveIndex((index) => settings.loop
-        ? (index + 1) % images.length
-        : Math.min(index + 1, images.length - 1));
+      moveTo(activeIndex + 1);
     }, settings.autoplayInterval);
     return () => window.clearInterval(timer);
-  }, [images.length, isHovered, isPlaying, prefersReducedMotion, settings.autoplay, settings.autoplayInterval, settings.loop]);
+  }, [activeIndex, images.length, isHovered, isPlaying, moveTo, prefersReducedMotion, settings.autoplay, settings.autoplayInterval]);
 
   useEffect(() => {
     if (!lightboxOpen) return undefined;
 
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
-    const step = (delta: number) => {
-      setActiveIndex((index) => {
-        const target = index + delta;
-        if (settings.loop) return (target + images.length) % images.length;
-        return Math.max(0, Math.min(images.length - 1, target));
-      });
-    };
+    const step = (delta: number) => moveTo(activeIndex + delta);
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') setLightboxOpen(false);
       if (event.key === 'ArrowLeft') step(direction === 'rtl' ? -1 : 1);
@@ -94,7 +94,7 @@ export const Gallery3D: React.FC<Gallery3DProps> = ({
       document.body.style.overflow = previousOverflow;
       window.removeEventListener('keydown', onKeyDown);
     };
-  }, [direction, images.length, lightboxOpen, settings.loop]);
+  }, [activeIndex, direction, lightboxOpen, moveTo]);
 
   if (!images.length) return null;
 
@@ -148,7 +148,7 @@ export const Gallery3D: React.FC<Gallery3DProps> = ({
               } as React.CSSProperties}
               onClick={() => {
                 if (!isActive) {
-                  setActiveIndex(index);
+                  moveTo(index);
                 } else if (settings.lightbox) {
                   setLightboxOpen(true);
                 }
@@ -188,40 +188,42 @@ export const Gallery3D: React.FC<Gallery3DProps> = ({
         </div>
       )}
 
-      <footer className="gallery3d__footer">
-        {settings.showDots && images.length > 1 && (
-          <div className="gallery3d__dots" role="group" aria-label={isPersian ? 'انتخاب تصویر' : 'Choose image'}>
-            {images.map((image, index) => (
+      {(settings.showDots || settings.showCounter || (settings.autoplay && images.length > 1)) && (
+        <footer className="gallery3d__footer">
+          {settings.showDots && images.length > 1 && (
+            <div className="gallery3d__dots" role="group" aria-label={isPersian ? 'انتخاب تصویر' : 'Choose image'}>
+              {images.map((image, index) => (
+                <button
+                  type="button"
+                  key={image.id}
+                  className={`gallery3d__dot${index === activeIndex ? ' gallery3d__dot--active' : ''}`}
+                  onClick={() => moveTo(index)}
+                  aria-label={isPersian ? `رفتن به تصویر ${index + 1}` : `Go to image ${index + 1}`}
+                  aria-current={index === activeIndex ? 'true' : undefined}
+                />
+              ))}
+            </div>
+          )}
+          {settings.showCounter && (
+            <span className="gallery3d__counter" dir="ltr">
+              {String(activeIndex + 1).padStart(2, '0')} / {String(images.length).padStart(2, '0')}
+            </span>
+          )}
+          {settings.autoplay && images.length > 1 && (
               <button
                 type="button"
-                key={image.id}
-                className={`gallery3d__dot${index === activeIndex ? ' gallery3d__dot--active' : ''}`}
-                onClick={() => moveTo(index)}
-                aria-label={isPersian ? `رفتن به تصویر ${index + 1}` : `Go to image ${index + 1}`}
-                aria-current={index === activeIndex ? 'true' : undefined}
-              />
-            ))}
-          </div>
-        )}
-        {settings.showCounter && (
-          <span className="gallery3d__counter" dir="ltr">
-            {String(activeIndex + 1).padStart(2, '0')} / {String(images.length).padStart(2, '0')}
-          </span>
-        )}
-        {settings.autoplay && images.length > 1 && (
-          <button
-            type="button"
-            className="gallery3d__play-toggle"
-            onClick={() => setIsPlaying((playing) => !playing)}
-            aria-pressed={isPlaying}
-            aria-label={isPlaying
-              ? (isPersian ? 'توقف پخش خودکار' : 'Pause autoplay')
-              : (isPersian ? 'ادامه پخش خودکار' : 'Resume autoplay')}
-          >
-            {isPlaying ? <Pause aria-hidden="true" /> : <Play aria-hidden="true" />}
-          </button>
-        )}
-      </footer>
+                className="gallery3d__play-toggle"
+                onClick={() => setIsPlaying((playing) => !playing)}
+                aria-pressed={isPlaying}
+                aria-label={isPlaying
+                  ? (isPersian ? 'توقف پخش خودکار' : 'Pause autoplay')
+                  : (isPersian ? 'ادامه پخش خودکار' : 'Resume autoplay')}
+              >
+                {isPlaying ? <Pause aria-hidden="true" /> : <Play aria-hidden="true" />}
+              </button>
+          )}
+        </footer>
+      )}
 
       {lightboxOpen && activeImage && createPortal(
         <div

@@ -18,7 +18,9 @@ use App\Models\MachineryAsset;
 use App\Models\Notification;
 use App\Models\Page;
 use App\Models\Partner;
+use App\Models\PhotoAlbum;
 use App\Models\Product;
+use App\Models\ProductCategory;
 use App\Models\Project;
 use App\Models\Service;
 use App\Models\TeamMember;
@@ -75,6 +77,10 @@ class PublicController extends Controller
                 'articles' => [],
                 'licenses' => [],
                 'pages' => [],
+                'machinery' => [],
+                'contracts' => [],
+                'albums' => [],
+                'faqs' => [],
             ]);
         }
 
@@ -114,22 +120,125 @@ class PublicController extends Controller
         $pages = Page::query()
             ->where(fn ($query) => $query
                 ->where('title_fa', 'like', "%{$q}%")
-                ->orWhere('content_fa', 'like', "%{$q}%"))
+                ->orWhere('title_en', 'like', "%{$q}%")
+                ->orWhere('slug', 'like', "%{$q}%")
+                ->orWhere('content_fa', 'like', "%{$q}%")
+                ->orWhere('content_en', 'like', "%{$q}%"))
             ->limit(10)
             ->get();
+        $machinery = MachineryAsset::query()
+            ->where(fn ($query) => $query
+                ->where('name_fa', 'like', "%{$q}%")
+                ->orWhere('name_en', 'like', "%{$q}%")
+                ->orWhere('asset_code', 'like', "%{$q}%")
+                ->orWhere('model', 'like', "%{$q}%")
+                ->orWhere('serial_number', 'like', "%{$q}%"))
+            ->limit(15)
+            ->get();
+        $contracts = Contract::query()
+            ->where(fn ($query) => $query
+                ->where('contract_number', 'like', "%{$q}%")
+                ->orWhere('title_fa', 'like', "%{$q}%")
+                ->orWhere('title_en', 'like', "%{$q}%")
+                ->orWhere('client_fa', 'like', "%{$q}%")
+                ->orWhere('client_en', 'like', "%{$q}%"))
+            ->limit(15)
+            ->get();
+        $albums = PhotoAlbum::query()
+            ->with('cover')
+            ->where('is_active', true)
+            ->where(fn ($query) => $query
+                ->where('title_fa', 'like', "%{$q}%")
+                ->orWhere('title_en', 'like', "%{$q}%")
+                ->orWhere('slug', 'like', "%{$q}%")
+                ->orWhere('description_fa', 'like', "%{$q}%")
+                ->orWhere('description_en', 'like', "%{$q}%"))
+            ->limit(15)
+            ->get();
+        $faqs = Faq::query()
+            ->where('is_active', true)
+            ->where(fn ($query) => $query
+                ->where('question_fa', 'like', "%{$q}%")
+                ->orWhere('question_en', 'like', "%{$q}%")
+                ->orWhere('answer_fa', 'like', "%{$q}%")
+                ->orWhere('answer_en', 'like', "%{$q}%"))
+            ->limit(15)
+            ->get();
 
-        return response()->json(compact('projects', 'products', 'services', 'articles', 'licenses', 'pages'));
+        $projects = $projects->map(function ($item) {
+            $item->image_url = $item->cover_image ?: null;
+            return $item;
+        });
+        $products = $products->map(function ($item) {
+            $item->image_url = $item->image_url ?: null;
+            return $item;
+        });
+        $services = $services->map(function ($item) {
+            $item->image_url = $item->image_url ?: null;
+            return $item;
+        });
+        $licenses = $licenses->map(function ($item) {
+            $item->image_url = $item->image_url ?: null;
+            return $item;
+        });
+        $articles = $articles->map(function ($item) {
+            $item->image_url = $item->cover_image ?: null;
+            return $item;
+        });
+        $pages = $pages->map(function ($item) {
+            $item->image_url = $item->meta_image ?: null;
+            return $item;
+        });
+        $albums = $albums->map(function ($item) {
+            $item->image_url = $item->cover?->thumbnail_url
+                ?: $item->cover?->preview_url
+                ?: $item->cover?->url
+                ?: null;
+            unset($item->cover);
+            return $item;
+        });
+        $contracts = $contracts->map(function ($item) {
+            $item->image_url = null;
+            return $item;
+        });
+        $faqs = $faqs->map(function ($item) {
+            $item->image_url = null;
+            return $item;
+        });
+        $machinery = $machinery->map(function ($item) {
+            $item->image_url = $item->image_url ?: null;
+            return $item;
+        });
+
+        return response()->json(compact(
+            'projects',
+            'products',
+            'services',
+            'articles',
+            'licenses',
+            'pages',
+            'machinery',
+            'contracts',
+            'albums',
+            'faqs',
+        ));
     }
 
     public function products(Request $request): JsonResponse
     {
         $perPage = min(max($request->integer('per_page', 9), 1), 100);
         $category = trim($request->string('category')->toString());
-        $query = Product::query();
+        $query = Product::query()->with('category');
         if ($category !== '') {
             $query->where(fn ($sub) => $sub
-                ->where('category_fa', $category)
-                ->orWhere('category_en', $category));
+                ->whereHas('category', fn ($query) => $query
+                    ->where('name_fa', $category)
+                    ->orWhere('name_en', $category))
+                ->orWhere(fn ($legacy) => $legacy
+                    ->whereNull('category_id')
+                    ->where(fn ($query) => $query
+                        ->where('category_fa', $category)
+                        ->orWhere('category_en', $category))));
         }
 
         return $this->paginatedResponse(
@@ -142,7 +251,7 @@ class PublicController extends Controller
         return response()->json([
             'data' => new ProductResource(
                 Product::query()
-                    ->with(['images', 'videos', 'documents'])
+                    ->with(['category', 'images', 'videos', 'documents'])
                     ->where('slug', $slug)
                     ->firstOrFail(),
             ),
@@ -175,6 +284,7 @@ class PublicController extends Controller
             'sort_order' => ['sometimes', Rule::in(['asc', 'desc'])],
         ]);
         $query = MachineryAsset::query()
+            ->with('category')
             ->select(['id', ...(new MachineryAsset)->getFillable()])
             ->where(fn ($query) => $query->whereNotNull('name_fa')->orWhereNotNull('name_en'));
         $search = trim((string) ($filters['search'] ?? ''));
@@ -216,11 +326,10 @@ class PublicController extends Controller
     public function productFilters(): JsonResponse
     {
         return response()->json([
-            'data' => Product::query()
-                ->select('category_fa', 'category_en')
-                ->distinct()
-                ->orderBy('category_fa')
-                ->get(),
+            'data' => ProductCategory::query()
+                ->whereHas('products')
+                ->orderBy('name_fa')
+                ->get(['name_fa as category_fa', 'name_en as category_en']),
         ]);
     }
 
@@ -283,7 +392,7 @@ class PublicController extends Controller
     {
         $filters = $request->validate([
             'q' => ['sometimes', 'nullable', 'string', 'max:120'],
-            'category' => ['sometimes', 'nullable', 'string', 'exists:article_categories,slug'],
+            'category' => ['sometimes', 'nullable', 'string', Rule::exists('categories', 'slug')->where('category_type', 'articles')],
             'per_page' => ['sometimes', 'integer', 'min:1', 'max:100'],
         ]);
         $query = Article::query();

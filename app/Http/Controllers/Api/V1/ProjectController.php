@@ -16,6 +16,7 @@ use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Maatwebsite\Excel\Facades\Excel;
 
 class ProjectController extends Controller
@@ -120,7 +121,7 @@ class ProjectController extends Controller
     {
         $filters = $request->validate([
             'q' => ['sometimes', 'nullable', 'string', 'max:120'],
-            'category_id' => ['sometimes', 'nullable', 'integer', 'exists:project_categories,id'],
+            'category_id' => ['sometimes', 'nullable', 'integer', Rule::exists('categories', 'id')->where('category_type', 'projects')],
             'per_page' => ['sometimes', 'integer', 'between:1,100'],
             'sort_by' => ['sometimes', 'in:title_fa,client_name_fa,contract_number,year'],
             'sort_order' => ['sometimes', 'in:asc,desc'],

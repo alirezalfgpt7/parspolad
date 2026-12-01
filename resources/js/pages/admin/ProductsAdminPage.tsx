@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Package, Pencil, Plus, Trash2 } from 'lucide-react';
+import { ArrowUpRight, Package, Pencil, Plus, Trash2 } from 'lucide-react';
 import { z } from 'zod';
 import { apiRequest } from '../../services/api.ts';
 import { useAppStore } from '../../store/useAppStore.ts';
@@ -10,12 +10,17 @@ import { DataTable, type Column } from '../../components/ui/DataTable.tsx';
 import { MediaUrlField } from '../../components/ui/MediaUrlField.tsx';
 import { Modal } from '../../components/ui/Modal.tsx';
 import { ZeroBrokenImage } from '../../components/ui/ZeroBrokenImage.tsx';
+import { SearchableSelect } from '../../components/ui/SearchableSelect.tsx';
+import { Link } from 'react-router-dom';
 
 const specsSchema = z.record(z.string(), z.union([z.string(), z.number()]));
 const productFormSchema = z.object({
   slug: z.string().max(120).nullish(),
   name_fa: z.string().trim().min(1, 'نام فارسی محصول الزامی است.').max(255),
   name_en: z.string().trim().min(1, 'نام انگلیسی محصول الزامی است.').max(255),
+  category_id: z.union([z.number(), z.string()])
+    .refine((value) => Number.isInteger(Number(value)) && Number(value) > 0, 'دسته‌بندی محصول را انتخاب کنید.')
+    .transform(Number),
   category_fa: z.string().trim().min(1, 'دسته‌بندی فارسی الزامی است.').max(255),
   category_en: z.string().trim().min(1, 'دسته‌بندی انگلیسی الزامی است.').max(255),
   model_code: z.string().max(80),
@@ -50,7 +55,13 @@ interface PaginatedResponse<T> {
 
 type ProductListRow = Pick<Product, 'id' | 'slug' | 'name_fa' | 'category_fa' | 'model_code' | 'image_url'>;
 type ProductSpecs = Record<string, string | number>;
-type ProductEditor = Partial<Product>;
+type ProductEditor = Omit<Partial<Product>, 'category_id'> & { category_id?: number | string | null };
+interface ProductCategoryOption {
+  id: number;
+  slug: string;
+  name_fa: string;
+  name_en: string;
+}
 
 const PAGE_SIZES = [5, 10, 20, 50] as const;
 const inputClass = 'w-full rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none focus:border-(--theme-primary)';
@@ -59,6 +70,7 @@ const emptyProduct = (): ProductEditor => ({
   slug: '',
   name_fa: '',
   name_en: '',
+  category_id: '',
   category_fa: '',
   category_en: '',
   model_code: '',
@@ -95,12 +107,27 @@ export const ProductsAdminPage: React.FC = () => {
   const [deleteId, setDeleteId] = useState<number | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [productCategories, setProductCategories] = useState<ProductCategoryOption[]>([]);
   const editRequest = useRef(0);
 
   useEffect(() => {
     const timer = window.setTimeout(() => setAppliedSearch(search.trim()), 300);
     return () => window.clearTimeout(timer);
   }, [search]);
+
+  useEffect(() => {
+    let active = true;
+    apiRequest<{ data: ProductCategoryOption[] }>('/admin/product-categories?per_page=100')
+      .then((response) => {
+        if (active) setProductCategories(response.data);
+      })
+      .catch(() => {
+        if (active) setProductCategories([]);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -242,19 +269,25 @@ export const ProductsAdminPage: React.FC = () => {
 
   const columns: Column<ProductListRow>[] = [
     {
+      key: 'image',
+      header: 'تصویر محصول',
+      align: 'center',
+      className: 'w-24',
+      render: (product) => (
+        <div className="mx-auto h-10 w-12 overflow-hidden rounded-md bg-(--theme-surface-muted)">
+          <ZeroBrokenImage src={product.image_url} alt={product.name_fa} className="h-full w-full object-contain" />
+        </div>
+      ),
+    },
+    {
       key: 'name',
       sortKey: 'name_fa',
-      header: 'محصول',
+      header: 'عنوان محصول',
       className: 'min-w-[220px]',
       render: (product) => (
-        <div className="flex items-center gap-2.5">
-          <div className="h-10 w-12 shrink-0 overflow-hidden rounded-md bg-(--theme-surface-muted)">
-            <ZeroBrokenImage src={product.image_url} alt={product.name_fa} className="h-full w-full object-contain" />
-          </div>
-          <div className="min-w-0">
-            <span className="block truncate font-semibold text-(--theme-text)">{product.name_fa}</span>
-            <span dir="ltr" className="block truncate text-[10px] text-(--theme-text-muted)">{product.slug}</span>
-          </div>
+        <div className="min-w-0">
+          <span className="block truncate font-semibold text-(--theme-text)">{product.name_fa}</span>
+          <span dir="ltr" className="block truncate text-[10px] text-(--theme-text-muted)">{product.slug}</span>
         </div>
       ),
     },
@@ -285,19 +318,28 @@ export const ProductsAdminPage: React.FC = () => {
         title="مدیریت محصولات"
         description="اطلاعات محصول، گالری تصاویر، ویدئوها و مستندات قابل دانلود را مدیریت کنید."
         actions={(
-          <button
-            type="button"
-            onClick={() => {
-              const product = emptyProduct();
-              setEditing(product);
-              setSpecsText('{}');
-              setSpecsEnText('{}');
-            }}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-(--theme-btn-bg) px-4 py-2 text-xs font-semibold text-(--theme-btn-text) hover:bg-(--theme-btn-hover)"
-          >
-            <Plus className="h-4 w-4" />
-            <span>محصول جدید</span>
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <Link
+              to="/admin/content-records?resource=product-categories"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-(--theme-border) bg-(--theme-surface) px-3 py-2 text-xs font-semibold text-(--theme-primary-ink) hover:bg-(--theme-surface-muted)"
+            >
+              <ArrowUpRight className="h-3.5 w-3.5" />
+              دسته‌بندی‌ها
+            </Link>
+            <button
+              type="button"
+              onClick={() => {
+                const product = emptyProduct();
+                setEditing(product);
+                setSpecsText('{}');
+                setSpecsEnText('{}');
+              }}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-(--theme-btn-bg) px-4 py-2 text-xs font-semibold text-(--theme-btn-text) hover:bg-(--theme-btn-hover)"
+            >
+              <Plus className="h-4 w-4" />
+              <span>محصول جدید</span>
+            </button>
+          </div>
         )}
       />
 
@@ -361,14 +403,35 @@ export const ProductsAdminPage: React.FC = () => {
                 کد مدل
                 <input dir="ltr" value={editing.model_code ?? ''} onChange={(event) => setEditing({ ...editing, model_code: event.target.value })} className={inputClass} />
               </label>
-              <label className="space-y-1 text-xs font-semibold text-(--theme-text)">
-                دسته‌بندی (فارسی)
-                <input required value={editing.category_fa ?? ''} onChange={(event) => setEditing({ ...editing, category_fa: event.target.value })} className={inputClass} />
-              </label>
-              <label className="space-y-1 text-xs font-semibold text-(--theme-text)">
-                Category (English)
-                <input required dir="ltr" value={editing.category_en ?? ''} onChange={(event) => setEditing({ ...editing, category_en: event.target.value })} className={inputClass} />
-              </label>
+              <div className="sm:col-span-2">
+                <SearchableSelect
+                  label="دسته‌بندی محصول"
+                  options={productCategories.map((category) => ({
+                    value: String(category.id),
+                    label: category.name_fa,
+                    sublabel: category.name_en,
+                  }))}
+                  value={productCategories.find((category) =>
+                    String(category.id) === String(editing.category_id)
+                    || (category.name_fa === editing.category_fa && category.name_en === editing.category_en)
+                  )?.id.toString() || ''}
+                  onChange={(value) => {
+                    const category = productCategories.find((item) => item.id.toString() === value);
+                    if (category) setEditing({
+                      ...editing,
+                      category_id: category.id,
+                      category_fa: category.name_fa,
+                      category_en: category.name_en,
+                    });
+                  }}
+                  placeholder="انتخاب دسته‌بندی"
+                />
+                {productCategories.length === 0 && (
+                  <p className="mt-2 text-[11px] leading-5 text-(--theme-text-muted)">
+                    ابتدا دسته‌بندی را از بخش CRUD داده‌های محتوا با عنوان «دسته‌بندی محصولات» تعریف کنید.
+                  </p>
+                )}
+              </div>
               <label className="space-y-1 text-xs font-semibold text-(--theme-text)">
                 فشار کاری
                 <input dir="ltr" value={editing.pressure_rating ?? ''} onChange={(event) => setEditing({ ...editing, pressure_rating: event.target.value })} className={inputClass} />

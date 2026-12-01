@@ -7,6 +7,7 @@ import { FileUploader } from '../../components/ui/FileUploader.tsx';
 import { DynamicLucideIcon, LUCIDE_ICON_REGISTRY } from '../../components/ui/LucideIconMap.tsx';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog.tsx';
 import { AdminPageHeader } from '../../components/admin/AdminPageHeader.tsx';
+import { AnimatedTabsEffect } from '../../components/effects/index.ts';
 
 const menuItemAccents = [
   {
@@ -222,44 +223,6 @@ export const MegaMenuAdminPage: React.FC = () => {
         title="مدیریت مگا منو و منوهای هدر/فوتر"
         description="زیرمنوها در مگا منوی سایت به‌شکل فهرست متنی نمایش داده می‌شوند؛ با رفتن نشانگر یا فوکوس روی هر مورد، تصویر و توضیح همان مورد در پیش‌نمایش دیده می‌شود. برای تغییر ترتیب، دستگیره کنار آیتم را بکشید و سپس منو را ذخیره کنید."
         actions={(
-          <div className="flex flex-wrap items-center gap-3">
-          <div role="group" aria-label="انتخاب منوی اصلی" className="flex flex-wrap gap-1 rounded-2xl border border-(--theme-border) bg-(--theme-surface-muted) p-1.5">
-            {menus.map((m) => {
-              const isSelected = selectedMenuId === m.id;
-              const MenuIcon = m.key === 'header' ? PanelTop : PanelBottom;
-              return (
-                <button
-                  key={m.id}
-                  type="button"
-                  aria-pressed={isSelected}
-                  onClick={() => setSelectedMenuId(m.id)}
-                  className={`flex min-w-40 items-center gap-2.5 rounded-xl border px-3 py-2 text-start transition-all ${
-                    isSelected
-                      ? 'border-(--theme-card-border) bg-(--theme-surface) text-(--theme-text) shadow-sm'
-                      : 'border-transparent text-(--theme-text-muted) hover:bg-(--theme-surface)/70 hover:text-(--theme-text)'
-                  }`}
-                >
-                  <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-lg ${
-                    isSelected
-                      ? 'bg-(--theme-primary) text-(--theme-primary-foreground) shadow-sm'
-                      : 'border border-(--theme-border) bg-(--theme-surface) text-(--theme-text-muted)'
-                  }`}>
-                    <MenuIcon className="h-4 w-4" />
-                  </span>
-                  <span className="min-w-0">
-                    <span className="block truncate text-xs font-bold">{m.title_fa}</span>
-                    <span className={`mt-0.5 block text-[10px] ${isSelected ? 'text-(--theme-primary-ink)' : 'text-(--theme-text-muted)'}`}>
-                      {m.key === 'header' ? 'منوی سربرگ سایت' : 'منوی پابرگ سایت'}
-                    </span>
-                  </span>
-                  <span className={`ms-auto h-2 w-2 shrink-0 rounded-full ${
-                    isSelected ? 'bg-(--theme-primary)' : 'bg-(--theme-border-strong)'
-                  }`} />
-                </button>
-              );
-            })}
-          </div>
-          <div aria-hidden="true" className="hidden h-10 w-px bg-(--theme-border) sm:block" />
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
@@ -278,8 +241,20 @@ export const MegaMenuAdminPage: React.FC = () => {
               <span>ذخیره منو</span>
             </button>
           </div>
-          </div>
         )}
+      />
+
+      <AnimatedTabsEffect
+        ariaLabel="انتخاب منوی اصلی"
+        activeId={String(selectedMenuId)}
+        onChange={(value) => setSelectedMenuId(Number(value))}
+        items={menus.map((menu) => ({
+          id: String(menu.id),
+          label: menu.title_fa,
+          icon: menu.key === 'header'
+            ? <PanelTop className="h-4 w-4" />
+            : <PanelBottom className="h-4 w-4" />,
+        }))}
       />
 
       {currentMenu && (

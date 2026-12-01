@@ -138,7 +138,7 @@ describe('ThemeProvider & Theme Studio behavior', () => {
       </MemoryRouter>,
     );
 
-    fireEvent.click(await screen.findByRole('button', { name: /لندینگ/ }));
+    fireEvent.click(await screen.findByRole('tab', { name: /لندینگ/ }));
     fireEvent.change(screen.getByRole('slider', { name: 'گردی گوشه‌های هدر' }), {
       target: { value: '27' },
     });
@@ -176,7 +176,7 @@ describe('ThemeProvider & Theme Studio behavior', () => {
       </MemoryRouter>,
     );
 
-    fireEvent.click(await screen.findByRole('button', { name: /صفحات عمومی/ }));
+    fireEvent.click(await screen.findByRole('tab', { name: /صفحات عمومی/ }));
     fireEvent.change(screen.getByRole('slider', { name: 'گردی گوشه‌های سربرگ صفحات عمومی' }), {
       target: { value: '36' },
     });
