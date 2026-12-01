@@ -38,18 +38,18 @@ npm install
 composer run dev
 ```
 
-- آدرس سایت: `http://localhost:3000`
+- آدرس سایت: `http://127.0.0.1:8000`
 - آدرس API لاراول: `http://localhost:8000`
-- آدرس پنل مدیریت: `http://localhost:3000/admin`
+- آدرس پنل مدیریت: `http://127.0.0.1:8000/admin`
 - مستندات OpenAPI: `docs/openapi.yaml`
 
-فرانت‌اند با Vite اجرا می‌شود و درخواست‌های `/api` و `/storage` را به Laravel پروکسی می‌کند؛ منطق API و داده‌ها در ساختار استاندارد Laravel نگهداری می‌شوند.
+فرانت‌اند React در `resources/js/` و استایل‌ها در `resources/css/` قرار دارند. Laravel با Blade و Vite پوستهٔ برنامه و دارایی‌های buildشدهٔ `public/build/` را ارائه می‌کند؛ همهٔ درخواست‌ها از همان میزبان Laravel عبور می‌کنند.
 
 ---
 
 ## راه‌اندازی بک‌اند Laravel 13+ (PHP 8.5+)
 
-ساختار Laravel مستقیماً در ریشه پروژه قرار دارد؛ بنابراین دستورهای Artisan را از همین پوشه اجرا کنید:
+ساختار Laravel مستقیماً در ریشهٔ پروژه قرار دارد؛ بنابراین دستورهای Artisan را از همین پوشه اجرا کنید. در استقرار، `npm ci && npm run build` را اجرا کنید تا `public/build/` و فایل‌های service worker در ریشهٔ `public/` ساخته شوند؛ این خروجی‌ها باید همراه استقرار منتشر شوند:
 
 ```bash
 php artisan migrate

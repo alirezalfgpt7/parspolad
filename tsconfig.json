@@ -18,11 +18,11 @@
     "jsx": "react-jsx",
     "paths": {
       "@/*": [
-        "./*"
+        "./resources/js/*"
       ]
     },
     "allowImportingTsExtensions": true,
     "noEmit": true
   },
-  "exclude": ["dist", "backend", "منابع سایت"]
+  "exclude": ["public/build", "public/sw.js", "public/workbox-*.js", "backend", "منابع سایت"]
 }

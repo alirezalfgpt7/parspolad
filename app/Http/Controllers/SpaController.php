@@ -16,12 +16,7 @@ class SpaController extends Controller
 {
     public function show(Request $request, SpaShellRenderer $renderer, ?string $path = null)
     {
-        $shellPath = base_path('dist/index.html');
-        abort_unless(is_file($shellPath), 503, 'The frontend build is not available.');
-        $shell = file_get_contents($shellPath);
-
-        abort_unless(is_string($shell), 503, 'The frontend build is not available.');
-
+        $shell = view('spa')->render();
         $metadata = $this->metadataFor($request, trim((string) $path, '/'));
         $html = $renderer->render($shell, $metadata);
 

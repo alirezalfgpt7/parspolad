@@ -1,6 +1,7 @@
 <?php
 
 use App\Services\SpaShellRenderer;
+use Illuminate\Foundation\Vite;
 
 it('renders share metadata into the initial frontend HTML', function (): void {
     $shell = '<html><head><!-- SEO_HEAD_START --><title>Old title</title><!-- SEO_HEAD_END --></head><body></body></html>';
@@ -39,4 +40,28 @@ it('renders share metadata into the initial frontend HTML', function (): void {
         ->toContain('"email":"info@example.test"')
         ->toContain('"sameAs":["https://linkedin.com/company/example"]')
         ->not->toContain('Old title');
+});
+
+it('renders the SPA shell with Laravel Vite assets', function (): void {
+    $hotFile = tempnam(sys_get_temp_dir(), 'vite-hot-');
+    if ($hotFile === false) {
+        throw new RuntimeException('Unable to create a temporary Vite hot file.');
+    }
+
+    $vite = app(Vite::class);
+    $vite->useHotFile($hotFile);
+    file_put_contents($hotFile, 'http://localhost:5173');
+
+    try {
+        $html = view('spa')->render();
+
+        expect($html)
+            ->toContain('<div id="root"></div>')
+            ->toContain('href="/build/manifest.webmanifest"')
+            ->toContain('src="http://localhost:5173/resources/js/main.tsx"')
+            ->toContain('<!-- SEO_HEAD_START -->');
+    } finally {
+        unlink($hotFile);
+        $vite->useHotFile(public_path('hot'));
+    }
 });
