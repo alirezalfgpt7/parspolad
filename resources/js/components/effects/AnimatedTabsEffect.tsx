@@ -29,7 +29,7 @@ interface TabShapeProps {
 
 /**
  * Renders a single continuous SVG path spanning the entire tab (leading rounded shoulder + body + trailing S-curve)
- * so there is zero seam or corner gap between sections at any width or zoom factor.
+ * so there is zero seam or corner gap while flexing/animating smoothly across ResizeObserver frames.
  */
 const TabSingleShapeSvg: React.FC<TabShapeProps> = ({ buttonRef, gradientId }) => {
   const [size, setSize] = useState<{ width: number; height: number }>({ width: 170, height: 52 });
@@ -38,8 +38,9 @@ const TabSingleShapeSvg: React.FC<TabShapeProps> = ({ buttonRef, gradientId }) =
     const element = buttonRef.current;
     if (!element) return;
 
+    let frameId: number | null = null;
     const measure = () => {
-      const width = Math.max(64, Math.round(element.offsetWidth));
+      const width = Math.max(48, Math.round(element.offsetWidth));
       const height = Math.max(36, Math.round(element.offsetHeight));
       setSize((prev) => (prev.width === width && prev.height === height ? prev : { width, height }));
     };
@@ -47,9 +48,15 @@ const TabSingleShapeSvg: React.FC<TabShapeProps> = ({ buttonRef, gradientId }) =
     measure();
 
     if (typeof ResizeObserver === 'undefined') return;
-    const observer = new ResizeObserver(measure);
+    const observer = new ResizeObserver(() => {
+      if (frameId !== null) cancelAnimationFrame(frameId);
+      frameId = requestAnimationFrame(measure);
+    });
     observer.observe(element);
-    return () => observer.disconnect();
+    return () => {
+      if (frameId !== null) cancelAnimationFrame(frameId);
+      observer.disconnect();
+    };
   }, [buttonRef]);
 
   const w = size.width;
@@ -76,8 +83,8 @@ const TabSingleShapeSvg: React.FC<TabShapeProps> = ({ buttonRef, gradientId }) =
     >
       <defs>
         <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="var(--tab-bg-top)" />
-          <stop offset="100%" stopColor="var(--tab-bg-bottom)" />
+          <stop offset="0%" className="modern-tab-stop-top" />
+          <stop offset="100%" className="modern-tab-stop-bottom" />
         </linearGradient>
       </defs>
       <path
@@ -97,6 +104,7 @@ interface TabItemButtonProps {
   gradientId: string;
   isActive: boolean;
   isHighlighted: boolean;
+  isFanned: boolean;
   orientation: 'horizontal' | 'vertical';
   registerButton: (id: string, el: HTMLButtonElement | null) => void;
   onSelect: () => void;
@@ -110,6 +118,7 @@ const TabItemButton: React.FC<TabItemButtonProps> = ({
   gradientId,
   isActive,
   isHighlighted,
+  isFanned,
   orientation,
   registerButton,
   onSelect,
@@ -127,15 +136,19 @@ const TabItemButton: React.FC<TabItemButtonProps> = ({
       type="button"
       role="tab"
       aria-selected={isActive}
+      aria-label={item.label}
       tabIndex={isActive ? 0 : -1}
       data-active={isActive}
       data-highlighted={isHighlighted}
       data-tone={index % 5}
-      onClick={onSelect}
+      onClick={() => {
+        onSelect();
+        localRef.current?.scrollIntoView?.({ inline: 'nearest', block: 'nearest', behavior: 'smooth' });
+      }}
       onMouseEnter={onHighlight}
       onFocus={onHighlight}
       onKeyDown={onKeyDown}
-      title={item.label}
+      title={isFanned && !isActive && !isHighlighted ? item.label : undefined}
       className="modern-tab"
     >
       {orientation === 'horizontal' && (
@@ -172,8 +185,8 @@ const TabItemButton: React.FC<TabItemButtonProps> = ({
 };
 
 /**
- * Overlapping curved folder-style tabs (horizontal, multi-row wrap capable) with compact vertical list fallback.
- * Derives stepped palette from active theme CSS variables (--theme-primary, --theme-card-surface).
+ * Overlapping curved folder-style tabs (horizontal) with fanned playing-card deck behavior when > 5 tabs
+ * so all tabs fit cleanly on a single row and expand smoothly on hover/click, plus vertical sidebar mode.
  */
 export const AnimatedTabsEffect: React.FC<AnimatedTabsEffectProps> = ({
   items,
@@ -190,6 +203,7 @@ export const AnimatedTabsEffect: React.FC<AnimatedTabsEffectProps> = ({
   const highlightedId = hoveredId && items.some((item) => item.id === hoveredId)
     ? hoveredId
     : activeId;
+  const isFanned = orientation === 'horizontal' && items.length > 5;
 
   const registerButton = (id: string, element: HTMLButtonElement | null) => {
     buttonRefs.current[id] = element;
@@ -249,6 +263,7 @@ export const AnimatedTabsEffect: React.FC<AnimatedTabsEffectProps> = ({
       className={cn('modern-tabs-shell', className)}
       aria-label={ariaLabel}
       data-orientation={orientation}
+      data-fanned={isFanned}
       dir={dir}
       onMouseLeave={() => setHoveredId(null)}
       onBlur={(event) => {
@@ -271,6 +286,7 @@ export const AnimatedTabsEffect: React.FC<AnimatedTabsEffectProps> = ({
             gradientId={`${baseGradientId}-shape-${index}`}
             isActive={item.id === activeId}
             isHighlighted={item.id === highlightedId}
+            isFanned={isFanned}
             orientation={orientation}
             registerButton={registerButton}
             onSelect={() => onChange(item.id)}

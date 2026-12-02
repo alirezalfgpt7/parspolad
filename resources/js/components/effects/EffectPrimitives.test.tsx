@@ -128,6 +128,31 @@ describe('effect primitives & standalone effects', () => {
     expect(targetTab.getAttribute('data-highlighted')).toBe('false');
   });
 
+  it('enables single-row fanned card deck mode when more than five tabs exist', () => {
+    const { container } = render(
+      <AnimatedTabsEffect
+        items={[
+          { id: 't1', label: 'شرکت', description: 'هویت' },
+          { id: 't2', label: 'تماس', description: 'شبکه‌ها' },
+          { id: 't3', label: 'ایمیل', description: 'قالب‌ها' },
+          { id: 't4', label: 'پیامک', description: 'پنل' },
+          { id: 't5', label: 'ایونت', description: 'اعلان' },
+          { id: 't6', label: 'سئو', description: 'نقشه' },
+          { id: 't7', label: 'پشتیبان', description: 'دیتابیس' },
+        ]}
+        activeId="t1"
+        onChange={vi.fn()}
+      />
+    );
+
+    const nav = container.querySelector('nav');
+    expect(nav?.getAttribute('data-fanned')).toBe('true');
+    const lastTab = screen.getByRole('tab', { name: 'پشتیبان' });
+    fireEvent.mouseEnter(lastTab);
+    expect(lastTab.getAttribute('data-highlighted')).toBe('true');
+    expect(lastTab.getAttribute('title')).toBeNull();
+  });
+
   it('supports a compact vertical tab layout', () => {
     const { container } = render(
       <AnimatedTabsEffect
