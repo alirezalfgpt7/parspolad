@@ -8,6 +8,7 @@ use App\Http\Requests\Auth\LoginRequest;
 use App\Http\Resources\UserResource;
 use App\Models\Setting;
 use App\Models\User;
+use App\Services\NotificationEventDispatcher;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -16,7 +17,7 @@ use PragmaRX\Google2FA\Google2FA;
 
 class AuthController extends Controller
 {
-    public function login(LoginRequest $request): JsonResponse
+    public function login(LoginRequest $request, NotificationEventDispatcher $notifications): JsonResponse
     {
         $user = User::query()->where('email', $request->string('email'))->first();
 
@@ -40,6 +41,11 @@ class AuthController extends Controller
         }
 
         $token = $user->createToken('portal-spa')->plainTextToken;
+        $notifications->dispatch('user_login', [
+            'name' => $user->name,
+            'email' => $user->email,
+            'phone' => $user->phone,
+        ]);
 
         return response()->json([
             'token' => $token,
@@ -52,7 +58,7 @@ class AuthController extends Controller
         return response()->json(['user' => new UserResource($request->user())]);
     }
 
-    public function register(Request $request): JsonResponse
+    public function register(Request $request, NotificationEventDispatcher $notifications): JsonResponse
     {
         $registrationSetting = Setting::query()->where('key', 'allow_registration')->value('value');
         if ($registrationSetting !== null && ! filter_var($registrationSetting, FILTER_VALIDATE_BOOLEAN)) {
@@ -78,6 +84,11 @@ class AuthController extends Controller
         ]);
         $user->assignRole(UserRoleEnum::CLIENT->value);
         $token = $user->createToken('portal-spa')->plainTextToken;
+        $notifications->dispatch('user_registered', [
+            'name' => $user->name,
+            'email' => $user->email,
+            'phone' => $user->phone,
+        ]);
 
         return response()->json([
             'token' => $token,

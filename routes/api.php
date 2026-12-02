@@ -12,6 +12,7 @@ use App\Http\Controllers\Api\V1\MediaDownloadController;
 use App\Http\Controllers\Api\V1\MediaOptimizationController;
 use App\Http\Controllers\Api\V1\MediaPreviewController;
 use App\Http\Controllers\Api\V1\MediaThumbnailController;
+use App\Http\Controllers\Api\V1\NotificationEventController;
 use App\Http\Controllers\Api\V1\PhotoAlbumController;
 use App\Http\Controllers\Api\V1\ProductController;
 use App\Http\Controllers\Api\V1\ProjectController;
@@ -181,6 +182,16 @@ Route::prefix('v1')->middleware(MaintenanceMode::class)->group(function (): void
             Route::post('/settings/email/test', [SettingsController::class, 'testEmail']);
             Route::put('/settings/sms', [SettingsController::class, 'updateSms']);
             Route::post('/settings/sms/test', [SettingsController::class, 'testSms']);
+            Route::get('/events', [NotificationEventController::class, 'index']);
+            Route::put('/events/{eventKey}', [NotificationEventController::class, 'updateEvent'])
+                ->where('eventKey', '[a-z_]+');
+            Route::post('/events/send', [NotificationEventController::class, 'sendCustom']);
+            Route::post('/notification-recipients', [NotificationEventController::class, 'storeRecipient']);
+            Route::put('/notification-recipients/{recipient}', [NotificationEventController::class, 'updateRecipient'])
+                ->whereNumber('recipient');
+            Route::delete('/notification-recipients/{recipient}', [NotificationEventController::class, 'destroyRecipient'])
+                ->whereNumber('recipient');
+            Route::post('/notification-recipients/bulk', [NotificationEventController::class, 'bulkRecipients']);
 
             Route::get('/users', [AdminResourceController::class, 'users'])->middleware('permission:users.view');
             Route::post('/users', [AdminResourceController::class, 'storeUser']);
@@ -222,16 +233,16 @@ Route::prefix('v1')->middleware(MaintenanceMode::class)->group(function (): void
 
             Route::get('/content-resources', [AdminContentController::class, 'resources']);
             Route::get('/content-schema/{resource}', [AdminContentController::class, 'schema'])
-                ->where('resource', 'categories|product-categories|machinery-categories|faqs|services|machinery|departments|team|partners|articles|article-categories|pages|banners|kpis|notification-templates');
+                ->where('resource', 'categories|product-categories|machinery-categories|faqs|services|machinery|departments|team|partners|articles|article-categories|pages|banners|kpis|notification-templates|notification-groups');
             Route::get('/{resource}', [AdminContentController::class, 'index'])
-                ->where('resource', 'categories|product-categories|machinery-categories|faqs|services|machinery|departments|team|partners|articles|article-categories|pages|banners|kpis|notification-templates');
+                ->where('resource', 'categories|product-categories|machinery-categories|faqs|services|machinery|departments|team|partners|articles|article-categories|pages|banners|kpis|notification-templates|notification-groups');
             Route::post('/{resource}', [AdminContentController::class, 'store'])
-                ->where('resource', 'categories|product-categories|machinery-categories|faqs|services|machinery|departments|team|partners|articles|article-categories|pages|banners|kpis|notification-templates');
+                ->where('resource', 'categories|product-categories|machinery-categories|faqs|services|machinery|departments|team|partners|articles|article-categories|pages|banners|kpis|notification-templates|notification-groups');
             Route::put('/{resource}/{id}', [AdminContentController::class, 'update'])
-                ->where('resource', 'categories|product-categories|machinery-categories|faqs|services|machinery|departments|team|partners|articles|article-categories|pages|banners|kpis|notification-templates')
+                ->where('resource', 'categories|product-categories|machinery-categories|faqs|services|machinery|departments|team|partners|articles|article-categories|pages|banners|kpis|notification-templates|notification-groups')
                 ->whereNumber('id');
             Route::delete('/{resource}/{id}', [AdminContentController::class, 'destroy'])
-                ->where('resource', 'categories|product-categories|machinery-categories|faqs|services|machinery|departments|team|partners|articles|article-categories|pages|banners|kpis|notification-templates')
+                ->where('resource', 'categories|product-categories|machinery-categories|faqs|services|machinery|departments|team|partners|articles|article-categories|pages|banners|kpis|notification-templates|notification-groups')
                 ->whereNumber('id');
         });
     });

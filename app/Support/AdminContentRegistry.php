@@ -10,6 +10,7 @@ use App\Models\Faq;
 use App\Models\Kpi;
 use App\Models\MachineryAsset;
 use App\Models\MachineryCategory;
+use App\Models\NotificationRecipientGroup;
 use App\Models\NotificationTemplate;
 use App\Models\Page;
 use App\Models\Partner;
@@ -36,6 +37,7 @@ class AdminContentRegistry
         'banners' => Banner::class,
         'kpis' => Kpi::class,
         'notification-templates' => NotificationTemplate::class,
+        'notification-groups' => NotificationRecipientGroup::class,
     ];
 
     public const PERMISSIONS = [
@@ -54,6 +56,7 @@ class AdminContentRegistry
         'banners' => 'pages.manage',
         'kpis' => 'pages.manage',
         'notification-templates' => 'settings.manage',
+        'notification-groups' => 'settings.manage',
     ];
 
     public const REQUIRED_FIELDS = [
@@ -72,6 +75,7 @@ class AdminContentRegistry
         'banners' => ['title_fa', 'title_en', 'image_url'],
         'kpis' => ['key', 'label_fa', 'label_en', 'value'],
         'notification-templates' => ['event_key', 'name_fa', 'channel', 'subject_fa'],
+        'notification-groups' => ['slug', 'name_fa'],
     ];
 
     public const RESOURCE_LABELS = [
@@ -90,6 +94,7 @@ class AdminContentRegistry
         'banners' => ['fa' => 'بنرها', 'en' => 'Banners'],
         'kpis' => ['fa' => 'شاخص‌های آماری', 'en' => 'Performance indicators'],
         'notification-templates' => ['fa' => 'قالب‌های اعلان', 'en' => 'Notification templates'],
+        'notification-groups' => ['fa' => 'گروه‌های مخاطبان اعلان', 'en' => 'Notification recipient groups'],
     ];
 
     private const RESOURCE_GUIDANCE = [
@@ -157,6 +162,12 @@ class AdminContentRegistry
             'description_fa' => 'نام و لوگوی کارفرمایان و شرکای سازمان.',
             'usage_fa' => 'در اسلایدر شرکا و کارفرمایان سایت نمایش داده می‌شود.',
             'public_path' => '/#home-partners',
+            'related_admin_path' => null,
+        ],
+        'notification-groups' => [
+            'description_fa' => 'گروه‌های قابل انتخاب برای دسته‌بندی مخاطبان اعلان و ارسال پیام‌های گروهی.',
+            'usage_fa' => 'در دفترچهٔ مخاطبان ایونت‌ها برای انتخاب گیرندگان ایمیل و پیامک استفاده می‌شود.',
+            'public_path' => null,
             'related_admin_path' => null,
         ],
     ];

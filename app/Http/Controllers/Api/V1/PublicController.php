@@ -26,6 +26,7 @@ use App\Models\Service;
 use App\Models\TeamMember;
 use App\Services\BootstrapService;
 use App\Services\HomepageSectionsService;
+use App\Services\NotificationEventDispatcher;
 use App\Services\SitemapService;
 use App\Services\TicketService;
 use Illuminate\Http\JsonResponse;
@@ -167,26 +168,32 @@ class PublicController extends Controller
 
         $projects = $projects->map(function ($item) {
             $item->image_url = $item->cover_image ?: null;
+
             return $item;
         });
         $products = $products->map(function ($item) {
             $item->image_url = $item->image_url ?: null;
+
             return $item;
         });
         $services = $services->map(function ($item) {
             $item->image_url = $item->image_url ?: null;
+
             return $item;
         });
         $licenses = $licenses->map(function ($item) {
             $item->image_url = $item->image_url ?: null;
+
             return $item;
         });
         $articles = $articles->map(function ($item) {
             $item->image_url = $item->cover_image ?: null;
+
             return $item;
         });
         $pages = $pages->map(function ($item) {
             $item->image_url = $item->meta_image ?: null;
+
             return $item;
         });
         $albums = $albums->map(function ($item) {
@@ -195,18 +202,22 @@ class PublicController extends Controller
                 ?: $item->cover?->url
                 ?: null;
             unset($item->cover);
+
             return $item;
         });
         $contracts = $contracts->map(function ($item) {
             $item->image_url = null;
+
             return $item;
         });
         $faqs = $faqs->map(function ($item) {
             $item->image_url = null;
+
             return $item;
         });
         $machinery = $machinery->map(function ($item) {
             $item->image_url = $item->image_url ?: null;
+
             return $item;
         });
 
@@ -478,8 +489,11 @@ class PublicController extends Controller
         return response()->json(['ok' => true]);
     }
 
-    public function submitContact(StoreContactMessageRequest $request, TicketService $tickets): JsonResponse
-    {
+    public function submitContact(
+        StoreContactMessageRequest $request,
+        TicketService $tickets,
+        NotificationEventDispatcher $notifications,
+    ): JsonResponse {
         $data = $request->safe()->except(['captcha', 'captcha_key', 'website']);
         $message = $data['type'] === 'ticket'
             ? $tickets->open($data + ['status' => 'new'])
@@ -493,6 +507,14 @@ class PublicController extends Controller
             bodyEn: "{$message->name}: {$message->subject}",
             channel: NotificationChannelEnum::IN_APP,
         );
+        $notifications->dispatch('contact_request_received', [
+            'name' => $message->name,
+            'email' => $message->email,
+            'phone' => $message->phone,
+            'subject' => $message->subject,
+            'message' => $message->message,
+            'type' => $message->type,
+        ]);
 
         return response()->json([
             'message' => 'درخواست شما با موفقیت ثبت شد.',

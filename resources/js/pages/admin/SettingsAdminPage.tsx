@@ -1,6 +1,7 @@
 import React, { useEffect, useId, useState } from 'react';
 import {
   Building2,
+  BellRing,
   ChevronDown,
   Database,
   Download,
@@ -30,13 +31,14 @@ import { AnimatedTabsEffect, EffectAction, EffectTabPanel } from '../../componen
 import { DynamicLucideIcon, LUCIDE_ICON_REGISTRY } from '../../components/ui/LucideIconMap.tsx';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog.tsx';
 import { ColorPicker } from '../../components/ui/ColorPicker.tsx';
+import { NotificationEventsPanel } from './NotificationEventsPanel.tsx';
 import {
   DEFAULT_SITE_IMAGE_URL,
   DEFAULT_INFO_BAR_ICON_COLOR,
   DEFAULT_INFO_BAR_ICON_HOVER_COLOR,
 } from '../../utils/brandingDefaults.ts';
 
-type SettingsTabId = 'company' | 'social' | 'email' | 'sms' | 'map_seo' | 'backup' | 'logs';
+type SettingsTabId = 'company' | 'social' | 'email' | 'sms' | 'events' | 'map_seo' | 'backup' | 'logs';
 
 const settingsTabs: Array<{
   id: SettingsTabId;
@@ -48,6 +50,7 @@ const settingsTabs: Array<{
   { id: 'social', label: 'نوار تماس و شبکه‌های اجتماعی', description: 'راه‌های ارتباطی سایت', icon: Share2 },
   { id: 'email', label: 'تنظیمات ایمیل و قالب HTML', description: 'ارسال ایمیل و قالب‌ها', icon: Mail },
   { id: 'sms', label: 'تنظیمات پنل پیامک (SMS)', description: 'سرویس و ارسال پیامک', icon: MessageSquareText },
+  { id: 'events', label: 'ایونت‌ها و مخاطبان', description: 'قواعد اعلان و دفترچهٔ ارسال', icon: BellRing },
   { id: 'map_seo', label: 'نقشه، سئو و حالت نگهداری', description: 'نمایش و تنظیمات سایت', icon: MapPinned },
   { id: 'backup', label: 'پشتیبان‌گیری دیتابیس', description: 'نسخه‌برداری و بازیابی', icon: Database },
   { id: 'logs', label: 'نگهداری لاگ‌ها', description: 'سیاست نگهداری گزارش‌ها', icon: ScrollText },
@@ -528,7 +531,7 @@ export const SettingsAdminPage: React.FC = () => {
         eyebrow="System settings"
         title="مرکز تنظیمات"
         description="مدیریت یکپارچهٔ پیکربندی و اطلاعات سامانه"
-        actions={tab !== 'backup' ? (
+        actions={tab !== 'backup' && tab !== 'events' ? (
           <EffectAction
             type="button"
             onClick={saveCurrentTab}
@@ -989,6 +992,8 @@ export const SettingsAdminPage: React.FC = () => {
         </EffectTabPanel>
         </SettingsSection>
       )}
+
+      {tab === 'events' && <NotificationEventsPanel addToast={addToast} />}
 
       {tab === 'map_seo' && (
         <SettingsSection
