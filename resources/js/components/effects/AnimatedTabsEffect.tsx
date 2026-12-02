@@ -26,11 +26,11 @@ interface TabShapeProps {
 }
 
 /**
- * Renders a single symmetric slanted-trapezoid SVG folder tab path matching the browser-tab silhouette
- * (gentle flared bottom feet, ~14px slanted sides, softly rounded top shoulders) with zero seams.
+ * Renders a crisp symmetric trapezoid folder-tab SVG (clean straight diagonal sides,
+ * tangent-continuous rounded top shoulders, flat baseline with no bottom flared feet or bottom border).
  */
 const TabSingleShapeSvg: React.FC<TabShapeProps> = ({ buttonRef, gradientId }) => {
-  const [size, setSize] = useState<{ width: number; height: number }>({ width: 150, height: 42 });
+  const [size, setSize] = useState<{ width: number; height: number }>({ width: 140, height: 38 });
 
   useEffect(() => {
     const element = buttonRef.current;
@@ -38,7 +38,7 @@ const TabSingleShapeSvg: React.FC<TabShapeProps> = ({ buttonRef, gradientId }) =
 
     let frameId: number | null = null;
     const measure = () => {
-      const width = Math.max(64, Math.round(element.offsetWidth));
+      const width = Math.max(68, Math.round(element.offsetWidth));
       const height = Math.max(32, Math.round(element.offsetHeight));
       setSize((prev) => (prev.width === width && prev.height === height ? prev : { width, height }));
     };
@@ -59,20 +59,27 @@ const TabSingleShapeSvg: React.FC<TabShapeProps> = ({ buttonRef, gradientId }) =
 
   const w = size.width;
   const h = size.height;
-  const slope = Math.min(14, Math.floor(w / 5));
-  const corner = Math.min(6, Math.floor(h / 5));
+  const slope = Math.min(14, Math.floor(w * 0.18));
+  const r = Math.min(8, Math.floor(h * 0.24));
+  const dx = Math.max(1, slope - 0.5);
+  const dy = Math.max(1, h - 0.75);
+  const legLen = Math.hypot(dx, dy);
+  const insetRatio = Math.min(0.45, r / legLen);
+  const lx = slope - dx * insetRatio;
+  const ly = 0.75 + dy * insetRatio;
+  const rx = w - slope + dx * insetRatio;
+  const ry = ly;
 
-  const pathData = [
-    `M 0.75,${h - 0.5}`,
-    `Q 3.75,${h - 0.5} 5.25,${h - 4}`,
-    `L ${slope - 1.5},${corner + 0.75}`,
-    `Q ${slope},0.75 ${slope + corner},0.75`,
-    `L ${w - slope - corner},0.75`,
-    `Q ${w - slope},0.75 ${w - slope + 1.5},${corner + 0.75}`,
-    `L ${w - 5.25},${h - 4}`,
-    `Q ${w - 3.75},${h - 0.5} ${w - 0.75},${h - 0.5}`,
-    'Z',
+  const outlinePath = [
+    `M 0.5,${h}`,
+    `L ${lx.toFixed(2)},${ly.toFixed(2)}`,
+    `Q ${slope},0.75 ${slope + r},0.75`,
+    `L ${w - slope - r},0.75`,
+    `Q ${w - slope},0.75 ${rx.toFixed(2)},${ry.toFixed(2)}`,
+    `L ${w - 0.5},${h}`,
   ].join(' ');
+
+  const fillPath = `${outlinePath} Z`;
 
   return (
     <svg
@@ -87,9 +94,10 @@ const TabSingleShapeSvg: React.FC<TabShapeProps> = ({ buttonRef, gradientId }) =
           <stop offset="100%" className="modern-tab-stop-bottom" />
         </linearGradient>
       </defs>
+      <path d={fillPath} fill={`url(#${gradientId})`} />
       <path
-        d={pathData}
-        fill={`url(#${gradientId})`}
+        d={outlinePath}
+        fill="none"
         stroke="var(--tab-stroke)"
         strokeWidth="1"
         strokeLinejoin="round"
@@ -185,8 +193,9 @@ const TabItemButton: React.FC<TabItemButtonProps> = ({
 };
 
 /**
- * Compact overlapping slanted-folder tabs with fanned playing-card deck expansion when > 5 tabs exist,
- * natural intrinsic sizing (never full-width stretched for 2 tabs), theme palette inheritance, and vertical mode.
+ * Compact overlapping trapezoid folder tabs flush along a unified baseline,
+ * natural unstretched sizing for small tab sets, smooth in-place horizontal deck expansion (> 5 tabs),
+ * theme-derived tonal steps, and compact vertical sidebar support.
  */
 export const AnimatedTabsEffect: React.FC<AnimatedTabsEffectProps> = ({
   items,
