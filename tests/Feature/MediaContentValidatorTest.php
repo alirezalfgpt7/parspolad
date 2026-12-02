@@ -26,6 +26,16 @@ it('rejects SVG uploads rather than serving active content', function (): void {
         ->toThrow(HttpException::class);
 });
 
+it('accepts WebP images and WebM videos', function (): void {
+    $webp = file_get_contents(base_path('public/storage/products/liner-hanger.webp'));
+    $webm = "\x1A\x45\xDF\xA3".str_repeat("\0", 128);
+
+    expect(app(MediaContentValidator::class)->validate('product.webp', $webp))
+        ->toBe('image/webp')
+        ->and(app(MediaContentValidator::class)->validate('clip.webm', $webm))
+        ->toBe('video/webm');
+});
+
 it('rejects a spoofed media upload before it is stored', function (): void {
     $this->seed(DatabaseSeeder::class);
     $admin = User::role('super_admin')->firstOrFail();

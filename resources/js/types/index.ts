@@ -150,23 +150,29 @@ export interface Slide {
   slider_id: number;
   title_fa: string;
   title_en: string;
-  subtitle_fa: string;
-  subtitle_en: string;
-  cta_text_fa: string;
-  cta_text_en: string;
+  subtitle_fa: string | null;
+  subtitle_en: string | null;
+  cta_text_fa: string | null;
+  cta_text_en: string | null;
   cta_link: string;
   media_type: 'image' | 'video';
   desktop_media: string;
-  mobile_media: string;
+  mobile_media: string | null;
+  media_fit: 'cover' | 'contain' | 'fill';
+  media_position: 'center' | 'top' | 'bottom' | 'left' | 'right';
+  mobile_media_type: 'image' | 'video';
+  mobile_media_fit: 'cover' | 'contain' | 'fill';
+  mobile_media_position: 'center' | 'top' | 'bottom' | 'left' | 'right';
   text_position: 'right' | 'center' | 'left';
   text_color: string;
   button_color: string;
-  overlay_gradient: string;
+  overlay_gradient: string | null;
   duration_ms: number;
   transition_duration_ms: number;
   effect: SlideEffect;
   text_animation: SlideTextAnimation;
   particles_enabled: boolean;
+  particles_position?: 'over' | 'under';
   sort_order: number;
   is_active: boolean;
 }
@@ -178,6 +184,7 @@ export interface Slider {
   title_en: string;
   page_slug: string;
   is_active: boolean;
+  pause_on_hover?: boolean;
   slides: Slide[];
 }
 

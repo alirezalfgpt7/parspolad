@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { MediaFile } from '../../types/index.ts';
 import { MediaLibraryPreview } from './MediaLibraryPreview.tsx';
@@ -60,5 +60,24 @@ describe('MediaLibraryPreview', () => {
 
     expect(video?.getAttribute('src')).toBe('/api/v1/media/4/preview');
     expect(video?.getAttribute('poster')).toBe('/api/v1/media/3/thumbnail');
+    expect(video?.hasAttribute('controls')).toBe(true);
+    expect(video?.getAttribute('preload')).toBe('metadata');
+  });
+
+  it('falls back to the original video when its optimized preview is unavailable', () => {
+    const { container } = render(
+      <MediaLibraryPreview item={mediaFile({
+        url: '/storage/uploads/animation.webm',
+        preview_url: '/api/v1/media/3/preview',
+        optimized_preview_url: '/api/v1/media/4/preview',
+        mime_type: 'video/webm',
+        extension: 'webm',
+      })} />,
+    );
+    const video = container.querySelector('video');
+    expect(video?.getAttribute('src')).toBe('/api/v1/media/4/preview');
+    fireEvent.error(video!);
+
+    expect(container.querySelector('video')?.getAttribute('src')).toBe('/api/v1/media/3/preview');
   });
 });

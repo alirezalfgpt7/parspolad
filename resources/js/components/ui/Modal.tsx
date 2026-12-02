@@ -10,6 +10,7 @@ interface ModalProps {
   title: string;
   children: React.ReactNode;
   size?: 'sm' | 'md' | 'lg' | 'xl';
+  fixedHeight?: boolean;
 }
 
 export const Modal: React.FC<ModalProps> = ({
@@ -18,6 +19,7 @@ export const Modal: React.FC<ModalProps> = ({
   title,
   children,
   size = 'lg',
+  fixedHeight = false,
 }) => {
   const titleId = useId();
 
@@ -42,7 +44,8 @@ export const Modal: React.FC<ModalProps> = ({
     <div className="effect-modal-backdrop fixed inset-0 z-100 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs">
       <div
         className={cn(
-          'theme-solid-surface effect-modal-panel flex max-h-[90vh] w-full flex-col overflow-hidden rounded-2xl border border-(--theme-border) bg-(--theme-surface) text-(--theme-text) shadow-2xl',
+          'theme-solid-surface effect-modal-panel flex w-full flex-col overflow-hidden rounded-2xl border border-(--theme-border) bg-(--theme-surface) text-(--theme-text) shadow-2xl',
+          fixedHeight ? 'h-[63vh] max-h-[63vh]' : 'max-h-[90vh]',
           sizeMap[size]
         )}
         style={{ backgroundColor: 'var(--theme-surface)', backdropFilter: 'none' }}
@@ -50,18 +53,27 @@ export const Modal: React.FC<ModalProps> = ({
         aria-modal="true"
         aria-labelledby={titleId}
       >
-        <div className="flex items-center justify-between border-b border-(--theme-border) px-5 py-4">
-          <h3 id={titleId} className="text-base font-bold text-(--theme-text)">{title}</h3>
+        <div className={cn(
+          'flex shrink-0 items-center justify-between border-b border-(--theme-border)',
+          fixedHeight ? 'px-4 py-2' : 'px-5 py-4',
+        )}>
+          <h3 id={titleId} className={cn(
+            'font-bold text-(--theme-text)',
+            fixedHeight ? 'text-sm' : 'text-base',
+          )}>{title}</h3>
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg p-1.5 text-(--theme-text-muted) transition-colors hover:bg-(--theme-surface-muted) hover:text-(--theme-text)"
+            className={cn(
+              'rounded-lg text-(--theme-text-muted) transition-colors hover:bg-(--theme-surface-muted) hover:text-(--theme-text)',
+              fixedHeight ? 'p-1' : 'p-1.5',
+            )}
             aria-label="بستن"
           >
-            <X className="h-5 w-5" />
+            <X className={fixedHeight ? 'h-4 w-4' : 'h-5 w-5'} />
           </button>
         </div>
-        <div className="overflow-y-auto p-5">{children}</div>
+        <div className={fixedHeight ? 'min-h-0 flex-1 overflow-hidden p-3' : 'overflow-y-auto p-5'}>{children}</div>
       </div>
     </div>,
     document.body,

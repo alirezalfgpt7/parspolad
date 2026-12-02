@@ -308,7 +308,7 @@ export const ContractsAdminPage: React.FC = () => {
               <span className="block">شرح انگلیسی قرارداد (اختیاری)</span>
               <textarea value={contractModal.scope_en || ''} onChange={(event) => setContractModal({ ...contractModal, scope_en: event.target.value })} dir="ltr" rows={3} className="w-full rounded-xl border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text)" />
             </label>
-            <FileUploader folder="documents" currentUrl={contractModal.document_url || undefined} label="پیوست PDF قرارداد" onUploaded={(url) => setContractModal({ ...contractModal, document_url: url })} />
+            <FileUploader folder="documents" currentUrl={contractModal.document_url || undefined} label="پیوست PDF قرارداد" requiresAuth={contractModal.requires_auth ?? false} onUploaded={(url) => setContractModal({ ...contractModal, document_url: url })} />
             <label className="flex items-center gap-2 text-xs text-(--theme-text)">
               <input type="checkbox" checked={contractModal.requires_auth ?? false} onChange={(event) => setContractModal({ ...contractModal, requires_auth: event.target.checked })} />
               فایل قرارداد فقط برای کاربران مجاز قابل دریافت باشد

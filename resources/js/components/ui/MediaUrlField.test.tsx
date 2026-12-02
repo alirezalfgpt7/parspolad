@@ -40,4 +40,13 @@ describe('MediaUrlField', () => {
 
     expect(onChange).toHaveBeenCalledWith('/api/v1/media/57/preview#video');
   });
+
+  it('does not filter library media by visibility for public slide fields', () => {
+    apiRequestMock.mockResolvedValue({ data: [], meta: { last_page: 1 } });
+
+    render(<MediaUrlField label="رسانه اسلاید" value="" onChange={vi.fn()} publicOnly />);
+    fireEvent.click(screen.getByRole('button', { name: 'انتخاب از کتابخانه رسانه' }));
+
+    expect(apiRequestMock).toHaveBeenCalledWith('/admin/media?page=1&per_page=40&type=images');
+  });
 });

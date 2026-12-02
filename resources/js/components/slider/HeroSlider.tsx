@@ -68,7 +68,10 @@ const AnimatedHeadline: React.FC<{
   );
 };
 
-export const HeroSlider: React.FC<{ slides: Slide[] }> = ({ slides }) => {
+export const HeroSlider: React.FC<{ slides: Slide[]; pauseOnHover?: boolean }> = ({
+  slides,
+  pauseOnHover = true,
+}) => {
   const language = useAppStore((state) => state.language);
   const theme = useAppStore((state) => state.previewTheme || state.bootstrap?.theme);
   const landingHeaderSettings = {
@@ -77,6 +80,7 @@ export const HeroSlider: React.FC<{ slides: Slide[] }> = ({ slides }) => {
   };
   const shouldReduceMotion = usePrefersReducedMotion();
   const [activeIndex, setActiveIndex] = useState(0);
+  const [videoPlaybackFailures, setVideoPlaybackFailures] = useState<Set<number>>(() => new Set());
   const videoRefs = useRef(new Map<number, HTMLVideoElement>());
   const [isMobile, setIsMobile] = useState(
     () => typeof window !== 'undefined' && window.innerWidth < 768,
@@ -129,10 +133,28 @@ export const HeroSlider: React.FC<{ slides: Slide[] }> = ({ slides }) => {
   }, [activeIndex, activeSlides, isPaused, selectedSlide?.duration_ms, shouldReduceMotion]);
 
   useEffect(() => {
+    let effectIsCurrent = true;
     videoRefs.current.forEach((video, slideId) => {
-      if (slideId !== selectedSlide?.id || shouldReduceMotion) video.pause();
+      if (slideId !== selectedSlide?.id) {
+        video.pause();
+        return;
+      }
+
+      video.muted = true;
+      try {
+        void video.play().catch(() => {
+          if (effectIsCurrent) {
+            setVideoPlaybackFailures((current) => new Set(current).add(slideId));
+          }
+        });
+      } catch {
+        setVideoPlaybackFailures((current) => new Set(current).add(slideId));
+      }
     });
-  }, [selectedSlide?.id, shouldReduceMotion]);
+    return () => {
+      effectIsCurrent = false;
+    };
+  }, [isMobile, selectedSlide?.desktop_media, selectedSlide?.id, selectedSlide?.mobile_media]);
 
   useEffect(() => {
     if (activeIndex >= activeSlides.length) setActiveIndex(0);
@@ -150,24 +172,32 @@ export const HeroSlider: React.FC<{ slides: Slide[] }> = ({ slides }) => {
       style={{ height: `calc(100dvh - ${headerHeight}px)` }}
       aria-roledescription="carousel"
       aria-label={language === 'fa' ? 'اسلایدر صفحه' : 'Page slider'}
-      onPointerEnter={() => setIsPaused(true)}
+      onPointerEnter={() => setIsPaused(pauseOnHover)}
       onPointerLeave={() => setIsPaused(false)}
-      onFocusCapture={() => setIsPaused(true)}
+      onFocusCapture={(event) => {
+        if (pauseOnHover || !event.currentTarget.matches(':hover')) setIsPaused(true);
+      }}
       onBlurCapture={(event) => {
         if (!(event.relatedTarget instanceof Node) || !event.currentTarget.contains(event.relatedTarget)) {
-          setIsPaused(false);
+          if (!pauseOnHover || !event.currentTarget.matches(':hover')) setIsPaused(false);
         }
       }}
     >
       {activeSlides.map((slide, index) => {
         const active = activeIndex === index;
         const transitionDuration = slide.transition_duration_ms || DEFAULT_SLIDE_TRANSITION_DURATION_MS;
-        const hasMobileMedia = isMobile && Boolean(slide.mobile_media);
-        const mediaSrc = mediaUrl(hasMobileMedia ? slide.mobile_media : slide.desktop_media);
-        const showVideo = isVideoMediaUrl(mediaSrc);
-        const videoPoster = slide.mobile_media && !isVideoMediaUrl(slide.mobile_media)
-          ? mediaUrl(slide.mobile_media)
-          : mediaUrl('/storage/hero/hero-banner.jpg');
+        const mobileMedia = slide.mobile_media || '';
+        const hasMobileMedia = isMobile && mobileMedia !== '';
+        const selectedMedia = hasMobileMedia ? mobileMedia : slide.desktop_media;
+        const mediaSrc = mediaUrl(selectedMedia);
+        const selectedMediaType = hasMobileMedia
+          ? slide.mobile_media_type || (isVideoMediaUrl(selectedMedia) ? 'video' : 'image')
+          : slide.media_type;
+        const showVideo = selectedMediaType === 'video' || isVideoMediaUrl(selectedMedia);
+        const mediaFit = hasMobileMedia ? slide.mobile_media_fit || slide.media_fit : slide.media_fit;
+        const mediaPosition = hasMobileMedia
+          ? slide.mobile_media_position || slide.media_position
+          : slide.media_position;
         const title = language === 'fa' ? slide.title_fa : slide.title_en;
         const subtitle = language === 'fa' ? slide.subtitle_fa : slide.subtitle_en;
         const cta = language === 'fa' ? slide.cta_text_fa : slide.cta_text_en;
@@ -186,10 +216,9 @@ export const HeroSlider: React.FC<{ slides: Slide[] }> = ({ slides }) => {
             style={{ transitionDuration: `${transitionDuration}ms` }}
             aria-hidden={!active}
           >
-            {showVideo && !shouldReduceMotion ? (
+            {showVideo ? (
               <video
                 src={mediaSrc}
-                poster={videoPoster}
                 ref={(element) => {
                   if (element) videoRefs.current.set(slide.id, element);
                   else videoRefs.current.delete(slide.id);
@@ -199,30 +228,47 @@ export const HeroSlider: React.FC<{ slides: Slide[] }> = ({ slides }) => {
                 loop
                 playsInline
                 preload={active ? 'auto' : 'none'}
-                aria-hidden="true"
-                className="effect-hero-media absolute inset-0 h-full w-full object-cover"
-                style={{ transitionDuration: `${transitionDuration}ms` }}
-              />
-            ) : showVideo ? (
-              <ZeroBrokenImage
-                src={videoPoster}
-                alt=""
-                loading={index === 0 ? 'eager' : 'lazy'}
-                className="effect-hero-media absolute inset-0 h-full w-full object-cover"
-                style={{ transitionDuration: `${transitionDuration}ms` }}
+                controls={videoPlaybackFailures.has(slide.id)}
+                aria-hidden={!videoPlaybackFailures.has(slide.id)}
+                className="effect-hero-media absolute inset-0 z-0 h-full w-full"
+                onPlay={() => {
+                  setVideoPlaybackFailures((current) => {
+                    if (!current.has(slide.id)) return current;
+                    const next = new Set(current);
+                    next.delete(slide.id);
+                    return next;
+                  });
+                }}
+                onError={() => {
+                  if (active) {
+                    setVideoPlaybackFailures((current) => new Set(current).add(slide.id));
+                  }
+                }}
+                style={{
+                  objectFit: mediaFit || 'cover',
+                  objectPosition: mediaPosition || 'center',
+                  transitionDuration: `${transitionDuration}ms`,
+                }}
               />
             ) : (
               <ZeroBrokenImage
                 src={mediaSrc}
                 alt=""
                 loading={index === 0 ? 'eager' : 'lazy'}
-                className="effect-hero-media absolute inset-0 h-full w-full object-cover"
-                style={{ transitionDuration: `${transitionDuration}ms` }}
+                className="effect-hero-media absolute inset-0 z-0 h-full w-full"
+                style={{
+                  objectFit: mediaFit || 'cover',
+                  objectPosition: mediaPosition || 'center',
+                  transitionDuration: `${transitionDuration}ms`,
+                }}
               />
             )}
 
-            <div className="absolute inset-0 z-10" style={{ background: slide.overlay_gradient }} />
-            <ParticleHoverNetwork enabled={active && slide.particles_enabled && !shouldReduceMotion} className="z-10" />
+            <div className="absolute inset-0 z-10" style={{ background: slide.overlay_gradient || undefined }} />
+            <ParticleHoverNetwork
+              enabled={active && slide.particles_enabled && !shouldReduceMotion}
+              className={slide.particles_position === 'under' ? 'z-[-1]' : 'z-10'}
+            />
 
             <div className="relative z-20 mx-auto flex h-full max-w-7xl items-center px-6 sm:px-10">
               <div className={cn('effect-hero-copy flex max-w-3xl flex-col gap-5', alignClass)}>

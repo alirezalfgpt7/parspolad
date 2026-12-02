@@ -404,7 +404,8 @@ class AdminResourceController extends Controller
             'description' => ['sometimes', 'nullable', 'string', 'max:5000'],
         ]);
         if (array_key_exists('requires_auth', $data)) {
-            $storage->setVisibility($media, (bool) $data['requires_auth']);
+            $requiresAuth = (bool) $data['requires_auth'];
+            $storage->setVisibility($media, $requiresAuth);
             unset($data['requires_auth']);
         }
         $media->update($data);

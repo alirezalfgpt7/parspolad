@@ -33,6 +33,7 @@ class SliderController extends Controller
             'title_en' => ['required', 'string', 'max:255'],
             'page_slug' => ['required', 'string', 'max:80', 'regex:/^[a-z0-9-]+$/'],
             'is_active' => ['sometimes', 'boolean'],
+            'pause_on_hover' => ['sometimes', 'boolean'],
         ]);
 
         $slider = Slider::query()->create($data)->load('slides');
@@ -49,6 +50,7 @@ class SliderController extends Controller
             'title_en' => ['sometimes', 'required', 'string', 'max:255'],
             'page_slug' => ['sometimes', 'required', 'string', 'max:80', 'regex:/^[a-z0-9-]+$/'],
             'is_active' => ['sometimes', 'boolean'],
+            'pause_on_hover' => ['sometimes', 'boolean'],
         ]);
         $slider->update($data);
 

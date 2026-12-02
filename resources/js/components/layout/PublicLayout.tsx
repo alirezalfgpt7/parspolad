@@ -36,14 +36,14 @@ export const PublicLayout: React.FC = () => {
         <div id="home-slider" className="home-page-snap-section">
           {pageSlider && (
             <Suspense fallback={null}>
-              <HeroSlider slides={pageSlider.slides} />
+              <HeroSlider slides={pageSlider.slides} pauseOnHover={pageSlider.pause_on_hover} />
             </Suspense>
           )}
         </div>
       ) : pageSlider ? (
         <div>
           <Suspense fallback={null}>
-            <HeroSlider slides={pageSlider.slides} />
+            <HeroSlider slides={pageSlider.slides} pauseOnHover={pageSlider.pause_on_hover} />
           </Suspense>
         </div>
       ) : null}

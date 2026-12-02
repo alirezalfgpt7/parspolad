@@ -63,6 +63,14 @@ class PrivateMediaStorageService
 
     public function setVisibility(MediaFile $media, bool $requiresAuth): void
     {
+        $this->setMediaVisibility($media, $requiresAuth);
+        $media->variants()->get()->each(
+            fn (MediaFile $variant) => $this->setMediaVisibility($variant, $requiresAuth),
+        );
+    }
+
+    private function setMediaVisibility(MediaFile $media, bool $requiresAuth): void
+    {
         $targetDisk = $requiresAuth ? 'local' : 'public';
         $diskPriority = $media->requires_auth
             ? ['local', 'public']

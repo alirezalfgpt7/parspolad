@@ -308,6 +308,7 @@ export const LicensesAdminPage: React.FC = () => {
               folder="certificates"
               currentUrl={licenseModal.image_url || licenseModal.document_url || undefined}
               label="تصویر یا PDF گواهینامه"
+              requiresAuth={licenseModal.requires_auth ?? false}
               onUploaded={(url) => setLicenseModal({
                 ...licenseModal,
                 document_url: url,

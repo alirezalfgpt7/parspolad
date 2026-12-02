@@ -97,6 +97,7 @@ export const MediaThumbnail: React.FC<MediaThumbnailProps> = ({
           <video
             src={source}
             aria-label={alt}
+            controls
             preload="metadata"
             muted
             playsInline

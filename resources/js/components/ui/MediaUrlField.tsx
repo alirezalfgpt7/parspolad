@@ -12,6 +12,8 @@ interface MediaUrlFieldProps {
   accept?: string;
   placeholder?: string;
   showAnimatedPresets?: boolean;
+  publicOnly?: boolean;
+  requiresAuth?: boolean;
   hint?: string;
 }
 
@@ -23,6 +25,8 @@ export const MediaUrlField: React.FC<MediaUrlFieldProps> = ({
   accept = '.png,.jpg,.jpeg,.webp,.gif,.mp4,.webm',
   placeholder = '/storage/logos/logo-main.png',
   showAnimatedPresets = false,
+  publicOnly = false,
+  requiresAuth = false,
   hint,
 }) => {
   const isAnimated = isAnimatedMediaUrl(value);
@@ -71,6 +75,8 @@ export const MediaUrlField: React.FC<MediaUrlFieldProps> = ({
       <FileUploader
         folder={folder}
         accept={accept}
+        publicOnly={publicOnly}
+        requiresAuth={requiresAuth}
         currentUrl={value ? mediaUrl(value) : undefined}
         label={acceptsDocuments ? 'آپلود کاتالوگ یا سند' : 'آپلود تصویر یا ویدئو'}
         presets={BUILTIN_BRAND_MEDIA_PRESETS}

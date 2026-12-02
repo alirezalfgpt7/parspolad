@@ -625,6 +625,7 @@ export const ProjectsAdminPage: React.FC = () => {
                       })}
                       folder="projects"
                       accept=".pdf,.doc,.docx,.xls,.xlsx,.zip"
+                      requiresAuth={Boolean(document.requires_auth)}
                     />
                     <label className="space-y-1 text-xs font-semibold text-(--theme-text)">
                       نوع فایل

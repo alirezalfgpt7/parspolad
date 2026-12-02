@@ -37,7 +37,7 @@ vi.mock('../../store/useAppStore.ts', () => ({
 describe('FileUploader', () => {
   afterEach(() => {
     cleanup();
-    vi.clearAllMocks();
+    vi.resetAllMocks();
   });
 
   it('renders the compact camera trigger without a duplicate file preview', () => {
@@ -88,8 +88,25 @@ describe('FileUploader', () => {
     expect(endpoint).toBe('/admin/media/45/optimizer-variant');
     expect(form.get('variant')).toBe('poster');
     expect(form.get('file')).toBeInstanceOf(File);
-    await waitFor(() => expect(onUploaded).toHaveBeenCalledWith(uploadedMedia.url, uploadedMedia));
+    await waitFor(() => expect(onUploaded).toHaveBeenCalledWith(uploadedMedia.url, {
+      ...uploadedMedia,
+      thumbnail_url: '/api/v1/media/45/thumbnail',
+    }));
     expect(mocks.createVideoPosterInBrowser).toHaveBeenCalledWith(video, expect.any(Function));
+  });
+
+  it('renders existing WebM media with controls and an explicit video MIME type', () => {
+    const { container } = render(
+      <FileUploader
+        currentUrl="/storage/uploads/current.webm"
+        onUploaded={() => undefined}
+      />,
+    );
+    const video = container.querySelector('video');
+
+    expect(video?.hasAttribute('controls')).toBe(true);
+    expect(video?.querySelector('source')?.getAttribute('type')).toBe('video/webm');
+    expect(video?.querySelector('source')?.getAttribute('src')).toBe('/storage/uploads/current.webm');
   });
 
   it('uploads large WebM files in bounded chunks before saving the preview poster', async () => {
@@ -122,7 +139,10 @@ describe('FileUploader', () => {
       target: { files: [video] },
     });
 
-    await waitFor(() => expect(onUploaded).toHaveBeenCalledWith(uploadedMedia.url, uploadedMedia));
+    await waitFor(() => expect(onUploaded).toHaveBeenCalledWith(uploadedMedia.url, {
+      ...uploadedMedia,
+      thumbnail_url: '/api/v1/media/46/thumbnail',
+    }));
 
     const chunkRequests = mocks.apiMultipartRequest.mock.calls
       .filter(([endpoint]) => endpoint === '/admin/media/upload-chunk');
@@ -162,7 +182,10 @@ describe('FileUploader', () => {
       target: { files: [image] },
     });
 
-    await waitFor(() => expect(onUploaded).toHaveBeenCalledWith(uploadedMedia.url, uploadedMedia));
+    await waitFor(() => expect(onUploaded).toHaveBeenCalledWith(uploadedMedia.url, {
+      ...uploadedMedia,
+      thumbnail_url: '/api/v1/media/48/thumbnail',
+    }));
 
     const [endpoint, form] = mocks.apiMultipartRequest.mock.calls[0] as [string, FormData];
     expect(endpoint).toBe('/admin/media/48/optimizer-variant');
@@ -225,6 +248,143 @@ describe('FileUploader', () => {
 
     expect(onUploaded).toHaveBeenCalledWith(libraryMedia.url, libraryMedia);
     expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('filters the library by supported image and video types instead of the mixed first page', async () => {
+    const libraryImage = {
+      id: 75,
+      name: 'equipment.webp',
+      url: '/storage/uploads/equipment.webp',
+      thumbnail_url: '/api/v1/media/75/thumbnail',
+      mime_type: 'image/webp',
+      extension: 'webp',
+      size_bytes: 4096,
+      folder: 'uploads',
+      requires_auth: false,
+      created_at: '2026-01-01T00:00:00Z',
+    };
+    const libraryVideo = {
+      id: 76,
+      name: 'animation.webm',
+      url: '/storage/uploads/animation.webm',
+      preview_url: '/api/v1/media/76/preview',
+      thumbnail_url: '/api/v1/media/76/thumbnail',
+      mime_type: 'video/webm',
+      extension: 'webm',
+      size_bytes: 4096,
+      folder: 'uploads',
+      requires_auth: false,
+      created_at: '2026-01-01T00:00:00Z',
+    };
+    const onUploaded = vi.fn();
+    mocks.apiRequest
+      .mockResolvedValueOnce({ data: [libraryImage], meta: { last_page: 1 } })
+      .mockResolvedValueOnce({ data: [libraryVideo], meta: { last_page: 1 } });
+
+    const ControlledUploader = () => {
+      const [value, setValue] = useState('');
+      return (
+        <FileUploader
+          accept=".png,.webp,.mp4,.webm"
+          currentUrl={value}
+          onUploaded={(url, media) => {
+            onUploaded(url, media);
+            setValue(url);
+          }}
+        />
+      );
+    };
+    const { container } = render(<ControlledUploader />);
+    fireEvent.click(screen.getByRole('button', { name: 'انتخاب از کتابخانه رسانه' }));
+    expect(await screen.findByRole('button', { name: /equipment\.webp/ })).toBeTruthy();
+    expect(mocks.apiRequest).toHaveBeenNthCalledWith(
+      1,
+      '/admin/media?page=1&per_page=40&type=images',
+    );
+
+    fireEvent.change(screen.getByRole('combobox', { name: 'نوع فایل‌های کتابخانه' }), {
+      target: { value: 'videos' },
+    });
+    const videoButton = await screen.findByRole('button', { name: /animation\.webm/ });
+    expect(mocks.apiRequest).toHaveBeenNthCalledWith(
+      2,
+      '/admin/media?page=1&per_page=40&type=videos',
+    );
+    fireEvent.click(videoButton);
+
+    expect(onUploaded).toHaveBeenCalledWith('/api/v1/media/76/preview#video', libraryVideo);
+    expect(container.querySelector('video')?.getAttribute('poster')).toBe('/api/v1/media/76/thumbnail');
+  });
+
+  it('includes private library media and updates its visibility for a public section', async () => {
+    const privateMedia = {
+      id: 82,
+      name: 'equipment.webp',
+      url: '/api/v1/media/82/download',
+      mime_type: 'image/webp',
+      extension: 'webp',
+      size_bytes: 4096,
+      folder: 'uploads',
+      requires_auth: true,
+      created_at: '2026-01-01T00:00:00Z',
+    };
+    const publicMedia = { ...privateMedia, url: '/storage/uploads/equipment.webp', requires_auth: false };
+    const onUploaded = vi.fn();
+    mocks.apiBlob.mockResolvedValue(new Blob(['thumbnail'], { type: 'image/webp' }));
+    mocks.apiRequest
+      .mockResolvedValueOnce({ data: [privateMedia], meta: { last_page: 1 } })
+      .mockResolvedValueOnce({ data: publicMedia });
+
+    render(<FileUploader accept=".webp" onUploaded={onUploaded} publicOnly />);
+    fireEvent.click(screen.getByRole('button', { name: 'انتخاب از کتابخانه رسانه' }));
+
+    const fileButton = await screen.findByRole('button', { name: /equipment\.webp/ });
+    expect(mocks.apiRequest).toHaveBeenCalledWith('/admin/media?page=1&per_page=40&type=images');
+    fireEvent.click(fileButton);
+
+    await waitFor(() => expect(mocks.apiRequest).toHaveBeenNthCalledWith(
+      2,
+      '/admin/media/82',
+      { method: 'PUT', body: JSON.stringify({ requires_auth: false }) },
+    ));
+    expect(onUploaded).toHaveBeenCalledWith(publicMedia.url, expect.objectContaining({
+      id: privateMedia.id,
+      requires_auth: false,
+    }));
+  });
+
+  it('updates selected media to private when the target section requires authorization', async () => {
+    const publicMedia = {
+      id: 83,
+      name: 'internal-image.png',
+      url: '/storage/uploads/internal-image.png',
+      mime_type: 'image/png',
+      extension: 'png',
+      size_bytes: 4096,
+      folder: 'uploads',
+      requires_auth: false,
+      created_at: '2026-01-01T00:00:00Z',
+    };
+    const privateMedia = { ...publicMedia, url: '/api/v1/media/83/download', requires_auth: true };
+    const onUploaded = vi.fn();
+    mocks.apiBlob.mockResolvedValue(new Blob(['thumbnail'], { type: 'image/webp' }));
+    mocks.apiRequest
+      .mockResolvedValueOnce({ data: [publicMedia], meta: { last_page: 1 } })
+      .mockResolvedValueOnce({ data: privateMedia });
+
+    render(<FileUploader accept=".png" onUploaded={onUploaded} requiresAuth />);
+    fireEvent.click(screen.getByRole('button', { name: 'انتخاب از کتابخانه رسانه' }));
+    fireEvent.click(await screen.findByRole('button', { name: /internal-image\.png/ }));
+
+    await waitFor(() => expect(mocks.apiRequest).toHaveBeenNthCalledWith(
+      2,
+      '/admin/media/83',
+      { method: 'PUT', body: JSON.stringify({ requires_auth: true }) },
+    ));
+    expect(onUploaded).toHaveBeenCalledWith(privateMedia.url, expect.objectContaining({
+      id: publicMedia.id,
+      requires_auth: true,
+    }));
   });
 
   it('uses the media-library thumbnail preview after selecting an image', async () => {

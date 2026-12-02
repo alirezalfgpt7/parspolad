@@ -261,3 +261,43 @@ it('filters album picker results to original public images and reports file avai
         ->and($rows->firstWhere('id', $public->id)['source_available'])
         ->toBeTrue();
 });
+
+it('updates media variants when a selected asset changes visibility', function (): void {
+    $admin = User::role('super_admin')->firstOrFail();
+    Storage::disk('local')->put('uploads/internal.png', 'image content');
+    Storage::disk('local')->put('uploads/internal-thumb.webp', 'thumbnail content');
+    $media = MediaFile::query()->create([
+        'name' => 'internal.png',
+        'url' => '/api/v1/media/1/download',
+        'storage_path' => 'uploads/internal.png',
+        'mime_type' => 'image/png',
+        'extension' => 'png',
+        'size_bytes' => 13,
+        'folder' => 'uploads',
+        'requires_auth' => true,
+    ]);
+    $variant = MediaFile::query()->create([
+        'name' => 'internal-thumb.webp',
+        'url' => '/api/v1/media/2/download',
+        'storage_path' => 'uploads/internal-thumb.webp',
+        'source_media_id' => $media->id,
+        'variant' => 'thumbnail',
+        'mime_type' => 'image/webp',
+        'extension' => 'webp',
+        'size_bytes' => 17,
+        'folder' => 'uploads',
+        'requires_auth' => true,
+    ]);
+
+    $this->actingAs($admin, 'sanctum')
+        ->putJson("/api/v1/admin/media/{$media->id}", ['requires_auth' => false])
+        ->assertOk()
+        ->assertJsonPath('data.requires_auth', false);
+
+    expect($media->fresh()->requires_auth)->toBeFalse()
+        ->and($variant->fresh()->requires_auth)->toBeFalse();
+    Storage::disk('public')->assertExists('uploads/internal.png');
+    Storage::disk('public')->assertExists('uploads/internal-thumb.webp');
+    Storage::disk('local')->assertMissing('uploads/internal.png');
+    Storage::disk('local')->assertMissing('uploads/internal-thumb.webp');
+});

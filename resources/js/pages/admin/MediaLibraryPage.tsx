@@ -206,8 +206,9 @@ export const MediaLibraryPage: React.FC = () => {
       ) : (
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {files.map((f) => {
-          const isImage = ['png', 'jpg', 'jpeg', 'webp', 'gif', 'svg'].includes(f.extension.toLowerCase());
-          const isVideo = isVideoMediaUrl(f.url) || ['mp4', 'webm'].includes(f.extension.toLowerCase());
+          const extension = f.extension.toLowerCase();
+          const isImage = f.mime_type.startsWith('image/') || ['png', 'jpg', 'jpeg', 'webp', 'gif', 'svg'].includes(extension);
+          const isVideo = f.mime_type.startsWith('video/') || isVideoMediaUrl(f.url) || ['mp4', 'webm'].includes(extension);
 
           return (
             <div key={f.id} className="flex flex-col justify-between rounded-2xl border border-(--theme-card-border) bg-(--theme-card-surface) p-3 shadow-(--theme-card-shadow) transition-shadow hover:shadow-(--theme-card-shadow-hover)">
@@ -403,7 +404,9 @@ export const MediaLibraryPage: React.FC = () => {
         size="xl"
       >
         {previewFile && (
-          isVideoMediaUrl(previewFile.url) || ['mp4', 'webm'].includes(previewFile.extension.toLowerCase())
+          previewFile.mime_type.startsWith('video/')
+            || isVideoMediaUrl(previewFile.url)
+            || ['mp4', 'webm'].includes(previewFile.extension.toLowerCase())
             ? videoPreviewFailed
               ? (
                 <div className="mx-auto max-w-3xl space-y-4">
@@ -417,7 +420,7 @@ export const MediaLibraryPage: React.FC = () => {
                     />
                   </div>
                   <div className="rounded-xl bg-amber-50 p-4 text-sm leading-6 text-amber-900 dark:bg-amber-950/30 dark:text-amber-100">
-                    مرورگر این فایل MP4 را به‌دلیل کدک داخلی آن پخش نمی‌کند. تصویر پیش‌نمایش ویدئو نمایش داده شده است.
+                    مرورگر کدک داخلی این ویدئو را پخش نمی‌کند. در صورت وجود، پیش‌نمایش جایگزین نمایش داده می‌شود.
                     <button
                       type="button"
                       onClick={() => {

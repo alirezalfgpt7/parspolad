@@ -1,6 +1,7 @@
 <?php
 
 use Database\Seeders\DatabaseSeeder;
+use App\Models\MediaFile;
 
 beforeEach(fn () => $this->seed(DatabaseSeeder::class));
 
@@ -15,6 +16,14 @@ it('validates slide duration and media updates without clearing existing slides'
     $slides = $slider['slides'];
     $existingCount = count($slides);
     expect($slides[0]['transition_duration_ms'])->toBe(1800);
+
+    $this->withToken($token)->putJson("/api/v1/admin/sliders/{$slider['id']}", [
+        'pause_on_hover' => false,
+    ])->assertOk()
+        ->assertJsonPath('data.pause_on_hover', false);
+    $this->getJson('/api/v1/sliders')
+        ->assertOk()
+        ->assertJsonPath('data.0.pause_on_hover', false);
 
     $invalidSlides = $slides;
     $invalidSlides[0]['duration_ms'] = 2000;
@@ -31,14 +40,68 @@ it('validates slide duration and media updates without clearing existing slides'
     ])->assertUnprocessable()
         ->assertJsonValidationErrors('slides.0.transition_duration_ms');
 
-    $slides[0]['mobile_media'] = '/storage/hero/mobile-only.jpg';
-        $slides[0]['transition_duration_ms'] = 2400;
+    $invalidSlides = $slides;
+    $invalidSlides[0]['media_fit'] = 'stretch';
+    $this->withToken($token)->putJson("/api/v1/admin/sliders/{$slider['id']}/slides", [
+        'slides' => $invalidSlides,
+    ])->assertUnprocessable()
+        ->assertJsonValidationErrors('slides.0.media_fit');
+
+    $invalidSlides = $slides;
+    $invalidSlides[0]['mobile_media'] = '/storage/hero/mobile-only.mp4';
+    $invalidSlides[0]['mobile_media_type'] = 'image';
+    $this->withToken($token)->putJson("/api/v1/admin/sliders/{$slider['id']}/slides", [
+        'slides' => $invalidSlides,
+    ])->assertUnprocessable()
+        ->assertJsonValidationErrors('slides.0.mobile_media');
+
+    $privateMedia = MediaFile::query()->create([
+        'name' => 'private-slide.jpg',
+        'url' => '/storage/private/private-slide.jpg',
+        'mime_type' => 'image/jpeg',
+        'extension' => 'jpg',
+        'size_bytes' => 100,
+        'folder' => 'hero',
+        'requires_auth' => true,
+    ]);
+    $invalidSlides = $slides;
+    $invalidSlides[0]['desktop_media'] = "/api/v1/media/{$privateMedia->id}/preview?expires=9999999999&signature=private";
+    $this->withToken($token)->putJson("/api/v1/admin/sliders/{$slider['id']}/slides", [
+        'slides' => $invalidSlides,
+    ])->assertUnprocessable()
+        ->assertJsonValidationErrors('slides.0.desktop_media');
+
+    $slides[0]['mobile_media'] = '/storage/videos/mobile-only.mp4';
+    $slides[0]['mobile_media_type'] = 'video';
+    $slides[0]['transition_duration_ms'] = 2400;
+    $slides[0]['media_fit'] = 'contain';
+    $slides[0]['media_position'] = 'top';
+    $slides[0]['mobile_media_fit'] = 'cover';
+    $slides[0]['mobile_media_position'] = 'bottom';
+    $slides[0]['particles_position'] = 'under';
+    $slides[0]['cta_text_fa'] = null;
+    $slides[0]['cta_text_en'] = null;
+    $slides[0]['cta_link'] = null;
     $saved = $this->withToken($token)->putJson("/api/v1/admin/sliders/{$slider['id']}/slides", [
         'slides' => $slides,
     ])->assertOk()
-        ->assertJsonPath('data.slides.0.mobile_media', '/storage/hero/mobile-only.jpg')
-            ->assertJsonPath('data.slides.0.transition_duration_ms', 2400)
+        ->assertJsonPath('data.slides.0.mobile_media', '/storage/videos/mobile-only.mp4')
+        ->assertJsonPath('data.slides.0.mobile_media_type', 'video')
+        ->assertJsonPath('data.slides.0.transition_duration_ms', 2400)
+        ->assertJsonPath('data.slides.0.media_fit', 'contain')
+        ->assertJsonPath('data.slides.0.media_position', 'top')
+        ->assertJsonPath('data.slides.0.mobile_media_fit', 'cover')
+        ->assertJsonPath('data.slides.0.mobile_media_position', 'bottom')
+        ->assertJsonPath('data.slides.0.particles_position', 'under')
+        ->assertJsonPath('data.slides.0.cta_link', '')
         ->json('data.slides');
 
     expect(count($saved))->toBe($existingCount);
+
+    $this->getJson('/api/v1/bootstrap')
+        ->assertOk()
+        ->assertJsonPath('sliders.0.slides.0.mobile_media_type', 'video')
+        ->assertJsonPath('sliders.0.slides.0.mobile_media_fit', 'cover')
+        ->assertJsonPath('sliders.0.slides.0.mobile_media_position', 'bottom')
+        ->assertJsonPath('sliders.0.slides.0.particles_position', 'under');
 });

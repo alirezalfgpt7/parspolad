@@ -13,6 +13,7 @@ use App\Http\Requests\AdminContent\StoreAdminContentRecordRequest;
 use App\Http\Requests\AdminContent\UpdateAdminContentRecordRequest;
 use App\Http\Resources\AdminContentRecordResource;
 use App\Support\AdminContentRegistry;
+use App\Support\SlideMediaType;
 use App\Services\DatabaseBackupService;
 use Illuminate\Support\Arr;
 use App\Models\Article;
@@ -364,6 +365,11 @@ class AdminContentController extends Controller
             'slides.*.media_type' => ['required', 'in:image,video'],
             'slides.*.desktop_media' => ['required', 'string', 'max:255'],
             'slides.*.mobile_media' => ['nullable', 'string', 'max:255'],
+            'slides.*.mobile_media_type' => ['sometimes', 'nullable', 'in:image,video'],
+            'slides.*.media_fit' => ['sometimes', 'in:cover,contain,fill'],
+            'slides.*.media_position' => ['sometimes', 'in:center,top,bottom,left,right'],
+            'slides.*.mobile_media_fit' => ['sometimes', 'in:cover,contain,fill'],
+            'slides.*.mobile_media_position' => ['sometimes', 'in:center,top,bottom,left,right'],
             'slides.*.text_position' => ['required', 'in:right,center,left'],
             'slides.*.text_color' => ['required', 'string', 'max:20'],
             'slides.*.button_color' => ['required', 'string', 'max:20'],
@@ -373,9 +379,49 @@ class AdminContentController extends Controller
             'slides.*.effect' => ['required', new \Illuminate\Validation\Rules\Enum(SlideEffectEnum::class)],
             'slides.*.text_animation' => ['required', new \Illuminate\Validation\Rules\Enum(SlideTextAnimationEnum::class)],
             'slides.*.particles_enabled' => ['required', 'boolean'],
+            'slides.*.particles_position' => ['sometimes', 'in:over,under'],
             'slides.*.sort_order' => ['required', 'integer', 'min:0'],
             'slides.*.is_active' => ['required', 'boolean'],
         ]);
+        $mediaErrors = [];
+        foreach ($data['slides'] as $index => &$slideData) {
+            if (array_key_exists('cta_link', $slideData) && $slideData['cta_link'] === null) {
+                $slideData['cta_link'] = '';
+            }
+            if (array_key_exists('mobile_media_type', $slideData) && $slideData['mobile_media_type'] === null) {
+                unset($slideData['mobile_media_type']);
+            }
+
+            if (! SlideMediaType::matches($slideData['desktop_media'], $slideData['media_type'])) {
+                $mediaErrors["slides.{$index}.desktop_media"][] = 'نوع رسانه دسکتاپ با فایل انتخاب‌شده مطابقت ندارد.';
+            }
+            $desktopMedia = SlideMediaType::resolvePublicUrl($slideData['desktop_media']);
+            if ($desktopMedia === null) {
+                $mediaErrors["slides.{$index}.desktop_media"][] = 'رسانه دسکتاپ عمومی یا در دسترس نیست؛ فایل دیگری انتخاب کنید.';
+            } else {
+                $slideData['desktop_media'] = $desktopMedia;
+            }
+
+            if (filled($slideData['mobile_media'] ?? null)) {
+                $mobileType = $slideData['mobile_media_type'] ?? SlideMediaType::infer($slideData['mobile_media']);
+                if (! SlideMediaType::matches($slideData['mobile_media'], $mobileType)) {
+                    $mediaErrors["slides.{$index}.mobile_media"][] = 'نوع رسانه موبایل با فایل انتخاب‌شده مطابقت ندارد.';
+                } else {
+                    $slideData['mobile_media_type'] = $mobileType;
+                }
+                $mobileMedia = SlideMediaType::resolvePublicUrl($slideData['mobile_media']);
+                if ($mobileMedia === null) {
+                    $mediaErrors["slides.{$index}.mobile_media"][] = 'رسانه موبایل عمومی یا در دسترس نیست؛ فایل دیگری انتخاب کنید.';
+                } else {
+                    $slideData['mobile_media'] = $mobileMedia;
+                }
+            }
+        }
+        unset($slideData);
+        if ($mediaErrors !== []) {
+            throw \Illuminate\Validation\ValidationException::withMessages($mediaErrors);
+        }
+
         $fillable = (new Slide)->getFillable();
 
         DB::transaction(function () use ($data, $fillable, $slider): void {

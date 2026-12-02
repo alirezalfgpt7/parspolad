@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Camera, FileCheck2, FileText, Film, FolderOpen, Image as ImageIcon, Upload } from 'lucide-react';
 import { apiMultipartRequest, apiRequest, fileToBase64, mediaUrl } from '../../services/api.ts';
 import { useAppStore } from '../../store/useAppStore.ts';
@@ -17,6 +17,8 @@ interface FileUploaderProps {
   currentUrl?: string;
   variant?: 'dropzone' | 'icon-button';
   showLibraryButton?: boolean;
+  publicOnly?: boolean;
+  requiresAuth?: boolean;
   presets?: readonly { label: string; url: string }[];
   onUploaded: (url: string, media?: MediaFile) => void;
 }
@@ -24,9 +26,29 @@ interface FileUploaderProps {
 const isImagePreview = (url: string): boolean =>
   /\.(png|jpe?g|webp|gif|svg|ico)(\?.*)?$/i.test(url) || url.startsWith('data:image/');
 
+const videoMimeType = (url: string): string | undefined => {
+  const path = url.split(/[?#]/, 1)[0].toLowerCase();
+  if (path.endsWith('.webm')) return 'video/webm';
+  if (path.endsWith('.mp4')) return 'video/mp4';
+  return undefined;
+};
+
+const comparableMediaUrl = (url: string): string => mediaUrl(url.replace(/#video$/i, ''));
+
 const MAX_MEDIA_UPLOAD_BYTES = 25 * 1024 * 1024;
 const DIRECT_UPLOAD_MAX_BYTES = 5 * 1024 * 1024;
 const UPLOAD_CHUNK_BYTES = 1024 * 1024;
+const IMAGE_FILE_EXTENSIONS = new Set(['.png', '.jpg', '.jpeg', '.webp', '.gif', '.svg', '.ico']);
+const VIDEO_FILE_EXTENSIONS = new Set(['.mp4', '.webm', '.ogg', '.mov']);
+
+type MediaLibraryFilter = 'all' | 'images' | 'videos';
+
+const initialMediaLibraryFilter = (accept: string): MediaLibraryFilter => {
+  const types = accept.split(',').map((item) => item.trim().toLowerCase());
+  if (types.includes('image/*') || types.some((type) => IMAGE_FILE_EXTENSIONS.has(type))) return 'images';
+  if (types.includes('video/*') || types.some((type) => VIDEO_FILE_EXTENSIONS.has(type))) return 'videos';
+  return 'all';
+};
 
 export const FileUploader: React.FC<FileUploaderProps> = ({
   folder = 'uploads',
@@ -35,6 +57,8 @@ export const FileUploader: React.FC<FileUploaderProps> = ({
   currentUrl,
   variant = 'dropzone',
   showLibraryButton = true,
+  publicOnly = false,
+  requiresAuth = false,
   presets = [],
   onUploaded,
 }) => {
@@ -50,12 +74,18 @@ export const FileUploader: React.FC<FileUploaderProps> = ({
   const [selectedMedia, setSelectedMedia] = useState<MediaFile | null>(null);
   const [libraryPage, setLibraryPage] = useState(1);
   const [libraryLastPage, setLibraryLastPage] = useState(1);
+  const [libraryFilter, setLibraryFilter] = useState<MediaLibraryFilter>(() => initialMediaLibraryFilter(accept));
+  const [videoPreviewFailed, setVideoPreviewFailed] = useState(false);
   const addToast = useAppStore((s) => s.addToast);
+  const targetRequiresAuth = publicOnly ? false : requiresAuth;
 
   const previewUrl = localPreview || currentUrl || '';
+  useEffect(() => {
+    setVideoPreviewFailed(false);
+  }, [previewUrl]);
   const selectedMediaMatchesPreview = selectedMedia !== null
     && [selectedMedia.url, selectedMedia.preview_url, selectedMedia.optimized_preview_url]
-      .some((url) => Boolean(url && (url === previewUrl || mediaUrl(url) === previewUrl)));
+      .some((url) => Boolean(url && comparableMediaUrl(url) === comparableMediaUrl(previewUrl)));
   const clearLocalPreview = () => {
     setLocalPreview((url) => {
       if (url.startsWith('blob:')) URL.revokeObjectURL(url);
@@ -66,6 +96,17 @@ export const FileUploader: React.FC<FileUploaderProps> = ({
     .split(',')
     .map((item) => item.trim().toLowerCase())
     .filter(Boolean);
+  const supportsImages = acceptedTypes.includes('*')
+    || acceptedTypes.includes('image/*')
+    || acceptedTypes.some((type) => IMAGE_FILE_EXTENSIONS.has(type));
+  const supportsVideos = acceptedTypes.includes('*')
+    || acceptedTypes.includes('video/*')
+    || acceptedTypes.some((type) => VIDEO_FILE_EXTENSIONS.has(type));
+  const libraryFilterOptions: Array<{ value: MediaLibraryFilter; label: string }> = [
+    { value: 'all', label: 'همه فایل‌های سازگار' },
+  ];
+  if (supportsImages) libraryFilterOptions.push({ value: 'images', label: 'تصاویر' });
+  if (supportsVideos) libraryFilterOptions.push({ value: 'videos', label: 'ویدئوها' });
   const matchesAccept = (item: Pick<MediaFile, 'url' | 'extension' | 'mime_type'>): boolean => {
     if (acceptedTypes.length === 0 || acceptedTypes.includes('*')) return true;
     const extension = (item.extension || item.url.split(/[?#]/, 1)[0].split('.').pop() || '')
@@ -78,11 +119,11 @@ export const FileUploader: React.FC<FileUploaderProps> = ({
     });
   };
 
-  const loadLibraryPage = async (page: number) => {
+  const loadLibraryPage = async (page: number, type: MediaLibraryFilter = libraryFilter) => {
     setLibraryLoading(true);
     try {
       const response = await apiRequest<{ data: MediaFile[]; meta: { last_page: number } }>(
-        `/admin/media?page=${page}&per_page=40`,
+        `/admin/media?page=${page}&per_page=40&type=${type}`,
       );
       setMediaItems(response.data);
       setLibraryPage(page);
@@ -99,17 +140,41 @@ export const FileUploader: React.FC<FileUploaderProps> = ({
     void loadLibraryPage(1);
   };
 
-  const selectLibraryMedia = (media: MediaFile) => {
-    const isVideo = media.mime_type.startsWith('video/') || isVideoMediaUrl(media.url);
-    const isImage = media.mime_type.startsWith('image/') || isImagePreview(media.url);
+  const selectLibraryMedia = async (media: MediaFile) => {
+    let selectedMedia = media;
+    if (media.requires_auth !== targetRequiresAuth) {
+      setLibraryLoading(true);
+      try {
+        const response = await apiRequest<{ data: MediaFile }>(`/admin/media/${media.id}`, {
+          method: 'PUT',
+          body: JSON.stringify({ requires_auth: targetRequiresAuth }),
+        });
+        selectedMedia = {
+          ...media,
+          ...response.data,
+          requires_auth: targetRequiresAuth,
+          preview_url: response.data.url,
+          thumbnail_url: undefined,
+          optimized_preview_url: undefined,
+        };
+      } catch (error) {
+        addToast('error', error instanceof Error ? error.message : 'به‌روزرسانی دسترسی رسانه ناموفق بود.');
+        return;
+      } finally {
+        setLibraryLoading(false);
+      }
+    }
+
+    const isVideo = selectedMedia.mime_type.startsWith('video/') || isVideoMediaUrl(selectedMedia.url);
+    const isImage = selectedMedia.mime_type.startsWith('image/') || isImagePreview(selectedMedia.url);
     const selectedUrl = isVideo
-      ? media.optimized_preview_url || media.preview_url || media.url
+      ? selectedMedia.optimized_preview_url || selectedMedia.preview_url || selectedMedia.url
       : isImage
-        ? media.preview_url || media.url
-        : media.url;
-    onUploaded(isVideo && !isVideoMediaUrl(selectedUrl) ? `${selectedUrl}#video` : selectedUrl, media);
-    setSelectedMedia(media);
-    setUploadedName(media.name);
+        ? selectedMedia.preview_url || selectedMedia.url
+        : selectedMedia.url;
+    onUploaded(isVideo && !isVideoMediaUrl(selectedUrl) ? `${selectedUrl}#video` : selectedUrl, selectedMedia);
+    setSelectedMedia(selectedMedia);
+    setUploadedName(selectedMedia.name);
     clearLocalPreview();
     setLibraryOpen(false);
   };
@@ -122,6 +187,30 @@ export const FileUploader: React.FC<FileUploaderProps> = ({
       size="lg"
     >
       <div className="space-y-4">
+        {(publicOnly || requiresAuth) && (
+          <p className="rounded-lg bg-(--theme-surface-muted) px-3 py-2 text-xs leading-5 text-(--theme-text-muted)">
+            پس از انتخاب، دسترسی رسانه مطابق نوع این بخش تنظیم می‌شود.
+          </p>
+        )}
+        {libraryFilterOptions.length > 1 && (
+          <label className="flex items-center gap-3 text-xs font-semibold text-(--theme-text-muted)">
+            <span>نمایش</span>
+            <select
+              aria-label="نوع فایل‌های کتابخانه"
+              value={libraryFilter}
+              onChange={(event) => {
+                const nextFilter = event.target.value as MediaLibraryFilter;
+                setLibraryFilter(nextFilter);
+                void loadLibraryPage(1, nextFilter);
+              }}
+              className="rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text)"
+            >
+              {libraryFilterOptions.map((option) => (
+                <option key={option.value} value={option.value}>{option.label}</option>
+              ))}
+            </select>
+          </label>
+        )}
         {presets.length > 0 && (
           <div className="flex flex-wrap gap-2">
             {presets.map((preset) => (
@@ -157,7 +246,7 @@ export const FileUploader: React.FC<FileUploaderProps> = ({
                   <button
                     key={item.id}
                     type="button"
-                    onClick={() => selectLibraryMedia(item)}
+                    onClick={() => void selectLibraryMedia(item)}
                     className="group overflow-hidden rounded-xl border border-(--theme-border) bg-(--theme-surface-muted) p-2 text-start transition hover:border-(--theme-primary)"
                   >
                     <div className="flex h-24 w-full items-center justify-center overflow-hidden rounded-lg bg-(--theme-surface)">
@@ -177,7 +266,7 @@ export const FileUploader: React.FC<FileUploaderProps> = ({
             <Pagination
               page={libraryPage}
               lastPage={libraryLastPage}
-              onChange={(page) => void loadLibraryPage(page)}
+              onChange={(page) => void loadLibraryPage(page, libraryFilter)}
             />
           </>
         )}
@@ -194,6 +283,7 @@ export const FileUploader: React.FC<FileUploaderProps> = ({
           filename: file.name,
           content_base64: b64,
           folder,
+          requires_auth: targetRequiresAuth,
         }),
       });
 
@@ -215,6 +305,7 @@ export const FileUploader: React.FC<FileUploaderProps> = ({
       form.append('filename', file.name);
       form.append('folder', folder);
       form.append('total_bytes', String(file.size));
+      form.append('requires_auth', String(targetRequiresAuth));
       setUploadStatus(`در حال بارگذاری بخش ${chunkIndex + 1} از ${chunkCount}...`);
 
       const response = await apiMultipartRequest<{ data?: MediaFile }>(
@@ -248,9 +339,10 @@ export const FileUploader: React.FC<FileUploaderProps> = ({
     setUploading(true);
     try {
       setUploadStatus('در حال آپلود و اعتبارسنجی فایل...');
-      const media = await uploadFile(file);
+      let media = await uploadFile(file);
       let previewWarning: string | null = null;
       if (media.mime_type === 'video/mp4' || media.mime_type === 'video/webm') {
+        media = { ...media, thumbnail_url: `/api/v1/media/${media.id}/thumbnail` };
         try {
           const { createVideoPosterInBrowser } = await import('../../services/browserVideoOptimizer.ts');
           const poster = await createVideoPosterInBrowser(file, setUploadStatus);
@@ -264,6 +356,7 @@ export const FileUploader: React.FC<FileUploaderProps> = ({
             : 'ساخت تصویر پیش‌نمایش ویدئو در این مرورگر ناموفق بود.';
         }
       } else if (['image/jpeg', 'image/png', 'image/webp'].includes(media.mime_type)) {
+        media = { ...media, thumbnail_url: `/api/v1/media/${media.id}/thumbnail` };
         try {
           setUploadStatus('در حال ساخت تصویر بندانگشتی...');
           const { createImageThumbnailInBrowser } = await import('../../services/browserImageOptimizer.ts');
@@ -348,14 +441,25 @@ export const FileUploader: React.FC<FileUploaderProps> = ({
               {selectedMediaMatchesPreview && selectedMedia ? (
                 <MediaLibraryPreview item={selectedMedia} />
               ) : isVideoMediaUrl(previewUrl) ? (
-                <video
-                  src={previewUrl}
-                  muted
-                  loop
-                  autoPlay
-                  playsInline
-                  className="h-full w-full object-cover"
-                />
+                videoPreviewFailed ? (
+                  <div className="flex flex-col items-center gap-1 px-1 text-center text-(--theme-text-muted)" aria-label="پیش‌نمایش ویدئو موجود نیست">
+                    <Film className="h-5 w-5" aria-hidden="true" />
+                    <span className="text-[9px]">فایل ویدئو قابل پخش نیست</span>
+                  </div>
+                ) : (
+                  <video
+                    controls
+                    muted
+                    loop
+                    autoPlay
+                    playsInline
+                    preload="auto"
+                    onError={() => setVideoPreviewFailed(true)}
+                    className="h-full w-full object-contain"
+                  >
+                    <source src={previewUrl} type={videoMimeType(previewUrl)} />
+                  </video>
+                )
               ) : isImagePreview(previewUrl) ? (
                 <ZeroBrokenImage src={previewUrl} alt="پیش‌نمایش" className="h-full w-full object-cover" />
               ) : (

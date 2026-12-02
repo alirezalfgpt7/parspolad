@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { GripVertical, PanelTop, Plus, Save, Trash2 } from 'lucide-react';
+import { ChevronDown, Clock3, GripVertical, Image, PanelTop, Plus, Save, SlidersHorizontal, Trash2, Type } from 'lucide-react';
 import { z } from 'zod';
-import { apiRequest } from '../../services/api.ts';
+import { apiRequest, mediaUrl } from '../../services/api.ts';
 import { useAppStore } from '../../store/useAppStore.ts';
 import type { Slide, SlideEffect, Slider, SlideTextAnimation } from '../../types/index.ts';
 import { ColorPicker } from '../../components/ui/ColorPicker.tsx';
@@ -65,6 +65,10 @@ const OVERLAY_PRESETS = [
   },
 ] as const;
 
+const slideFormLabelClass = 'mb-1.5 block text-xs font-semibold text-(--theme-text-muted)';
+const slideFormControlClass = 'w-full rounded-xl border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2.5 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none transition-colors focus:border-(--theme-primary)';
+const slideFormGroupClass = 'grid gap-4 rounded-2xl border border-(--theme-border) bg-(--theme-card-surface) p-4 sm:grid-cols-2';
+
 const slideFormSchema = z.object({
   slider_id: z.number().int().positive(),
   title_fa: z.string().trim().min(1, 'عنوان فارسی الزامی است.').max(255),
@@ -77,6 +81,11 @@ const slideFormSchema = z.object({
   media_type: z.enum(['image', 'video']),
   desktop_media: z.string().trim().min(1, 'رسانه دسکتاپ الزامی است.').max(255),
   mobile_media: z.string().max(255).nullish().transform((value) => value ?? ''),
+  mobile_media_type: z.enum(['image', 'video']),
+  media_fit: z.enum(['cover', 'contain', 'fill']),
+  media_position: z.enum(['center', 'top', 'bottom', 'left', 'right']),
+  mobile_media_fit: z.enum(['cover', 'contain', 'fill']),
+  mobile_media_position: z.enum(['center', 'top', 'bottom', 'left', 'right']),
   text_position: z.enum(['right', 'center', 'left']),
   text_color: z.string().min(1).max(20),
   button_color: z.string().min(1).max(20),
@@ -86,6 +95,7 @@ const slideFormSchema = z.object({
   effect: z.enum(['ken-burns', 'fade', 'slide', 'zoom-in', 'parallax']),
   text_animation: z.enum(['fade-up', 'split-text', 'typewriter', 'mask-reveal']),
   particles_enabled: z.boolean(),
+  particles_position: z.enum(['over', 'under']).default('over'),
   sort_order: z.number().int().min(0),
   is_active: z.boolean(),
 }).superRefine((slide, context) => {
@@ -97,6 +107,14 @@ const slideFormSchema = z.object({
       message: slide.media_type === 'video'
         ? 'برای نوع ویدیو، فایل دسکتاپ باید MP4 یا WebM باشد.'
         : 'فایل دسکتاپ ویدیویی است؛ نوع رسانه را روی ویدیو بگذارید.',
+    });
+  }
+
+  if (slide.mobile_media.trim() && (slide.mobile_media_type === 'video') !== isVideoMediaUrl(slide.mobile_media)) {
+    context.addIssue({
+      code: 'custom',
+      path: ['mobile_media'],
+      message: 'نوع رسانه موبایل با فایل انتخاب‌شده مطابقت ندارد.',
     });
   }
 
@@ -117,6 +135,26 @@ const slideFormSchema = z.object({
   }
 });
 
+const normalizeSlideForEditor = (slide: Slide): Slide => {
+  const mobileMedia = slide.mobile_media || '';
+  return {
+    ...slide,
+    subtitle_fa: slide.subtitle_fa || '',
+    subtitle_en: slide.subtitle_en || '',
+    cta_text_fa: slide.cta_text_fa || '',
+    cta_text_en: slide.cta_text_en || '',
+    cta_link: slide.cta_link || '',
+    mobile_media: mobileMedia,
+    mobile_media_type: slide.mobile_media_type || (isVideoMediaUrl(mobileMedia) ? 'video' : 'image'),
+    media_fit: slide.media_fit || 'cover',
+    media_position: slide.media_position || 'center',
+    mobile_media_fit: slide.mobile_media_fit || slide.media_fit || 'cover',
+    mobile_media_position: slide.mobile_media_position || slide.media_position || 'center',
+    particles_position: slide.particles_position || 'over',
+    overlay_gradient: slide.overlay_gradient || '',
+  };
+};
+
 export const SliderAdminPage: React.FC = () => {
   const { fetchBootstrap, addToast } = useAppStore();
   const [sliders, setSliders] = useState<Slider[]>([]);
@@ -125,10 +163,12 @@ export const SliderAdminPage: React.FC = () => {
   const [newSlider, setNewSlider] = useState({ key: '', title_fa: '', title_en: '', page_slug: '' });
   const [slides, setSlides] = useState<Slide[]>([]);
   const [editing, setEditing] = useState<Slide | null>(null);
+  const [slideFormTab, setSlideFormTab] = useState('content');
   const [dragIdx, setDragIdx] = useState<number | null>(null);
   const [deleteId, setDeleteId] = useState<number | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [savingSlide, setSavingSlide] = useState(false);
+  const [savingPauseOnHover, setSavingPauseOnHover] = useState(false);
   const [sliderSection, setSliderSection] = useState<'slides' | 'partners'>('slides');
   const slider = sliders.find((item) => item.id === selectedSliderId) ?? null;
 
@@ -160,6 +200,27 @@ export const SliderAdminPage: React.FC = () => {
       addToast('success', 'اسلایدر صفحه جدید ایجاد شد.');
     } catch (error) {
       addToast('error', error instanceof Error ? error.message : 'ایجاد اسلایدر ناموفق بود.');
+    }
+  };
+
+  const updatePauseOnHover = async (continueOnHover: boolean) => {
+    if (!slider) return;
+    const pauseOnHover = !continueOnHover;
+    setSavingPauseOnHover(true);
+    try {
+      await apiRequest(`/admin/sliders/${slider.id}`, {
+        method: 'PUT',
+        body: JSON.stringify({ pause_on_hover: pauseOnHover }),
+      });
+      setSliders((current) => current.map((item) => item.id === slider.id
+        ? { ...item, pause_on_hover: pauseOnHover }
+        : item));
+      await fetchBootstrap();
+      addToast('success', 'تنظیم توقف اسلایدر ذخیره شد.');
+    } catch (error) {
+      addToast('error', error instanceof Error ? error.message : 'ذخیره تنظیم توقف اسلایدر ناموفق بود.');
+    } finally {
+      setSavingPauseOnHover(false);
     }
   };
 
@@ -196,6 +257,7 @@ export const SliderAdminPage: React.FC = () => {
 
   const openNewSlide = () => {
     if (!slider) return;
+    setSlideFormTab('content');
     setEditing({
       id: -Date.now(),
       slider_id: slider.id,
@@ -209,6 +271,11 @@ export const SliderAdminPage: React.FC = () => {
       media_type: 'image',
       desktop_media: '/storage/hero/hero-banner.jpg',
       mobile_media: '/storage/hero/hero-banner.jpg',
+      mobile_media_type: 'image',
+      media_fit: 'cover',
+      media_position: 'center',
+      mobile_media_fit: 'cover',
+      mobile_media_position: 'center',
       text_position: 'right',
       text_color: '#FFFFFF',
       button_color: '#B91C1C',
@@ -218,6 +285,7 @@ export const SliderAdminPage: React.FC = () => {
       effect: 'ken-burns',
       text_animation: 'fade-up',
       particles_enabled: false,
+      particles_position: 'over',
       sort_order: slides.length + 1,
       is_active: true,
     });
@@ -325,6 +393,28 @@ export const SliderAdminPage: React.FC = () => {
         </div>
       )}
 
+      {sliderSection === 'slides' && slider && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-(--theme-card-border) bg-(--theme-card-surface) p-4 shadow-(--theme-card-shadow)">
+          <div>
+            <h2 className="text-sm font-bold text-(--theme-text)">رفتار پخش اسلایدر</h2>
+            <p className="mt-1 text-xs text-(--theme-text-muted)">این تنظیم برای تمام اسلایدهای همین صفحه اعمال می‌شود.</p>
+          </div>
+          <label className="flex items-center gap-2 text-sm font-medium text-(--theme-text)">
+            <input
+              type="checkbox"
+              checked={!(slider.pause_on_hover ?? true)}
+              disabled={savingPauseOnHover}
+              onChange={(event) => void updatePauseOnHover(event.target.checked)}
+              className="accent-(--theme-primary)"
+            />
+            <span>ادامهٔ حرکت خودکار هنگام قرارگیری ماوس روی اسلایدر</span>
+          </label>
+          {savingPauseOnHover && (
+            <span role="status" className="text-xs text-(--theme-text-muted)">در حال ذخیره...</span>
+          )}
+        </div>
+      )}
+
       {sliderSection === 'partners' ? (
         <PartnerLogoManager />
       ) : (
@@ -356,9 +446,25 @@ export const SliderAdminPage: React.FC = () => {
               <GripVertical className="h-5 w-5 cursor-grab text-(--theme-text-muted) shrink-0" />
               <div className="h-14 w-24 shrink-0 overflow-hidden rounded-lg bg-slate-900">
                 {slide.media_type === 'video' ? (
-                  <video src={slide.desktop_media} muted className="h-full w-full object-cover" />
+                  <video
+                    src={mediaUrl(slide.desktop_media)}
+                    muted
+                    className="h-full w-full"
+                    style={{
+                      objectFit: slide.media_fit || 'cover',
+                      objectPosition: slide.media_position || 'center',
+                    }}
+                  />
                 ) : (
-                  <ZeroBrokenImage src={slide.desktop_media} alt={slide.title_fa} className="h-full w-full object-cover" />
+                  <ZeroBrokenImage
+                    src={mediaUrl(slide.desktop_media)}
+                    alt={slide.title_fa}
+                    className="h-full w-full"
+                    style={{
+                      objectFit: slide.media_fit || 'cover',
+                      objectPosition: slide.media_position || 'center',
+                    }}
+                  />
                 )}
               </div>
               <div className="min-w-0">
@@ -372,7 +478,10 @@ export const SliderAdminPage: React.FC = () => {
             <div className="flex items-center gap-2 shrink-0">
               <button
                 type="button"
-                onClick={() => setEditing(slide)}
+                onClick={() => {
+                  setSlideFormTab('content');
+                  setEditing(normalizeSlideForEditor(slide));
+                }}
                 className="rounded-lg border border-(--theme-border) bg-(--theme-surface) px-3 py-1.5 text-xs font-semibold text-(--theme-text) hover:bg-(--theme-surface-muted)"
               >
                 ویرایش افکت و محتوا
@@ -397,49 +506,63 @@ export const SliderAdminPage: React.FC = () => {
         }}
         title={editing && editing.id < 0 ? 'افزودن اسلاید' : 'ویرایش اسلاید'}
         size="xl"
+        fixedHeight
       >
         {editing && (
-          <form onSubmit={saveSlideEdit} className="space-y-4">
-            <div className="grid gap-4 sm:grid-cols-2">
+          <form onSubmit={saveSlideEdit} className="flex h-full min-h-0 flex-col gap-3">
+            <AnimatedTabsEffect
+              items={[
+                { id: 'content', label: 'متن و دکمه', icon: <Type className="h-4 w-4" /> },
+                { id: 'media', label: 'رسانه', icon: <Image className="h-4 w-4" /> },
+                { id: 'appearance', label: 'ظاهر و افکت', icon: <SlidersHorizontal className="h-4 w-4" /> },
+                { id: 'timing', label: 'زمان‌بندی', icon: <Clock3 className="h-4 w-4" /> },
+              ]}
+              activeId={slideFormTab}
+              onChange={setSlideFormTab}
+              ariaLabel="بخش‌های فرم اسلاید"
+              className="shrink-0"
+            />
+            <div role="tabpanel" aria-label="اطلاعات اسلاید" className="min-h-0 flex-1 space-y-4 overflow-y-auto pe-1">
+            <div style={{ display: slideFormTab === 'content' ? 'grid' : 'none' }} className={slideFormGroupClass}>
               <div>
-                <label className="mb-1 block text-xs font-medium text-(--theme-text)">عنوان فارسی</label>
-                <input required value={editing.title_fa} onChange={(e) => setEditing({ ...editing, title_fa: e.target.value })} className="w-full rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none focus:border-(--theme-primary)" />
+                <label className={slideFormLabelClass}>عنوان فارسی</label>
+                <input value={editing.title_fa} onChange={(e) => setEditing({ ...editing, title_fa: e.target.value })} className={slideFormControlClass} />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-medium text-(--theme-text)">عنوان انگلیسی</label>
-                <input required value={editing.title_en} onChange={(e) => setEditing({ ...editing, title_en: e.target.value })} dir="ltr" className="w-full rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none focus:border-(--theme-primary)" />
-              </div>
-            </div>
-
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div>
-                <label className="mb-1 block text-xs font-medium text-(--theme-text)">زیرعنوان فارسی</label>
-                <textarea rows={2} value={editing.subtitle_fa} onChange={(e) => setEditing({ ...editing, subtitle_fa: e.target.value })} className="w-full rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none focus:border-(--theme-primary)" />
-              </div>
-              <div>
-                <label className="mb-1 block text-xs font-medium text-(--theme-text)">زیرعنوان انگلیسی</label>
-                <textarea rows={2} value={editing.subtitle_en} onChange={(e) => setEditing({ ...editing, subtitle_en: e.target.value })} dir="ltr" className="w-full rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none focus:border-(--theme-primary)" />
-              </div>
-            </div>
-
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div>
-                <label className="mb-1 block text-xs font-medium text-(--theme-text)">متن دکمه فارسی</label>
-                <input value={editing.cta_text_fa} onChange={(e) => setEditing({ ...editing, cta_text_fa: e.target.value })} className="w-full rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none focus:border-(--theme-primary)" />
-              </div>
-              <div>
-                <label className="mb-1 block text-xs font-medium text-(--theme-text)">متن دکمه انگلیسی</label>
-                <input dir="ltr" value={editing.cta_text_en} onChange={(e) => setEditing({ ...editing, cta_text_en: e.target.value })} className="w-full rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none focus:border-(--theme-primary)" />
+                <label className={slideFormLabelClass}>عنوان انگلیسی</label>
+                <input value={editing.title_en} onChange={(e) => setEditing({ ...editing, title_en: e.target.value })} dir="ltr" className={slideFormControlClass} />
               </div>
             </div>
 
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div style={{ display: slideFormTab === 'content' ? 'grid' : 'none' }} className={slideFormGroupClass}>
               <div>
-                <label className="mb-1 block text-xs font-medium text-(--theme-text)">مقصد پیشنهادی دکمه</label>
+                <label className={slideFormLabelClass}>زیرعنوان فارسی</label>
+                <textarea rows={2} value={editing.subtitle_fa || ''} onChange={(e) => setEditing({ ...editing, subtitle_fa: e.target.value })} className={`${slideFormControlClass} resize-y`} />
+              </div>
+              <div>
+                <label className={slideFormLabelClass}>زیرعنوان انگلیسی</label>
+                <textarea rows={2} value={editing.subtitle_en || ''} onChange={(e) => setEditing({ ...editing, subtitle_en: e.target.value })} dir="ltr" className={`${slideFormControlClass} resize-y`} />
+              </div>
+            </div>
+
+            <div style={{ display: slideFormTab === 'content' ? 'grid' : 'none' }} className={slideFormGroupClass}>
+              <div>
+                <label className={slideFormLabelClass}>متن دکمه فارسی</label>
+                <input value={editing.cta_text_fa || ''} onChange={(e) => setEditing({ ...editing, cta_text_fa: e.target.value })} className={slideFormControlClass} />
+              </div>
+              <div>
+                <label className={slideFormLabelClass}>متن دکمه انگلیسی</label>
+                <input dir="ltr" value={editing.cta_text_en || ''} onChange={(e) => setEditing({ ...editing, cta_text_en: e.target.value })} className={slideFormControlClass} />
+              </div>
+            </div>
+
+            <div style={{ display: slideFormTab === 'content' ? 'grid' : 'none' }} className={slideFormGroupClass}>
+              <div>
+                <label className={slideFormLabelClass}>مقصد پیشنهادی دکمه</label>
                 <select
-                  value={CTA_DESTINATIONS.some((route) => route.value === editing.cta_link) ? editing.cta_link : ''}
+                  value={CTA_DESTINATIONS.some((route) => route.value === editing.cta_link) ? editing.cta_link || '' : ''}
                   onChange={(event) => setEditing({ ...editing, cta_link: event.target.value })}
-                  className="w-full rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) outline-none focus:border-(--theme-primary)"
+                  className={slideFormControlClass}
                 >
                   <option value="">انتخاب از مسیرهای آماده</option>
                   {CTA_DESTINATIONS.map((route) => (
@@ -449,36 +572,30 @@ export const SliderAdminPage: React.FC = () => {
                 <p className="mt-1 text-[11px] text-(--theme-text-muted)">برای مثال، «پروژه‌ها» مسیر /projects را تنظیم می‌کند.</p>
               </div>
               <div>
-                <label className="mb-1 block text-xs font-medium text-(--theme-text)">مسیر داخلی سفارشی</label>
-                <input dir="ltr" value={editing.cta_link} onChange={(e) => setEditing({ ...editing, cta_link: e.target.value })} placeholder="/projects/example" className="w-full rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none focus:border-(--theme-primary)" />
+                <label className={slideFormLabelClass}>مسیر داخلی سفارشی</label>
+                <input dir="ltr" value={editing.cta_link || ''} onChange={(e) => setEditing({ ...editing, cta_link: e.target.value })} placeholder="/projects/example" className={slideFormControlClass} />
                 <p className="mt-1 text-[11px] text-(--theme-text-muted)">مسیر باید با / شروع شود. اگر متن دکمه خالی باشد، دکمه نمایش داده نمی‌شود.</p>
               </div>
             </div>
 
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div style={{ display: slideFormTab === 'timing' ? 'grid' : 'none' }} className={slideFormGroupClass}>
               <div>
-                <label className="mb-1 block text-xs font-medium text-(--theme-text)">مدت نمایش (میلی‌ثانیه)</label>
-                <input type="number" min={3000} max={30000} step={500} value={editing.duration_ms} onChange={(e) => setEditing({ ...editing, duration_ms: Number(e.target.value) })} className="w-full rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none focus:border-(--theme-primary)" />
+                <label className={slideFormLabelClass}>مدت نمایش (میلی‌ثانیه)</label>
+                <input type="number" min={3000} max={30000} step={500} value={editing.duration_ms} onChange={(e) => setEditing({ ...editing, duration_ms: Number(e.target.value) })} className={slideFormControlClass} />
                 <p className="mt-1 text-[11px] text-(--theme-text-muted)">
                   معادل {(editing.duration_ms / 1000).toLocaleString('fa-IR', { maximumFractionDigits: 2 })} ثانیه؛ حد مجاز ۳ تا ۳۰ ثانیه است.
                 </p>
               </div>
               <div>
-                <label className="mb-1 block text-xs font-medium text-(--theme-text)">مدت ترنزیشن (میلی‌ثانیه)</label>
-                <input type="number" min={500} max={5000} step={100} value={editing.transition_duration_ms} onChange={(e) => setEditing({ ...editing, transition_duration_ms: Number(e.target.value) })} className="w-full rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none focus:border-(--theme-primary)" />
+                <label className={slideFormLabelClass}>مدت ترنزیشن (میلی‌ثانیه)</label>
+                <input type="number" min={500} max={5000} step={100} value={editing.transition_duration_ms} onChange={(e) => setEditing({ ...editing, transition_duration_ms: Number(e.target.value) })} className={slideFormControlClass} />
                 <p className="mt-1 text-[11px] text-(--theme-text-muted)">
                   پیش‌فرض {(DEFAULT_SLIDE_TRANSITION_DURATION_MS / 1000).toLocaleString('fa-IR')} ثانیه؛ بازهٔ مجاز ۰٫۵ تا ۵ ثانیه است.
                 </p>
               </div>
             </div>
 
-            <div className="grid gap-4 sm:grid-cols-4">
-              <SearchableSelect
-                label="نوع رسانه"
-                options={[{ value: 'image', label: 'تصویر' }, { value: 'video', label: 'ویدیو MP4/WebM' }]}
-                value={editing.media_type}
-                onChange={(v) => setEditing({ ...editing, media_type: v as 'image' | 'video' })}
-              />
+            <div style={{ display: slideFormTab === 'appearance' ? 'grid' : 'none' }} className="grid gap-4 sm:grid-cols-3">
               <SearchableSelect
                 label="افکت ترنزیشن"
                 options={EFFECTS}
@@ -499,63 +616,171 @@ export const SliderAdminPage: React.FC = () => {
               />
             </div>
 
-            <div className="grid gap-4 sm:grid-cols-2">
-              <MediaUrlField
-                label="رسانه دسکتاپ (منبع اصلی)"
-                value={editing.desktop_media}
-                onChange={(url) => setEditing({ ...editing, desktop_media: url })}
-                folder="hero"
-                accept=".jpg,.jpeg,.png,.webp,.gif,.mp4,.webm"
-                placeholder="/storage/hero/hero-banner.jpg"
-                hint="نوع فایل دسکتاپ باید با «نوع رسانه» هماهنگ باشد. فایل ویدیویی روی دسکتاپ با دکمه پخش اجرا می‌شود."
-              />
-              <MediaUrlField
-                label="رسانه جایگزین موبایل"
-                value={editing.mobile_media}
-                onChange={(url) => setEditing({ ...editing, mobile_media: url })}
-                folder="hero"
-                accept=".jpg,.jpeg,.png,.webp,.gif,.mp4,.webm"
-                placeholder="/storage/hero/hero-banner.jpg"
-                hint="فقط در نمایشگرهای موبایل استفاده می‌شود؛ اگر خالی باشد، رسانه دسکتاپ به‌کار می‌رود."
-              />
+            <div style={{ display: slideFormTab === 'media' ? 'grid' : 'none' }} className="gap-4">
+              <details className="group overflow-hidden rounded-2xl border border-sky-200 bg-(--theme-card-surface) dark:border-sky-900">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-3 bg-sky-50/80 px-4 py-3 text-sky-950 dark:bg-sky-950/30 dark:text-sky-100">
+                  <span>
+                    <span className="block text-sm font-bold">رسانه دسکتاپ</span>
+                    <span className="mt-0.5 block text-xs text-sky-800/75 dark:text-sky-200/75">نمایش در عرض ۷۶۸ پیکسل و بیشتر</span>
+                  </span>
+                  <ChevronDown className="h-4 w-4 shrink-0 transition-transform group-open:rotate-180" />
+                </summary>
+                <div className="space-y-4 border-t border-sky-100 p-4 dark:border-sky-900">
+                <div className="grid gap-4 sm:grid-cols-3">
+                  <SearchableSelect
+                    label="نوع رسانه دسکتاپ"
+                    options={[{ value: 'image', label: 'تصویر' }, { value: 'video', label: 'ویدیو MP4/WebM' }]}
+                    value={editing.media_type}
+                    onChange={(v) => setEditing({ ...editing, media_type: v as 'image' | 'video' })}
+                  />
+                  <SearchableSelect
+                    label="نحوه نمایش دسکتاپ"
+                    options={[
+                      { value: 'cover', label: 'پوشش کامل (Cover)' },
+                      { value: 'contain', label: 'نمایش کامل (Fit)' },
+                      { value: 'fill', label: 'پر کردن قاب (Fill)' },
+                    ]}
+                    value={editing.media_fit}
+                    onChange={(v) => setEditing({ ...editing, media_fit: v as Slide['media_fit'] })}
+                  />
+                  <SearchableSelect
+                    label="کانون نمایش دسکتاپ"
+                    options={[
+                      { value: 'center', label: 'مرکز' },
+                      { value: 'top', label: 'بالا' },
+                      { value: 'bottom', label: 'پایین' },
+                      { value: 'right', label: 'راست' },
+                      { value: 'left', label: 'چپ' },
+                    ]}
+                    value={editing.media_position}
+                    onChange={(v) => setEditing({ ...editing, media_position: v as Slide['media_position'] })}
+                  />
+                </div>
+                <MediaUrlField
+                  label="مسیر رسانه دسکتاپ (اصلی و الزامی)"
+                  value={editing.desktop_media}
+                  onChange={(url) => setEditing({
+                    ...editing,
+                    desktop_media: url,
+                    media_type: isVideoMediaUrl(url) ? 'video' : 'image',
+                  })}
+                  folder="hero"
+                  publicOnly
+                  accept=".jpg,.jpeg,.png,.webp,.gif,.mp4,.webm"
+                  placeholder="/storage/hero/hero-banner.jpg"
+                  hint="در نمایشگرهای ۷۶۸ پیکسل و بزرگ‌تر استفاده می‌شود. نوع فایل هنگام آپلود یا انتخاب از کتابخانه به‌طور خودکار تشخیص داده می‌شود."
+                />
+                </div>
+              </details>
+
+              <details className="group overflow-hidden rounded-2xl border border-violet-200 bg-(--theme-card-surface) dark:border-violet-900">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-3 bg-violet-50/80 px-4 py-3 text-violet-950 dark:bg-violet-950/30 dark:text-violet-100">
+                  <span>
+                    <span className="block text-sm font-bold">رسانه موبایل</span>
+                    <span className="mt-0.5 block text-xs text-violet-800/75 dark:text-violet-200/75">نمایش در عرض کمتر از ۷۶۸ پیکسل</span>
+                  </span>
+                  <ChevronDown className="h-4 w-4 shrink-0 transition-transform group-open:rotate-180" />
+                </summary>
+                <div className="space-y-4 border-t border-violet-100 p-4 dark:border-violet-900">
+                <div className="grid gap-4 sm:grid-cols-3">
+                  <SearchableSelect
+                    label="نوع رسانه موبایل"
+                    options={[{ value: 'image', label: 'تصویر' }, { value: 'video', label: 'ویدیو MP4/WebM' }]}
+                    value={editing.mobile_media_type}
+                    onChange={(v) => setEditing({ ...editing, mobile_media_type: v as Slide['mobile_media_type'] })}
+                  />
+                  <SearchableSelect
+                    label="نحوه نمایش موبایل"
+                    options={[
+                      { value: 'cover', label: 'پوشش کامل (Cover)' },
+                      { value: 'contain', label: 'نمایش کامل (Fit)' },
+                      { value: 'fill', label: 'پر کردن قاب (Fill)' },
+                    ]}
+                    value={editing.mobile_media_fit}
+                    onChange={(v) => setEditing({ ...editing, mobile_media_fit: v as Slide['mobile_media_fit'] })}
+                  />
+                  <SearchableSelect
+                    label="کانون نمایش موبایل"
+                    options={[
+                      { value: 'center', label: 'مرکز' },
+                      { value: 'top', label: 'بالا' },
+                      { value: 'bottom', label: 'پایین' },
+                      { value: 'right', label: 'راست' },
+                      { value: 'left', label: 'چپ' },
+                    ]}
+                    value={editing.mobile_media_position}
+                    onChange={(v) => setEditing({ ...editing, mobile_media_position: v as Slide['mobile_media_position'] })}
+                  />
+                </div>
+                <MediaUrlField
+                  label="مسیر رسانه موبایل (اختیاری)"
+                  value={editing.mobile_media || ''}
+                  onChange={(url) => setEditing({
+                    ...editing,
+                    mobile_media: url,
+                    mobile_media_type: isVideoMediaUrl(url) ? 'video' : 'image',
+                  })}
+                  folder="hero"
+                  publicOnly
+                  accept=".jpg,.jpeg,.png,.webp,.gif,.mp4,.webm"
+                  placeholder="/storage/hero/hero-mobile.jpg"
+                  hint="در نمایشگرهای کوچک‌تر از ۷۶۸ پیکسل استفاده می‌شود. اگر خالی باشد، رسانه و تنظیمات دسکتاپ به‌کار می‌رود."
+                />
+                </div>
+              </details>
             </div>
 
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div style={{ display: slideFormTab === 'appearance' ? 'grid' : 'none' }} className="grid gap-4">
               <div>
-                <label className="mb-1 block text-xs font-medium text-(--theme-text)">پوشش رنگی روی تصویر (Overlay)</label>
+                <label className={slideFormLabelClass}>پوشش رنگی روی تصویر (Overlay)</label>
                 <select
-                  value={OVERLAY_PRESETS.some((preset) => preset.value === editing.overlay_gradient) ? editing.overlay_gradient : ''}
+                  value={OVERLAY_PRESETS.some((preset) => preset.value === editing.overlay_gradient) ? editing.overlay_gradient || '' : ''}
                   onChange={(event) => {
                     if (event.target.value) setEditing({ ...editing, overlay_gradient: event.target.value });
                   }}
-                  className="mb-2 w-full rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) outline-none focus:border-(--theme-primary)"
+                  className={`${slideFormControlClass} mb-2`}
                 >
                   <option value="">گرادیان سفارشی</option>
                   {OVERLAY_PRESETS.map((preset) => (
                     <option key={preset.value} value={preset.value}>{preset.label}</option>
                   ))}
                 </select>
-                <textarea rows={2} value={editing.overlay_gradient} onChange={(event) => setEditing({ ...editing, overlay_gradient: event.target.value })} dir="ltr" aria-label="CSS گرادیان پوشش اسلاید" className="w-full rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-xs text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none focus:border-(--theme-primary)" />
+                <textarea rows={2} value={editing.overlay_gradient || ''} onChange={(event) => setEditing({ ...editing, overlay_gradient: event.target.value })} dir="ltr" aria-label="CSS گرادیان پوشش اسلاید" className="w-full rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-xs text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none focus:border-(--theme-primary)" />
               </div>
             </div>
 
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div style={{ display: slideFormTab === 'appearance' ? 'grid' : 'none' }} className="grid gap-4 sm:grid-cols-2">
               <ColorPicker label="رنگ متن اسلاید" value={editing.text_color} onChange={(v) => setEditing({ ...editing, text_color: v })} />
               <ColorPicker label="رنگ دکمه CTA" value={editing.button_color} onChange={(v) => setEditing({ ...editing, button_color: v })} />
             </div>
 
-            <div className="flex flex-wrap gap-6">
+            <div style={{ display: slideFormTab === 'appearance' ? 'flex' : 'none' }} className="flex flex-wrap gap-6">
               <label className="flex items-center gap-2 text-xs font-medium text-(--theme-text)">
                 <input type="checkbox" checked={editing.particles_enabled} onChange={(e) => setEditing({ ...editing, particles_enabled: e.target.checked })} className="accent-(--theme-primary)" />
-                <span>افکت ذرات (Particles) روی اسلاید</span>
+                <span>افکت ستاره‌ای روی اسلاید</span>
               </label>
+              <SearchableSelect
+                label="جایگاه افکت ستاره‌ای"
+                options={[
+                  { value: 'over', label: 'روی تصویر' },
+                  { value: 'under', label: 'زیر تصویر' },
+                ]}
+                value={editing.particles_position || 'over'}
+                onChange={(value) => setEditing({
+                  ...editing,
+                  particles_position: value === 'under' ? 'under' : 'over',
+                })}
+              />
+            </div>
+            <div style={{ display: slideFormTab === 'timing' ? 'flex' : 'none' }} className="flex flex-wrap gap-6">
               <label className="flex items-center gap-2 text-xs font-medium text-(--theme-text)">
                 <input type="checkbox" checked={editing.is_active} onChange={(e) => setEditing({ ...editing, is_active: e.target.checked })} className="accent-(--theme-primary)" />
                 <span>اسلاید فعال باشد</span>
               </label>
             </div>
+            </div>
 
-            <div className="flex justify-end gap-2 pt-2">
+            <div className="flex shrink-0 justify-end gap-2 border-t border-(--theme-border) pt-3">
               <button type="button" onClick={() => setEditing(null)} disabled={savingSlide} className="rounded-lg border border-(--theme-border) bg-(--theme-surface) px-4 py-2 text-xs font-semibold text-(--theme-text) hover:bg-(--theme-surface-muted) disabled:opacity-50">انصراف</button>
               <button type="submit" disabled={savingSlide} className="inline-flex items-center gap-1.5 rounded-lg bg-(--theme-btn-bg) px-5 py-2 text-xs font-semibold text-(--theme-btn-text) hover:bg-(--theme-btn-hover) disabled:opacity-50">
                 <Save className="h-4 w-4" />

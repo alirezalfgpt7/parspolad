@@ -25,6 +25,11 @@ class Slide extends Model
         'media_type',
         'desktop_media',
         'mobile_media',
+        'media_fit',
+        'media_position',
+        'mobile_media_type',
+        'mobile_media_fit',
+        'mobile_media_position',
         'text_position',
         'text_color',
         'button_color',
@@ -34,6 +39,7 @@ class Slide extends Model
         'effect',
         'text_animation',
         'particles_enabled',
+        'particles_position',
         'sort_order',
         'is_active',
     ];
@@ -42,6 +48,7 @@ class Slide extends Model
     {
         return [
             'media_type' => SlideMediaTypeEnum::class,
+            'mobile_media_type' => SlideMediaTypeEnum::class,
             'effect' => SlideEffectEnum::class,
             'text_animation' => SlideTextAnimationEnum::class,
             'duration_ms' => 'integer',

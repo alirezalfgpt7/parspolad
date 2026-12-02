@@ -542,6 +542,7 @@ export const ProductsAdminPage: React.FC = () => {
                       onChange={(url) => setEditing({ ...editing, documents: (editing.documents ?? []).map((item, itemIndex) => itemIndex === index ? { ...item, file_url: url } : item) })}
                       folder="products"
                       accept=".pdf,.doc,.docx,.xls,.xlsx,.zip"
+                      requiresAuth={Boolean(document.requires_auth)}
                     />
                     <label className="space-y-1 text-xs font-semibold text-(--theme-text)">
                       نوع فایل

@@ -52,6 +52,7 @@ describe('MediaThumbnail', () => {
     });
     const video = container.querySelector('video');
     expect(video?.getAttribute('preload')).toBe('metadata');
+    expect(video?.hasAttribute('controls')).toBe(true);
     expect(container.querySelector('img')).toBeNull();
   });
 
