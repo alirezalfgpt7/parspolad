@@ -20,19 +20,17 @@ interface AnimatedTabsEffectProps {
   orientation?: 'horizontal' | 'vertical';
 }
 
-const WING_WIDTH = 24;
-
 interface TabShapeProps {
   buttonRef: React.RefObject<HTMLButtonElement | null>;
   gradientId: string;
 }
 
 /**
- * Renders a single continuous SVG path spanning the entire tab (leading rounded shoulder + body + trailing S-curve)
- * so there is zero seam or corner gap while flexing/animating smoothly across ResizeObserver frames.
+ * Renders a single symmetric slanted-trapezoid SVG folder tab path matching the browser-tab silhouette
+ * (gentle flared bottom feet, ~14px slanted sides, softly rounded top shoulders) with zero seams.
  */
 const TabSingleShapeSvg: React.FC<TabShapeProps> = ({ buttonRef, gradientId }) => {
-  const [size, setSize] = useState<{ width: number; height: number }>({ width: 170, height: 52 });
+  const [size, setSize] = useState<{ width: number; height: number }>({ width: 150, height: 42 });
 
   useEffect(() => {
     const element = buttonRef.current;
@@ -40,8 +38,8 @@ const TabSingleShapeSvg: React.FC<TabShapeProps> = ({ buttonRef, gradientId }) =
 
     let frameId: number | null = null;
     const measure = () => {
-      const width = Math.max(48, Math.round(element.offsetWidth));
-      const height = Math.max(36, Math.round(element.offsetHeight));
+      const width = Math.max(64, Math.round(element.offsetWidth));
+      const height = Math.max(32, Math.round(element.offsetHeight));
       setSize((prev) => (prev.width === width && prev.height === height ? prev : { width, height }));
     };
 
@@ -61,23 +59,25 @@ const TabSingleShapeSvg: React.FC<TabShapeProps> = ({ buttonRef, gradientId }) =
 
   const w = size.width;
   const h = size.height;
-  const totalWidth = w + WING_WIDTH;
-  const radius = Math.min(14, Math.floor(h / 2), Math.floor(w / 3));
+  const slope = Math.min(14, Math.floor(w / 5));
+  const corner = Math.min(6, Math.floor(h / 5));
 
   const pathData = [
     `M 0.75,${h - 0.5}`,
-    `L 0.75,${radius}`,
-    `Q 0.75,0.75 ${radius},0.75`,
-    `L ${w},0.75`,
-    `C ${w + WING_WIDTH * 0.42},0.75 ${w + WING_WIDTH * 0.48},${h * 0.3} ${w + WING_WIDTH * 0.6},${h * 0.56}`,
-    `S ${w + WING_WIDTH * 0.8},${h - 0.5} ${w + WING_WIDTH - 0.75},${h - 0.5}`,
-    `L 0.75,${h - 0.5} Z`,
+    `Q 3.75,${h - 0.5} 5.25,${h - 4}`,
+    `L ${slope - 1.5},${corner + 0.75}`,
+    `Q ${slope},0.75 ${slope + corner},0.75`,
+    `L ${w - slope - corner},0.75`,
+    `Q ${w - slope},0.75 ${w - slope + 1.5},${corner + 0.75}`,
+    `L ${w - 5.25},${h - 4}`,
+    `Q ${w - 3.75},${h - 0.5} ${w - 0.75},${h - 0.5}`,
+    'Z',
   ].join(' ');
 
   return (
     <svg
       className="modern-tab-shape"
-      viewBox={`0 0 ${totalWidth} ${h}`}
+      viewBox={`0 0 ${w} ${h}`}
       preserveAspectRatio="none"
       aria-hidden="true"
     >
@@ -185,8 +185,8 @@ const TabItemButton: React.FC<TabItemButtonProps> = ({
 };
 
 /**
- * Overlapping curved folder-style tabs (horizontal) with fanned playing-card deck behavior when > 5 tabs
- * so all tabs fit cleanly on a single row and expand smoothly on hover/click, plus vertical sidebar mode.
+ * Compact overlapping slanted-folder tabs with fanned playing-card deck expansion when > 5 tabs exist,
+ * natural intrinsic sizing (never full-width stretched for 2 tabs), theme palette inheritance, and vertical mode.
  */
 export const AnimatedTabsEffect: React.FC<AnimatedTabsEffectProps> = ({
   items,
