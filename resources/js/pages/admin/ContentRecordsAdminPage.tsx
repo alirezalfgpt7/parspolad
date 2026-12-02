@@ -4,9 +4,11 @@ import {
   ArrowUpRight,
   CopyPlus,
   Database,
+  FileText,
+  Images,
   Pencil,
   Plus,
-  Save,
+  Settings2,
   Trash2,
   type LucideIcon,
 } from 'lucide-react';
@@ -17,7 +19,6 @@ import { apiRequest } from '../../services/api.ts';
 import { useAppStore } from '../../store/useAppStore.ts';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog.tsx';
 import { MediaUrlField } from '../../components/ui/MediaUrlField.tsx';
-import { Modal } from '../../components/ui/Modal.tsx';
 import { PersianDatePicker, gregorianToJalali, jalaliToGregorian } from '../../components/ui/PersianDatePicker.tsx';
 import { AdminPageHeader } from '../../components/admin/AdminPageHeader.tsx';
 import { SearchableSelect } from '../../components/ui/SearchableSelect.tsx';
@@ -26,6 +27,7 @@ import { InlineLoader } from '../../components/common/InlineLoader.tsx';
 import { RichTextEditor } from '../../components/ui/RichTextEditor.tsx';
 import { DataTable, type Column } from '../../components/ui/DataTable.tsx';
 import { ZeroBrokenImage } from '../../components/ui/ZeroBrokenImage.tsx';
+import { TabbedFormModal, TabbedFormPanel } from '../../components/admin/TabbedFormModal.tsx';
 
 type FieldType = 'boolean' | 'color' | 'date' | 'datetime' | 'jalali-date' | 'json' | 'number' | 'richtext' | 'select' | 'string' | 'textarea';
 
@@ -101,6 +103,29 @@ const printableValue = (value: unknown): string => {
 const getPrimaryField = (fields: ContentField[]): ContentField | undefined =>
   fields.find((field) => /^(title|name|question|label)_fa$/.test(field.name))
   ?? fields.find((field) => field.type === 'string' || field.type === 'textarea');
+
+type ContentFormTab = 'details' | 'content' | 'media' | 'settings';
+
+const CONTENT_FORM_TABS: Array<{ id: ContentFormTab; label: string; icon: React.ReactNode }> = [
+  { id: 'details', label: 'اطلاعات اصلی', icon: <FileText className="h-4 w-4" /> },
+  { id: 'content', label: 'متن و محتوا', icon: <Database className="h-4 w-4" /> },
+  { id: 'media', label: 'رسانه و فایل‌ها', icon: <Images className="h-4 w-4" /> },
+  { id: 'settings', label: 'تنظیمات', icon: <Settings2 className="h-4 w-4" /> },
+];
+
+const getContentFormTab = (field: ContentField): ContentFormTab => {
+  if (/(image|logo|avatar|media|cover|file|document|catalog|attachment)/i.test(field.name)) return 'media';
+  if (field.type === 'textarea' || field.type === 'richtext' || field.type === 'json') return 'content';
+  if (
+    field.type === 'boolean'
+    || field.type === 'number'
+    || field.type === 'date'
+    || field.type === 'datetime'
+    || field.type === 'jalali-date'
+    || /(slug|sort_order|status|category|author|icon|color|published|active)/i.test(field.name)
+  ) return 'settings';
+  return 'details';
+};
 
 const getDefaultColumns = (fields: ContentField[], resource: string): string[] => {
   const primary = getPrimaryField(fields);
@@ -314,6 +339,10 @@ export const ContentRecordsAdminPage: React.FC<ContentRecordsAdminPageProps> = (
     : resources;
   const primaryField = getPrimaryField(fields);
   const tableFields = fields;
+  const formTabs = CONTENT_FORM_TABS.filter((tab) =>
+    fields.some((field) => getContentFormTab(field) === tab.id),
+  );
+  if (formTabs.length === 0) formTabs.push(CONTENT_FORM_TABS[0]);
 
   const openCreate = () => {
     setEditingRecord(null);
@@ -730,13 +759,17 @@ export const ContentRecordsAdminPage: React.FC<ContentRecordsAdminPageProps> = (
         </>
       )}
 
-      <Modal
+      <TabbedFormModal
         open={formMode !== null}
         onClose={closeForm}
         title={`${formMode === 'edit' ? 'ویرایش رکورد' : isDuplicating ? 'ساخت رکورد مشابه' : 'افزودن رکورد'} · ${selectedResource?.label_fa ?? ''}`}
-        size="xl"
+        tabs={formTabs}
+        onSubmit={handleSubmit(save)}
+        submitLabel={formMode === 'edit' ? 'ذخیرهٔ تغییرات' : 'ثبت رکورد'}
+        saving={isSubmitting}
+        disabled={fields.length === 0}
       >
-        <form onSubmit={handleSubmit(save)} className="space-y-5">
+        <>
           {selectedResource?.key === 'kpis' ? (
             isDuplicating && <p className="text-xs text-(--theme-text-muted)">در حالت ساخت مشابه، شناسه‌های یکتای خالی‌شده را وارد کنید.</p>
           ) : (
@@ -760,7 +793,8 @@ export const ContentRecordsAdminPage: React.FC<ContentRecordsAdminPageProps> = (
                 const colorInputValue = /^#[\da-f]{6}$/i.test(currentColorValue) ? currentColorValue : '#b91c1c';
                 const fullWidth = field.type === 'textarea' || field.type === 'richtext' || field.type === 'json' || isMediaField;
                 return (
-                  <div key={field.name} className={`min-w-0 space-y-1.5 ${fullWidth ? 'sm:col-span-2' : ''}`}>
+                  <TabbedFormPanel key={field.name} id={getContentFormTab(field)}>
+                  <div className={`min-w-0 space-y-1.5 ${fullWidth ? 'sm:col-span-2' : ''}`}>
                     <label className="block space-y-1.5">
                       <span className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5 text-xs font-bold text-(--theme-text)">
                         <span>{field.label_fa}{field.required ? ' *' : ''}</span>
@@ -864,26 +898,14 @@ export const ContentRecordsAdminPage: React.FC<ContentRecordsAdminPageProps> = (
                       <span role="alert" className="block text-xs text-red-600 dark:text-red-400">{String(errors[field.name]?.message)}</span>
                     )}
                   </div>
+                  </TabbedFormPanel>
                 );
               })}
             </div>
           )}
 
-          <div className="sticky bottom-0 flex flex-col-reverse gap-2 border-t border-(--theme-border) bg-(--theme-surface) pt-4 sm:flex-row sm:justify-end">
-            <button type="button" onClick={closeForm} className="rounded-xl border border-(--theme-border) bg-(--theme-surface) px-4 py-2.5 text-sm font-semibold text-(--theme-text) transition hover:bg-(--theme-surface-muted)">
-              انصراف
-            </button>
-            <button
-              type="submit"
-              disabled={isSubmitting || fields.length === 0}
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-(--theme-btn-bg) px-5 py-2.5 text-sm font-bold text-(--theme-btn-text) transition hover:bg-(--theme-btn-hover) disabled:opacity-60"
-            >
-              <Save className="h-4 w-4" />
-              {isSubmitting ? <InlineLoader label="در حال ذخیره..." /> : formMode === 'edit' ? 'ذخیرهٔ تغییرات' : 'ثبت رکورد'}
-            </button>
-          </div>
-        </form>
-      </Modal>
+        </>
+      </TabbedFormModal>
 
       <ConfirmDialog
         open={Boolean(deleteTarget)}

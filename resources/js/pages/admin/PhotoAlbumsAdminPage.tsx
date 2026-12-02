@@ -1,9 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Check, Images, LoaderCircle, Pencil, Plus, Save, Trash2 } from 'lucide-react';
+import { Check, FileText, Images, LayoutGrid, LoaderCircle, Pencil, Plus, Trash2 } from 'lucide-react';
 import { AdminPageHeader } from '../../components/admin/AdminPageHeader.tsx';
+import { TabbedFormModal, TabbedFormPanel } from '../../components/admin/TabbedFormModal.tsx';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog.tsx';
 import { MediaThumbnail } from '../../components/admin/MediaThumbnail.tsx';
-import { Modal } from '../../components/ui/Modal.tsx';
 import { Pagination } from '../../components/ui/Pagination.tsx';
 import { apiRequest } from '../../services/api.ts';
 import { useAppStore } from '../../store/useAppStore.ts';
@@ -239,6 +239,41 @@ export const PhotoAlbumsAdminPage: React.FC = () => {
 
   const saveAlbum = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    const settings = form.gallery3d_settings;
+    const matchesStep = (value: number, min: number, step: number) =>
+      Math.abs((value - min) / step - Math.round((value - min) / step)) < 1e-6;
+    if (
+      !form.title_fa.trim()
+      || form.title_fa.length > 160
+      || !form.title_en.trim()
+      || form.title_en.length > 160
+      || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(form.slug)
+      || form.slug.length > 100
+      || form.description_fa.length > 2000
+      || form.description_en.length > 2000
+    ) {
+      addToast('error', 'عنوان‌ها، آدرس کوتاه یا توضیحات آلبوم معتبر نیستند.');
+      return;
+    }
+    if (
+      !Number.isInteger(form.sort_order) || form.sort_order < 0 || form.sort_order > 100000
+      || !Number.isInteger(form.columns) || form.columns < 2 || form.columns > 8
+      || !Number.isInteger(form.rows) || form.rows < 1 || form.rows > 10
+      || !Number.isInteger(form.interval_ms) || form.interval_ms < 2500 || form.interval_ms > 15000 || form.interval_ms % 500 !== 0
+      || settings.autoplayInterval < 1000 || settings.autoplayInterval > 15000 || !matchesStep(settings.autoplayInterval, 1000, 500)
+      || settings.transitionSpeed < 100 || settings.transitionSpeed > 2500 || !matchesStep(settings.transitionSpeed, 100, 50)
+      || !Number.isInteger(settings.visibleSideCards) || settings.visibleSideCards < 1 || settings.visibleSideCards > 3
+      || settings.cardWidth < 220 || settings.cardWidth > 700 || !matchesStep(settings.cardWidth, 220, 20)
+      || settings.gap < 0 || settings.gap > 100 || !matchesStep(settings.gap, 0, 4)
+      || settings.perspective < 500 || settings.perspective > 2000 || !matchesStep(settings.perspective, 500, 100)
+      || settings.sideScale < 0.4 || settings.sideScale > 1 || !matchesStep(settings.sideScale, 0.4, 0.05)
+      || settings.sideOpacity < 0 || settings.sideOpacity > 1 || !matchesStep(settings.sideOpacity, 0, 0.05)
+      || !Number.isInteger(settings.sideBlur) || settings.sideBlur < 0 || settings.sideBlur > 10
+      || settings.curve < 0 || settings.curve > 100 || !matchesStep(settings.curve, 0, 5)
+    ) {
+      addToast('error', 'مقادیر ترتیب و تنظیمات نمایش آلبوم باید در بازهٔ مجاز باشند.');
+      return;
+    }
     if (!selectedMedia.length) {
       addToast('error', 'حداقل یک تصویر از کتابخانه برای آلبوم انتخاب کنید.');
       return;
@@ -365,15 +400,23 @@ export const PhotoAlbumsAdminPage: React.FC = () => {
         <Pagination page={albumPage} lastPage={albumLastPage} onChange={setAlbumPage} />
       )}
 
-      <Modal
+      <TabbedFormModal
         open={formOpen}
         onClose={() => {
           if (!saving) setFormOpen(false);
         }}
         title={editingId ? 'ویرایش آلبوم تصاویر' : 'ساخت آلبوم تصاویر'}
-        size="xl"
+        tabs={[
+          { id: 'details', label: 'اطلاعات آلبوم', icon: <FileText className="h-4 w-4" /> },
+          { id: 'images', label: 'انتخاب تصاویر', icon: <Images className="h-4 w-4" /> },
+          { id: 'layout', label: 'چیدمان و نمایش', icon: <LayoutGrid className="h-4 w-4" /> },
+        ]}
+        onSubmit={saveAlbum}
+        submitLabel="ذخیره آلبوم"
+        saving={saving}
+        disabled={selectedMedia.length === 0}
       >
-        <form onSubmit={saveAlbum} className="space-y-6">
+        <TabbedFormPanel id="details">
           <section className="grid gap-4 md:grid-cols-2">
             <label className="space-y-1.5 text-xs font-semibold text-(--theme-text)">
               <span>عنوان فارسی</span>
@@ -420,7 +463,9 @@ export const PhotoAlbumsAdminPage: React.FC = () => {
               <textarea rows={2} maxLength={2000} value={form.description_en} onChange={(event) => updateForm('description_en', event.target.value)} className={fieldClass} />
             </label>
           </section>
+        </TabbedFormPanel>
 
+        <TabbedFormPanel id="images">
           <section className="space-y-3 rounded-2xl border border-(--theme-border) bg-(--theme-surface-muted)/50 p-4">
             <div className="flex flex-wrap items-end justify-between gap-2">
               <div>
@@ -488,7 +533,9 @@ export const PhotoAlbumsAdminPage: React.FC = () => {
               <Pagination page={mediaPage} lastPage={mediaLastPage} onChange={setMediaPage} />
             </div>
           </section>
+        </TabbedFormPanel>
 
+        <TabbedFormPanel id="layout">
           <section className="grid gap-4 rounded-2xl border border-(--theme-border) p-4 sm:grid-cols-2 lg:grid-cols-4">
             <label className="space-y-1.5 text-xs font-semibold text-(--theme-text)">
               <span>حالت نمایش</span>
@@ -643,17 +690,8 @@ export const PhotoAlbumsAdminPage: React.FC = () => {
               </details>
             </section>
           )}
-
-          <button
-            type="submit"
-            disabled={saving || loadingAlbum || selectedMedia.length === 0}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-(--theme-btn-bg) px-4 py-3 text-sm font-bold text-(--theme-btn-text) transition hover:bg-(--theme-btn-hover) disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            {saving ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" aria-hidden="true" />}
-            {saving ? 'در حال ذخیره...' : 'ذخیره آلبوم'}
-          </button>
-        </form>
-      </Modal>
+        </TabbedFormPanel>
+      </TabbedFormModal>
 
       <ConfirmDialog
         open={Boolean(deleteAlbum)}

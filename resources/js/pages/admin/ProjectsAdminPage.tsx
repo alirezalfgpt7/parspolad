@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowUpRight, FolderKanban, Pencil, Plus, Search, Trash2 } from 'lucide-react';
+import { ArrowUpRight, ClipboardList, Files, FolderKanban, Images, Pencil, Plus, Search, Trash2 } from 'lucide-react';
 import { apiRequest } from '../../services/api.ts';
 import { useAppStore } from '../../store/useAppStore.ts';
 import type { Project, ProjectCategory, ProjectStatus } from '../../types/index.ts';
@@ -13,6 +13,7 @@ import { SearchableSelect } from '../../components/ui/SearchableSelect.tsx';
 import { ZeroBrokenImage } from '../../components/ui/ZeroBrokenImage.tsx';
 import { z } from 'zod';
 import { AdminPageHeader } from '../../components/admin/AdminPageHeader.tsx';
+import { TabbedFormModal, TabbedFormPanel } from '../../components/admin/TabbedFormModal.tsx';
 import { Link } from 'react-router-dom';
 
 const projectFormSchema = z.object({
@@ -416,16 +417,22 @@ export const ProjectsAdminPage: React.FC = () => {
         emptyText={appliedProjectSearch ? 'پروژه‌ای با این جست‌وجو پیدا نشد.' : 'هنوز پروژه‌ای ثبت نشده است.'}
       />
 
-      <Modal
+      <TabbedFormModal
         open={Boolean(editing) || editingLoading}
         onClose={closeProjectEditor}
         title={editingLoading ? 'بارگذاری پروژه' : editing?.id ? 'ویرایش پروژه' : 'افزودن پروژه جدید'}
-        size="lg"
+        tabs={[
+          { id: 'details', label: 'اطلاعات پروژه', icon: <ClipboardList className="h-4 w-4" /> },
+          { id: 'gallery', label: 'گالری و ویدئو', icon: <Images className="h-4 w-4" /> },
+          { id: 'documents', label: 'مدارک', icon: <Files className="h-4 w-4" /> },
+        ]}
+        onSubmit={saveProject}
+        submitLabel="ذخیره پروژه"
+        loadingContent={editingLoading ? <div className="py-12 text-center text-sm text-(--theme-text-muted)" role="status">در حال بارگذاری جزئیات پروژه...</div> : undefined}
       >
-        {editingLoading ? (
-          <div className="py-12 text-center text-sm text-(--theme-text-muted)" role="status">در حال بارگذاری جزئیات پروژه...</div>
-        ) : editing && (
-          <form onSubmit={saveProject} className="space-y-4">
+        {editing && !editingLoading && (
+          <>
+            <TabbedFormPanel id="details">
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <label className="mb-1 block text-xs font-medium text-(--theme-text)">عنوان فارسی پروژه</label>
@@ -498,6 +505,8 @@ export const ProjectsAdminPage: React.FC = () => {
               folder="projects"
               placeholder="/storage/hero/hero-rig.jpg"
             />
+            </TabbedFormPanel>
+            <TabbedFormPanel id="gallery">
             <section className="space-y-3 rounded-xl border border-(--theme-border) bg-(--theme-surface-muted) p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h3 className="text-sm font-bold text-(--theme-text)">گالری تصاویر پروژه</h3>
@@ -534,6 +543,8 @@ export const ProjectsAdminPage: React.FC = () => {
                 </div>
               ))}
             </section>
+            </TabbedFormPanel>
+            <TabbedFormPanel id="gallery">
             <section className="space-y-3 rounded-xl border border-(--theme-border) bg-(--theme-surface-muted) p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h3 className="text-sm font-bold text-(--theme-text)">ویدئوهای پروژه</h3>
@@ -570,6 +581,8 @@ export const ProjectsAdminPage: React.FC = () => {
                 </div>
               ))}
             </section>
+            </TabbedFormPanel>
+            <TabbedFormPanel id="documents">
             <section className="space-y-3 rounded-xl border border-(--theme-border) bg-(--theme-surface-muted) p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h3 className="text-sm font-bold text-(--theme-text)">مدارک و مستندات قابل دانلود</h3>
@@ -665,17 +678,21 @@ export const ProjectsAdminPage: React.FC = () => {
                 </div>
               ))}
             </section>
-            <div className="flex justify-end gap-2">
-              <button type="button" onClick={() => setEditing(null)} className="rounded-lg border border-(--theme-border) bg-(--theme-surface) px-4 py-2 text-xs font-semibold text-(--theme-text) hover:bg-(--theme-surface-muted)">انصراف</button>
-              <button type="submit" className="rounded-lg bg-(--theme-btn-bg) px-5 py-2 text-xs font-semibold text-(--theme-btn-text) hover:bg-(--theme-btn-hover)">ذخیره پروژه</button>
-            </div>
-          </form>
+            </TabbedFormPanel>
+          </>
         )}
-      </Modal>
+      </TabbedFormModal>
 
-      <Modal open={Boolean(catModal)} onClose={() => setCatModal(null)} title="مدیریت دسته‌بندی فنی" size="sm">
+      <TabbedFormModal
+        open={Boolean(catModal)}
+        onClose={() => setCatModal(null)}
+        title="مدیریت دسته‌بندی فنی"
+        tabs={[{ id: 'category', label: 'اطلاعات دسته‌بندی', icon: <FolderKanban className="h-4 w-4" /> }]}
+        onSubmit={saveCategory}
+        submitLabel="ذخیره دسته‌بندی"
+      >
         {catModal && (
-          <form onSubmit={saveCategory} className="space-y-4">
+          <TabbedFormPanel id="category">
             <div>
               <label className="mb-1 block text-xs font-medium text-(--theme-text)">نام فارسی دسته</label>
               <input required value={catModal.name_fa || ''} onChange={(e) => setCatModal({ ...catModal, name_fa: e.target.value })} className="w-full rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none focus:border-(--theme-primary)" />
@@ -690,13 +707,9 @@ export const ProjectsAdminPage: React.FC = () => {
               <p dir="ltr" className="mt-1 text-xs text-(--theme-text-muted)">/projects?category={catModal.slug || '<slug>'}</p>
             </div>
             <ColorPicker label="رنگ دسته فنی" value={catModal.color || '#B91C1C'} onChange={(c) => setCatModal({ ...catModal, color: c })} />
-            <div className="flex justify-end gap-2">
-              <button type="button" onClick={() => setCatModal(null)} className="rounded-lg border border-(--theme-border) bg-(--theme-surface) px-4 py-2 text-xs text-(--theme-text) hover:bg-(--theme-surface-muted)">انصراف</button>
-              <button type="submit" className="rounded-lg bg-(--theme-btn-bg) px-4 py-2 text-xs font-semibold text-(--theme-btn-text) hover:bg-(--theme-btn-hover)">ذخیره</button>
-            </div>
-          </form>
+          </TabbedFormPanel>
         )}
-      </Modal>
+      </TabbedFormModal>
 
       <ConfirmDialog
         open={Boolean(deleteId)}

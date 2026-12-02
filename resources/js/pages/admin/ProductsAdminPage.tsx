@@ -1,14 +1,14 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowUpRight, Package, Pencil, Plus, Trash2 } from 'lucide-react';
+import { ArrowUpRight, FileText, Images, Package, Pencil, Plus, Settings2, Trash2 } from 'lucide-react';
 import { z } from 'zod';
 import { apiRequest } from '../../services/api.ts';
 import { useAppStore } from '../../store/useAppStore.ts';
 import type { Product, ProductDocument } from '../../types/index.ts';
 import { AdminPageHeader } from '../../components/admin/AdminPageHeader.tsx';
+import { TabbedFormModal, TabbedFormPanel } from '../../components/admin/TabbedFormModal.tsx';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog.tsx';
 import { DataTable, type Column } from '../../components/ui/DataTable.tsx';
 import { MediaUrlField } from '../../components/ui/MediaUrlField.tsx';
-import { Modal } from '../../components/ui/Modal.tsx';
 import { ZeroBrokenImage } from '../../components/ui/ZeroBrokenImage.tsx';
 import { SearchableSelect } from '../../components/ui/SearchableSelect.tsx';
 import { Link } from 'react-router-dom';
@@ -376,16 +376,23 @@ export const ProductsAdminPage: React.FC = () => {
         emptyText={appliedSearch ? 'محصولی با این جست‌وجو پیدا نشد.' : 'هنوز محصولی ثبت نشده است.'}
       />
 
-      <Modal
+      <TabbedFormModal
         open={Boolean(editing) || editingLoading}
         onClose={closeEditor}
         title={editingLoading ? 'بارگذاری محصول' : editing?.id ? 'ویرایش محصول' : 'افزودن محصول جدید'}
-        size="xl"
+        tabs={[
+          { id: 'details', label: 'اطلاعات محصول', icon: <FileText className="h-4 w-4" /> },
+          { id: 'media', label: 'رسانه و گالری', icon: <Images className="h-4 w-4" /> },
+          { id: 'technical', label: 'مشخصات و فایل‌ها', icon: <Settings2 className="h-4 w-4" /> },
+        ]}
+        onSubmit={saveProduct}
+        submitLabel="ذخیره محصول"
+        saving={saving}
+        loadingContent={editingLoading ? <div className="py-12 text-center text-sm text-(--theme-text-muted)" role="status">در حال بارگذاری جزئیات محصول...</div> : undefined}
       >
-        {editingLoading ? (
-          <div className="py-12 text-center text-sm text-(--theme-text-muted)" role="status">در حال بارگذاری جزئیات محصول...</div>
-        ) : editing && (
-          <form onSubmit={saveProduct} className="space-y-5">
+        {editing && !editingLoading && (
+          <>
+            <TabbedFormPanel id="details">
             <div className="grid gap-4 sm:grid-cols-2">
               <label className="space-y-1 text-xs font-semibold text-(--theme-text)">
                 نام محصول (فارسی)
@@ -449,7 +456,9 @@ export const ProductsAdminPage: React.FC = () => {
                 <textarea dir="ltr" rows={3} value={editing.summary_en ?? ''} onChange={(event) => setEditing({ ...editing, summary_en: event.target.value })} className={inputClass} />
               </label>
             </div>
+            </TabbedFormPanel>
 
+            <TabbedFormPanel id="media">
             <div className="grid gap-4 sm:grid-cols-2">
               <MediaUrlField
                 label="تصویر اصلی محصول"
@@ -466,7 +475,9 @@ export const ProductsAdminPage: React.FC = () => {
                 accept=".pdf,.doc,.docx,.xls,.xlsx,.zip"
               />
             </div>
+            </TabbedFormPanel>
 
+            <TabbedFormPanel id="technical">
             <div className="grid gap-4 sm:grid-cols-2">
               <label className="space-y-1 text-xs font-semibold text-(--theme-text)">
                 مشخصات فنی (JSON فارسی)
@@ -477,7 +488,9 @@ export const ProductsAdminPage: React.FC = () => {
                 <textarea dir="ltr" rows={5} value={specsEnText} onChange={(event) => setSpecsEnText(event.target.value)} className={`${inputClass} font-mono`} />
               </label>
             </div>
+            </TabbedFormPanel>
 
+            <TabbedFormPanel id="media">
             <section className="space-y-3 rounded-xl border border-(--theme-border) bg-(--theme-surface-muted) p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h3 className="text-sm font-bold text-(--theme-text)">گالری تصاویر محصول</h3>
@@ -498,7 +511,9 @@ export const ProductsAdminPage: React.FC = () => {
                 </div>
               ))}
             </section>
+            </TabbedFormPanel>
 
+            <TabbedFormPanel id="media">
             <section className="space-y-3 rounded-xl border border-(--theme-border) bg-(--theme-surface-muted) p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h3 className="text-sm font-bold text-(--theme-text)">ویدئوهای محصول</h3>
@@ -519,7 +534,9 @@ export const ProductsAdminPage: React.FC = () => {
                 </div>
               ))}
             </section>
+            </TabbedFormPanel>
 
+            <TabbedFormPanel id="technical">
             <section className="space-y-3 rounded-xl border border-(--theme-border) bg-(--theme-surface-muted) p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h3 className="text-sm font-bold text-(--theme-text)">مستندات و فایل‌های محصول</h3>
@@ -559,14 +576,10 @@ export const ProductsAdminPage: React.FC = () => {
                 </div>
               ))}
             </section>
-
-            <div className="flex justify-end gap-2 border-t border-(--theme-border) pt-4">
-              <button type="button" onClick={closeEditor} className="rounded-lg border border-(--theme-border) bg-(--theme-surface) px-4 py-2 text-xs font-semibold text-(--theme-text) hover:bg-(--theme-surface-muted)">انصراف</button>
-              <button type="submit" disabled={saving} className="rounded-lg bg-(--theme-btn-bg) px-5 py-2 text-xs font-semibold text-(--theme-btn-text) hover:bg-(--theme-btn-hover) disabled:opacity-60">{saving ? 'در حال ذخیره...' : 'ذخیره محصول'}</button>
-            </div>
-          </form>
+            </TabbedFormPanel>
+          </>
         )}
-      </Modal>
+      </TabbedFormModal>
 
       <ConfirmDialog
         open={deleteId !== null}

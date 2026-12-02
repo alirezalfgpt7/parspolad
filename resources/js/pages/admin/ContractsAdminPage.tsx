@@ -1,15 +1,15 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { FileSpreadsheet, Pencil, Plus, Trash2 } from 'lucide-react';
+import { FileSpreadsheet, FileText, Paperclip, Pencil, Plus, Settings2, Trash2 } from 'lucide-react';
 import { z } from 'zod';
 import { apiRequest } from '../../services/api.ts';
 import { useAppStore } from '../../store/useAppStore.ts';
 import type { Contract } from '../../types/index.ts';
 import { DataTable, type Column } from '../../components/ui/DataTable.tsx';
 import { FileUploader } from '../../components/ui/FileUploader.tsx';
-import { Modal } from '../../components/ui/Modal.tsx';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog.tsx';
 import { InlineLoader } from '../../components/common/InlineLoader.tsx';
 import { AdminPageHeader } from '../../components/admin/AdminPageHeader.tsx';
+import { TabbedFormModal, TabbedFormPanel } from '../../components/admin/TabbedFormModal.tsx';
 
 const contractFormSchema = z.object({
   contract_number: z.string().trim().min(1, 'شماره قرارداد الزامی است.').max(120),
@@ -257,9 +257,22 @@ export const ContractsAdminPage: React.FC = () => {
         emptyText={appliedSearch ? 'قراردادی با این جست‌وجو پیدا نشد.' : 'هنوز قراردادی ثبت نشده است.'}
       />
 
-      <Modal open={Boolean(contractModal) || editorLoading} onClose={closeEditor} title={editorLoading ? 'بارگذاری قرارداد' : contractModal?.id ? 'ویرایش قرارداد' : 'ثبت قرارداد جدید'} size="md">
-        {editorLoading ? <InlineLoader label="در حال دریافت جزئیات قرارداد..." /> : contractModal && (
-          <form onSubmit={saveContract} className="space-y-3">
+      <TabbedFormModal
+        open={Boolean(contractModal) || editorLoading}
+        onClose={closeEditor}
+        title={editorLoading ? 'بارگذاری قرارداد' : contractModal?.id ? 'ویرایش قرارداد' : 'ثبت قرارداد جدید'}
+        tabs={[
+          { id: 'details', label: 'اطلاعات قرارداد', icon: <FileText className="h-4 w-4" /> },
+          { id: 'terms', label: 'مبلغ و وضعیت', icon: <Settings2 className="h-4 w-4" /> },
+          { id: 'attachment', label: 'شرح و پیوست', icon: <Paperclip className="h-4 w-4" /> },
+        ]}
+        onSubmit={saveContract}
+        submitLabel="ذخیره قرارداد"
+        loadingContent={editorLoading ? <InlineLoader label="در حال دریافت جزئیات قرارداد..." /> : undefined}
+      >
+        {contractModal && !editorLoading && (
+          <>
+            <TabbedFormPanel id="details">
             <label className="block space-y-1 text-xs font-medium text-(--theme-text)">
               <span className="block">شماره قرارداد *</span>
               <input required value={contractModal.contract_number || ''} onChange={(event) => setContractModal({ ...contractModal, contract_number: event.target.value })} className="w-full rounded-xl border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text)" />
@@ -280,6 +293,8 @@ export const ContractsAdminPage: React.FC = () => {
               <span className="block">نام کارفرما (انگلیسی) *</span>
               <input required value={contractModal.client_en || ''} onChange={(event) => setContractModal({ ...contractModal, client_en: event.target.value })} dir="ltr" className="w-full rounded-xl border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text)" />
             </label>
+            </TabbedFormPanel>
+            <TabbedFormPanel id="terms">
             <div className="grid gap-3 sm:grid-cols-2">
               <label className="block space-y-1 text-xs text-(--theme-text-muted)">
                 <span className="block">مبلغ (میلیارد ریال)</span>
@@ -300,6 +315,8 @@ export const ContractsAdminPage: React.FC = () => {
                 </select>
               </label>
             </div>
+            </TabbedFormPanel>
+            <TabbedFormPanel id="attachment">
             <label className="block space-y-1 text-xs text-(--theme-text-muted)">
               <span className="block">شرح فارسی قرارداد (اختیاری)</span>
               <textarea value={contractModal.scope_fa || ''} onChange={(event) => setContractModal({ ...contractModal, scope_fa: event.target.value })} rows={3} className="w-full rounded-xl border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text)" />
@@ -313,10 +330,10 @@ export const ContractsAdminPage: React.FC = () => {
               <input type="checkbox" checked={contractModal.requires_auth ?? false} onChange={(event) => setContractModal({ ...contractModal, requires_auth: event.target.checked })} />
               فایل قرارداد فقط برای کاربران مجاز قابل دریافت باشد
             </label>
-            <button type="submit" className="w-full rounded-xl bg-(--theme-btn-bg) py-2.5 text-xs font-semibold text-(--theme-btn-text) transition hover:bg-(--theme-btn-hover)">ذخیره قرارداد</button>
-          </form>
+            </TabbedFormPanel>
+          </>
         )}
-      </Modal>
+      </TabbedFormModal>
 
       <ConfirmDialog
         open={deleteId !== null}

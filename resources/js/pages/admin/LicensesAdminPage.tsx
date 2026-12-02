@@ -1,17 +1,17 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Award, Pencil, Plus, Trash2 } from 'lucide-react';
+import { Award, CalendarDays, FileBadge, FileText, Pencil, Plus, Trash2 } from 'lucide-react';
 import { z } from 'zod';
 import { apiRequest, mediaUrl } from '../../services/api.ts';
 import { useAppStore } from '../../store/useAppStore.ts';
 import type { License } from '../../types/index.ts';
 import { DataTable, type Column } from '../../components/ui/DataTable.tsx';
 import { FileUploader } from '../../components/ui/FileUploader.tsx';
-import { Modal } from '../../components/ui/Modal.tsx';
 import { SearchableSelect } from '../../components/ui/SearchableSelect.tsx';
 import { PersianDatePicker } from '../../components/ui/PersianDatePicker.tsx';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog.tsx';
 import { InlineLoader } from '../../components/common/InlineLoader.tsx';
 import { AdminPageHeader } from '../../components/admin/AdminPageHeader.tsx';
+import { TabbedFormModal, TabbedFormPanel } from '../../components/admin/TabbedFormModal.tsx';
 
 const licenseFormSchema = z.object({
   code: z.string().trim().min(1, 'کد استاندارد الزامی است.').max(80),
@@ -260,9 +260,22 @@ export const LicensesAdminPage: React.FC = () => {
         emptyText={appliedSearch ? 'گواهینامه‌ای با این جست‌وجو پیدا نشد.' : 'هنوز گواهینامه‌ای ثبت نشده است.'}
       />
 
-      <Modal open={Boolean(licenseModal) || editorLoading} onClose={closeEditor} title={editorLoading ? 'بارگذاری گواهینامه' : licenseModal?.id ? 'ویرایش گواهینامه' : 'افزودن گواهینامه'} size="md">
-        {editorLoading ? <InlineLoader label="در حال دریافت جزئیات گواهینامه..." /> : licenseModal && (
-          <form onSubmit={saveLicense} className="space-y-3">
+      <TabbedFormModal
+        open={Boolean(licenseModal) || editorLoading}
+        onClose={closeEditor}
+        title={editorLoading ? 'بارگذاری گواهینامه' : licenseModal?.id ? 'ویرایش گواهینامه' : 'افزودن گواهینامه'}
+        tabs={[
+          { id: 'details', label: 'اطلاعات گواهینامه', icon: <FileText className="h-4 w-4" /> },
+          { id: 'classification', label: 'دسته و تاریخ', icon: <CalendarDays className="h-4 w-4" /> },
+          { id: 'files', label: 'مدارک', icon: <FileBadge className="h-4 w-4" /> },
+        ]}
+        onSubmit={saveLicense}
+        submitLabel="ذخیره گواهینامه"
+        loadingContent={editorLoading ? <InlineLoader label="در حال دریافت جزئیات گواهینامه..." /> : undefined}
+      >
+        {licenseModal && !editorLoading && (
+          <>
+            <TabbedFormPanel id="details">
             <label className="block space-y-1 text-xs font-medium text-(--theme-text)">
               <span className="block">کد استاندارد *</span>
               <input required placeholder="مثل API 6A" value={licenseModal.code || ''} onChange={(event) => setLicenseModal({ ...licenseModal, code: event.target.value })} dir="ltr" className="w-full rounded-xl border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder)" />
@@ -283,6 +296,8 @@ export const LicensesAdminPage: React.FC = () => {
               <span className="block">مرجع صادرکننده (انگلیسی) *</span>
               <input required value={licenseModal.issuer_en || ''} onChange={(event) => setLicenseModal({ ...licenseModal, issuer_en: event.target.value })} dir="ltr" className="w-full rounded-xl border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text)" />
             </label>
+            </TabbedFormPanel>
+            <TabbedFormPanel id="classification">
             <div className="grid gap-3 sm:grid-cols-2">
               <label className="block min-w-0 text-xs text-(--theme-text)">
                 <span className="mb-1.5 block">تاریخ صدور (اختیاری)</span>
@@ -304,6 +319,8 @@ export const LicensesAdminPage: React.FC = () => {
               value={licenseModal.category || 'iso'}
               onChange={(value) => setLicenseModal({ ...licenseModal, category: value as License['category'] })}
             />
+            </TabbedFormPanel>
+            <TabbedFormPanel id="files">
             <FileUploader
               folder="certificates"
               currentUrl={licenseModal.image_url || licenseModal.document_url || undefined}
@@ -319,10 +336,10 @@ export const LicensesAdminPage: React.FC = () => {
               <input type="checkbox" checked={licenseModal.requires_auth ?? false} onChange={(event) => setLicenseModal({ ...licenseModal, requires_auth: event.target.checked })} />
               فایل گواهینامه فقط برای کاربران مجاز قابل دریافت باشد
             </label>
-            <button type="submit" className="w-full rounded-xl bg-(--theme-btn-bg) py-2.5 text-xs font-semibold text-(--theme-btn-text) transition hover:bg-(--theme-btn-hover)">ذخیره گواهینامه</button>
-          </form>
+            </TabbedFormPanel>
+          </>
         )}
-      </Modal>
+      </TabbedFormModal>
 
       <ConfirmDialog
         open={deleteId !== null}
