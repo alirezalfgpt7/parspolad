@@ -13,6 +13,13 @@ interface ProfileCardEffectProps {
   className?: string;
 }
 
+const getInitials = (name: string): string => {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return '؟';
+  if (parts.length === 1) return parts[0].slice(0, 2);
+  return `${parts[0].slice(0, 1)}${parts[parts.length - 1].slice(0, 1)}`;
+};
+
 /**
  * Effect 046: Profile Card
  * Reproduces image zoom, inset framing border on hover, and vertically stacked floating action icons.
@@ -35,11 +42,16 @@ export const ProfileCardEffect: React.FC<ProfileCardEffectProps> = ({
       />
     ) : (
       <div
-        className="effect-hero-profile-bg"
+        className="effect-hero-profile-bg flex items-center justify-center pb-14"
         style={{
           background: `radial-gradient(circle at 30% 25%, ${accentColor}, #0f172a 80%)`,
         }}
-      />
+        aria-hidden="true"
+      >
+        <span className="grid h-20 w-20 place-items-center rounded-full border border-white/25 bg-white/10 text-2xl font-extrabold tracking-wide text-white/90 shadow-inner backdrop-blur-xs">
+          {getInitials(name)}
+        </span>
+      </div>
     )}
     <div className="effect-hero-profile-scrim" aria-hidden="true" />
     <div className="effect-hero-profile-border">

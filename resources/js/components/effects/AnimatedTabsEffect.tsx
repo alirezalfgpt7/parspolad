@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useId, useRef, useState } from 'react';
 import { cn } from '../../utils/i18n.ts';
 import './AnimatedTabsEffect.css';
 
@@ -20,6 +20,11 @@ interface AnimatedTabsEffectProps {
   orientation?: 'horizontal' | 'vertical';
 }
 
+/**
+ * Overlapping curved folder-style tabs (horizontal) with compact vertical list fallback.
+ * Horizontal tabs render an S-curve trailing SVG wing sharing each tab's vertical gradient
+ * so curves stay crisp regardless of label width, while preserving full RTL/LTR keyboard nav.
+ */
 export const AnimatedTabsEffect: React.FC<AnimatedTabsEffectProps> = ({
   items,
   activeId,
@@ -29,6 +34,7 @@ export const AnimatedTabsEffect: React.FC<AnimatedTabsEffectProps> = ({
   dir = 'rtl',
   orientation = 'horizontal',
 }) => {
+  const baseGradientId = useId();
   const buttonRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const highlightedId = hoveredId && items.some((item) => item.id === hoveredId)
@@ -40,13 +46,28 @@ export const AnimatedTabsEffect: React.FC<AnimatedTabsEffectProps> = ({
     if (currentIndex === -1 || items.length === 0) return;
 
     let nextIndex = currentIndex;
+    const isRtlHorizontal = orientation === 'horizontal' && dir === 'rtl';
 
     switch (event.key) {
       case 'ArrowRight':
-        nextIndex = (currentIndex + 1) % items.length;
+        nextIndex = isRtlHorizontal
+          ? (currentIndex - 1 + items.length) % items.length
+          : (currentIndex + 1) % items.length;
         break;
 
       case 'ArrowLeft':
+        nextIndex = isRtlHorizontal
+          ? (currentIndex + 1) % items.length
+          : (currentIndex - 1 + items.length) % items.length;
+        break;
+
+      case 'ArrowDown':
+        if (orientation !== 'vertical') return;
+        nextIndex = (currentIndex + 1) % items.length;
+        break;
+
+      case 'ArrowUp':
+        if (orientation !== 'vertical') return;
         nextIndex = (currentIndex - 1 + items.length) % items.length;
         break;
 
@@ -88,8 +109,9 @@ export const AnimatedTabsEffect: React.FC<AnimatedTabsEffectProps> = ({
         role="tablist"
         aria-orientation={orientation}
       >
-        {items.map((item) => {
+        {items.map((item, index) => {
           const isActive = item.id === activeId;
+          const gradientId = `${baseGradientId}-wing-${index}`;
 
           return (
             <button
@@ -103,6 +125,7 @@ export const AnimatedTabsEffect: React.FC<AnimatedTabsEffectProps> = ({
               tabIndex={isActive ? 0 : -1}
               data-active={isActive}
               data-highlighted={item.id === highlightedId}
+              data-tone={index % 5}
               onClick={() => onChange(item.id)}
               onMouseEnter={() => setHoveredId(item.id)}
               onFocus={() => setHoveredId(item.id)}
@@ -110,6 +133,26 @@ export const AnimatedTabsEffect: React.FC<AnimatedTabsEffectProps> = ({
               title={item.label}
               className="modern-tab"
             >
+              {orientation === 'horizontal' && (
+                <svg
+                  className="modern-tab-wing"
+                  viewBox="0 0 36 56"
+                  preserveAspectRatio="none"
+                  aria-hidden="true"
+                >
+                  <defs>
+                    <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="var(--tab-bg-top)" />
+                      <stop offset="100%" stopColor="var(--tab-bg-bottom)" />
+                    </linearGradient>
+                  </defs>
+                  <path
+                    d="M 0,0 L 4,0 C 14,0 17,13 21,28 S 29,56 36,56 L 0,56 Z"
+                    fill={`url(#${gradientId})`}
+                  />
+                </svg>
+              )}
+
               <span className="modern-tab-content">
                 {item.icon && (
                   <span className="modern-tab-icon">

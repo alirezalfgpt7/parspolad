@@ -127,4 +127,87 @@ describe('OrgChartPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'نمایش همهٔ واحدها' }));
     expect(screen.getByRole('heading', { name: 'تولید' })).not.toBeNull();
   });
+
+  it('renders nested sub-departments and admin-added team members with contact details', async () => {
+    apiRequestMock.mockResolvedValue({
+      data: {
+        departments: [
+          {
+            id: 1,
+            source_key: 'source-chart-board',
+            parent_id: null,
+            name_fa: 'هیئت مدیره',
+            name_en: 'Board',
+            head_name_fa: 'هیئت مدیره',
+            head_name_en: 'Board',
+            head_title_fa: 'مرجع جمعی',
+            head_title_en: 'Governing body',
+            color: '#b91c1c',
+            member_count: 1,
+            sort_order: 0,
+          },
+          {
+            id: 2,
+            source_key: 'source-chart-ceo',
+            parent_id: 1,
+            name_fa: 'مدیریت عامل',
+            name_en: 'CEO',
+            head_name_fa: 'مدیرعامل',
+            head_name_en: 'CEO',
+            head_title_fa: 'مدیریت',
+            head_title_en: 'Executive',
+            color: '#b91c1c',
+            member_count: 1,
+            sort_order: 10,
+          },
+          {
+            id: 3,
+            source_key: 'source-chart-engineering',
+            parent_id: 2,
+            name_fa: 'مهندسی',
+            name_en: 'Engineering',
+            head_name_fa: 'مدیر مهندسی',
+            head_name_en: 'Engineering Manager',
+            head_title_fa: 'مدیر واحد',
+            head_title_en: 'Manager',
+            color: '#b91c1c',
+            member_count: 2,
+            sort_order: 20,
+          },
+          {
+            id: 4,
+            source_key: null,
+            parent_id: 3,
+            name_fa: 'تضمین کیفیت',
+            name_en: 'QA Subunit',
+            head_name_fa: 'سرپرست QA',
+            head_name_en: 'QA Lead',
+            head_title_fa: 'سرپرست',
+            head_title_en: 'Supervisor',
+            color: '#2563eb',
+            member_count: 3,
+            sort_order: 5,
+          },
+        ],
+        team: [
+          {
+            id: 21,
+            source_key: null,
+            department_id: 4,
+            name_fa: 'سارا محمدی',
+            name_en: 'Sara Mohammadi',
+            role_fa: 'کارشناس ارشد کنترل کیفیت',
+            role_en: 'Senior QA Engineer',
+            experience_years: 8,
+            email: 'qa@parspooladaghaei.ir',
+            sort_order: 10,
+          },
+        ],
+      },
+    });
+
+    render(<OrgChartPage />);
+    expect(await screen.findByRole('heading', { name: 'تضمین کیفیت' })).not.toBeNull();
+    expect(screen.getAllByText('سارا محمدی').length).toBeGreaterThanOrEqual(1);
+  });
 });

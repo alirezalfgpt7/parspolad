@@ -1,9 +1,10 @@
-import React, { useEffect, useState } from 'react';
-import { Building2, Pencil, Plus, Trash2 } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Building2, Pencil, Plus, Trash2, Users } from 'lucide-react';
 import { apiRequest } from '../../services/api.ts';
 import { useAppStore } from '../../store/useAppStore.ts';
 import type { Department, TeamMember } from '../../types/index.ts';
 import { Modal } from '../../components/ui/Modal.tsx';
+import { ConfirmDialog } from '../../components/ui/ConfirmDialog.tsx';
 import { FileUploader } from '../../components/ui/FileUploader.tsx';
 import { AdminPageHeader } from '../../components/admin/AdminPageHeader.tsx';
 
@@ -33,6 +34,11 @@ interface TeamForm {
   sort_order: string;
 }
 
+type PendingDelete =
+  | { kind: 'department'; item: Department }
+  | { kind: 'member'; item: TeamMember }
+  | null;
+
 const emptyDepartment: DepartmentForm = {
   parent_id: '',
   name_fa: '',
@@ -59,36 +65,88 @@ const emptyMember: TeamForm = {
   sort_order: '0',
 };
 
-const inputClass = 'w-full rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none focus:border-(--theme-primary)';
+const inputClass =
+  'w-full rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none focus:border-(--theme-primary)';
+
+/**
+ * Collects all descendant IDs of a department to prevent circular parent assignment in the UI.
+ */
+const collectDescendantIds = (departments: Department[], rootId: number): Set<number> => {
+  const result = new Set<number>([rootId]);
+  const queue = [rootId];
+  while (queue.length > 0) {
+    const currentId = queue.shift()!;
+    for (const dept of departments) {
+      if (dept.parent_id === currentId && !result.has(dept.id)) {
+        result.add(dept.id);
+        queue.push(dept.id);
+      }
+    }
+  }
+  return result;
+};
 
 export const OrganizationAdminPage: React.FC = () => {
   const addToast = useAppStore((state) => state.addToast);
   const [departments, setDepartments] = useState<Department[]>([]);
   const [team, setTeam] = useState<TeamMember[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [selectedDepartmentFilter, setSelectedDepartmentFilter] = useState<number | 'all'>('all');
   const [departmentModalOpen, setDepartmentModalOpen] = useState(false);
   const [memberModalOpen, setMemberModalOpen] = useState(false);
   const [editingDepartment, setEditingDepartment] = useState<Department | null>(null);
   const [editingMember, setEditingMember] = useState<TeamMember | null>(null);
   const [departmentForm, setDepartmentForm] = useState<DepartmentForm>(emptyDepartment);
   const [memberForm, setMemberForm] = useState<TeamForm>(emptyMember);
+  const [pendingDelete, setPendingDelete] = useState<PendingDelete>(null);
+  const [deleting, setDeleting] = useState(false);
   const [saving, setSaving] = useState(false);
 
   const load = async () => {
+    setLoading(true);
     try {
       const [departmentResponse, memberResponse] = await Promise.all([
         apiRequest<{ data: Department[] }>('/admin/departments?per_page=100'),
         apiRequest<{ data: TeamMember[] }>('/admin/team?per_page=100'),
       ]);
-      setDepartments(departmentResponse.data);
-      setTeam(memberResponse.data);
+      setDepartments(
+        [...departmentResponse.data].sort((a, b) => (a.sort_order - b.sort_order) || (a.id - b.id)),
+      );
+      setTeam(
+        [...memberResponse.data].sort((a, b) => (a.sort_order - b.sort_order) || (a.id - b.id)),
+      );
     } catch (error) {
       addToast('error', error instanceof Error ? error.message : 'بارگذاری ساختار سازمانی ناموفق بود.');
+    } finally {
+      setLoading(false);
     }
   };
 
   useEffect(() => {
     void load();
   }, []);
+
+  // Disallow selecting self or any nested descendant as parent department.
+  const excludedParentIds = useMemo(
+    () => (editingDepartment ? collectDescendantIds(departments, editingDepartment.id) : new Set<number>()),
+    [departments, editingDepartment],
+  );
+
+  // Actual registered TeamMember count per department for card metadata.
+  const registeredCountByDept = useMemo(() => {
+    const counts = new Map<number, number>();
+    for (const member of team) {
+      counts.set(member.department_id, (counts.get(member.department_id) ?? 0) + 1);
+    }
+    return counts;
+  }, [team]);
+
+  const filteredTeam = useMemo(
+    () => (selectedDepartmentFilter === 'all'
+      ? team
+      : team.filter((member) => member.department_id === selectedDepartmentFilter)),
+    [team, selectedDepartmentFilter],
+  );
 
   const openNewDepartment = () => {
     setEditingDepartment(null);
@@ -106,8 +164,8 @@ export const OrganizationAdminPage: React.FC = () => {
       head_name_en: department.head_name_en,
       head_title_fa: department.head_title_fa,
       head_title_en: department.head_title_en,
-      color: department.color,
-      member_count: String(department.member_count),
+      color: department.color || '#B91C1C',
+      member_count: String(department.member_count ?? 0),
       sort_order: String(department.sort_order ?? 0),
     });
     setDepartmentModalOpen(true);
@@ -119,8 +177,8 @@ export const OrganizationAdminPage: React.FC = () => {
     const body = {
       ...departmentForm,
       parent_id: departmentForm.parent_id ? Number(departmentForm.parent_id) : null,
-      member_count: Number(departmentForm.member_count),
-      sort_order: Number(departmentForm.sort_order),
+      member_count: Math.max(0, Number(departmentForm.member_count) || 0),
+      sort_order: Math.max(0, Number(departmentForm.sort_order) || 0),
     };
     try {
       await apiRequest(editingDepartment
@@ -139,22 +197,14 @@ export const OrganizationAdminPage: React.FC = () => {
     }
   };
 
-  const deleteDepartment = async (department: Department) => {
-    if (!window.confirm(`واحد «${department.name_fa}» حذف شود؟ واحدهای زیرمجموعه و کارکنان وابسته باید ابتدا منتقل شوند.`)) return;
-    try {
-      await apiRequest(`/admin/departments/${department.id}`, { method: 'DELETE' });
-      addToast('success', 'واحد سازمانی حذف شد.');
-      await load();
-    } catch (error) {
-      addToast('error', error instanceof Error ? error.message : 'حذف واحد سازمانی ناموفق بود.');
-    }
-  };
-
   const openNewMember = (departmentId?: number) => {
     setEditingMember(null);
+    const fallbackDeptId = selectedDepartmentFilter !== 'all'
+      ? String(selectedDepartmentFilter)
+      : (departments[0] ? String(departments[0].id) : '');
     setMemberForm({
       ...emptyMember,
-      department_id: departmentId ? String(departmentId) : departments[0] ? String(departments[0].id) : '',
+      department_id: departmentId ? String(departmentId) : fallbackDeptId,
       sort_order: String(team.length * 10),
     });
     setMemberModalOpen(true);
@@ -168,7 +218,7 @@ export const OrganizationAdminPage: React.FC = () => {
       name_en: member.name_en,
       role_fa: member.role_fa,
       role_en: member.role_en,
-      experience_years: String(member.experience_years),
+      experience_years: String(member.experience_years ?? 0),
       email: member.email || '',
       phone: member.phone || '',
       avatar_url: member.avatar_url || '',
@@ -183,8 +233,11 @@ export const OrganizationAdminPage: React.FC = () => {
     const body = {
       ...memberForm,
       department_id: Number(memberForm.department_id),
-      experience_years: Number(memberForm.experience_years),
-      sort_order: Number(memberForm.sort_order),
+      experience_years: Math.max(0, Math.min(100, Number(memberForm.experience_years) || 0)),
+      sort_order: Math.max(0, Number(memberForm.sort_order) || 0),
+      email: memberForm.email.trim() || null,
+      phone: memberForm.phone.trim() || null,
+      avatar_url: memberForm.avatar_url.trim() || null,
     };
     try {
       await apiRequest(editingMember
@@ -203,14 +256,31 @@ export const OrganizationAdminPage: React.FC = () => {
     }
   };
 
-  const deleteMember = async (member: TeamMember) => {
-    if (!window.confirm(`اطلاعات «${member.name_fa}» از ساختار سازمانی حذف شود؟`)) return;
+  const confirmDelete = async () => {
+    if (!pendingDelete) return;
+    setDeleting(true);
     try {
-      await apiRequest(`/admin/team/${member.id}`, { method: 'DELETE' });
-      addToast('success', 'عضو تیم حذف شد.');
+      if (pendingDelete.kind === 'department') {
+        await apiRequest(`/admin/departments/${pendingDelete.item.id}`, { method: 'DELETE' });
+        if (selectedDepartmentFilter === pendingDelete.item.id) {
+          setSelectedDepartmentFilter('all');
+        }
+        addToast('success', 'واحد سازمانی حذف شد.');
+      } else {
+        await apiRequest(`/admin/team/${pendingDelete.item.id}`, { method: 'DELETE' });
+        addToast('success', 'عضو تیم حذف شد.');
+      }
+      setPendingDelete(null);
       await load();
     } catch (error) {
-      addToast('error', error instanceof Error ? error.message : 'حذف عضو تیم ناموفق بود.');
+      addToast(
+        'error',
+        error instanceof Error
+          ? error.message
+          : (pendingDelete.kind === 'department' ? 'حذف واحد سازمانی ناموفق بود.' : 'حذف عضو تیم ناموفق بود.'),
+      );
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -218,88 +288,169 @@ export const OrganizationAdminPage: React.FC = () => {
     <div className="space-y-8">
       <AdminPageHeader
         icon={Building2}
-        eyebrow="Organization structure"
-        title="ساختار سازمانی، مدیران و کارکنان"
-        description="واحدها و زیرمجموعه‌ها را تعریف کنید و با ترتیب نمایش، چیدمان نمودار عمومی را تنظیم کنید."
-        actions={(
-          <button
-            type="button"
-            onClick={openNewDepartment}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-(--theme-btn-bg) px-4 py-2 text-xs font-semibold text-(--theme-btn-text) hover:bg-(--theme-btn-hover)"
-          >
-            <Plus className="h-4 w-4" />
-            افزودن واحد
-          </button>
-        )}
+        title="ساختار سازمانی، مدیران و تیم فنی"
+        description="تعریف واحدهای سازمانی، مدیران کلیدی، ترتیب نمایش چارت و تصویر هر عضو."
+        eyebrow={`${departments.length} واحد · ${team.length} عضو`}
+        actions={
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={openNewDepartment}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-(--theme-btn-bg) px-3.5 py-2 text-xs font-semibold text-(--theme-btn-text) hover:bg-(--theme-btn-hover)"
+            >
+              <Plus className="h-4 w-4" />
+              افزودن واحد سازمانی
+            </button>
+            <button
+              type="button"
+              onClick={() => openNewMember()}
+              disabled={departments.length === 0}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-(--theme-border) bg-(--theme-surface) px-3.5 py-2 text-xs font-semibold text-(--theme-text) hover:bg-(--theme-surface-muted) disabled:opacity-50"
+            >
+              <Plus className="h-4 w-4" />
+              افزودن مدیر یا کارمند
+            </button>
+          </div>
+        }
       />
-      <section className="space-y-5 rounded-2xl border border-(--theme-card-border) bg-(--theme-card-surface) p-5 shadow-(--theme-card-shadow)">
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {departments.map((department) => (
-            <article key={department.id} className="rounded-xl border border-(--theme-card-border) bg-(--theme-card-surface) p-4 shadow-(--theme-card-shadow)">
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2">
-                    <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: department.color }} />
-                    <h2 className="truncate text-sm font-bold text-(--theme-text)">{department.name_fa}</h2>
+
+      <section className="space-y-3">
+        {loading ? (
+          <p className="rounded-xl border border-(--theme-border) bg-(--theme-surface-muted) p-4 text-sm text-(--theme-text-muted)" role="status">
+            در حال بارگذاری ساختار سازمانی...
+          </p>
+        ) : departments.length === 0 ? (
+          <p className="rounded-xl border border-(--theme-border) bg-(--theme-surface-muted) p-4 text-sm text-(--theme-text-muted)">
+            هنوز واحدی ثبت نشده است.
+          </p>
+        ) : (
+          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+            {departments.map((department) => {
+              const registeredCount = registeredCountByDept.get(department.id) ?? 0;
+              const isFiltered = selectedDepartmentFilter === department.id;
+
+              return (
+                <article
+                  key={department.id}
+                  className={`rounded-2xl border p-4 shadow-(--theme-card-shadow) transition-colors ${
+                    isFiltered
+                      ? 'border-(--theme-primary) bg-(--theme-primary)/5'
+                      : 'border-(--theme-card-border) bg-(--theme-card-surface)'
+                  }`}
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2">
+                        <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: department.color }} />
+                        <h2 className="truncate text-sm font-bold text-(--theme-text)">{department.name_fa}</h2>
+                      </div>
+                      <p className="mt-1 text-[11px] text-(--theme-text-muted)" dir="ltr">{department.name_en}</p>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => openEditDepartment(department)}
+                        className="rounded-md p-1.5 text-(--theme-text-muted) hover:bg-(--theme-surface-muted) hover:text-(--theme-primary-ink)"
+                        aria-label={`ویرایش ${department.name_fa}`}
+                      >
+                        <Pencil className="h-4 w-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setPendingDelete({ kind: 'department', item: department })}
+                        className="rounded-md p-1.5 text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30"
+                        aria-label={`حذف ${department.name_fa}`}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
                   </div>
-                  <p className="mt-1 text-[11px] text-(--theme-text-muted)" dir="ltr">{department.name_en}</p>
-                </div>
-                <div className="flex shrink-0 items-center gap-1">
-                  <button type="button" onClick={() => openEditDepartment(department)} className="rounded-md p-1.5 text-(--theme-text-muted) hover:bg-(--theme-surface-muted) hover:text-(--theme-primary-ink)" aria-label={`ویرایش ${department.name_fa}`}>
-                    <Pencil className="h-4 w-4" />
+                  <div className="mt-4 border-t border-(--theme-border) pt-3 text-xs">
+                    <p className="font-semibold text-(--theme-text)">{department.head_name_fa}</p>
+                    <p className="mt-1 text-(--theme-text-muted)">{department.head_title_fa}</p>
+                    <p className="mt-2 text-[11px] text-(--theme-text-muted)">
+                      {department.parent_id
+                        ? `زیرمجموعهٔ ${departments.find((parent) => parent.id === department.parent_id)?.name_fa || 'واحد دیگر'}`
+                        : 'واحد اصلی'}
+                      {' · ترتیب نمایش: '}
+                      {department.sort_order ?? 0}
+                    </p>
+                    <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px] text-(--theme-text-muted)">
+                      <span className="inline-flex items-center gap-1 rounded-md bg-(--theme-surface-muted) px-2 py-0.5 tabular-nums">
+                        <Users className="h-3 w-3" />
+                        ظرفیت چارت: {department.member_count ?? 0}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setSelectedDepartmentFilter(isFiltered ? 'all' : department.id)}
+                        className="inline-flex items-center gap-1 rounded-md bg-(--theme-surface-muted) px-2 py-0.5 font-medium text-(--theme-primary-ink) hover:underline tabular-nums"
+                      >
+                        اعضای ثبت‌شده: {registeredCount}
+                      </button>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => openNewMember(department.id)}
+                    className="mt-3 inline-flex items-center gap-1 text-[11px] font-semibold text-(--theme-primary-ink) hover:underline"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    افزودن مدیر یا کارمند
                   </button>
-                  <button type="button" onClick={() => void deleteDepartment(department)} className="rounded-md p-1.5 text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30" aria-label={`حذف ${department.name_fa}`}>
-                    <Trash2 className="h-4 w-4" />
-                  </button>
-                </div>
-              </div>
-              <div className="mt-4 border-t border-(--theme-border) pt-3 text-xs">
-                <p className="font-semibold text-(--theme-text)">{department.head_name_fa}</p>
-                <p className="mt-1 text-(--theme-text-muted)">{department.head_title_fa}</p>
-                <p className="mt-2 text-[11px] text-(--theme-text-muted)">
-                  {department.parent_id
-                    ? `زیرمجموعهٔ ${departments.find((parent) => parent.id === department.parent_id)?.name_fa || 'واحد دیگر'}`
-                    : 'واحد اصلی'}
-                  {' · ترتیب نمایش: '}
-                  {department.sort_order ?? 0}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => openNewMember(department.id)}
-                className="mt-3 inline-flex items-center gap-1 text-[11px] font-semibold text-(--theme-primary-ink) hover:underline"
-              >
-                <Plus className="h-3.5 w-3.5" />
-                افزودن مدیر یا کارمند
-              </button>
-            </article>
-          ))}
-        </div>
+                </article>
+              );
+            })}
+          </div>
+        )}
       </section>
 
       <section className="space-y-4 rounded-2xl border border-(--theme-card-border) bg-(--theme-card-surface) p-5 shadow-(--theme-card-shadow)">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-base font-bold text-(--theme-text)">مدیران و کارکنان ({team.length})</h2>
+            <h2 className="text-base font-bold text-(--theme-text)">
+              مدیران و کارکنان ({filteredTeam.length}{selectedDepartmentFilter !== 'all' ? ` از ${team.length}` : ''})
+            </h2>
             <p className="mt-1 text-xs text-(--theme-text-muted)">ویرایش اطلاعات، عکس، واحد سازمانی و ترتیب نمایش کارت‌ها.</p>
           </div>
-          <button
-            type="button"
-            onClick={() => openNewMember()}
-            disabled={departments.length === 0}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-(--theme-border) bg-(--theme-surface) px-3 py-2 text-xs font-semibold text-(--theme-text) hover:bg-(--theme-surface-muted) disabled:opacity-50"
-          >
-            <Plus className="h-4 w-4" />
-            افزودن عضو
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            {departments.length > 0 && (
+              <select
+                aria-label="فیلتر اعضا بر اساس واحد سازمانی"
+                value={selectedDepartmentFilter === 'all' ? 'all' : String(selectedDepartmentFilter)}
+                onChange={(event) => {
+                  const val = event.target.value;
+                  setSelectedDepartmentFilter(val === 'all' ? 'all' : Number(val));
+                }}
+                className="rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-xs text-(--theme-input-text) outline-none focus:border-(--theme-primary)"
+              >
+                <option value="all">همهٔ واحدها</option>
+                {departments.map((department) => (
+                  <option key={department.id} value={department.id}>
+                    {department.name_fa}
+                  </option>
+                ))}
+              </select>
+            )}
+            <button
+              type="button"
+              onClick={() => openNewMember()}
+              disabled={departments.length === 0}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-(--theme-border) bg-(--theme-surface) px-3 py-2 text-xs font-semibold text-(--theme-text) hover:bg-(--theme-surface-muted) disabled:opacity-50"
+            >
+              <Plus className="h-4 w-4" />
+              افزودن عضو
+            </button>
+          </div>
         </div>
-        {team.length === 0 ? (
+        {filteredTeam.length === 0 ? (
           <p className="rounded-xl bg-(--theme-surface-muted) p-4 text-sm text-(--theme-text-muted)">
-            هنوز مدیری یا کارمندی ثبت نشده است.
+            {selectedDepartmentFilter === 'all'
+              ? 'هنوز مدیری یا کارمندی ثبت نشده است.'
+              : 'برای این واحد سازمانی عضوی ثبت نشده است.'}
           </p>
         ) : (
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-            {team.map((member) => (
+            {filteredTeam.map((member) => (
               <article key={member.id} className="flex items-start gap-3 rounded-xl border border-(--theme-card-border) bg-(--theme-card-surface) p-3 shadow-(--theme-card-shadow)">
                 {member.avatar_url ? (
                   <img src={member.avatar_url} alt={member.name_fa} className="h-12 w-12 shrink-0 rounded-xl object-cover" />
@@ -321,7 +472,7 @@ export const OrganizationAdminPage: React.FC = () => {
                   <button type="button" onClick={() => openEditMember(member)} className="rounded-md p-1.5 text-(--theme-text-muted) hover:bg-(--theme-surface-muted) hover:text-(--theme-primary-ink)" aria-label={`ویرایش ${member.name_fa}`}>
                     <Pencil className="h-4 w-4" />
                   </button>
-                  <button type="button" onClick={() => void deleteMember(member)} className="rounded-md p-1.5 text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30" aria-label={`حذف ${member.name_fa}`}>
+                  <button type="button" onClick={() => setPendingDelete({ kind: 'member', item: member })} className="rounded-md p-1.5 text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30" aria-label={`حذف ${member.name_fa}`}>
                     <Trash2 className="h-4 w-4" />
                   </button>
                 </div>
@@ -366,9 +517,11 @@ export const OrganizationAdminPage: React.FC = () => {
             <span>واحد بالادست (برای ساخت زیرمجموعه)</span>
             <select value={departmentForm.parent_id} onChange={(event) => setDepartmentForm({ ...departmentForm, parent_id: event.target.value })} className={inputClass}>
               <option value="">واحد اصلی</option>
-              {departments.filter((department) => department.id !== editingDepartment?.id).map((department) => (
-                <option key={department.id} value={department.id}>{department.name_fa}</option>
-              ))}
+              {departments
+                .filter((department) => !excludedParentIds.has(department.id))
+                .map((department) => (
+                  <option key={department.id} value={department.id}>{department.name_fa}</option>
+                ))}
             </select>
           </label>
           <label className="space-y-1 text-xs font-semibold">
@@ -450,6 +603,22 @@ export const OrganizationAdminPage: React.FC = () => {
           </button>
         </form>
       </Modal>
+
+      <ConfirmDialog
+        open={pendingDelete !== null}
+        onClose={() => { if (!deleting) setPendingDelete(null); }}
+        onConfirm={() => { void confirmDelete(); }}
+        loading={deleting}
+        title={pendingDelete?.kind === 'department' ? 'حذف واحد سازمانی' : 'حذف عضو تیم'}
+        message={
+          pendingDelete?.kind === 'department'
+            ? `واحد «${pendingDelete.item.name_fa}» حذف شود؟ واحدهای زیرمجموعه و کارکنان وابسته باید ابتدا منتقل شوند.`
+            : pendingDelete
+              ? `اطلاعات «${pendingDelete.item.name_fa}» از ساختار سازمانی حذف شود؟`
+              : ''
+        }
+        confirmLabel="بله، حذف شود"
+      />
     </div>
   );
 };

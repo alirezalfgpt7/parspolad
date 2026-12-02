@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Search } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { useInRouterContext, useNavigate } from 'react-router-dom';
 import { cn } from '../../utils/i18n.ts';
 import { useLiveSearch } from '../../hooks/useLiveSearch.ts';
 import { useAppStore } from '../../store/useAppStore.ts';
@@ -17,17 +17,31 @@ interface ExpandingSearchEffectProps {
  * Effect 044: Expanding Search Bar
  * Collapses cleanly to an icon button and smoothly expands the text input on hover/focus.
  */
-export const ExpandingSearchEffect: React.FC<ExpandingSearchEffectProps> = ({
+export const ExpandingSearchEffect: React.FC<ExpandingSearchEffectProps> = (props) => {
+  const inRouter = useInRouterContext();
+  return inRouter
+    ? <ExpandingSearchWithRouter {...props} />
+    : <ExpandingSearchInner {...props} onNavigate={(url) => window.location.assign(url)} />;
+};
+
+const ExpandingSearchWithRouter: React.FC<ExpandingSearchEffectProps> = (props) => {
+  const navigate = useNavigate();
+  return <ExpandingSearchInner {...props} onNavigate={navigate} />;
+};
+
+const ExpandingSearchInner: React.FC<
+  ExpandingSearchEffectProps & { onNavigate: (url: string) => void }
+> = ({
   placeholder = 'جستجو...',
   onTriggerSearch,
   className,
+  onNavigate: navigate,
 }) => {
   const language = useAppStore((state) => state.language);
   const isPersian = language === 'fa';
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(false);
   const { results, loading } = useLiveSearch(query);
-  const navigate = useNavigate();
   const rootRef = useRef<HTMLFormElement>(null);
 
   useEffect(() => {

@@ -14,6 +14,13 @@ interface SlidingProfileCardEffectProps {
   className?: string;
 }
 
+const getInitials = (name: string): string => {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return '؟';
+  if (parts.length === 1) return parts[0].slice(0, 2);
+  return `${parts[0].slice(0, 1)}${parts[parts.length - 1].slice(0, 1)}`;
+};
+
 /**
  * Effect 066: Profile Card Animation
  * Bottom title strip slides downward on hover while spring `.card-body` rises to 100% height.
@@ -36,12 +43,18 @@ export const SlidingProfileCardEffect: React.FC<SlidingProfileCardEffectProps> =
       />
     ) : (
       <div
-        className="effect-sliding-profile-photo"
+        className="effect-sliding-profile-photo flex flex-col items-center justify-center gap-2 pb-10"
         style={{
           background:
             'linear-gradient(135deg, color-mix(in srgb, var(--theme-primary) 70%, #0f172a), #0f172a)',
         }}
-      />
+        aria-hidden="true"
+      >
+        <span className="grid h-20 w-20 place-items-center rounded-full border border-white/20 bg-white/10 text-2xl font-extrabold tracking-wide text-white/90 shadow-inner">
+          {getInitials(name)}
+        </span>
+        <span className="max-w-[85%] truncate text-xs font-medium text-white/75">{role}</span>
+      </div>
     )}
 
     <div className="effect-sliding-profile-viewbar">

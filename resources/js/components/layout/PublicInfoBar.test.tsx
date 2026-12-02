@@ -1,4 +1,5 @@
 import { cleanup, render, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { PublicInfoBar } from './PublicInfoBar.tsx';
 import { useAppStore } from '../../store/useAppStore.ts';
@@ -47,7 +48,11 @@ describe('PublicInfoBar icon colors', () => {
   });
 
   it('uses theme defaults and applies manual phone and social icon colors', () => {
-    render(<PublicInfoBar />);
+    render(
+      <MemoryRouter>
+        <PublicInfoBar />
+      </MemoryRouter>,
+    );
 
     const themeLink = screen.getByRole('link', { name: 'Theme network' });
     expect(themeLink.style.getPropertyValue('--info-bar-icon-color')).toBe('var(--theme-header-ink)');

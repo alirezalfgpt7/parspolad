@@ -7,6 +7,9 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
+/**
+ * Represents a key manager, specialist, or role position belonging to a Department.
+ */
 class TeamMember extends Model
 {
     use HasFactory, SoftDeletes;
@@ -30,6 +33,9 @@ class TeamMember extends Model
         return ['experience_years' => 'integer', 'sort_order' => 'integer'];
     }
 
+    /**
+     * Owning department in the organizational hierarchy.
+     */
     public function department(): BelongsTo
     {
         return $this->belongsTo(Department::class);

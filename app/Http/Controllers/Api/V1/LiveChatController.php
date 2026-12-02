@@ -46,7 +46,8 @@ class LiveChatController extends Controller
             'data' => [
                 'conversation' => $this->conversationData($conversation),
                 'visitor_token' => $visitorToken,
-                'messages' => $conversation->messages()->oldest()->get()->map(
+                // Eager-load sender to avoid N+1 user lookups while mapping message payloads.
+                'messages' => $conversation->messages()->with('sender:id,name')->oldest()->get()->map(
                     fn (LiveChatMessage $message): array => $this->messageData($message),
                 ),
             ],
@@ -61,7 +62,7 @@ class LiveChatController extends Controller
         return response()->json([
             'data' => [
                 'conversation' => $this->conversationData($conversation),
-                'messages' => $conversation->messages()->oldest()->get()->map(
+                'messages' => $conversation->messages()->with('sender:id,name')->oldest()->get()->map(
                     fn (LiveChatMessage $message): array => $this->messageData($message),
                 ),
             ],
@@ -129,7 +130,7 @@ class LiveChatController extends Controller
         return response()->json([
             'data' => [
                 'conversation' => $this->conversationData($conversation),
-                'messages' => $conversation->messages()->oldest()->get()->map(
+                'messages' => $conversation->messages()->with('sender:id,name')->oldest()->get()->map(
                     fn (LiveChatMessage $message): array => $this->messageData($message),
                 ),
             ],

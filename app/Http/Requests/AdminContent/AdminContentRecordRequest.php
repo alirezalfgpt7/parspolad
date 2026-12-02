@@ -106,8 +106,12 @@ abstract class AdminContentRecordRequest extends FormRequest
             $rules[$field] = $fieldRules;
         }
 
+        // Apply organization-specific hierarchy, boundary, and format constraints.
         if ($resource === 'departments') {
             $rules['parent_id'][] = Rule::exists('departments', 'id')->whereNull('deleted_at');
+            $rules['color'][] = 'regex:/^#[0-9a-fA-F]{6}$/';
+            $rules['member_count'][] = 'min:0';
+            $rules['sort_order'][] = 'min:0';
             if ($ignoreId !== null) {
                 $rules['parent_id'][] = Rule::notIn([$ignoreId]);
                 $rules['parent_id'][] = function (string $attribute, mixed $value, \Closure $fail) use ($ignoreId): void {
@@ -137,6 +141,11 @@ abstract class AdminContentRecordRequest extends FormRequest
             }
         } elseif ($resource === 'team') {
             $rules['department_id'][] = Rule::exists('departments', 'id')->whereNull('deleted_at');
+            $rules['experience_years'][] = 'min:0';
+            $rules['experience_years'][] = 'max:100';
+            $rules['sort_order'][] = 'min:0';
+            $rules['email'][] = 'email';
+            $rules['phone'][] = 'max:30';
         } elseif ($resource === 'articles') {
             $rules['article_category_id'][] = Rule::exists('categories', 'id')->where('category_type', 'articles');
         } elseif ($resource === 'machinery') {

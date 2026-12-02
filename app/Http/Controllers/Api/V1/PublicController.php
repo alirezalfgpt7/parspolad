@@ -67,9 +67,15 @@ class PublicController extends Controller
         return response()->json(['data' => $sitemap->entries()]);
     }
 
+    /**
+     * Global site search across public catalog, content, and repository entities.
+     */
     public function search(Request $request): JsonResponse
     {
-        $q = trim((string) $request->query('q', ''));
+        $validated = $request->validate([
+            'q' => ['sometimes', 'nullable', 'string', 'max:120'],
+        ]);
+        $q = trim((string) ($validated['q'] ?? ''));
         if ($q === '') {
             return response()->json([
                 'projects' => [],
@@ -102,20 +108,24 @@ class PublicController extends Controller
                 ->orWhere('model_code', 'like', "%{$q}%"))
             ->limit(15)
             ->get();
+        // Group OR clauses inside a closure so SoftDeletes (deleted_at IS NULL) applies to every branch.
         $services = Service::query()
-            ->where('title_fa', 'like', "%{$q}%")
-            ->orWhere('title_en', 'like', "%{$q}%")
+            ->where(fn ($query) => $query
+                ->where('title_fa', 'like', "%{$q}%")
+                ->orWhere('title_en', 'like', "%{$q}%"))
             ->limit(15)
             ->get();
         $articles = Article::query()
-            ->where('title_fa', 'like', "%{$q}%")
-            ->orWhere('title_en', 'like', "%{$q}%")
+            ->where(fn ($query) => $query
+                ->where('title_fa', 'like', "%{$q}%")
+                ->orWhere('title_en', 'like', "%{$q}%"))
             ->limit(15)
             ->get();
         $licenses = License::query()
-            ->where('title_fa', 'like', "%{$q}%")
-            ->orWhere('title_en', 'like', "%{$q}%")
-            ->orWhere('code', 'like', "%{$q}%")
+            ->where(fn ($query) => $query
+                ->where('title_fa', 'like', "%{$q}%")
+                ->orWhere('title_en', 'like', "%{$q}%")
+                ->orWhere('code', 'like', "%{$q}%"))
             ->limit(15)
             ->get();
         $pages = Page::query()
@@ -380,12 +390,24 @@ class PublicController extends Controller
         );
     }
 
+    /**
+     * Public organizational chart hierarchy and team directory ordered deterministically.
+     */
     public function departments(): JsonResponse
     {
         return response()->json([
             'data' => [
-                'departments' => Department::query()->with('children')->orderBy('sort_order')->orderBy('id')->get(),
-                'team' => TeamMember::query()->with('department')->orderBy('sort_order')->orderBy('id')->get(),
+                'departments' => Department::query()
+                    ->with(['children' => fn ($query) => $query->orderBy('sort_order')->orderBy('id')])
+                    ->withCount('members')
+                    ->orderBy('sort_order')
+                    ->orderBy('id')
+                    ->get(),
+                'team' => TeamMember::query()
+                    ->with('department')
+                    ->orderBy('sort_order')
+                    ->orderBy('id')
+                    ->get(),
             ],
         ]);
     }

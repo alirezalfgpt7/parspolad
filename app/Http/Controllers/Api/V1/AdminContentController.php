@@ -59,8 +59,9 @@ class AdminContentController extends Controller
                 ? $resource === $requestedResource
                 : ! in_array($resource, $standaloneResources, true)
             )
+            // Delegate to AdminContentPolicy::viewAny so resource-level overrides (e.g. organization.manage) stay consistent.
             ->filter(fn (string $modelClass, string $resource): bool =>
-                $request->user()?->can(AdminContentRegistry::permission($resource)) ?? false
+                $request->user()?->can('viewAny', [$modelClass, $resource]) ?? false
             )
             ->map(function (string $modelClass, string $resource): array {
                 return [

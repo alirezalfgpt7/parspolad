@@ -119,6 +119,8 @@ describe('effect primitives & standalone effects', () => {
     fireEvent.mouseEnter(targetTab);
     expect(targetTab.classList.contains('modern-tab')).toBe(true);
     expect(targetTab.getAttribute('data-highlighted')).toBe('true');
+    expect(targetTab.getAttribute('data-tone')).toBe('1');
+    expect(targetTab.querySelector('.modern-tab-wing path')).not.toBeNull();
     expect(tabList.querySelector('.modern-tab-indicator')).not.toBeNull();
     fireEvent.click(targetTab);
     expect(onChange).toHaveBeenCalledWith('wellhead');
