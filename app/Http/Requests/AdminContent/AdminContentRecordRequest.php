@@ -40,6 +40,7 @@ abstract class AdminContentRecordRequest extends FormRequest
                 'color' => ['sometimes', 'required', 'regex:/^#[0-9a-fA-F]{6}$/'],
                 'sort_order' => ['sometimes', 'integer', 'min:0'],
                 'is_active' => ['sometimes', 'boolean'],
+                'show_in_live_chat' => ['sometimes', 'boolean'],
             ];
         }
 

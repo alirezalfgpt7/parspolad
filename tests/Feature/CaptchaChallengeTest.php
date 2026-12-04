@@ -1,7 +1,7 @@
 <?php
 
-use App\Services\CaptchaChallengeService;
 use App\Models\Setting;
+use App\Services\CaptchaChallengeService;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Support\Facades\Queue;
 
@@ -87,6 +87,10 @@ it('accepts the image-independent mixed captcha on public RFQ submissions', func
 
 it('uses the standalone challenge for public account registration', function (): void {
     $this->seed(DatabaseSeeder::class);
+    Setting::query()->updateOrCreate(
+        ['key' => 'allow_registration'],
+        ['group' => 'site', 'value' => 'true'],
+    );
     Queue::fake();
     $this->withServerVariables(['REMOTE_ADDR' => '198.51.100.'.random_int(1, 254)]);
 

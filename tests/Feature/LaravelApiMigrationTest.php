@@ -1,10 +1,16 @@
 <?php
 
 use App\Models\Kpi;
+use App\Models\Product;
+use App\Models\Setting;
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
+use Illuminate\Routing\Middleware\ThrottleRequests;
 
-beforeEach(fn () => $this->seed(DatabaseSeeder::class));
+beforeEach(function (): void {
+    $this->withoutMiddleware(ThrottleRequests::class);
+    $this->seed(DatabaseSeeder::class);
+});
 
 it('serves the frontend shell with server-rendered SEO on the root URL', function (): void {
     config(['app.frontend_url' => 'http://localhost:3000']);
@@ -13,7 +19,38 @@ it('serves the frontend shell with server-rendered SEO on the root URL', functio
         ->assertOk()
         ->assertHeader('Content-Type', 'text/html; charset=UTF-8')
         ->assertSee('rel="canonical"', false)
+        ->assertSee('property="og:title"', false)
+        ->assertSee('property="og:description"', false)
+        ->assertSee('property="og:image" content="'.url('/storage/logos/logo-main.png').'"', false)
+        ->assertSee('name="twitter:image" content="'.url('/storage/logos/logo-main.png').'"', false)
+        ->assertSee('rel="canonical" href="'.url('/').'"', false)
         ->assertSee('application/ld+json');
+});
+
+it('provides complete product sharing metadata and a public 404 response for unknown paths', function (): void {
+    $product = Product::factory()->create([
+        'slug' => 'social-sharing-product',
+        'name_fa' => 'محصول آزمایشی برای اشتراک‌گذاری',
+        'summary_fa' => 'توضیحات محصول برای کارت شبکه‌های اجتماعی.',
+        'image_url' => '/storage/uploads/social-sharing-product.jpg',
+    ]);
+
+    $this->get("/products/{$product->slug}")
+        ->assertOk()
+        ->assertSee('<title>محصول آزمایشی برای اشتراک‌گذاری | شرکت پارس پولاد آقایی</title>', false)
+        ->assertSee('name="description" content="توضیحات محصول برای کارت شبکه‌های اجتماعی."', false)
+        ->assertSee('property="og:title" content="محصول آزمایشی برای اشتراک‌گذاری | شرکت پارس پولاد آقایی"', false)
+        ->assertSee('property="og:image" content="'.url('/storage/uploads/social-sharing-product.jpg').'"', false)
+        ->assertSee('name="twitter:image" content="'.url('/storage/uploads/social-sharing-product.jpg').'"', false)
+        ->assertSee('rel="canonical" href="'.url("/products/{$product->slug}").'"', false);
+
+    $this->get('/route-that-does-not-exist')
+        ->assertNotFound()
+        ->assertSee('<title>صفحه پیدا نشد | شرکت پارس پولاد آقایی</title>', false)
+        ->assertSee('name="robots" content="noindex,follow"', false);
+
+    $this->get('/products/nonexistent-product-slug')->assertNotFound();
+    $this->get('/admin/route-that-does-not-exist')->assertNotFound();
 });
 
 it('provides the legacy frontend bootstrap fields from Laravel data', function (): void {
@@ -36,16 +73,16 @@ it('provides the legacy frontend bootstrap fields from Laravel data', function (
     $this->getJson('/api/v1/articles')->assertOk()->assertJsonCount(3, 'data');
 });
 
-it('supports protected admin content endpoints and public account registration', function (): void {
+it('supports protected admin content and requires explicit opt-in for public account registration', function (): void {
     $token = $this->postJson('/api/v1/auth/login', loginPayloadWithCaptcha($this))
         ->assertOk()->json('token');
 
     $this->withToken($token)
         ->getJson('/api/v1/admin/pages')
         ->assertOk()
-        ->assertJsonCount(15, 'data');
+        ->assertJsonCount(16, 'data');
     $this->withToken($token)->getJson('/api/v1/admin/contracts')->assertOk()->assertJsonCount(10, 'data');
-    $this->withToken($token)->getJson('/api/v1/admin/licenses')->assertOk()->assertJsonCount(8, 'data');
+    $this->withToken($token)->getJson('/api/v1/admin/licenses')->assertOk()->assertJsonCount(10, 'data');
     $this->withToken($token)->getJson('/api/v1/admin/settings')
         ->assertOk()
         ->assertJsonPath('data.company.name_fa', 'شرکت پارس پولاد آقایی');
@@ -59,11 +96,20 @@ it('supports protected admin content endpoints and public account registration',
         ->assertOk()
         ->assertJsonPath('data.value', 999);
 
-    $this->postJson('/api/v1/auth/register', [
+    $registrationPayload = [
         'name' => 'Registered Client',
         'email' => 'registered-client@example.test',
         'password' => 'StrongPassword123!',
-    ] + captchaChallengePayload())->assertCreated()
+    ] + captchaChallengePayload();
+
+    $this->postJson('/api/v1/auth/register', $registrationPayload)->assertForbidden();
+
+    Setting::query()->updateOrCreate(
+        ['key' => 'allow_registration'],
+        ['group' => 'site', 'value' => 'true'],
+    );
+
+    $this->postJson('/api/v1/auth/register', $registrationPayload)->assertCreated()
         ->assertJsonPath('user.role', 'user');
 });
 

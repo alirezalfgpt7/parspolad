@@ -13,6 +13,7 @@ import { SeoHead } from '../../components/common/SeoHead.tsx';
 import { SelfHostedCaptcha } from '../../components/forms/SelfHostedCaptcha.tsx';
 import { PublicHoneypotField } from '../../components/forms/PublicHoneypotField.tsx';
 import { InlineLoader } from '../../components/common/InlineLoader.tsx';
+import { PagePreloader } from '../../components/common/PagePreloader.tsx';
 import { LiveChatWidget } from '../../components/common/LiveChatWidget.tsx';
 import { DynamicLucideIcon } from '../../components/ui/LucideIconMap.tsx';
 import {
@@ -72,7 +73,7 @@ const AuthShellPage: React.FC<{ initialMode: 'login' | 'register' }> = ({ initia
     ...(bootstrap?.login || {}),
     ...(previewLogin || {}),
   };
-  const registrationEnabled = bootstrap?.site?.allow_registration !== false;
+  const registrationEnabled = bootstrap?.site?.allow_registration === true;
 
   const t = (faVal?: string, enVal?: string) => (language === 'fa' ? faVal : enVal) || faVal || '';
   const companyName =
@@ -515,7 +516,10 @@ const AuthShellPage: React.FC<{ initialMode: 'login' | 'register' }> = ({ initia
 
 export const LoginPage: React.FC = () => <AuthShellPage initialMode="login" />;
 export const RegisterPage: React.FC = () => {
-  const registrationEnabled = useAppStore((state) => state.bootstrap?.site?.allow_registration !== false);
+  const { bootstrap, loading } = useAppStore();
+  if (loading) return <PagePreloader label="در حال بررسی دسترسی ثبت‌نام..." />;
+
+  const registrationEnabled = bootstrap?.site?.allow_registration === true;
   return registrationEnabled
     ? <AuthShellPage initialMode="register" />
     : <Navigate to="/login" replace />;

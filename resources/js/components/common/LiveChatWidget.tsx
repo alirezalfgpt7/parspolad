@@ -1,7 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Headset, MessageCircle, Send, X } from 'lucide-react';
+import { ChevronDown, CircleHelp, Headset, MessageCircle, Send, X } from 'lucide-react';
 import { ApiError, apiRequest } from '../../services/api.ts';
 import { useAppStore } from '../../store/useAppStore.ts';
+import { acquireBodyScrollLock } from '../../utils/bodyScrollLock.ts';
 
 interface LiveChatMessage {
   id: number;
@@ -27,6 +28,18 @@ interface VisitorHistory {
     conversation: LiveChatConversation;
     messages: LiveChatMessage[];
   };
+}
+
+interface LiveChatFaq {
+  id: number;
+  question_fa: string;
+  question_en: string | null;
+  answer_fa: string;
+  answer_en: string | null;
+}
+
+interface LiveChatFaqResponse {
+  data: LiveChatFaq[];
 }
 
 interface StartedConversation extends VisitorHistory {
@@ -77,8 +90,45 @@ export const LiveChatWidget: React.FC = () => {
   const [starting, setStarting] = useState(false);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
+  const [faqs, setFaqs] = useState<LiveChatFaq[]>([]);
+  const [loadingFaqs, setLoadingFaqs] = useState(false);
+  const [faqLoadError, setFaqLoadError] = useState('');
+  const [faqsLoaded, setFaqsLoaded] = useState(false);
   const endRef = useRef<HTMLDivElement>(null);
   const isPersian = language === 'fa';
+
+  useEffect(() => {
+    if (!open) return undefined;
+    return acquireBodyScrollLock();
+  }, [open]);
+
+  useEffect(() => {
+    if (!open || faqsLoaded) return;
+
+    let active = true;
+    setLoadingFaqs(true);
+    apiRequest<LiveChatFaqResponse>('/faqs?live_chat=1&per_page=8')
+      .then((response) => {
+        if (active) setFaqs(response.data);
+      })
+      .catch(() => {
+        if (active) {
+          setFaqLoadError(isPersian
+            ? 'دریافت پرسش‌های متداول ناموفق بود.'
+            : 'Could not load frequently asked questions.');
+        }
+      })
+      .finally(() => {
+        if (active) {
+          setLoadingFaqs(false);
+          setFaqsLoaded(true);
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [open, faqsLoaded, isPersian]);
 
   useEffect(() => {
     if (!open || !session) return;
@@ -202,7 +252,7 @@ export const LiveChatWidget: React.FC = () => {
       {open && (
         <section
           aria-label={isPersian ? 'گفتگوی آنلاین' : 'Live chat'}
-          className="theme-solid-surface flex h-[min(34rem,calc(100dvh-7rem))] w-88 max-w-[calc(100vw-2.5rem)] flex-col overflow-hidden rounded-3xl border border-(--theme-border) bg-(--theme-surface) text-(--theme-text) shadow-2xl"
+          className="theme-solid-surface flex h-[min(34rem,calc(100dvh-7rem))] w-88 max-w-[calc(100vw-2.5rem)] flex-col overflow-hidden overscroll-contain rounded-3xl border border-(--theme-border) bg-(--theme-surface) text-(--theme-text) shadow-2xl"
         >
           <header
             className="flex items-center justify-between border-b border-(--theme-border) px-4 py-3"
@@ -227,8 +277,48 @@ export const LiveChatWidget: React.FC = () => {
             </button>
           </header>
 
+          {(loadingFaqs || faqLoadError || faqs.length > 0) && (
+            <section aria-label={isPersian ? 'پرسش‌های متداول گفتگوی زنده' : 'Live chat FAQs'} className="shrink-0 border-b border-(--theme-border)">
+              {faqs.length > 0 ? (
+                <details className="group">
+                  <summary className="flex min-h-14 cursor-pointer list-none items-center gap-2.5 bg-(--theme-primary)/5 px-4 py-2 text-xs text-(--theme-text) marker:hidden">
+                    <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-(--theme-primary)/10 text-(--theme-primary-ink)">
+                      <CircleHelp className="h-5 w-5" aria-hidden="true" />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block font-extrabold">{isPersian ? 'سوالات متداول' : 'Frequently asked questions'}</span>
+                      <span className="mt-0.5 block text-[10px] leading-4 text-(--theme-text-muted)">
+                        {isPersian ? 'برای دیدن پاسخ‌های فوری، اینجا را باز کنید' : 'Open for quick answers'}
+                      </span>
+                    </span>
+                    <span className="shrink-0 rounded-full border border-(--theme-primary)/20 bg-(--theme-surface) px-2 py-1 text-[10px] font-semibold text-(--theme-primary-ink)">
+                      {faqs.length.toLocaleString(isPersian ? 'fa-IR' : 'en-US')} {isPersian ? 'پاسخ' : 'answers'}
+                    </span>
+                    <ChevronDown className="h-4 w-4 shrink-0 text-(--theme-text-muted) transition-transform group-open:rotate-180" aria-hidden="true" />
+                  </summary>
+                  <div className="max-h-44 space-y-1 overflow-y-auto px-3 pb-3">
+                    {faqs.map((faq) => (
+                      <details key={faq.id} className="rounded-xl border border-(--theme-border) bg-(--theme-surface-muted) px-3 py-2">
+                        <summary className="cursor-pointer text-xs font-semibold leading-5 text-(--theme-text)">
+                          {isPersian ? faq.question_fa : (faq.question_en || faq.question_fa)}
+                        </summary>
+                        <p className="mt-2 whitespace-pre-wrap text-xs leading-6 text-(--theme-text-muted)">
+                          {isPersian ? faq.answer_fa : (faq.answer_en || faq.answer_fa)}
+                        </p>
+                      </details>
+                    ))}
+                  </div>
+                </details>
+              ) : (
+                <p role={faqLoadError ? 'alert' : 'status'} className="px-4 py-2 text-[11px] text-(--theme-text-muted)">
+                  {faqLoadError || (isPersian ? 'در حال دریافت پرسش‌های متداول...' : 'Loading FAQs...')}
+                </p>
+              )}
+            </section>
+          )}
+
           {!session ? (
-            <form onSubmit={startConversation} className="flex flex-1 flex-col justify-between p-5">
+            <form onSubmit={startConversation} className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain p-5">
               <div className="rounded-2xl rounded-es-sm bg-(--theme-surface-muted) p-4 text-sm leading-7 text-(--theme-text)">
                 {isPersian
                   ? 'سلام! به پشتیبانی آنلاین پارس پولاد خوش آمدید. برای ارتباط با کارشناسان، گفتگوی خود را آغاز کنید.'
@@ -257,7 +347,7 @@ export const LiveChatWidget: React.FC = () => {
             </form>
           ) : (
             <>
-              <div className="flex-1 space-y-3 overflow-y-auto bg-(--theme-surface-muted) p-4">
+              <div className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain bg-(--theme-surface-muted) p-4">
                 {messages.map((message) => {
                   const isCustomer = message.sender_type === 'customer';
                   const isSystem = message.sender_type === 'system';

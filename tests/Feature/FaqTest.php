@@ -16,9 +16,14 @@ it('serves active seeded FAQs from editable database content', function (): void
 
     $this->getJson('/api/v1/faqs')
         ->assertOk()
-        ->assertJsonCount(4, 'data')
+        ->assertJsonCount(12, 'data')
         ->assertJsonPath('data.0.question_fa', 'آیا تجهیزات سرچاهی و درون‌چاهی پارس پولاد آقایی دارای تاییدیه‌های استاندارد بین‌المللی هستند؟')
         ->assertJsonPath('data.0.color', '#B91C1C');
+
+    $this->getJson('/api/v1/faqs?live_chat=1&per_page=20')
+        ->assertOk()
+        ->assertJsonCount(6, 'data')
+        ->assertJsonPath('data.0.show_in_live_chat', true);
 });
 
 it('allows authorized administrators to manage FAQs with soft deletion', function (): void {
@@ -31,14 +36,18 @@ it('allows authorized administrators to manage FAQs with soft deletion', functio
         'color' => '#123456',
         'sort_order' => 5,
         'is_active' => true,
+        'show_in_live_chat' => true,
     ])->assertCreated()->assertJsonPath('data.color', '#123456')->json('data');
+    expect($created['show_in_live_chat'])->toBeTrue();
 
     $this->withToken($token)->putJson('/api/v1/admin/faqs/'.$created['id'], [
         'answer_fa' => 'پاسخ ویرایش‌شده',
         'color' => '#654321',
+        'show_in_live_chat' => false,
     ])->assertOk()
         ->assertJsonPath('data.answer_fa', 'پاسخ ویرایش‌شده')
-        ->assertJsonPath('data.color', '#654321');
+        ->assertJsonPath('data.color', '#654321')
+        ->assertJsonPath('data.show_in_live_chat', false);
 
     $this->withToken($token)->deleteJson('/api/v1/admin/faqs/'.$created['id'])->assertOk();
     expect(DB::table('faqs')->where('id', $created['id'])->value('deleted_at'))->not->toBeNull();

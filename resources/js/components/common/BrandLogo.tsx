@@ -64,7 +64,6 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
   return (
     <span className={cn(
       'relative inline-flex items-center justify-center overflow-hidden',
-      placement === 'admin_sidebar' && isVideo && 'bg-slate-950/70',
       className
     )}>
       {removeWhiteBackground && (

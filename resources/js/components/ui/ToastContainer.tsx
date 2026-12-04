@@ -1,4 +1,5 @@
 import React from 'react';
+import { createPortal } from 'react-dom';
 import { CheckCircle2, Info, X, XCircle } from 'lucide-react';
 import { useAppStore } from '../../store/useAppStore.ts';
 
@@ -7,8 +8,8 @@ export const ToastContainer: React.FC = () => {
 
   if (!toasts.length) return null;
 
-  return (
-    <div className="fixed bottom-4 inset-e-4 z-50 flex max-w-sm flex-col gap-2">
+  return createPortal(
+    <div className="fixed bottom-4 inset-e-4 z-[120] flex max-w-sm flex-col gap-2">
       {toasts.map((t) => {
         const Icon = t.type === 'success' ? CheckCircle2 : t.type === 'error' ? XCircle : Info;
         const colors =
@@ -21,6 +22,8 @@ export const ToastContainer: React.FC = () => {
         return (
           <div
             key={t.id}
+            role={t.type === 'error' ? 'alert' : 'status'}
+            aria-live={t.type === 'error' ? 'assertive' : 'polite'}
             className={`flex items-center justify-between gap-3 rounded-xl border px-4 py-3 text-sm shadow-lg ${colors}`}
           >
             <div className="flex items-center gap-2.5">
@@ -38,6 +41,7 @@ export const ToastContainer: React.FC = () => {
           </div>
         );
       })}
-    </div>
+    </div>,
+    document.body,
   );
 };

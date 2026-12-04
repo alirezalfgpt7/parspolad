@@ -1,7 +1,7 @@
 <?php
 
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use App\Services\CaptchaChallengeService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 uses(TestCase::class, RefreshDatabase::class)->in('Feature');
@@ -26,6 +26,6 @@ function loginPayloadWithCaptcha(TestCase $test, array $credentials = []): array
 {
     return array_replace([
         'email' => env('SUPER_ADMIN_EMAIL', 'admin@parspooladaghaei.ir'),
-        'password' => env('SUPER_ADMIN_PASSWORD', 'ParsPolad@1404'),
+        'password' => env('SUPER_ADMIN_PASSWORD', 'Testing-Only-Super-Admin-2026!'),
     ], captchaChallengePayload(), $credentials);
 }

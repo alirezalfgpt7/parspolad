@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, Navigate, useParams } from 'react-router-dom';
 import { ArrowRight, Download, Lock } from 'lucide-react';
 import { ApiError, apiRequest } from '../../services/api.ts';
 import { useAppStore } from '../../store/useAppStore.ts';
@@ -15,11 +15,13 @@ export const ProductDetailPage: React.FC = () => {
   const [product, setProduct] = useState<Product | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
+  const [notFound, setNotFound] = useState(false);
 
   useEffect(() => {
     let active = true;
     setProduct(null);
     setLoadError('');
+    setNotFound(false);
     setLoading(true);
 
     if (!slug) {
@@ -37,10 +39,12 @@ export const ProductDetailPage: React.FC = () => {
       .catch((error: unknown) => {
         if (!active) return;
         console.error('Could not load product details:', error);
+        if (error instanceof ApiError && error.status === 404) {
+          setNotFound(true);
+          return;
+        }
         setLoadError(
-          error instanceof ApiError && error.status === 404
-            ? (language === 'fa' ? 'محصول موردنظر پیدا نشد.' : 'The requested product was not found.')
-            : (language === 'fa' ? 'دریافت اطلاعات محصول ناموفق بود.' : 'Could not load product details.'),
+          language === 'fa' ? 'دریافت اطلاعات محصول ناموفق بود.' : 'Could not load product details.',
         );
       })
       .finally(() => {
@@ -55,6 +59,8 @@ export const ProductDetailPage: React.FC = () => {
   if (loading) {
     return <PagePreloader label={language === 'fa' ? 'در حال دریافت اطلاعات محصول...' : 'Loading product details...'} />;
   }
+
+  if (notFound) return <Navigate to="/404" replace />;
 
   if (!product) {
     return (

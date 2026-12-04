@@ -3,8 +3,12 @@
 use App\Models\LiveChatConversation;
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
+use Illuminate\Routing\Middleware\ThrottleRequests;
 
-beforeEach(fn () => $this->seed(DatabaseSeeder::class));
+beforeEach(function (): void {
+    $this->withoutMiddleware(ThrottleRequests::class);
+    $this->seed(DatabaseSeeder::class);
+});
 
 it('allows visitors with their private token to send and read messages but blocks other visitors', function (): void {
     $start = $this->postJson('/api/v1/live-chat/conversations', [

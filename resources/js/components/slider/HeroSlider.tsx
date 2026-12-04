@@ -309,7 +309,7 @@ export const HeroSlider: React.FC<{ slides: Slide[]; pauseOnHover?: boolean }> =
       <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20">
         <WaveHeroEffect
           waveColors={landingHeaderSettings.wave_colors}
-          bottomFill={`color-mix(in srgb, var(--theme-bg) 84%, ${landingHeaderSettings.wave_bottom_color})`}
+          waveBottomColor={landingHeaderSettings.wave_bottom_color}
         />
       </div>
 

@@ -6,6 +6,7 @@ interface WaveHeroEffectProps {
   className?: string;
   heightClassName?: string;
   bottomFill?: string;
+  waveBottomColor?: string;
   tintRgb?: string;
   tintColor?: string;
   waveColors?: readonly [string, string, string];
@@ -20,6 +21,7 @@ export const WaveHeroEffect: React.FC<WaveHeroEffectProps> = ({
   className,
   heightClassName,
   bottomFill = 'var(--theme-bg)',
+  waveBottomColor,
   tintRgb = '255 255 255',
   tintColor,
   waveColors,
@@ -32,6 +34,9 @@ export const WaveHeroEffect: React.FC<WaveHeroEffectProps> = ({
   const layerFill = (index: 0 | 1 | 2, opacity: number) => waveColors
     ? `color-mix(in srgb, ${waveColors[index]} ${Math.round(opacity * 100)}%, transparent)`
     : tintFill(opacity);
+  const resolvedBottomFill = waveBottomColor
+    ? `color-mix(in srgb, ${waveBottomColor} 16%, transparent)`
+    : bottomFill;
 
   return (
     <div
@@ -60,7 +65,7 @@ export const WaveHeroEffect: React.FC<WaveHeroEffectProps> = ({
           <use xlinkHref={`#${pathId}`} href={`#${pathId}`} x="48" y="0" fill={layerFill(0, 0.28)} />
           <use xlinkHref={`#${pathId}`} href={`#${pathId}`} x="48" y="3" fill={layerFill(1, 0.20)} />
           <use xlinkHref={`#${pathId}`} href={`#${pathId}`} x="48" y="5" fill={layerFill(2, 0.14)} />
-          <use xlinkHref={`#${pathId}`} href={`#${pathId}`} x="48" y="7" fill={bottomFill} />
+          <use xlinkHref={`#${pathId}`} href={`#${pathId}`} x="48" y="7" fill={resolvedBottomFill} />
         </g>
       </svg>
     </div>

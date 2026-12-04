@@ -95,6 +95,7 @@ it('creates public albums with selected original photos and serves generated thu
     $this->getJson('/api/v1/albums/field-operations')
         ->assertOk()
         ->assertJsonPath('data.media.0.id', $image->id)
+        ->assertJsonPath('data.media.0.extension', 'png')
         ->assertJsonPath('data.media.0.thumbnail_url', '/storage/albums/field-thumb.webp');
     $this->get('/api/v1/albums/field-operations/media/'.$image->id.'/thumbnail')
         ->assertOk()

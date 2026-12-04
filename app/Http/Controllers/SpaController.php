@@ -17,13 +17,92 @@ class SpaController extends Controller
     public function show(Request $request, SpaShellRenderer $renderer, ?string $path = null)
     {
         $shell = view('spa')->render();
-        $metadata = $this->metadataFor($request, trim((string) $path, '/'));
+        $normalizedPath = trim((string) $path, '/');
+        $isKnownPath = $this->isKnownSpaPath($normalizedPath);
+        $metadata = $this->metadataFor($request, $isKnownPath ? $normalizedPath : '');
+        if (! $isKnownPath) {
+            $metadata['title'] = 'صفحه پیدا نشد | '.$metadata['brand'];
+            $metadata['description'] = 'نشانی واردشده در این پرتال پیدا نشد.';
+            $metadata['canonical'] = $this->absoluteUrl($request->url());
+            $metadata['robots'] = 'noindex,follow';
+            $metadata['schema'] = null;
+        }
         $html = $renderer->render($shell, $metadata);
 
-        return response($html, 200, [
+        return response($html, $isKnownPath ? 200 : 404, [
             'Content-Type' => 'text/html; charset=UTF-8',
             'Cache-Control' => 'public, max-age=0, must-revalidate',
         ]);
+    }
+
+    private function isKnownSpaPath(string $path): bool
+    {
+        $staticPaths = [
+            '',
+            'about',
+            'machinery',
+            'services',
+            'products',
+            'projects',
+            'contracts',
+            'licenses',
+            'contracts-licenses',
+            'org-chart',
+            'news',
+            'albums',
+            'contact',
+            'rfq',
+            'faq',
+            'legal',
+            'sitemap',
+            '403',
+            '500',
+            'login',
+            'register',
+            'admin',
+            'admin/projects',
+            'admin/contracts',
+            'admin/licenses',
+            'admin/contracts-licenses',
+            'admin/slider',
+            'admin/themes',
+            'admin/login-appearance',
+            'admin/menus',
+            'admin/content',
+            'admin/faqs',
+            'admin/content-records',
+            'admin/products',
+            'admin/machinery',
+            'admin/articles',
+            'admin/comments',
+            'admin/organization',
+            'admin/media',
+            'admin/albums',
+            'admin/messages',
+            'admin/live-chat',
+            'admin/users',
+            'admin/reports',
+            'admin/data-transfer',
+            'admin/settings',
+            'admin/profile',
+            'admin/notifications',
+        ];
+        if (in_array($path, $staticPaths, true)) {
+            return true;
+        }
+
+        $segments = $path === '' ? [] : explode('/', $path);
+        if (count($segments) === 2) {
+            return match ($segments[0]) {
+                'products' => Product::query()->where('slug', $segments[1])->exists(),
+                'projects' => Project::query()->where('slug', $segments[1])->exists(),
+                'news' => Article::query()->where('slug', $segments[1])->exists(),
+                'albums' => PhotoAlbum::query()->where('is_active', true)->where('slug', $segments[1])->exists(),
+                default => $this->pageForPath($path) !== null,
+            };
+        }
+
+        return $this->pageForPath($path) !== null;
     }
 
     private function metadataFor(Request $request, string $path): array

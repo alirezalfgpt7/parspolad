@@ -122,13 +122,16 @@ describe('PhotoAlbumsPage', () => {
     expect(within(dialog).getByText('عملیات میدانی')).toBeTruthy();
     expect(dialog.querySelector('.photo-album-gallery--grid')).toBeTruthy();
     expect(dialog.querySelector('.photo-album-gallery--grid')?.getAttribute('style')).toContain('--album-columns: 10');
-    expect(within(dialog).getByText('image-1.jpg')).toBeTruthy();
+    expect(within(dialog).getByTitle('image-1.jpg')).toBeTruthy();
+    expect(dialog.querySelectorAll('.photo-album-image-details')).toHaveLength(3);
+    expect(within(dialog).getByRole('link', { name: 'دانلود تصویر image-1.jpg' }).getAttribute('download')).toBe('image-1.jpg');
     expect(dialog.querySelector('.photo-album-fullscreen-stage')).toBeNull();
     expect(dialog.querySelectorAll('.photo-album-film-frame')).toHaveLength(0);
 
     fireEvent.click(within(dialog).getByRole('button', { name: 'image-1.jpg، تصویر 1' }));
     const previewDialog = await screen.findByRole('dialog', { name: 'image-1.jpg' });
     expect(previewDialog.querySelector('img')?.getAttribute('src')).toBe('/storage/image-1.jpg');
+    expect(within(previewDialog).getByRole('link', { name: 'دانلود تصویر image-1.jpg' }).getAttribute('download')).toBe('image-1.jpg');
     fireEvent.keyDown(window, { key: 'Escape' });
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'image-1.jpg' })).toBeNull());
     expect(document.body.querySelector('.photo-album-fullscreen')).toBeTruthy();
@@ -136,18 +139,22 @@ describe('PhotoAlbumsPage', () => {
     fireEvent.click(modeSelect);
     fireEvent.click(within(dialog).getByRole('option', { name: 'نامنظم' }));
     expect(dialog.querySelector('.photo-album-gallery--masonry')).toBeTruthy();
+    expect(dialog.querySelectorAll('.photo-album-image-details')).toHaveLength(3);
     fireEvent.click(modeSelect);
     fireEvent.click(within(dialog).getByRole('option', { name: 'مترو' }));
     expect(dialog.querySelector('.photo-album-gallery--mosaic')).toBeTruthy();
+    expect(dialog.querySelectorAll('.photo-album-image-details')).toHaveLength(3);
     expect(dialog.querySelector('.photo-album-fullscreen-stage')).toBeNull();
 
     fireEvent.click(modeSelect);
     fireEvent.click(within(dialog).getByRole('option', { name: 'اسلایدر' }));
     expect(dialog.querySelector('.photo-album-fullscreen-stage')).toBeTruthy();
     expect(dialog.querySelectorAll('.photo-album-film-frame')).toHaveLength(3);
+    expect(within(dialog).getByRole('link', { name: 'دانلود تصویر image-1.jpg' })).toBeTruthy();
     fireEvent.click(within(dialog).getByRole('button', { name: 'تصویر بعدی' }));
     expect(within(dialog).getByText('02 / 03')).toBeTruthy();
     expect(within(dialog).getByRole('img', { name: 'image-2.jpg' }).getAttribute('src')).toBe('/storage/image-2.jpg');
+    expect(within(dialog).getByRole('link', { name: 'دانلود تصویر image-2.jpg' })).toBeTruthy();
   });
 
   it('exits the dark slideshow with Escape or its textless close control', async () => {
@@ -198,8 +205,13 @@ describe('PhotoAlbumsPage', () => {
     const dialog = await screen.findByRole('dialog', { name: 'نمایش تمام‌صفحهٔ آلبوم' });
     expect(dialog.querySelector('.gallery3d__stage')).toBeTruthy();
     expect(dialog.querySelector('.photo-album-fullscreen-stage')).toBeNull();
+    expect(dialog.querySelectorAll('.gallery3d__card-download')).toHaveLength(3);
+    expect(within(dialog).getByRole('link', { name: 'دانلود تصویر image-1.jpg' }).getAttribute('download')).toBe('image-1.jpg');
     fireEvent.click(within(dialog).getByRole('button', { name: 'رفتن به تصویر 2' }));
     expect(dialog.querySelector('.photo-album-image-count')?.textContent).toBe('02 / 03');
     expect(within(dialog).getByRole('img', { name: 'image-2.jpg' })).toBeTruthy();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'image-2.jpg' }));
+    const previewDialog = await screen.findByRole('dialog', { name: 'image-2.jpg' });
+    expect(within(previewDialog).getByRole('link', { name: 'دانلود تصویر' }).getAttribute('download')).toBe('image-2.jpg');
   });
 });

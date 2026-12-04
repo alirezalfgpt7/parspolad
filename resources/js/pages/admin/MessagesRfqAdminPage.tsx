@@ -162,6 +162,7 @@ export const MessagesRfqAdminPage: React.FC = () => {
       render: (m) => (
         <div className="w-36">
           <SearchableSelect
+            portal
             options={[
               { value: 'new', label: 'جدید' },
               { value: 'reviewed', label: 'بررسی‌شده' },

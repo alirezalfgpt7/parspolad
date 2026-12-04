@@ -6,9 +6,9 @@ use App\Enums\UserRoleEnum;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
-use Spatie\Permission\PermissionRegistrar;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
+use Spatie\Permission\PermissionRegistrar;
 
 class RoleAndAdminSeeder extends Seeder
 {
@@ -76,18 +76,21 @@ class RoleAndAdminSeeder extends Seeder
         }
 
         $adminEmail = env('SUPER_ADMIN_EMAIL', 'admin@parspooladaghaei.ir');
-        $adminPass = env('SUPER_ADMIN_PASSWORD', 'ParsPolad@1404');
+        $superAdmin = User::query()->firstOrNew(['email' => $adminEmail]);
+        if (! $superAdmin->exists) {
+            $adminPass = env('SUPER_ADMIN_PASSWORD');
+            if (! is_string($adminPass) || trim($adminPass) === '' || $adminPass === 'CHANGE_ME_ON_FIRST_LOGIN') {
+                throw new \RuntimeException('Set a unique SUPER_ADMIN_PASSWORD before seeding a fresh installation.');
+            }
 
-        $superAdmin = User::query()->firstOrCreate(
-            ['email' => $adminEmail],
-            [
+            $superAdmin->fill([
                 'name' => 'علیرضا لباف (مدیر ارشد سامانه)',
                 'phone' => '09161110001',
                 'password' => Hash::make($adminPass),
                 'is_active' => true,
                 'two_factor_enabled' => false,
-            ]
-        );
+            ])->save();
+        }
         $superAdmin->assignRole(UserRoleEnum::SUPER_ADMIN->value);
 
         $permissionRegistrar->forgetCachedPermissions();

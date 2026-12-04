@@ -17,15 +17,24 @@ interface FaqItem {
   color: string;
   sort_order: number;
   is_active: boolean;
+  show_in_live_chat: boolean;
 }
 
-const emptyFaq = { question_fa: '', answer_fa: '', color: '#B91C1C', sort_order: 0, is_active: true };
+const emptyFaq = {
+  question_fa: '',
+  answer_fa: '',
+  color: '#B91C1C',
+  sort_order: 0,
+  is_active: true,
+  show_in_live_chat: false,
+};
 const faqSchema = z.object({
   question_fa: z.string().trim().min(1, 'پرسش الزامی است.').max(500, 'پرسش نمی‌تواند بیش از ۵۰۰ نویسه باشد.'),
   answer_fa: z.string().trim().min(1, 'پاسخ الزامی است.').max(10000, 'پاسخ بیش از حد طولانی است.'),
   color: z.string().regex(/^#[\da-fA-F]{6}$/, 'رنگ باید کد هگزادسیمال معتبر باشد.'),
   sort_order: z.number().int().min(0, 'ترتیب نمی‌تواند منفی باشد.'),
   is_active: z.boolean(),
+  show_in_live_chat: z.boolean(),
 });
 type FaqForm = z.infer<typeof faqSchema>;
 
@@ -121,6 +130,10 @@ export const FaqAdminPage: React.FC = () => {
         />
         <div className="flex flex-wrap items-center gap-4 text-(--theme-text)">
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" {...register('is_active')} className="accent-(--theme-primary)" />فعال</label>
+          <label className="flex items-center gap-2 text-sm">
+            <input type="checkbox" {...register('show_in_live_chat')} className="accent-(--theme-primary)" />
+            نمایش در گفتگوی زنده
+          </label>
           <label className="flex items-center gap-2 text-sm">ترتیب
             <input type="number" min={0} {...register('sort_order', { valueAsNumber: true })} className="w-24 rounded-xl border border-(--theme-input-border) bg-(--theme-input-bg) px-2 py-1 text-(--theme-input-text)" />
           </label>
@@ -147,7 +160,7 @@ export const FaqAdminPage: React.FC = () => {
               <span className="shrink-0 text-xs text-(--theme-text-muted)">{item.is_active ? 'فعال' : 'غیرفعال'} · {item.sort_order}</span>
             </div>
             <div className="mt-3 flex gap-2">
-              <button type="button" onClick={() => { setEditing(item.id); reset({ question_fa: item.question_fa, answer_fa: item.answer_fa, color: item.color || '#B91C1C', sort_order: item.sort_order, is_active: item.is_active }); }} className="inline-flex items-center gap-1 rounded-xl border border-(--theme-border) px-3 py-1.5 text-xs text-(--theme-text) hover:bg-(--theme-surface-muted)"><Pencil className="h-3.5 w-3.5" />ویرایش</button>
+              <button type="button" onClick={() => { setEditing(item.id); reset({ question_fa: item.question_fa, answer_fa: item.answer_fa, color: item.color || '#B91C1C', sort_order: item.sort_order, is_active: item.is_active, show_in_live_chat: item.show_in_live_chat }); }} className="inline-flex items-center gap-1 rounded-xl border border-(--theme-border) px-3 py-1.5 text-xs text-(--theme-text) hover:bg-(--theme-surface-muted)"><Pencil className="h-3.5 w-3.5" />ویرایش</button>
               <button type="button" onClick={() => setDeleting(item)} className="inline-flex items-center gap-1 rounded-xl border border-red-200 px-3 py-1.5 text-xs text-red-700 dark:border-red-900 dark:text-red-400"><Trash2 className="h-3.5 w-3.5" />حذف</button>
             </div>
           </article>

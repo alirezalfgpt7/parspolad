@@ -2,7 +2,6 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import L from 'leaflet';
 import { Clock, Mail, MapPin, Phone, Send } from 'lucide-react';
 import { apiRequest } from '../../services/api.ts';
 import { useAppStore } from '../../store/useAppStore.ts';
@@ -176,6 +175,9 @@ export const ContactPage: React.FC = () => {
   const [captchaRefreshToken, setCaptchaRefreshToken] = useState(0);
   const [messageType, setMessageType] = useState<'contact' | 'ticket'>('contact');
   const [trackingNumber, setTrackingNumber] = useState('');
+  const [mapVisible, setMapVisible] = useState(false);
+  const [mapStatus, setMapStatus] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');
+  const [mapRetryCount, setMapRetryCount] = useState(0);
   const mapRef = useRef<HTMLDivElement>(null);
 
   const {
@@ -196,42 +198,69 @@ export const ContactPage: React.FC = () => {
   };
 
   useEffect(() => {
-    if (!mapRef.current) return;
-    const lat = bootstrap?.map?.factory_lat || 31.2682;
-    const lng = bootstrap?.map?.factory_lng || 48.6251;
-    const oLat = bootstrap?.map?.office_lat || 31.3183;
-    const oLng = bootstrap?.map?.office_lng || 48.6706;
+    if (!mapVisible || !mapRef.current) return undefined;
 
-    const map = L.map(mapRef.current).setView([lat, lng], bootstrap?.map?.zoom || 12);
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      attribution: '&copy; OpenStreetMap',
-    }).addTo(map);
+    let cancelled = false;
+    let map: import('leaflet').Map | null = null;
+    setMapStatus('loading');
 
-    const pinIcon = L.divIcon({
-      className: '',
-      html: `<div style="width:18px;height:18px;border-radius:50%;background:#B91C1C;border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,0.4);"></div>`,
-      iconSize: [18, 18],
-      iconAnchor: [9, 9],
-    });
+    const loadMap = async () => {
+      try {
+        const [leaflet] = await Promise.all([
+          import('leaflet'),
+          import('leaflet/dist/leaflet.css'),
+        ]);
+        if (cancelled || !mapRef.current) return;
 
-    const companyName = language === 'fa' ? bootstrap?.company?.name_fa : bootstrap?.company?.name_en;
-    const factoryAddress = language === 'fa' ? bootstrap?.company?.factory_address_fa : bootstrap?.company?.factory_address_en;
-    const officeAddress = language === 'fa' ? bootstrap?.company?.office_address_fa : bootstrap?.company?.office_address_en;
-    const factoryLabel = language === 'fa' ? 'کارخانه تولیدی' : 'Manufacturing Plant';
-    const officeLabel = language === 'fa' ? 'دفتر مرکزی' : 'Head Office';
+        const L = leaflet.default;
+        const lat = bootstrap?.map?.factory_lat || 31.2682;
+        const lng = bootstrap?.map?.factory_lng || 48.6251;
+        const officeLat = bootstrap?.map?.office_lat || 31.3183;
+        const officeLng = bootstrap?.map?.office_lng || 48.6706;
+        map = L.map(mapRef.current).setView([lat, lng], bootstrap?.map?.zoom || 12);
 
-    L.marker([lat, lng], { icon: pinIcon })
-      .addTo(map)
-      .bindPopup(createMapPopup(`${companyName || ''} - ${factoryLabel}`, factoryAddress || ''));
+        const tileLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+          attribution: '&copy; OpenStreetMap',
+        });
+        tileLayer.on('tileerror', () => {
+          if (!cancelled) setMapStatus('error');
+        });
+        tileLayer.addTo(map);
 
-    L.marker([oLat, oLng], { icon: pinIcon })
-      .addTo(map)
-      .bindPopup(createMapPopup(`${companyName || ''} - ${officeLabel}`, officeAddress || ''));
+        const pinIcon = L.divIcon({
+          className: '',
+          html: '<div style="width:18px;height:18px;border-radius:50%;background:#B91C1C;border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,0.4);"></div>',
+          iconSize: [18, 18],
+          iconAnchor: [9, 9],
+        });
+
+        const companyName = language === 'fa' ? bootstrap?.company?.name_fa : bootstrap?.company?.name_en;
+        const factoryAddress = language === 'fa' ? bootstrap?.company?.factory_address_fa : bootstrap?.company?.factory_address_en;
+        const officeAddress = language === 'fa' ? bootstrap?.company?.office_address_fa : bootstrap?.company?.office_address_en;
+        const factoryLabel = language === 'fa' ? 'کارخانه تولیدی' : 'Manufacturing Plant';
+        const officeLabel = language === 'fa' ? 'دفتر مرکزی' : 'Head Office';
+
+        L.marker([lat, lng], { icon: pinIcon })
+          .addTo(map)
+          .bindPopup(createMapPopup(`${companyName || ''} - ${factoryLabel}`, factoryAddress || ''));
+
+        L.marker([officeLat, officeLng], { icon: pinIcon })
+          .addTo(map)
+          .bindPopup(createMapPopup(`${companyName || ''} - ${officeLabel}`, officeAddress || ''));
+        setMapStatus('ready');
+      } catch (error) {
+        console.error('Unable to load the contact map.', error);
+        if (!cancelled) setMapStatus('error');
+      }
+    };
+
+    void loadMap();
 
     return () => {
-      map.remove();
+      cancelled = true;
+      map?.remove();
     };
-  }, [bootstrap, language]);
+  }, [bootstrap, language, mapRetryCount, mapVisible]);
 
   const onSubmit = async (data: ContactFormValues) => {
     try {
@@ -366,7 +395,39 @@ export const ContactPage: React.FC = () => {
           </div>
 
           <div className="overflow-hidden rounded-2xl border border-(--theme-card-border) bg-(--theme-card-surface) shadow-(--theme-card-shadow)">
-            <div ref={mapRef} className="h-85 w-full" />
+            <div ref={mapRef} className="relative h-85 w-full">
+              {mapStatus !== 'ready' && (
+                <div className="absolute inset-0 z-[500] grid place-items-center bg-(--theme-surface-muted)/95 p-6 text-center">
+                  <div className="max-w-sm">
+                    <MapPin className="mx-auto h-8 w-8 text-(--theme-primary-ink)" aria-hidden="true" />
+                    <p className="mt-3 text-sm font-bold text-(--theme-text)">
+                      {mapStatus === 'loading'
+                        ? 'در حال بارگیری نقشه...'
+                        : mapStatus === 'error'
+                          ? 'بارگیری نقشه ناموفق بود.'
+                          : 'نقشه به‌صورت خودکار بارگیری نمی‌شود.'}
+                    </p>
+                    <p className="mt-2 text-xs leading-6 text-(--theme-text-muted)">
+                      {mapStatus === 'error'
+                        ? 'اتصال به سرویس نقشه برقرار نشد؛ می‌توانید دوباره تلاش کنید.'
+                        : 'برای حفظ حریم خصوصی، نقشه و کاشی‌های آن فقط با درخواست شما از OpenStreetMap بارگیری می‌شوند.'}
+                    </p>
+                    {mapStatus !== 'loading' && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setMapVisible(true);
+                          setMapRetryCount((count) => count + 1);
+                        }}
+                        className="mt-4 rounded-xl bg-(--theme-btn-bg) px-4 py-2.5 text-xs font-bold text-(--theme-btn-text) transition hover:bg-(--theme-btn-hover)"
+                      >
+                        {mapStatus === 'error' ? 'تلاش دوباره' : 'بارگیری نقشه'}
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
         </div>
       </div>

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, Navigate, useParams } from 'react-router-dom';
 import { Download, Lock } from 'lucide-react';
 import { ApiError, apiRequest } from '../../services/api.ts';
 import { useAppStore } from '../../store/useAppStore.ts';
@@ -16,11 +16,13 @@ export const ProjectDetailPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
+  const [notFound, setNotFound] = useState(false);
 
   useEffect(() => {
     let active = true;
     setProject(null);
     setLoadError(null);
+    setNotFound(false);
     setLoading(true);
 
     if (!slug) {
@@ -39,10 +41,12 @@ export const ProjectDetailPage: React.FC = () => {
       .catch((error: unknown) => {
         if (!active) return;
         console.error('Could not load project details:', error);
+        if (error instanceof ApiError && error.status === 404) {
+          setNotFound(true);
+          return;
+        }
         setLoadError(
-          error instanceof ApiError && error.status === 404
-            ? (language === 'fa' ? 'پروژه موردنظر پیدا نشد.' : 'The requested project was not found.')
-            : (language === 'fa' ? 'دریافت اطلاعات پروژه ناموفق بود. لطفاً دوباره تلاش کنید.' : 'Could not load project details. Please try again.'),
+          language === 'fa' ? 'دریافت اطلاعات پروژه ناموفق بود. لطفاً دوباره تلاش کنید.' : 'Could not load project details. Please try again.',
         );
       })
       .finally(() => {
@@ -57,6 +61,8 @@ export const ProjectDetailPage: React.FC = () => {
   if (loading) {
     return <PagePreloader label="در حال دریافت اطلاعات پروژه..." />;
   }
+
+  if (notFound) return <Navigate to="/404" replace />;
 
   if (loadError || !project) {
     return (

@@ -21,6 +21,7 @@ class MediaFile extends Model
         'extension',
         'size_bytes',
         'folder',
+        'category_id',
         'requires_auth',
         'alt_text',
         'description',
@@ -32,12 +33,18 @@ class MediaFile extends Model
             'size_bytes' => 'integer',
             'requires_auth' => 'boolean',
             'source_media_id' => 'integer',
+            'category_id' => 'integer',
         ];
     }
 
     public function source(): BelongsTo
     {
         return $this->belongsTo(self::class, 'source_media_id');
+    }
+
+    public function category(): BelongsTo
+    {
+        return $this->belongsTo(MediaCategory::class, 'category_id');
     }
 
     public function variants(): HasMany

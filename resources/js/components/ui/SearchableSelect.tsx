@@ -1,4 +1,5 @@
-import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Check, ChevronDown, LoaderCircle, Search, X } from 'lucide-react';
 import { cn } from '../../utils/i18n.ts';
 
@@ -23,6 +24,7 @@ interface SearchableSelectProps {
   searchLoading?: boolean;
   compact?: boolean;
   ariaLabel?: string;
+  portal?: boolean;
   onMouseDown?: React.MouseEventHandler<HTMLButtonElement>;
   buttonClassName?: string;
 }
@@ -41,6 +43,7 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
   searchLoading = false,
   compact = false,
   ariaLabel,
+  portal = false,
   onMouseDown,
   buttonClassName,
 }) => {
@@ -49,7 +52,10 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
   const controlId = useId();
   const listboxId = `${controlId}-options`;
   const containerRef = useRef<HTMLDivElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const popoverRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
+  const [popoverStyle, setPopoverStyle] = useState<React.CSSProperties>();
 
   const selected = useMemo(
     () => options.find((o) => o.value === value),
@@ -69,7 +75,11 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
 
   useEffect(() => {
     const onOutside = (e: MouseEvent) => {
-      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+      const target = e.target as Node;
+      if (
+        containerRef.current && !containerRef.current.contains(target) &&
+        !popoverRef.current?.contains(target)
+      ) {
         setOpen(false);
       }
     };
@@ -87,6 +97,127 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
     }
   }, [open, onSearchChange]);
 
+  useLayoutEffect(() => {
+    if (!open || !portal) return;
+
+    const updatePopoverPosition = () => {
+      const trigger = buttonRef.current;
+      const popover = popoverRef.current;
+      if (!trigger || !popover) return;
+
+      const triggerRect = trigger.getBoundingClientRect();
+      const popoverRect = popover.getBoundingClientRect();
+      const margin = 8;
+      const width = Math.min(
+        Math.max(triggerRect.width, 112),
+        window.innerWidth - margin * 2,
+      );
+      const left = Math.min(
+        Math.max(triggerRect.left, margin),
+        window.innerWidth - width - margin,
+      );
+      const roomBelow = window.innerHeight - triggerRect.bottom - margin;
+      const roomAbove = triggerRect.top - margin;
+      const placeAbove = roomBelow < popoverRect.height && roomAbove > roomBelow;
+      const top = placeAbove
+        ? Math.max(margin, triggerRect.top - popoverRect.height - 6)
+        : Math.min(triggerRect.bottom + 6, window.innerHeight - popoverRect.height - margin);
+
+      setPopoverStyle({ position: 'fixed', top, left, width, maxHeight: window.innerHeight - margin * 2 });
+    };
+
+    updatePopoverPosition();
+    window.addEventListener('resize', updatePopoverPosition);
+    window.addEventListener('scroll', updatePopoverPosition, true);
+
+    return () => {
+      window.removeEventListener('resize', updatePopoverPosition);
+      window.removeEventListener('scroll', updatePopoverPosition, true);
+    };
+  }, [open, portal, filtered.length, searchLoading, compact]);
+
+  const popover = open && (
+    <div
+      ref={popoverRef}
+      style={portal ? popoverStyle : undefined}
+      className={cn(
+        'theme-popover z-50 flex min-w-28 max-w-[calc(100vw-1rem)] flex-col overflow-hidden rounded-lg border border-(--theme-border) bg-(--theme-surface) text-(--theme-text) shadow-lg',
+        portal ? 'fixed' : 'absolute inset-x-0 mt-1.5',
+      )}
+    >
+      <div className={cn(
+        'flex items-center gap-2 border-b border-(--theme-border) bg-(--theme-surface-muted)',
+        compact ? 'px-2.5 py-1.5' : 'px-3 py-2',
+      )}>
+        {searchLoading
+          ? <LoaderCircle className="h-4 w-4 shrink-0 animate-spin text-(--theme-placeholder)" />
+          : <Search className="h-4 w-4 shrink-0 text-(--theme-placeholder)" />}
+        <input
+          ref={searchRef}
+          type="text"
+          value={query}
+          onChange={(e) => {
+            setQuery(e.target.value);
+            onSearchChange?.(e.target.value);
+          }}
+          placeholder="جستجو ..."
+          className="w-full bg-transparent text-xs text-(--theme-input-text) placeholder:text-(--theme-placeholder) focus:outline-none"
+        />
+      </div>
+      <ul
+        id={listboxId}
+        role="listbox"
+        aria-label={ariaLabel ?? label ?? placeholder}
+        className={cn(
+          'min-h-0 flex-1 overflow-y-auto py-1',
+          compact ? 'max-h-[min(12rem,35dvh)]' : 'max-h-60',
+        )}
+      >
+        {searchLoading ? (
+          <li className="px-3 py-3 text-center text-xs text-(--theme-text-muted)" role="status">
+            در حال جست‌وجو...
+          </li>
+        ) : filtered.length === 0 ? (
+          <li className="px-3 py-3 text-center text-xs text-(--theme-text-muted)">
+            موردی یافت نشد
+          </li>
+        ) : (
+          filtered.map((opt) => {
+            const isSelected = opt.value === value;
+            return (
+              <li key={opt.value} role="presentation">
+                <button
+                  type="button"
+                  role="option"
+                  aria-selected={isSelected}
+                  onClick={() => {
+                    onChange(opt.value);
+                    setOpen(false);
+                  }}
+                  className={cn(
+                    'flex w-full items-center justify-between gap-2 text-start text-(--theme-text) transition-colors hover:bg-(--theme-surface-muted)',
+                    compact ? 'px-2.5 py-1.5 text-xs' : 'px-3 py-2 text-sm',
+                    isSelected && 'bg-(--theme-surface-muted) font-semibold text-(--theme-primary-ink)'
+                  )}
+                >
+                  <span className="min-w-0 truncate" style={opt.style}>
+                    {opt.label}
+                    {opt.sublabel && (
+                      <span className="ms-2 inline-block max-w-[45%] truncate align-bottom text-xs font-normal text-(--theme-text-muted)">
+                        {opt.sublabel}
+                      </span>
+                    )}
+                  </span>
+                  {isSelected && <Check className="h-4 w-4 shrink-0 text-(--theme-primary-ink)" />}
+                </button>
+              </li>
+            );
+          })
+        )}
+      </ul>
+    </div>
+  );
+
   return (
     <div ref={containerRef} className={cn('relative min-w-0 w-full', className)}>
       {label && (
@@ -96,6 +227,7 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
       )}
       <button
         id={controlId}
+        ref={buttonRef}
         type="button"
         role="combobox"
         aria-label={ariaLabel ?? label}
@@ -140,83 +272,9 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
         </span>
       </button>
 
-      {open && (
-        <div
-          className="theme-popover absolute inset-x-0 z-50 mt-1.5 min-w-28 max-w-[calc(100vw-1rem)] overflow-hidden rounded-lg border border-(--theme-border) bg-(--theme-surface) text-(--theme-text) shadow-lg"
-        >
-          {/* Mandatory Search Box on the First Row */}
-          <div className={cn(
-            'flex items-center gap-2 border-b border-(--theme-border) bg-(--theme-surface-muted)',
-            compact ? 'px-2.5 py-1.5' : 'px-3 py-2',
-          )}>
-            {searchLoading
-              ? <LoaderCircle className="h-4 w-4 shrink-0 animate-spin text-(--theme-placeholder)" />
-              : <Search className="h-4 w-4 shrink-0 text-(--theme-placeholder)" />}
-            <input
-              ref={searchRef}
-              type="text"
-              value={query}
-              onChange={(e) => {
-                setQuery(e.target.value);
-                onSearchChange?.(e.target.value);
-              }}
-              placeholder="جستجو ..."
-              className="w-full bg-transparent text-xs text-(--theme-input-text) placeholder:text-(--theme-placeholder) focus:outline-none"
-            />
-          </div>
-          <ul
-            id={listboxId}
-            role="listbox"
-            aria-label={ariaLabel ?? label ?? placeholder}
-            className={cn(
-              'overflow-y-auto py-1',
-              compact ? 'max-h-[min(12rem,35dvh)]' : 'max-h-60',
-            )}
-          >
-            {searchLoading ? (
-              <li className="px-3 py-3 text-center text-xs text-(--theme-text-muted)" role="status">
-                در حال جست‌وجو...
-              </li>
-            ) : filtered.length === 0 ? (
-              <li className="px-3 py-3 text-center text-xs text-(--theme-text-muted)">
-                موردی یافت نشد
-              </li>
-            ) : (
-              filtered.map((opt) => {
-                const isSelected = opt.value === value;
-                return (
-                  <li key={opt.value} role="presentation">
-                    <button
-                      type="button"
-                      role="option"
-                      aria-selected={isSelected}
-                      onClick={() => {
-                        onChange(opt.value);
-                        setOpen(false);
-                      }}
-                      className={cn(
-                        'flex w-full items-center justify-between gap-2 text-start text-(--theme-text) transition-colors hover:bg-(--theme-surface-muted)',
-                        compact ? 'px-2.5 py-1.5 text-xs' : 'px-3 py-2 text-sm',
-                        isSelected && 'bg-(--theme-surface-muted) font-semibold text-(--theme-primary-ink)'
-                      )}
-                    >
-                      <span className="min-w-0 truncate" style={opt.style}>
-                        {opt.label}
-                        {opt.sublabel && (
-                          <span className="ms-2 inline-block max-w-[45%] truncate align-bottom text-xs font-normal text-(--theme-text-muted)">
-                            {opt.sublabel}
-                          </span>
-                        )}
-                      </span>
-                      {isSelected && <Check className="h-4 w-4 shrink-0 text-(--theme-primary-ink)" />}
-                    </button>
-                  </li>
-                );
-              })
-            )}
-          </ul>
-        </div>
-      )}
+      {portal && popover && typeof document !== 'undefined'
+        ? createPortal(popover, document.body)
+        : popover}
     </div>
   );
 };

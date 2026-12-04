@@ -32,13 +32,17 @@ describe('effect primitives & standalone effects', () => {
 
   it('applies independent colors to the three animated wave layers', () => {
     const { container } = render(
-      <WaveHeroEffect waveColors={['#111111', '#222222', '#333333']} />,
+      <WaveHeroEffect
+        waveColors={['#111111', '#222222', '#333333']}
+        waveBottomColor="#444444"
+      />,
     );
     const layers = container.querySelectorAll('.effect-waves-parallax > use');
 
     expect(layers[0]?.getAttribute('fill')).toContain('#111111');
     expect(layers[1]?.getAttribute('fill')).toContain('#222222');
     expect(layers[2]?.getAttribute('fill')).toContain('#333333');
+    expect(layers[3]?.getAttribute('fill')).toContain('#444444 16%, transparent');
   });
 
   it('keeps one slideshow image active while cycling', () => {
@@ -229,7 +233,7 @@ describe('effect primitives & standalone effects', () => {
     const sidebarLogo = screen.getByLabelText('لوگوی سایدبار');
     expect(sidebarLogo.classList.contains('scale-200')).toBe(true);
     expect(sidebarLogo?.style.filter).toMatch(/^url\("#.+\"\)$/);
-    expect(sidebarLogo.parentElement?.classList.contains('bg-slate-950/70')).toBe(true);
+    expect(sidebarLogo.parentElement?.classList.contains('bg-slate-950/70')).toBe(false);
 
     fireEvent.click(screen.getByRole('switch', { name: 'حالت' }));
     expect(onToggle).toHaveBeenCalledTimes(1);

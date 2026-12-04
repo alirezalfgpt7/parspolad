@@ -324,6 +324,7 @@ class PhotoAlbumController extends Controller
                 ? $album->media->map(fn (MediaFile $file): array => [
                     'id' => $file->id,
                     'name' => $file->name,
+                    'extension' => $file->extension,
                     'url' => $public ? $this->originalUrl($album, $file) : $file->url,
                     'thumbnail_url' => $public
                         ? $this->publicPreviewUrl($album, $file)

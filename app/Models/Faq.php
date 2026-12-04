@@ -18,6 +18,7 @@ class Faq extends Model
         'color',
         'sort_order',
         'is_active',
+        'show_in_live_chat',
     ];
 
     protected function casts(): array
@@ -25,6 +26,7 @@ class Faq extends Model
         return [
             'sort_order' => 'integer',
             'is_active' => 'boolean',
+            'show_in_live_chat' => 'boolean',
         ];
     }
 }

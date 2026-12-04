@@ -6,6 +6,7 @@ use App\Exports\ActivityLogsExport;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\UserResource;
 use App\Models\ContactMessage;
+use App\Models\MediaCategory;
 use App\Models\MediaFile;
 use App\Models\Notification;
 use App\Models\User;
@@ -327,6 +328,8 @@ class AdminResourceController extends Controller
         $filters = $request->validate([
             'type' => ['sometimes', Rule::in(['all', 'images', 'gifs', 'videos', 'documents', 'other'])],
             'sort' => ['sometimes', Rule::in(['newest', 'largest'])],
+            'category_id' => ['sometimes', 'integer', 'exists:media_categories,id'],
+            'unassigned' => ['sometimes', 'boolean'],
             'source_only' => ['sometimes', 'boolean'],
             'public_only' => ['sometimes', 'boolean'],
         ]);
@@ -334,7 +337,7 @@ class AdminResourceController extends Controller
 
         $query = MediaFile::query()
             ->whereNull('source_media_id')
-            ->with('variants');
+            ->with(['variants', 'category']);
         match ($filters['type'] ?? 'all') {
             'images' => $query->where('mime_type', 'like', 'image/%'),
             'gifs' => $query->where('mime_type', 'image/gif'),
@@ -359,6 +362,11 @@ class AdminResourceController extends Controller
         }
         if ($request->boolean('public_only')) {
             $query->where('requires_auth', false);
+        }
+        if (isset($filters['category_id'])) {
+            $query->where('category_id', $filters['category_id']);
+        } elseif ($request->boolean('unassigned')) {
+            $query->whereNull('category_id');
         }
         $query
             ->when(
@@ -400,6 +408,56 @@ class AdminResourceController extends Controller
         return $this->paginatedResponse($media);
     }
 
+    public function mediaCategories(Request $request): JsonResponse
+    {
+        $this->ensurePermission($request, 'media.manage');
+
+        return response()->json([
+            'data' => MediaCategory::query()
+                ->withCount('mediaFiles')
+                ->orderBy('sort_order')
+                ->orderBy('name_fa')
+                ->get(),
+        ]);
+    }
+
+    public function storeMediaCategory(Request $request): JsonResponse
+    {
+        $this->ensurePermission($request, 'media.manage');
+        $data = $request->validate([
+            'name_fa' => ['required', 'string', 'max:100', 'unique:media_categories,name_fa'],
+            'sort_order' => ['sometimes', 'integer', 'min:0', 'max:65535'],
+        ]);
+        $category = MediaCategory::query()->create($data);
+
+        return response()->json(['data' => $category], 201);
+    }
+
+    public function updateMediaCategory(Request $request, MediaCategory $category): JsonResponse
+    {
+        $this->ensurePermission($request, 'media.manage');
+        $data = $request->validate([
+            'name_fa' => ['sometimes', 'required', 'string', 'max:100', Rule::unique('media_categories', 'name_fa')->ignore($category->id)],
+            'sort_order' => ['sometimes', 'integer', 'min:0', 'max:65535'],
+        ]);
+        $category->update($data);
+
+        return response()->json(['data' => $category->fresh()->loadCount('mediaFiles')]);
+    }
+
+    public function destroyMediaCategory(Request $request, MediaCategory $category): JsonResponse
+    {
+        $this->ensurePermission($request, 'media.manage');
+        if ($category->mediaFiles()->exists()) {
+            return response()->json([
+                'message' => 'ابتدا گروه این فایل‌ها را تغییر دهید؛ گروه دارای فایل قابل حذف نیست.',
+            ], 422);
+        }
+        $category->delete();
+
+        return response()->json(['message' => 'گروه رسانه حذف شد.']);
+    }
+
     public function updateMedia(Request $request, MediaFile $media, PrivateMediaStorageService $storage): JsonResponse
     {
         $this->ensurePermission($request, 'media.manage');
@@ -408,6 +466,7 @@ class AdminResourceController extends Controller
             'requires_auth' => ['sometimes', 'boolean'],
             'alt_text' => ['sometimes', 'nullable', 'string', 'max:255'],
             'description' => ['sometimes', 'nullable', 'string', 'max:5000'],
+            'category_id' => ['sometimes', 'nullable', 'integer', 'exists:media_categories,id'],
         ]);
         if (array_key_exists('requires_auth', $data)) {
             $requiresAuth = (bool) $data['requires_auth'];

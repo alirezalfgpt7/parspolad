@@ -414,7 +414,7 @@ export const BUILTIN_BRAND_MEDIA_PRESETS = [
   { label: 'آرم متحرک پیش‌بارگذاری (MP4)', url: '/storage/videos/logo-3d.mp4', type: 'video' },
   { label: 'لوگوی اصلی شرکت (PNG)', url: '/storage/logos/logo-main.png', type: 'image' },
   { label: 'لوگوی مربعی کوچک (PNG)', url: '/storage/logos/logo-small.png', type: 'image' },
-  { label: 'ویدیو معرفی کارخانه (WEBM)', url: '/storage/videos/company-intro.webm', type: 'video' },
+  { label: 'ویدیو معرفی کارخانه (MP4)', url: '/storage/videos/company-intro.mp4', type: 'video' },
 ] as const;
 
 export function isVideoMediaUrl(url?: string | null): boolean {

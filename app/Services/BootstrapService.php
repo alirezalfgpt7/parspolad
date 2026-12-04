@@ -85,6 +85,7 @@ class BootstrapService
             $decoded = json_decode((string) $row->value, true);
             $result[$row->group][$row->key] = json_last_error() === JSON_ERROR_NONE ? $decoded : $row->value;
         }
+        $result['site']['allow_registration'] ??= false;
         $result['preloader'] = app(PrivateDownloadUrl::class)->resolvePreloaderMediaSettings($result['preloader'] ?? []);
 
         return $result;

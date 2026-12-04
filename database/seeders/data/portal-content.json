@@ -175,7 +175,8 @@
           "url": "/",
           "icon": "Home",
           "sort_order": 1,
-          "is_active": true
+          "is_active": true,
+          "show_in_live_chat": true
         },
         {
           "id": 2,
@@ -212,7 +213,8 @@
               "description_fa": "لاینر هنگر هیدرولیک، مکانیکی، چرخشی و پکرهای تولیدی",
               "description_en": "Hydraulic, Mechanical & Rotating Liner Hangers",
               "sort_order": 2,
-              "is_active": true
+              "is_active": true,
+              "show_in_live_chat": true
             },
             {
               "id": 23,
@@ -225,7 +227,8 @@
               "description_fa": "نصب، راه‌اندازی، مشاوره و مهندسی معکوس قطعات توربین",
               "description_en": "Installation & R&D",
               "sort_order": 3,
-              "is_active": true
+              "is_active": true,
+              "show_in_live_chat": true
             },
             {
               "id": 24,
@@ -743,7 +746,7 @@
         "/storage/products/wellhead-conventional.png"
       ],
       "videos": [
-        "/storage/videos/company-intro.webm"
+        "/storage/videos/company-intro.mp4"
       ],
       "documents": [
         {
@@ -1522,7 +1525,8 @@
       "answer_fa": "بله، تجهیزات بر اساس استانداردهای API 6A، API 6FA، API 19LH و سیستم‌های مدیریت کیفیت ISO 29001:2020 و ISO 10423:2022 طراحی، ساخته و آزمون می‌شوند.",
       "answer_en": "Yes. Products are designed, manufactured and tested against API 6A, API 6FA, API 19LH and quality-management standards including ISO 29001:2020 and ISO 10423:2022.",
       "sort_order": 1,
-      "is_active": true
+      "is_active": true,
+      "show_in_live_chat": true
     },
     {
       "question_fa": "آیا شرکت خدمات نصب سر دکل و عملیات راندن لاینر هنگر را نیز انجام می‌دهد؟",
@@ -1530,15 +1534,17 @@
       "answer_fa": "بله، تیم عملیات میدانی پارس پولاد آقایی خدمات نصب، راه‌اندازی و راندن آستری را ارائه می‌دهد.",
       "answer_en": "Yes. The Pars Poolad Aghaee field operations team provides installation, commissioning and liner-running services.",
       "sort_order": 2,
-      "is_active": true
+      "is_active": true,
+      "show_in_live_chat": true
     },
     {
       "question_fa": "چگونه می‌توان کاتالوگ‌های فنی یا سوابق پروژه‌ها را دریافت کرد؟",
       "question_en": "How can I obtain technical catalogs or project references?",
-      "answer_fa": "از بخش پروژه‌ها و قراردادها می‌توانید فایل‌های عمومی را دریافت کنید. برخی اسناد تفصیلی کنترل کیفیت پس از ورود به پرتال کاربری قابل دانلود هستند.",
-      "answer_en": "Public files are available in the Projects and Contracts sections. Some detailed quality-control documents can be downloaded after signing in to the user portal.",
+      "answer_fa": "فایل‌های عمومی را از بخش پروژه‌ها و قراردادها دریافت کنید. اسناد تفصیلی کنترل کیفیت، بسته به نوع درخواست و سطح دسترسی، پس از هماهنگی با واحد مربوطه ارائه می‌شوند.",
+      "answer_en": "Public files are available in the Projects and Contracts sections. Detailed quality-control documents may be provided by the relevant team depending on the request and access requirements.",
       "sort_order": 3,
-      "is_active": true
+      "is_active": true,
+      "show_in_live_chat": true
     },
     {
       "question_fa": "آیا امکان ساخت سفارشی قطعات توربین، کمپرسور و شیرآلات فشارقوی وجود دارد؟",
@@ -1546,7 +1552,80 @@
       "answer_fa": "بله، واحد مهندسی و ساخت شرکت قطعات صنعتی متناسب با مشخصات فنی پروژه را تولید می‌کند.",
       "answer_en": "Yes. The company's engineering and manufacturing teams produce industrial components to project specifications.",
       "sort_order": 4,
-      "is_active": true
+      "is_active": true,
+      "show_in_live_chat": true
+    },
+    {
+      "question_fa": "برای دریافت پیش‌فاکتور یا ثبت استعلام چه اطلاعاتی لازم است؟",
+      "question_en": "What information is needed for a quotation or request for information?",
+      "answer_fa": "نوع تجهیز، سایز، فشار کاری، گرید متالورژی، استاندارد موردنیاز، تعداد و زمان‌بندی مدنظر را در فرم درخواست همکاری وارد کنید. اگر نقشه یا مشخصات تکمیلی دارید، آن را نیز پیوست کنید تا درخواست برای بررسی فنی کامل‌تر باشد.",
+      "answer_en": "Include the equipment type, size, working pressure, metallurgy grade, required standard, quantity and target schedule in the request form. Attach drawings or additional specifications if available.",
+      "sort_order": 5,
+      "is_active": true,
+      "show_in_live_chat": true
+    },
+    {
+      "question_fa": "زمان تحویل سفارش چگونه مشخص می‌شود؟",
+      "question_en": "How is the delivery lead time determined?",
+      "answer_fa": "زمان تحویل پس از بررسی مشخصات فنی، حجم سفارش، نیازهای آزمون و برنامه تولید اعلام می‌شود. برای برآورد دقیق، جزئیات درخواست را از طریق فرم استعلام ارسال کنید.",
+      "answer_en": "Lead time is confirmed after reviewing technical specifications, order volume, testing requirements and the production schedule. Submit the request details for an accurate estimate.",
+      "sort_order": 6,
+      "is_active": true,
+      "show_in_live_chat": true
+    },
+    {
+      "question_fa": "آیا امکان ساخت تجهیز بر اساس نقشه یا مشخصات اختصاصی کارفرما وجود دارد؟",
+      "question_en": "Can equipment be manufactured to a customer's drawing or specification?",
+      "answer_fa": "درخواست‌های ساخت اختصاصی پس از بررسی نقشه، شرایط کاری و الزامات استاندارد توسط واحد فنی ارزیابی می‌شوند. فایل‌ها و مشخصات را از طریق فرم درخواست همکاری ارسال کنید.",
+      "answer_en": "Custom manufacturing requests are reviewed by the technical team against the drawing, operating conditions and applicable standards. Submit the files and specifications through the request form.",
+      "sort_order": 7,
+      "is_active": true,
+      "show_in_live_chat": false
+    },
+    {
+      "question_fa": "چه مدارکی را می‌توان همراه درخواست فنی ارسال کرد؟",
+      "question_en": "Which documents can be included with a technical inquiry?",
+      "answer_fa": "نقشه، دیتاشیت، استاندارد مرجع، شرایط سرویس و هر مدرکی که به تشریح نیاز کمک می‌کند قابل پیوست است. از ارسال اطلاعات محرمانه‌ای که برای بررسی اولیه لازم نیست خودداری کنید.",
+      "answer_en": "Drawings, data sheets, reference standards, service conditions and other relevant supporting documents can be attached. Avoid sending confidential information that is not needed for the initial review.",
+      "sort_order": 8,
+      "is_active": true,
+      "show_in_live_chat": false
+    },
+    {
+      "question_fa": "آیا خدمات نصب و پشتیبانی فنی در محل پروژه ارائه می‌شود؟",
+      "question_en": "Are installation and technical support available at the project site?",
+      "answer_fa": "خدمات میدانی و پشتیبانی فنی متناسب با نوع تجهیز و شرایط پروژه بررسی می‌شود. محل، زمان‌بندی و دامنه خدمت موردنیاز را در درخواست خود توضیح دهید.",
+      "answer_en": "Field services and technical support are assessed according to the equipment and project conditions. Include the location, schedule and requested scope in your inquiry.",
+      "sort_order": 9,
+      "is_active": true,
+      "show_in_live_chat": false
+    },
+    {
+      "question_fa": "چگونه از استاندارد قابل‌اعمال برای یک محصول مطلع شویم؟",
+      "question_en": "How can I confirm which standard applies to a product?",
+      "answer_fa": "استاندارد به نوع محصول و شرایط طراحی وابسته است. استاندارد موردنیاز پروژه را همراه مشخصات تجهیز بفرستید تا واحد فنی انطباق آن را بررسی کند؛ استانداردهای درج‌شده در سایت برای همه محصولات یکسان نیستند.",
+      "answer_en": "Applicable standards depend on the product and design conditions. Send the project requirement with the equipment specifications so the technical team can review it; standards listed on the site do not apply to every product.",
+      "sort_order": 10,
+      "is_active": true,
+      "show_in_live_chat": false
+    },
+    {
+      "question_fa": "آیا امکان دریافت اطلاعات درباره سوابق اجرایی و پروژه‌های شرکت وجود دارد؟",
+      "question_en": "Can I request information about the company's project experience?",
+      "answer_fa": "سوابق و پروژه‌های قابل انتشار در بخش پروژه‌ها و قراردادهای سایت معرفی شده‌اند. برای پرسش درباره یک حوزه مشخص، نام پروژه یا نوع تجهیز موردنظر را در پیام خود ذکر کنید.",
+      "answer_en": "Publicly shareable references are listed in the Projects and Contracts sections. Mention the project or equipment type in your message when asking about a specific area.",
+      "sort_order": 11,
+      "is_active": true,
+      "show_in_live_chat": false
+    },
+    {
+      "question_fa": "برای پیگیری درخواست ارسال‌شده از سایت چه کاری انجام دهم؟",
+      "question_en": "How can I follow up on a request submitted through the website?",
+      "answer_fa": "پس از ثبت درخواست، شماره پیگیری نمایش داده می‌شود. آن شماره را نگه دارید و در صفحه پیگیری، همراه با ایمیل و شماره تلفنی که هنگام ثبت وارد کرده‌اید، وضعیت درخواست را بررسی کنید.",
+      "answer_en": "A tracking number is shown after submission. Keep it and use the tracking page with the email address and phone number provided on the request to check its status.",
+      "sort_order": 12,
+      "is_active": true,
+      "show_in_live_chat": false
     }
   ],
   "pages": [
@@ -2012,7 +2091,7 @@
     "site": {
       "maintenance_mode": false,
       "maintenance_message_fa": "سامانه در حال بروزرسانی فنی برنامه‌ریزی‌شده است. لطفاً دقایقی دیگر مراجعه فرمایید.",
-      "allow_registration": true,
+      "allow_registration": false,
       "header_cta_text_fa": "درخواست همکاری",
       "header_cta_text_en": "Request Quote",
       "header_cta_url": "/rfq",

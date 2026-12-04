@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { ChevronLeft, ChevronRight, Images, LayoutGrid, Maximize2, Pause, Play, SlidersHorizontal, X } from 'lucide-react';
+import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { ChevronLeft, ChevronRight, Download, Images, LayoutGrid, Maximize2, Pause, Play, SlidersHorizontal, X } from 'lucide-react';
 import { CmsPageIntro } from '../../components/common/CmsPageIntro.tsx';
 import { AnimatedBackground } from '../../components/effects/AnimatedBackground.tsx';
 import { SeoHead } from '../../components/common/SeoHead.tsx';
@@ -11,10 +11,12 @@ import { SearchableSelect } from '../../components/ui/SearchableSelect.tsx';
 import { ZeroBrokenImage } from '../../components/ui/ZeroBrokenImage.tsx';
 import { usePrefersReducedMotion } from '../../hooks/usePrefersReducedMotion.ts';
 import { Gallery3D } from '../../components/public/Gallery3D.tsx';
-import { apiRequest, mediaUrl } from '../../services/api.ts';
+import { ApiError, apiRequest, mediaUrl } from '../../services/api.ts';
 import { useAppStore } from '../../store/useAppStore.ts';
 import type { PhotoAlbum, PhotoAlbumMedia, PhotoAlbumSummary } from '../../types/index.ts';
 import { DEFAULT_PHOTO_ALBUM_GALLERY3D_SETTINGS } from '../../utils/photoAlbumGallery3d.ts';
+import { getMediaFilenameParts } from '../../utils/mediaFilename.ts';
+import { acquireBodyScrollLock } from '../../utils/bodyScrollLock.ts';
 import { usePublicListingLimit } from '../../hooks/usePublicListingLimit.ts';
 import './PhotoAlbumsPage.css';
 
@@ -57,34 +59,72 @@ const AlbumCard: React.FC<{ album: PhotoAlbumSummary; language: string }> = ({ a
   );
 };
 
+const ImageFilenameLabel: React.FC<{ image: PhotoAlbumMedia; surface?: boolean }> = ({ image, surface = false }) => {
+  const filename = getMediaFilenameParts(image.name, image.extension);
+
+  return (
+    <span className={`photo-album-image-caption${surface ? ' photo-album-image-caption--surface' : ''}`} title={filename.filename} dir="ltr">
+      <span className="photo-album-image-caption-name">{filename.name}</span>
+      {filename.extension && <span className="photo-album-image-caption-extension">{filename.extension}</span>}
+    </span>
+  );
+};
+
+const ImageDownloadLink: React.FC<{ image: PhotoAlbumMedia; language: string; compact?: boolean }> = ({
+  image,
+  language,
+  compact = false,
+}) => {
+  const filename = getMediaFilenameParts(image.name, image.extension).filename;
+  const isPersian = language === 'fa';
+
+  return (
+    <a
+      href={mediaUrl(image.url)}
+      download={filename}
+      aria-label={isPersian ? `دانلود تصویر ${filename}` : `Download image ${filename}`}
+      title={isPersian ? 'دانلود تصویر اصلی' : 'Download original image'}
+      className={`photo-album-download-link${compact ? ' photo-album-download-link--compact' : ''}`}
+    >
+      <Download className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+      <span>{isPersian ? 'دانلود' : 'Download'}</span>
+    </a>
+  );
+};
+
 const GalleryImageButton: React.FC<{
   image: PhotoAlbumMedia;
   index: number;
   effect: PhotoAlbum['image_effect'];
   cardEffect: PhotoAlbum['card_effect'];
-  showFilename: boolean;
+  language: string;
   onOpen: () => void;
-}> = ({ image, index, effect, cardEffect, showFilename, onOpen }) => (
-  <button
-    type="button"
-    onClick={onOpen}
-    aria-label={`${image.alt_text || image.name}، تصویر ${index + 1}`}
-    className={`photo-album-image photo-album-image--${effect} photo-album-card-effect--${cardEffect} group relative block w-full text-center`}
-  >
-    <span className="photo-album-image-visual">
-      <ZeroBrokenImage
-        src={image.thumbnail_url || image.url}
-        fallbackSrc={image.url}
-        alt={image.alt_text || image.name}
-        loading="lazy"
-        className="photo-album-image-media"
-      />
-      <span className="photo-album-image-open">
-        <Maximize2 className="h-6 w-6 drop-shadow" aria-hidden="true" />
+}> = ({ image, index, effect, cardEffect, language, onOpen }) => (
+  <div className={`photo-album-image photo-album-image--${effect} photo-album-card-effect--${cardEffect}`}>
+    <button
+      type="button"
+      onClick={onOpen}
+      aria-label={`${image.alt_text || image.name}، تصویر ${index + 1}`}
+      className="photo-album-image-trigger group"
+    >
+      <span className="photo-album-image-visual">
+        <ZeroBrokenImage
+          src={image.thumbnail_url || image.url}
+          fallbackSrc={image.url}
+          alt={image.alt_text || image.name}
+          loading="lazy"
+          className="photo-album-image-media"
+        />
+        <span className="photo-album-image-open">
+          <Maximize2 className="h-6 w-6 drop-shadow" aria-hidden="true" />
+        </span>
       </span>
-    </span>
-    {showFilename && <span className="photo-album-image-caption">{image.name}</span>}
-  </button>
+    </button>
+    <div className="photo-album-image-details">
+      <ImageFilenameLabel image={image} />
+      <ImageDownloadLink image={image} language={language} compact />
+    </div>
+  </div>
 );
 
 const AlbumGallery: React.FC<{
@@ -133,8 +173,7 @@ const AlbumGallery: React.FC<{
   }, [album.interval_ms, album.media.length, isHovered, isPlaying, prefersReducedMotion, slider]);
 
   useEffect(() => {
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
+    const releaseScrollLock = acquireBodyScrollLock();
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         if (!isImageOpen && !document.querySelector('.gallery3d__lightbox')) navigate('/albums');
@@ -151,7 +190,7 @@ const AlbumGallery: React.FC<{
     window.addEventListener('keydown', onKeyDown);
 
     return () => {
-      document.body.style.overflow = previousOverflow;
+      releaseScrollLock();
       window.removeEventListener('keydown', onKeyDown);
     };
   }, [album.media.length, isImageOpen, language, navigate, slider]);
@@ -274,7 +313,7 @@ const AlbumGallery: React.FC<{
                   index={index}
                   effect={album.image_effect}
                   cardEffect={album.card_effect}
-                  showFilename={viewMode === 'grid'}
+                  language={language}
                   onOpen={() => onOpenImage(image)}
                 />
               ))}
@@ -294,9 +333,8 @@ const AlbumGallery: React.FC<{
       {slider && (
         <footer className="photo-album-fullscreen-footer">
           <div className="photo-album-fullscreen-caption-row flex items-center justify-between gap-3">
-            <p className="min-w-0 truncate text-xs font-semibold text-white/80">
-              {activeImage.alt_text || activeImage.name}
-            </p>
+            <ImageFilenameLabel image={activeImage} />
+            <ImageDownloadLink image={activeImage} language={language} compact />
             <span className="shrink-0 text-[11px] text-white/55">{language === 'fa' ? 'تصاویر آلبوم' : 'Album frames'}</span>
           </div>
           <div className="photo-album-filmstrip" aria-label={language === 'fa' ? 'انتخاب تصویر' : 'Select image'}>
@@ -330,6 +368,7 @@ export const PhotoAlbumsPage: React.FC = () => {
   const [album, setAlbum] = useState<PhotoAlbum | null>(null);
   const [loadedSlug, setLoadedSlug] = useState<string | null>(null);
   const [errorSlug, setErrorSlug] = useState<string | null>(null);
+  const [albumNotFound, setAlbumNotFound] = useState(false);
   const [lastPage, setLastPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [selectedImage, setSelectedImage] = useState<PhotoAlbumMedia | null>(null);
@@ -345,6 +384,7 @@ export const PhotoAlbumsPage: React.FC = () => {
     setAlbum(null);
     setLoadedSlug(null);
     setErrorSlug(null);
+    setAlbumNotFound(false);
 
     const request = slug
       ? apiRequest<{ data: PhotoAlbum }>(`/albums/${encodeURIComponent(slug)}`)
@@ -365,6 +405,10 @@ export const PhotoAlbumsPage: React.FC = () => {
     request
       .catch((error: unknown) => {
         if (active) {
+          if (slug && error instanceof ApiError && error.status === 404) {
+            setAlbumNotFound(true);
+            return;
+          }
           if (slug) setErrorSlug(slug);
           addToast('error', error instanceof Error ? error.message : 'دریافت آلبوم‌های تصاویر ناموفق بود.');
         }
@@ -377,6 +421,8 @@ export const PhotoAlbumsPage: React.FC = () => {
       active = false;
     };
   }, [addToast, page, perPage, slug]);
+
+  if (slug && albumNotFound) return <Navigate to="/404" replace />;
 
   if (slug && (loading || (loadedSlug !== slug && errorSlug !== slug))) {
     return createPortal(
@@ -430,12 +476,18 @@ export const PhotoAlbumsPage: React.FC = () => {
           size="xl"
         >
           {selectedImage && (
-            <ZeroBrokenImage
-              src={selectedImage.url}
-              alt={selectedImage.alt_text || selectedImage.name}
-              className="mx-auto max-h-[75vh] max-w-full object-contain"
-              loading="eager"
-            />
+            <>
+              <ZeroBrokenImage
+                src={selectedImage.url}
+                alt={selectedImage.alt_text || selectedImage.name}
+                className="mx-auto max-h-[68vh] max-w-full object-contain"
+                loading="eager"
+              />
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-(--theme-border) pt-3">
+                <ImageFilenameLabel image={selectedImage} surface />
+                <ImageDownloadLink image={selectedImage} language={language} />
+              </div>
+            </>
           )}
         </Modal>
       </>
@@ -522,12 +574,18 @@ export const PhotoAlbumsPage: React.FC = () => {
         size="xl"
       >
         {selectedImage && (
-          <ZeroBrokenImage
-            src={selectedImage.url}
-            alt={selectedImage.alt_text || selectedImage.name}
-            className="mx-auto max-h-[75vh] max-w-full object-contain"
-            loading="eager"
-          />
+          <>
+            <ZeroBrokenImage
+              src={selectedImage.url}
+              alt={selectedImage.alt_text || selectedImage.name}
+              className="mx-auto max-h-[68vh] max-w-full object-contain"
+              loading="eager"
+            />
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-(--theme-border) pt-3">
+              <ImageFilenameLabel image={selectedImage} surface />
+              <ImageDownloadLink image={selectedImage} language={language} />
+            </div>
+          </>
         )}
       </Modal>
     </main>

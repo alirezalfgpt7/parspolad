@@ -245,6 +245,7 @@ export const SettingsAdminPage: React.FC = () => {
           },
           site: {
             ...r.data.site,
+            allow_registration: r.data.site.allow_registration === true,
             info_bar_phone_sync_with_theme: r.data.site.info_bar_phone_sync_with_theme !== false,
             info_bar_phone_icon_color: /^#[\da-f]{6}$/i.test(r.data.site.info_bar_phone_icon_color || '')
               ? r.data.site.info_bar_phone_icon_color

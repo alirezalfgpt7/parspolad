@@ -1,9 +1,12 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Pause, Play, X } from 'lucide-react';
+import { Download, Pause, Play, X } from 'lucide-react';
 import { ZeroBrokenImage } from '../ui/ZeroBrokenImage.tsx';
+import { mediaUrl } from '../../services/api.ts';
 import type { PhotoAlbumMedia } from '../../types/index.ts';
 import type { PhotoAlbumGallery3DSettings } from '../../utils/photoAlbumGallery3d.ts';
+import { acquireBodyScrollLock } from '../../utils/bodyScrollLock.ts';
+import { getMediaFilenameParts } from '../../utils/mediaFilename.ts';
 import './Gallery3D.css';
 
 interface Gallery3DProps {
@@ -80,8 +83,7 @@ export const Gallery3D: React.FC<Gallery3DProps> = ({
   useEffect(() => {
     if (!lightboxOpen) return undefined;
 
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
+    const releaseScrollLock = acquireBodyScrollLock();
     const step = (delta: number) => moveTo(activeIndex + delta);
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') setLightboxOpen(false);
@@ -91,7 +93,7 @@ export const Gallery3D: React.FC<Gallery3DProps> = ({
     window.addEventListener('keydown', onKeyDown);
 
     return () => {
-      document.body.style.overflow = previousOverflow;
+      releaseScrollLock();
       window.removeEventListener('keydown', onKeyDown);
     };
   }, [activeIndex, direction, lightboxOpen, moveTo]);
@@ -132,11 +134,12 @@ export const Gallery3D: React.FC<Gallery3DProps> = ({
           const opacity = isActive ? 1 : Math.max(0.12, settings.sideOpacity - (distance - 1) * 0.22);
           const blur = isActive ? 0 : Math.max(0, settings.sideBlur * distance);
 
+          const filename = getMediaFilenameParts(image.name, image.extension);
+
           return (
-            <button
-              type="button"
+            <div
               key={image.id}
-              className={`gallery3d__card${isActive ? ' gallery3d__card--active' : ''}`}
+              className={`gallery3d__card-wrapper${isActive ? ' gallery3d__card-wrapper--active' : ''}`}
               style={{
                 transform: `translate(-50%, -50%) translate3d(${translateX}, ${translateY}px, ${translateZ}px) rotateY(${rotateY}deg) scale(${scale})`,
                 opacity,
@@ -146,33 +149,49 @@ export const Gallery3D: React.FC<Gallery3DProps> = ({
                 transitionDuration: `${settings.transitionSpeed}ms`,
                 '--gallery3d-card-width': `${settings.cardWidth}px`,
               } as React.CSSProperties}
-              onClick={() => {
-                if (!isActive) {
-                  moveTo(index);
-                } else if (settings.lightbox) {
-                  setLightboxOpen(true);
-                }
-              }}
-              aria-label={image.alt_text || image.name}
-              aria-current={isActive ? 'true' : undefined}
-              tabIndex={isActive || distance === 1 ? 0 : -1}
             >
-              <span className="gallery3d__image-frame">
-                <ZeroBrokenImage
-                  src={image.thumbnail_url || image.url}
-                  fallbackSrc={image.url}
-                  alt={image.alt_text || image.name}
-                  loading={distance > 1 ? 'lazy' : 'eager'}
-                  className="gallery3d__image"
-                />
-              </span>
-              {settings.showCaptions && (image.name || image.description) && (
-                <span className="gallery3d__caption">
-                  {image.name && <strong>{image.name}</strong>}
-                  {image.description && <span>{image.description}</span>}
+              <button
+                type="button"
+                className={`gallery3d__card${isActive ? ' gallery3d__card--active' : ''}`}
+                onClick={() => {
+                  if (!isActive) {
+                    moveTo(index);
+                  } else if (settings.lightbox) {
+                    setLightboxOpen(true);
+                  }
+                }}
+                aria-label={image.alt_text || image.name}
+                aria-current={isActive ? 'true' : undefined}
+                tabIndex={isActive || distance === 1 ? 0 : -1}
+              >
+                <span className="gallery3d__image-frame">
+                  <ZeroBrokenImage
+                    src={image.thumbnail_url || image.url}
+                    fallbackSrc={image.url}
+                    alt={image.alt_text || image.name}
+                    loading={distance > 1 ? 'lazy' : 'eager'}
+                    className="gallery3d__image"
+                  />
                 </span>
-              )}
-            </button>
+                <span className="gallery3d__caption">
+                  <strong className="gallery3d__filename" title={filename.filename} dir="ltr">
+                    <span className="gallery3d__filename-name">{filename.name}</span>
+                    <span className="gallery3d__filename-extension">{filename.extension}</span>
+                  </strong>
+                  {settings.showCaptions && image.description && <span>{image.description}</span>}
+                </span>
+              </button>
+              <a
+                href={mediaUrl(image.url)}
+                download={filename.filename}
+                className="gallery3d__card-download"
+                aria-label={isPersian ? `دانلود تصویر ${filename.filename}` : `Download image ${filename.filename}`}
+                onClick={(event) => event.stopPropagation()}
+              >
+                <Download aria-hidden="true" />
+                <span>{isPersian ? 'دانلود' : 'Download'}</span>
+              </a>
+            </div>
           );
         })}
       </div>
@@ -251,7 +270,17 @@ export const Gallery3D: React.FC<Gallery3DProps> = ({
           />
           {(activeImage.name || activeImage.description) && (
             <div className="gallery3d__lightbox-title">
-              {activeImage.name}{activeImage.description ? ` — ${activeImage.description}` : ''}
+              <strong dir="ltr">{getMediaFilenameParts(activeImage.name, activeImage.extension).filename}</strong>
+              {activeImage.description && <span>{activeImage.description}</span>}
+              <a
+                href={mediaUrl(activeImage.url)}
+                download={getMediaFilenameParts(activeImage.name, activeImage.extension).filename}
+                className="gallery3d__lightbox-download"
+                onClick={(event) => event.stopPropagation()}
+              >
+                <Download aria-hidden="true" />
+                {isPersian ? 'دانلود تصویر' : 'Download image'}
+              </a>
             </div>
           )}
         </div>,

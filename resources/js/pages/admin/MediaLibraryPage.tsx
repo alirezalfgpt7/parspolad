@@ -1,8 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Copy, FileText, Image as ImageIcon, LoaderCircle, Lock, Pencil, Search, Trash2, Unlock } from 'lucide-react';
+import { Copy, FileText, FolderPlus, Image as ImageIcon, LoaderCircle, Lock, Pencil, Search, Trash2, Unlock } from 'lucide-react';
 import { apiRequest, mediaUrl } from '../../services/api.ts';
 import { useAppStore } from '../../store/useAppStore.ts';
-import type { MediaFile } from '../../types/index.ts';
+import type { MediaCategory, MediaFile } from '../../types/index.ts';
 import { isVideoMediaUrl } from '../../utils/brandingDefaults.ts';
 import { FileUploader } from '../../components/ui/FileUploader.tsx';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog.tsx';
@@ -25,7 +25,9 @@ export const MediaLibraryPage: React.FC = () => {
   const [lastPage, setLastPage] = useState(1);
   const [total, setTotal] = useState(0);
   const [typeFilter, setTypeFilter] = useState<MediaTypeFilter>('all');
+  const [categoryFilter, setCategoryFilter] = useState('all');
   const [sort, setSort] = useState<MediaSort>('newest');
+  const [categories, setCategories] = useState<MediaCategory[]>([]);
   const [loading, setLoading] = useState(true);
   const [deleteFile, setDeleteFile] = useState<MediaFile | null>(null);
   const [deleting, setDeleting] = useState(false);
@@ -33,8 +35,19 @@ export const MediaLibraryPage: React.FC = () => {
   const [previewFile, setPreviewFile] = useState<MediaFile | null>(null);
   const [videoPreviewFailed, setVideoPreviewFailed] = useState(false);
   const [usingOptimizedVideoPreview, setUsingOptimizedVideoPreview] = useState(false);
-  const [editForm, setEditForm] = useState({ name: '', alt_text: '', description: '' });
+  const [editForm, setEditForm] = useState<{ name: string; alt_text: string; description: string; category_id: number | null }>({
+    name: '',
+    alt_text: '',
+    description: '',
+    category_id: null,
+  });
   const [savingMetadata, setSavingMetadata] = useState(false);
+  const [manageCategories, setManageCategories] = useState(false);
+  const [categoryName, setCategoryName] = useState('');
+  const [editingCategory, setEditingCategory] = useState<MediaCategory | null>(null);
+  const [savingCategory, setSavingCategory] = useState(false);
+  const [deleteCategory, setDeleteCategory] = useState<MediaCategory | null>(null);
+  const [deletingCategory, setDeletingCategory] = useState(false);
   const [activeTab, setActiveTab] = useState<'library' | 'optimizer'>('library');
   const [autoOptimizeMediaId, setAutoOptimizeMediaId] = useState<number | null>(null);
   const loadSequence = useRef(0);
@@ -43,8 +56,16 @@ export const MediaLibraryPage: React.FC = () => {
     const sequence = ++loadSequence.current;
     setLoading(true);
     try {
+      const params = new URLSearchParams({
+        type: typeFilter,
+        sort,
+        page: String(targetPage),
+        per_page: '12',
+      });
+      if (categoryFilter === 'unassigned') params.set('unassigned', '1');
+      else if (categoryFilter !== 'all') params.set('category_id', categoryFilter);
       const response = await apiRequest<{ data: MediaFile[]; meta: { last_page: number; total: number } }>(
-        `/admin/media?type=${typeFilter}&sort=${sort}&page=${targetPage}&per_page=12`,
+        `/admin/media?${params.toString()}`,
       );
       if (targetPage > response.meta.last_page) {
         if (sequence !== loadSequence.current) return;
@@ -64,9 +85,20 @@ export const MediaLibraryPage: React.FC = () => {
     }
   };
 
+  const loadCategories = async () => {
+    const response = await apiRequest<{ data: MediaCategory[] }>('/admin/media/categories');
+    setCategories(response.data);
+  };
+
   useEffect(() => {
     void load(page);
-  }, [page, typeFilter, sort]);
+  }, [page, typeFilter, categoryFilter, sort]);
+
+  useEffect(() => {
+    loadCategories().catch((error: unknown) => {
+      addToast('error', error instanceof Error ? error.message : 'بارگذاری گروه‌های رسانه ناموفق بود.');
+    });
+  }, []);
 
   const confirmDelete = async () => {
     if (!deleteFile) return;
@@ -90,6 +122,7 @@ export const MediaLibraryPage: React.FC = () => {
       name: file.name,
       alt_text: file.alt_text || '',
       description: file.description || '',
+      category_id: file.category_id ?? null,
     });
   };
 
@@ -136,6 +169,58 @@ export const MediaLibraryPage: React.FC = () => {
     }
   };
 
+  const saveCategory = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const name = categoryName.trim();
+    if (!name || name.length > 100) {
+      addToast('error', 'نام گروه الزامی است و نباید بیشتر از ۱۰۰ نویسه باشد.');
+      return;
+    }
+
+    setSavingCategory(true);
+    try {
+      if (editingCategory) {
+        await apiRequest(`/admin/media/categories/${editingCategory.id}`, {
+          method: 'PUT',
+          body: JSON.stringify({ name_fa: name }),
+        });
+        addToast('success', 'نام گروه رسانه تغییر کرد.');
+      } else {
+        await apiRequest('/admin/media/categories', {
+          method: 'POST',
+          body: JSON.stringify({ name_fa: name, sort_order: categories.length + 1 }),
+        });
+        addToast('success', 'گروه رسانه ایجاد شد.');
+      }
+      setCategoryName('');
+      setEditingCategory(null);
+      await loadCategories();
+    } catch (error) {
+      addToast('error', error instanceof Error ? error.message : 'ذخیره گروه رسانه ناموفق بود.');
+    } finally {
+      setSavingCategory(false);
+    }
+  };
+
+  const confirmDeleteCategory = async () => {
+    if (!deleteCategory) return;
+    setDeletingCategory(true);
+    try {
+      await apiRequest(`/admin/media/categories/${deleteCategory.id}`, { method: 'DELETE' });
+      setDeleteCategory(null);
+      await loadCategories();
+      if (categoryFilter === String(deleteCategory.id)) {
+        setCategoryFilter('all');
+        setPage(1);
+      }
+      addToast('success', 'گروه رسانه حذف شد.');
+    } catch (error) {
+      addToast('error', error instanceof Error ? error.message : 'حذف گروه رسانه ناموفق بود.');
+    } finally {
+      setDeletingCategory(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
       <AdminPageHeader
@@ -167,10 +252,10 @@ export const MediaLibraryPage: React.FC = () => {
         <FileUploader folder="uploads" onUploaded={() => load()} />
       </div>
 
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="flex flex-wrap gap-3">
+      <div className="grid items-end gap-3 xl:grid-cols-[minmax(0,1fr)_auto]">
+        <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
           <SearchableSelect
-              label="دسته‌بندی"
+              label="نوع فایل"
               value={typeFilter}
               onChange={(value) => {
                 setTypeFilter(value as MediaTypeFilter);
@@ -183,6 +268,23 @@ export const MediaLibraryPage: React.FC = () => {
                 { value: 'videos', label: 'ویدئوها' },
                 { value: 'documents', label: 'اسناد و آرشیوها' },
                 { value: 'other', label: 'سایر فایل‌ها' },
+              ]}
+              compact
+          />
+          <SearchableSelect
+              label="گروه رسانه"
+              value={categoryFilter}
+              onChange={(value) => {
+                setCategoryFilter(value);
+                setPage(1);
+              }}
+              options={[
+                { value: 'all', label: 'همهٔ گروه‌ها' },
+                { value: 'unassigned', label: 'بدون گروه' },
+                ...categories.map((category) => ({
+                  value: String(category.id),
+                  label: category.name_fa,
+                })),
               ]}
               compact
           />
@@ -200,7 +302,17 @@ export const MediaLibraryPage: React.FC = () => {
               compact
           />
         </div>
-        <span className="text-xs text-(--theme-text-muted)">{total.toLocaleString('fa-IR')} فایل</span>
+        <div className="flex flex-wrap items-center gap-3 xl:justify-end">
+          <span className="text-xs text-(--theme-text-muted)">{total.toLocaleString('fa-IR')} فایل</span>
+          <button
+            type="button"
+            onClick={() => setManageCategories(true)}
+            className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-(--theme-border) px-3 py-2 text-xs font-semibold text-(--theme-text) transition hover:bg-(--theme-surface-muted)"
+          >
+            <FolderPlus className="h-4 w-4" aria-hidden="true" />
+            مدیریت گروه‌ها
+          </button>
+        </div>
       </div>
 
       {loading ? (
@@ -250,6 +362,11 @@ export const MediaLibraryPage: React.FC = () => {
                   <span className="tabular-nums">{Math.round(f.size_bytes / 1024)} KB</span>
                 </div>
                 <div className="mt-2 truncate text-sm font-bold text-(--theme-text)">{f.name}</div>
+                {f.category && (
+                  <span className="mt-1 inline-flex rounded-full bg-(--theme-primary)/10 px-2 py-0.5 text-[10px] font-semibold text-(--theme-primary-ink)">
+                    {f.category.name_fa}
+                  </span>
+                )}
                 <div className="mt-1 truncate font-mono text-[11px] text-(--theme-text-muted)" dir="ltr">{f.url}</div>
                 {(f.alt_text || f.description) && (
                   <div className="mt-2 space-y-1 text-[11px] text-(--theme-text-muted)">
@@ -378,6 +495,22 @@ export const MediaLibraryPage: React.FC = () => {
               className="w-full rounded-xl border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text)"
             />
           </label>
+          <label className="block space-y-1">
+            <span className="text-xs font-semibold text-(--theme-text)">گروه رسانه</span>
+            <select
+              value={editForm.category_id ?? ''}
+              onChange={(event) => setEditForm({
+                ...editForm,
+                category_id: event.target.value ? Number(event.target.value) : null,
+              })}
+              className="w-full rounded-xl border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text)"
+            >
+              <option value="">بدون گروه</option>
+              {categories.map((category) => (
+                <option key={category.id} value={category.id}>{category.name_fa}</option>
+              ))}
+            </select>
+          </label>
           </div>
         </TabbedFormPanel>
         <TabbedFormPanel id="seo">
@@ -406,6 +539,91 @@ export const MediaLibraryPage: React.FC = () => {
           </div>
         </TabbedFormPanel>
       </TabbedFormModal>
+      <Modal
+        open={manageCategories}
+        onClose={() => {
+          setManageCategories(false);
+          setEditingCategory(null);
+          setCategoryName('');
+        }}
+        title="مدیریت گروه‌های رسانه"
+        size="md"
+      >
+        <div className="space-y-5">
+          <form onSubmit={saveCategory} className="flex flex-col gap-3 sm:flex-row">
+            <label className="min-w-0 flex-1 space-y-1">
+              <span className="text-xs font-semibold text-(--theme-text)">
+                {editingCategory ? 'نام جدید گروه' : 'نام گروه جدید'}
+              </span>
+              <input
+                required
+                maxLength={100}
+                value={categoryName}
+                onChange={(event) => setCategoryName(event.target.value)}
+                placeholder="برای نمونه: کاتالوگ‌ها"
+                className="w-full rounded-xl border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text)"
+              />
+            </label>
+            <button
+              type="submit"
+              disabled={savingCategory}
+              className="min-h-10 self-end rounded-xl bg-(--theme-btn-bg) px-4 py-2 text-sm font-semibold text-(--theme-btn-text) disabled:opacity-60"
+            >
+              {savingCategory ? 'در حال ذخیره...' : editingCategory ? 'ذخیره تغییر' : 'افزودن گروه'}
+            </button>
+          </form>
+          {editingCategory && (
+            <button
+              type="button"
+              onClick={() => {
+                setEditingCategory(null);
+                setCategoryName('');
+              }}
+              className="text-xs font-semibold text-(--theme-link) underline"
+            >
+              لغو ویرایش
+            </button>
+          )}
+          <div className="max-h-72 space-y-2 overflow-y-auto">
+            {categories.map((category) => (
+              <div key={category.id} className="flex items-center gap-3 rounded-xl border border-(--theme-border) p-3">
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-semibold text-(--theme-text)">{category.name_fa}</p>
+                  <p className="mt-1 text-[11px] text-(--theme-text-muted)">
+                    {Number(category.media_files_count ?? 0).toLocaleString('fa-IR')} فایل
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditingCategory(category);
+                    setCategoryName(category.name_fa);
+                  }}
+                  className="rounded-lg p-2 text-(--theme-text-muted) hover:bg-(--theme-surface-muted) hover:text-(--theme-primary-ink)"
+                  aria-label={`ویرایش گروه ${category.name_fa}`}
+                >
+                  <Pencil className="h-4 w-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setDeleteCategory(category)}
+                  className="rounded-lg p-2 text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/40"
+                  aria-label={`حذف گروه ${category.name_fa}`}
+                >
+                  <Trash2 className="h-4 w-4" />
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+      </Modal>
+      <ConfirmDialog
+        open={Boolean(deleteCategory)}
+        onClose={() => setDeleteCategory(null)}
+        onConfirm={confirmDeleteCategory}
+        message="گروه رسانه حذف شود؟ گروهی که به فایل‌ها اختصاص داده شده باشد حذف نخواهد شد."
+        loading={deletingCategory}
+      />
       <Modal
         open={Boolean(previewFile)}
         onClose={() => {

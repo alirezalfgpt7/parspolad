@@ -62,7 +62,7 @@ class AuthController extends Controller
     public function register(Request $request, NotificationEventDispatcher $notifications): JsonResponse
     {
         $registrationSetting = Setting::query()->where('key', 'allow_registration')->value('value');
-        if ($registrationSetting !== null && ! filter_var($registrationSetting, FILTER_VALIDATE_BOOLEAN)) {
+        if (! filter_var($registrationSetting, FILTER_VALIDATE_BOOLEAN)) {
             return response()->json(['message' => 'ثبت‌نام عمومی در حال حاضر غیرفعال است.'], 403);
         }
 

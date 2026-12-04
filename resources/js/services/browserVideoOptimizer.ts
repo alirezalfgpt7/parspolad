@@ -41,6 +41,55 @@ const createFile = (data: Uint8Array, name: string, type: string): File => {
   return new File([copy.buffer], name, { type });
 };
 
+const createNativeVideoPoster = async (file: File): Promise<File | null> => {
+  if (typeof document === 'undefined') return null;
+
+  const video = document.createElement('video');
+  const objectUrl = URL.createObjectURL(file);
+  video.muted = true;
+  video.playsInline = true;
+  video.preload = 'auto';
+
+  try {
+    const loaded = await new Promise<boolean>((resolve) => {
+      let settled = false;
+      const finish = (result: boolean) => {
+        if (settled) return;
+        settled = true;
+        window.clearTimeout(timeout);
+        resolve(result);
+      };
+      const timeout = window.setTimeout(() => finish(false), 12_000);
+      video.addEventListener('loadeddata', () => finish(true), { once: true });
+      video.addEventListener('error', () => finish(false), { once: true });
+      video.src = objectUrl;
+      video.load();
+    });
+    if (!loaded || !video.videoWidth || !video.videoHeight) return null;
+
+    const scale = Math.min(1, 640 / video.videoWidth, 360 / video.videoHeight);
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(video.videoWidth * scale));
+    canvas.height = Math.max(1, Math.round(video.videoHeight * scale));
+    const context = canvas.getContext('2d');
+    if (!context) return null;
+    context.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+    const posterBlob = await new Promise<Blob | null>((resolve) => {
+      canvas.toBlob(resolve, 'image/jpeg', 0.84);
+    });
+    return posterBlob ? new File([posterBlob], 'poster.jpg', { type: 'image/jpeg' }) : null;
+  } catch (error) {
+    console.info('Native video poster generation failed; falling back to FFmpeg.', error);
+    return null;
+  } finally {
+    video.pause();
+    video.removeAttribute('src');
+    video.load();
+    URL.revokeObjectURL(objectUrl);
+  }
+};
+
 export async function transcodeVideoInBrowser(
   source: Uint8Array,
   extension: string,
@@ -150,6 +199,11 @@ export async function createVideoPosterInBrowser(
   file: File,
   onStatus: (status: string) => void,
 ): Promise<File> {
+  onStatus('در حال بررسی امکان ساخت پیش‌نمایش با مرورگر...');
+  const nativePoster = await createNativeVideoPoster(file);
+  if (nativePoster) return nativePoster;
+
+  onStatus('این کدک در مرورگر قابل‌پخش نیست؛ در حال آماده‌سازی مبدل جایگزین...');
   if (typeof Worker === 'undefined' || typeof WebAssembly === 'undefined') {
     throw new Error('مرورگر فعلی از ساخت پیش‌نمایش ویدئو پشتیبانی نمی‌کند.');
   }

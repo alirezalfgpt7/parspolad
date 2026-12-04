@@ -1,10 +1,10 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, Navigate, useParams } from 'react-router-dom';
 import { ArrowRight, RotateCcw, Search, SlidersHorizontal } from 'lucide-react';
 import { z } from 'zod';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { apiRequest } from '../../services/api.ts';
+import { ApiError, apiRequest } from '../../services/api.ts';
 import { useAppStore } from '../../store/useAppStore.ts';
 import type { Article } from '../../types/index.ts';
 import { SeoHead } from '../../components/common/SeoHead.tsx';
@@ -61,6 +61,9 @@ export const NewsPage: React.FC = () => {
   const [articlePage, setArticlePage] = useState(1);
   const [articleLastPage, setArticleLastPage] = useState(1);
   const [single, setSingle] = useState<Article | null>(null);
+  const [singleLoading, setSingleLoading] = useState(false);
+  const [singleNotFound, setSingleNotFound] = useState(false);
+  const [singleLoadError, setSingleLoadError] = useState('');
   const [comments, setComments] = useState<ArticleComment[]>([]);
   const [replyTo, setReplyTo] = useState<ArticleComment | null>(null);
   const [commentsPage, setCommentsPage] = useState(1);
@@ -118,6 +121,9 @@ export const NewsPage: React.FC = () => {
 
     if (slug) {
       setSingle(null);
+      setSingleLoading(true);
+      setSingleNotFound(false);
+      setSingleLoadError('');
       setComments([]);
       setReplyTo(null);
       setCommentsError('');
@@ -128,10 +134,23 @@ export const NewsPage: React.FC = () => {
           if (active) setSingle(r.data);
         })
         .catch((error: unknown) => {
-          if (active) addToast('error', error instanceof Error ? error.message : 'دریافت مقاله ناموفق بود.');
+          if (!active) return;
+          if (error instanceof ApiError && error.status === 404) {
+            setSingleNotFound(true);
+            return;
+          }
+          const message = error instanceof Error ? error.message : 'دریافت مقاله ناموفق بود.';
+          setSingleLoadError(message);
+          addToast('error', message);
+        })
+        .finally(() => {
+          if (active) setSingleLoading(false);
         });
     } else {
       setSingle(null);
+      setSingleLoading(false);
+      setSingleNotFound(false);
+      setSingleLoadError('');
       setCommentsLoading(false);
     }
 
@@ -239,6 +258,20 @@ export const NewsPage: React.FC = () => {
     }
   };
 
+  if (slug && singleNotFound) return <Navigate to="/404" replace />;
+  if (slug && (singleLoading || !single)) {
+    return <div className="mx-auto max-w-4xl px-4 py-16 text-center"><InlineLoader label={language === 'fa' ? 'در حال دریافت مقاله...' : 'Loading article...'} /></div>;
+  }
+  if (slug && singleLoadError) {
+    return (
+      <main className="mx-auto max-w-3xl px-4 py-16 text-center">
+        <p role="alert" className="text-sm text-red-600">{singleLoadError}</p>
+        <Link to="/news" className="mt-5 inline-flex rounded-xl border border-(--theme-border) px-4 py-2 text-sm font-semibold text-(--theme-link)">
+          {language === 'fa' ? 'بازگشت به اخبار و مقالات' : 'Back to news'}
+        </Link>
+      </main>
+    );
+  }
   if (slug && single) {
     return (
       <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6 lg:px-8">

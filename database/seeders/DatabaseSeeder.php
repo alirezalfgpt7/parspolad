@@ -16,6 +16,7 @@ class DatabaseSeeder extends Seeder
             SourceCatalogSeeder::class,
             SourceDocumentsSeeder::class,
             MachineryCategorySeeder::class,
+            MediaCategorySeeder::class,
         ]);
     }
 }

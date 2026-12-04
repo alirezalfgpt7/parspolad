@@ -30,6 +30,10 @@ it('blocks direct access to private media and allows its temporary signed downlo
 });
 
 it('provides administrators a signed original URL for private media previews', function (): void {
+    if (! function_exists('imagejpeg')) {
+        $this->markTestSkipped('The GD JPEG encoder is required to generate the test image.');
+    }
+
     $this->seed(DatabaseSeeder::class);
     $admin = User::role('super_admin')->firstOrFail();
     Storage::fake('local');

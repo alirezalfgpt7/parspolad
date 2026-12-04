@@ -770,15 +770,10 @@ export const ContentRecordsAdminPage: React.FC<ContentRecordsAdminPageProps> = (
         disabled={fields.length === 0}
       >
         <>
-          {selectedResource?.key === 'kpis' ? (
-            isDuplicating && <p className="text-xs text-(--theme-text-muted)">در حالت ساخت مشابه، شناسه‌های یکتای خالی‌شده را وارد کنید.</p>
-          ) : (
-            <div className="rounded-xl border border-indigo-100 bg-indigo-50/70 p-3 text-xs leading-6 text-indigo-900 dark:border-indigo-900/50 dark:bg-indigo-950/30 dark:text-indigo-200">
-              {resource !== 'kpis' && 'نام هر فیلد به فارسی و انگلیسی نمایش داده می‌شود. موارد ستاره‌دار الزامی‌اند.'}
-              {isDuplicating && (
-                <span className="ms-1">در حالت ساخت مشابه، شناسه‌های یکتای خالی‌شده را وارد کنید.</span>
-              )}
-            </div>
+          {isDuplicating && (
+            <p className="text-xs text-(--theme-text-muted)">
+              در حالت ساخت مشابه، شناسه‌های یکتای خالی‌شده را وارد کنید.
+            </p>
           )}
 
           {fields.length === 0 ? (

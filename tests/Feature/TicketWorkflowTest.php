@@ -9,9 +9,11 @@ use App\Models\NotificationRecipient;
 use App\Models\User;
 use App\Services\TicketService;
 use Database\Seeders\DatabaseSeeder;
+use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Support\Facades\Queue;
 
 beforeEach(function (): void {
+    $this->withoutMiddleware(ThrottleRequests::class);
     $this->seed(DatabaseSeeder::class);
 });
 

@@ -491,6 +491,8 @@ export interface MediaFile {
   extension: string;
   size_bytes: number;
   folder: string;
+  category_id?: number | null;
+  category?: MediaCategory | null;
   requires_auth: boolean;
   source_media_id?: number | null;
   source_available?: boolean;
@@ -504,9 +506,17 @@ export interface MediaFile {
   created_at: string;
 }
 
+export interface MediaCategory {
+  id: number;
+  name_fa: string;
+  sort_order: number;
+  media_files_count?: number;
+}
+
 export interface PhotoAlbumMedia {
   id: number;
   name: string;
+  extension?: string;
   url: string;
   thumbnail_url?: string;
   content_url?: string | null;

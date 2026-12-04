@@ -254,7 +254,7 @@ export const LandingHeaderSettingsEditor: React.FC<LandingHeaderSettingsEditorPr
         <div className="absolute inset-x-0 bottom-0">
           <WaveHeroEffect
             waveColors={settings.wave_colors}
-            bottomFill={`color-mix(in srgb, var(--theme-bg) 84%, ${settings.wave_bottom_color})`}
+            waveBottomColor={settings.wave_bottom_color}
           />
         </div>
       </div>

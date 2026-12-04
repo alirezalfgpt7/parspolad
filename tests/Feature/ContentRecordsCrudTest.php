@@ -104,14 +104,13 @@ it('provides fillable-field metadata and CRUD for generic CMS resources', functi
     $machinerySchema = $this->withToken($token)->getJson('/api/v1/admin/content-schema/machinery')
         ->assertOk()
         ->json('data.fields');
-    expect(collect($machinerySchema)->firstWhere('name', 'category_id'))
+    $categoryField = collect($machinerySchema)->firstWhere('name', 'category_id');
+    expect($categoryField['type'])->toBe('select')
+        ->and(collect($categoryField['options'])->firstWhere('value', (string) $machineryCategory['id']))
         ->toMatchArray([
-            'type' => 'select',
-            'options' => [[
-                'value' => (string) $machineryCategory['id'],
-                'label_fa' => 'ماشین‌آلات CNC',
-                'label_en' => 'CNC machinery',
-            ]],
+            'value' => (string) $machineryCategory['id'],
+            'label_fa' => 'ماشین‌آلات CNC',
+            'label_en' => 'CNC machinery',
         ]);
     $this->withToken($token)->postJson('/api/v1/admin/machinery', [
         'name_fa' => 'دستگاه CNC آزمایشی',

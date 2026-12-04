@@ -27,6 +27,7 @@ const FaqPage = lazy(() => import('./pages/public/MiscPages.tsx').then((module) 
 const LegalPage = lazy(() => import('./pages/public/MiscPages.tsx').then((module) => ({ default: module.LegalPage })));
 const SitemapPage = lazy(() => import('./pages/public/MiscPages.tsx').then((module) => ({ default: module.SitemapPage })));
 const FaqAdminPage = lazy(() => import('./pages/admin/FaqAdminPage.tsx').then((module) => ({ default: module.FaqAdminPage })));
+const AdminNotFoundPage = lazy(() => import('./pages/admin/AdminNotFoundPage.tsx').then((module) => ({ default: module.AdminNotFoundPage })));
 const ContentRecordsAdminPage = lazy(() => import('./pages/admin/ContentRecordsAdminPage.tsx').then((module) => ({ default: module.ContentRecordsAdminPage })));
 const ProductsAdminPage = lazy(() => import('./pages/admin/ProductsAdminPage.tsx').then((module) => ({ default: module.ProductsAdminPage })));
 const MachineryAdminPage = lazy(() => import('./pages/admin/MachineryAdminPage.tsx').then((module) => ({ default: module.MachineryAdminPage })));
@@ -177,6 +178,7 @@ export default function App() {
               <Route path="settings" element={<SettingsAdminPage />} />
               <Route path="profile" element={<ProfilePage />} />
               <Route path="notifications" element={<NotificationsPage />} />
+              <Route path="*" element={<AdminNotFoundPage />} />
             </Route>
           </Routes>
         </Suspense>

@@ -1,7 +1,7 @@
 <?php
 
-use App\Models\ThemeSetting;
 use App\Models\ThemePreset;
+use App\Models\ThemeSetting;
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
 use PragmaRX\Google2FA\Google2FA;
@@ -25,6 +25,7 @@ it('returns public bootstrap payload with active industrial crimson theme', func
     $response = $this->getJson('/api/v1/bootstrap');
 
     $response->assertOk()
+        ->assertJsonPath('site.allow_registration', false)
         ->assertJsonPath('theme_settings.active_preset_slug', 'industrial-crimson')
         ->assertJsonPath('theme_settings.design_style', 'modern')
         ->assertJsonPath('theme_settings.button_shape', 'rounded')
@@ -239,7 +240,7 @@ it('authenticates seeded super admin with Sanctum token and updates theme', func
 it('requires a valid server-side captcha for login', function (): void {
     $credentials = [
         'email' => env('SUPER_ADMIN_EMAIL', 'admin@parspooladaghaei.ir'),
-        'password' => env('SUPER_ADMIN_PASSWORD', 'ParsPolad@1404'),
+        'password' => env('SUPER_ADMIN_PASSWORD', 'Testing-Only-Super-Admin-2026!'),
     ];
 
     $this->postJson('/api/v1/auth/login', $credentials)
@@ -264,7 +265,7 @@ it('preserves the captcha challenge when completing two-factor login', function 
 
     $credentials = [
         'email' => env('SUPER_ADMIN_EMAIL', 'admin@parspooladaghaei.ir'),
-        'password' => env('SUPER_ADMIN_PASSWORD', 'ParsPolad@1404'),
+        'password' => env('SUPER_ADMIN_PASSWORD', 'Testing-Only-Super-Admin-2026!'),
     ];
 
     $this->postJson('/api/v1/auth/login', loginPayloadWithCaptcha($this, $credentials))

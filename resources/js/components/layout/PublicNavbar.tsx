@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { Link, useLocation } from 'react-router-dom';
 import { ChevronDown, ChevronLeft, Globe, Search, X } from 'lucide-react';
 import { useAppStore } from '../../store/useAppStore.ts';
+import { acquireBodyScrollLock } from '../../utils/bodyScrollLock.ts';
 import { BrandLogo } from '../common/BrandLogo.tsx';
 import { ZeroBrokenImage } from '../ui/ZeroBrokenImage.tsx';
 import { DynamicLucideIcon } from '../ui/LucideIconMap.tsx';
@@ -40,15 +41,14 @@ export const PublicNavbar: React.FC = () => {
   useEffect(() => {
     if (!mobileOpen) return;
 
-    const previousOverflow = document.body.style.overflow;
+    const releaseScrollLock = acquireBodyScrollLock();
     const closeOnEscape = (event: KeyboardEvent) => {
       if (event.key === 'Escape') setMobileOpen(false);
     };
 
-    document.body.style.overflow = 'hidden';
     window.addEventListener('keydown', closeOnEscape);
     return () => {
-      document.body.style.overflow = previousOverflow;
+      releaseScrollLock();
       window.removeEventListener('keydown', closeOnEscape);
     };
   }, [mobileOpen]);

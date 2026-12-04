@@ -414,9 +414,13 @@ class PublicController extends Controller
     public function faqs(Request $request): JsonResponse
     {
         $perPage = min(max($request->integer('per_page', 20), 1), 100);
+        $query = Faq::query()->where('is_active', true);
+        if ($request->boolean('live_chat')) {
+            $query->where('show_in_live_chat', true);
+        }
 
         return $this->paginatedResponse(
-            Faq::query()->where('is_active', true)->orderBy('sort_order')->orderBy('id')->paginate($perPage)->withQueryString(),
+            $query->orderBy('sort_order')->orderBy('id')->paginate($perPage)->withQueryString(),
         );
     }
 

@@ -122,6 +122,14 @@ Route::prefix('v1')->middleware(MaintenanceMode::class)->group(function (): void
             Route::put('/menus/{menu}', [AdminContentController::class, 'updateMenu']);
             Route::get('/settings', [SettingsController::class, 'show'])->middleware('permission:settings.manage');
             Route::get('/media', [AdminResourceController::class, 'media'])->middleware('permission:media.manage');
+            Route::get('/media/categories', [AdminResourceController::class, 'mediaCategories'])->middleware('permission:media.manage');
+            Route::post('/media/categories', [AdminResourceController::class, 'storeMediaCategory'])->middleware('permission:media.manage');
+            Route::put('/media/categories/{category}', [AdminResourceController::class, 'updateMediaCategory'])
+                ->whereNumber('category')
+                ->middleware('permission:media.manage');
+            Route::delete('/media/categories/{category}', [AdminResourceController::class, 'destroyMediaCategory'])
+                ->whereNumber('category')
+                ->middleware('permission:media.manage');
             Route::get('/albums', [PhotoAlbumController::class, 'adminIndex'])->middleware('permission:media.manage');
             Route::get('/albums/{album}', [PhotoAlbumController::class, 'adminShow'])->middleware('permission:media.manage');
             Route::post('/albums', [PhotoAlbumController::class, 'store'])->middleware('permission:media.manage');

@@ -84,7 +84,9 @@ class PortalContentSeeder extends Seeder
                     ['key' => $key],
                     [
                         'group' => $group,
-                        'value' => is_scalar($value) ? (string) $value : json_encode($value, JSON_THROW_ON_ERROR),
+                        'value' => is_bool($value)
+                            ? ($value ? 'true' : 'false')
+                            : (is_scalar($value) ? (string) $value : json_encode($value, JSON_THROW_ON_ERROR)),
                         'is_encrypted' => false,
                     ],
                 );

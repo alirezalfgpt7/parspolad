@@ -24,7 +24,6 @@
 @import "@fontsource/jetbrains-mono/400.css";
 @import "@fontsource/jetbrains-mono/500.css";
 @import "@fontsource/jetbrains-mono/600.css";
-@import "leaflet/dist/leaflet.css";
 @import "../js/components/effects/effects.css";
 @import "../js/components/effects/ButtonEffects.css";
 @import "./cms-content.css";
@@ -474,12 +473,16 @@ textarea::placeholder {
 
 .admin-sidebar .admin-sidebar-profile,
 .admin-sidebar .admin-sidebar-search,
-.admin-sidebar .admin-sidebar-logo,
 .admin-sidebar .admin-sidebar-avatar,
 .admin-sidebar .admin-sidebar-collapse {
   border-color: var(--theme-admin-sidebar-border);
   background: var(--theme-admin-sidebar-surface);
   color: var(--theme-admin-sidebar-text);
+}
+
+.admin-sidebar .admin-sidebar-logo {
+  border-color: #fff;
+  background: #fff;
 }
 
 .admin-sidebar .admin-sidebar-search {
