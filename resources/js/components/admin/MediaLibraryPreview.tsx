@@ -13,42 +13,29 @@ interface MediaLibraryPreviewProps {
 export const MediaLibraryPreview: React.FC<MediaLibraryPreviewProps> = ({ item }) => {
   const [videoFailed, setVideoFailed] = useState(false);
   const [thumbnailFailed, setThumbnailFailed] = useState(false);
-  const [usingOriginalVideo, setUsingOriginalVideo] = useState(false);
   const video = item.mime_type.startsWith('video/') || isVideoMediaUrl(item.url);
   const gif = item.mime_type === 'image/gif' || item.extension.toLowerCase() === 'gif';
   const originalUrl = mediaUrl(item.preview_url || item.url);
-  const videoUrl = mediaUrl(
-    usingOriginalVideo
-      ? item.preview_url || item.url
-      : item.optimized_preview_url || item.preview_url || item.url,
-  );
   const thumbnailUrl = item.thumbnail_url ? mediaUrl(item.thumbnail_url) : undefined;
   const imageUrl = gif ? originalUrl : thumbnailUrl || originalUrl;
 
   useEffect(() => {
     setVideoFailed(false);
     setThumbnailFailed(false);
-    setUsingOriginalVideo(false);
-  }, [item.id, item.optimized_preview_url, item.preview_url, item.url]);
+  }, [item.id, item.preview_url, item.url]);
 
   if (video) {
     if (!videoFailed) {
       return (
         <video
-          src={videoUrl}
+          src={originalUrl}
           poster={thumbnailUrl}
           controls
           muted
           loop
           playsInline
           preload="metadata"
-          onError={() => {
-            if (!usingOriginalVideo && item.optimized_preview_url) {
-              setUsingOriginalVideo(true);
-            } else {
-              setVideoFailed(true);
-            }
-          }}
+          onError={() => setVideoFailed(true)}
           className="h-full w-full object-contain"
         />
       );

@@ -803,8 +803,16 @@
   transform: none;
 }
 
+.effect-hero-slide[data-transition="slide"] {
+  transform: translateX(100%);
+}
+
+.effect-hero-slide[data-transition="slide"][data-active="true"] {
+  transform: translateX(0);
+}
+
 .effect-hero-slide[data-transition="zoom-in"] .effect-hero-media {
-  transform: scale(1.07);
+  transform: scale(1.14);
 }
 
 .effect-hero-media {
@@ -815,7 +823,7 @@
   transform: scale(1);
 }
 
-.effect-hero-slide[data-transition="ken-burns"] .effect-hero-media {
+.effect-hero-slide[data-transition="ken-burns"][data-active="true"] .effect-hero-media {
   animation: effect-kenburns 14s ease-out infinite alternate;
 }
 

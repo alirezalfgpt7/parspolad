@@ -5,7 +5,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Controller;
 use App\Models\MediaFile;
 use App\Models\PhotoAlbum;
-use App\Services\MediaOptimizationService;
+use App\Services\MediaThumbnailService;
 use App\Services\PrivateMediaStorageService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -80,7 +80,7 @@ class PhotoAlbumController extends Controller
     public function thumbnail(
         string $slug,
         MediaFile $media,
-        MediaOptimizationService $optimizer,
+        MediaThumbnailService $thumbnails,
         PrivateMediaStorageService $storage,
     ): Response {
         $isAlbumImage = PhotoAlbum::query()
@@ -98,7 +98,7 @@ class PhotoAlbumController extends Controller
             404,
         );
 
-        return response($optimizer->thumbnail($media, $storage), 200, [
+        return response($thumbnails->thumbnail($media, $storage), 200, [
             'Content-Type' => 'image/webp',
             'Cache-Control' => 'public, max-age=3600',
             'X-Content-Type-Options' => 'nosniff',

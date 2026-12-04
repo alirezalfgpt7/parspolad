@@ -1,0 +1,19 @@
+.home-spotlight-section .prose :is(p, li, strong, em) {
+  color: inherit;
+}
+
+.home-spotlight-section .cms-rich-content :where(h1, h2, h3, h4, h5, h6, blockquote) {
+  color: inherit;
+}
+
+.home-spotlight-section .cms-rich-content :where(h2, blockquote) {
+  border-color: currentColor;
+  background: rgb(255 255 255 / 8%);
+}
+
+.home-spotlight-section a {
+  transition:
+    opacity 240ms ease,
+    background-color 240ms ease,
+    border-color 240ms ease;
+}

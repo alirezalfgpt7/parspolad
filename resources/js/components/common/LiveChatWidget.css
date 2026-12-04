@@ -1,0 +1,8 @@
+.live-chat-scrollbar-hidden {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.live-chat-scrollbar-hidden::-webkit-scrollbar {
+  display: none;
+}

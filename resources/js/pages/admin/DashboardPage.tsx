@@ -121,8 +121,10 @@ export const DashboardPage: React.FC = () => {
       <section className="space-y-5 rounded-2xl border border-(--theme-card-border) bg-(--theme-card-surface) p-5 shadow-(--theme-card-shadow)">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h2 className="text-sm font-bold text-(--theme-text)">آمار بازدید وب‌سایت</h2>
-            <p className="mt-1 text-xs text-(--theme-text-muted)">آمار به‌صورت تجمیعی ثبت می‌شود و شناسه یا IP بازدیدکنندگان ذخیره نمی‌شود.</p>
+            <h2 className="text-sm font-bold text-(--theme-text)">تعداد نمایش صفحه‌های عمومی</h2>
+            <p className="mt-1 max-w-3xl text-xs leading-5 text-(--theme-text-muted)">
+              هر بار بارگذاری یا تغییر مسیر صفحه شمرده می‌شود؛ این عدد بازدیدکنندهٔ یکتا نیست و بازخوانی صفحه یا درخواست‌های خودکار هم ممکن است به آن اضافه شوند. شناسه و IP ذخیره نمی‌شود.
+            </p>
           </div>
           <div className="flex flex-wrap items-end gap-3">
             <label className="w-40 text-xs text-(--theme-text)">
@@ -149,7 +151,7 @@ export const DashboardPage: React.FC = () => {
         {analytics && (
           <>
             <div className="rounded-xl border border-(--theme-border) bg-(--theme-surface-muted) p-4">
-              <p className="text-xs text-(--theme-text-muted)">بازدید در بازه انتخاب‌شده</p>
+              <p className="text-xs text-(--theme-text-muted)">نمایش صفحه در بازه انتخاب‌شده</p>
               <p className="mt-1 text-2xl font-extrabold tabular-nums text-(--theme-text)">{analytics.range.total.toLocaleString('fa-IR')}</p>
               <p className="mt-1 text-[11px] text-(--theme-text-muted)">
                 {gregorianToJalali(analytics.range.from)} تا {gregorianToJalali(analytics.range.to)}
@@ -157,11 +159,11 @@ export const DashboardPage: React.FC = () => {
             </div>
             <div className="grid gap-5 lg:grid-cols-2">
               <div>
-                <h3 className="mb-3 text-xs font-semibold text-(--theme-text)">بازدید روزانه · ۱۴ روز اخیر</h3>
+                <h3 className="mb-3 text-xs font-semibold text-(--theme-text)">نمایش روزانهٔ صفحه · ۱۴ روز اخیر</h3>
                 <AnalyticsBars points={buildDailySeries(analytics.daily, 14)} />
               </div>
               <div>
-                <h3 className="mb-3 text-xs font-semibold text-(--theme-text)">بازدید ماهانه · ۱۲ ماه اخیر</h3>
+                <h3 className="mb-3 text-xs font-semibold text-(--theme-text)">نمایش ماهانهٔ صفحه · ۱۲ ماه اخیر</h3>
                 <AnalyticsBars points={buildMonthlySeries(analytics.monthly, 12)} />
               </div>
             </div>

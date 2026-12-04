@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, useLocation } from 'react-router-dom';
-import { ChevronDown, ChevronLeft, Globe, Search, X } from 'lucide-react';
+import { ChevronDown, ChevronLeft, Globe, LayoutDashboard, LogOut, Search, UserRound, X } from 'lucide-react';
 import { useAppStore } from '../../store/useAppStore.ts';
 import { acquireBodyScrollLock } from '../../utils/bodyScrollLock.ts';
 import { BrandLogo } from '../common/BrandLogo.tsx';
@@ -17,7 +17,7 @@ import {
 import type { MenuItem } from '../../types/index.ts';
 
 export const PublicNavbar: React.FC = () => {
-  const { bootstrap, language, user, colorMode, previewMode, toggleColorMode, setLanguage, setSearchOpen } = useAppStore();
+  const { bootstrap, language, user, colorMode, previewMode, toggleColorMode, setLanguage, setSearchOpen, logout } = useAppStore();
   const effectiveColorMode = previewMode || colorMode;
   const { pathname } = useLocation();
   const [activeMegaId, setActiveMegaId] = useState<number | null>(null);
@@ -84,9 +84,37 @@ export const PublicNavbar: React.FC = () => {
       : bootstrap?.site?.header_cta_text_en || 'Request Quote';
   const ctaClassName = 'rounded-lg px-4 py-2 text-xs font-semibold shadow-xs transition-opacity hover:opacity-90 whitespace-nowrap';
   const ctaStyle = { backgroundColor: 'var(--theme-btn-bg)', color: 'var(--theme-btn-text)' };
-  const renderCta = () => ctaUrl.startsWith('/')
-    ? <EffectAction as={Link} to={user ? '/admin' : ctaUrl} style={ctaStyle} className={ctaClassName}>{ctaLabel}</EffectAction>
-    : <EffectAction as="a" href={user ? '/admin' : ctaUrl} rel="noreferrer" style={ctaStyle} className={ctaClassName}>{ctaLabel}</EffectAction>;
+  const renderCta = () => {
+    if (user && pathname === '/') {
+      return (
+        <>
+          <Link
+            to="/admin"
+            style={ctaStyle}
+            className="grid h-9 w-9 place-items-center rounded-lg shadow-xs transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--theme-header-ink)"
+            aria-label={language === 'fa' ? 'پنل مدیریت' : 'Admin dashboard'}
+            title={language === 'fa' ? 'پنل مدیریت' : 'Admin dashboard'}
+          >
+            <LayoutDashboard className="h-4.5 w-4.5" aria-hidden="true" />
+          </Link>
+          <button
+            type="button"
+            onClick={() => { void logout(); }}
+            style={ctaStyle}
+            className="grid h-9 w-9 place-items-center rounded-lg shadow-xs transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--theme-header-ink)"
+            aria-label={language === 'fa' ? 'خروج از حساب' : 'Log out'}
+            title={language === 'fa' ? 'خروج از حساب' : 'Log out'}
+          >
+            <LogOut className="h-4.5 w-4.5" aria-hidden="true" />
+          </button>
+        </>
+      );
+    }
+
+    return ctaUrl.startsWith('/')
+      ? <EffectAction as={Link} to={user ? '/admin' : ctaUrl} style={ctaStyle} className={ctaClassName}>{ctaLabel}</EffectAction>
+      : <EffectAction as="a" href={user ? '/admin' : ctaUrl} rel="noreferrer" style={ctaStyle} className={ctaClassName}>{ctaLabel}</EffectAction>;
+  };
   const closeMobileMenu = () => {
     setMobileOpen(false);
     setExpandedMobileMenuId(null);
@@ -169,7 +197,7 @@ export const PublicNavbar: React.FC = () => {
                 >
                   {item.icon && <DynamicLucideIcon name={item.icon} className="h-4 w-4 opacity-75" />}
                   <span>{label}</span>
-                  {hasChildren && <ChevronDown className="h-3.5 w-3.5 opacity-60" />}
+                  {hasChildren && <ChevronDown className="relative z-[1] h-3.5 w-3.5 opacity-60" />}
                 </EffectNavLink>
               </div>
             );
@@ -213,12 +241,14 @@ export const PublicNavbar: React.FC = () => {
           {!user && (
             <Link
               to="/login"
-              className="hidden rounded-lg px-3 py-2 text-xs font-semibold opacity-85 transition-opacity hover:opacity-100 sm:inline-flex whitespace-nowrap"
+              className="hidden h-9 w-9 items-center justify-center rounded-full opacity-85 transition-opacity hover:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--theme-header-ink) sm:inline-flex"
+              aria-label={language === 'fa' ? 'ورود' : 'Login'}
+              title={language === 'fa' ? 'ورود' : 'Login'}
             >
-              {language === 'fa' ? 'ورود' : 'Login'}
+              <UserRound className="h-5 w-5" aria-hidden="true" />
             </Link>
           )}
-          <div className="hidden sm:inline-flex">{renderCta()}</div>
+          <div className="hidden items-center gap-2 sm:flex">{renderCta()}</div>
         </div>
       </div>
 
@@ -263,7 +293,7 @@ export const PublicNavbar: React.FC = () => {
                     <span className="min-w-0 flex-1 truncate text-xs font-semibold">
                       {language === 'fa' ? child.title_fa : child.title_en}
                     </span>
-                    <ChevronLeft className={`h-3.5 w-3.5 shrink-0 transition-opacity ${isPreviewed ? 'opacity-100' : 'opacity-45'}`} aria-hidden="true" />
+                    <ChevronLeft className={`relative z-10 h-3.5 w-3.5 shrink-0 transition-opacity ${isPreviewed ? 'opacity-100' : 'opacity-45'}`} aria-hidden="true" />
                   </Link>
                   );
               })}
@@ -439,13 +469,36 @@ export const PublicNavbar: React.FC = () => {
             </button>
           </div>
           <div className="effect-mobile-menu-footer">
-            <Link
-              to={user ? '/admin' : '/login'}
-              onClick={closeMobileMenu}
-              className="effect-mobile-menu-action effect-mobile-menu-action-primary"
-            >
-              {user ? (language === 'fa' ? 'پنل مدیریت' : 'Admin') : (language === 'fa' ? 'ورود' : 'Login')}
-            </Link>
+            {user && pathname === '/' ? (
+              <div className="flex items-center justify-center gap-2">
+                <Link
+                  to="/admin"
+                  onClick={closeMobileMenu}
+                  className="effect-mobile-menu-action effect-mobile-menu-action-primary grid h-11 w-11 place-items-center p-0"
+                  aria-label={language === 'fa' ? 'پنل مدیریت' : 'Admin dashboard'}
+                  title={language === 'fa' ? 'پنل مدیریت' : 'Admin dashboard'}
+                >
+                  <LayoutDashboard className="h-5 w-5" aria-hidden="true" />
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => { closeMobileMenu(); void logout(); }}
+                  className="effect-mobile-menu-action effect-mobile-menu-action-primary grid h-11 w-11 place-items-center p-0"
+                  aria-label={language === 'fa' ? 'خروج از حساب' : 'Log out'}
+                  title={language === 'fa' ? 'خروج از حساب' : 'Log out'}
+                >
+                  <LogOut className="h-5 w-5" aria-hidden="true" />
+                </button>
+              </div>
+            ) : (
+              <Link
+                to={user ? '/admin' : '/login'}
+                onClick={closeMobileMenu}
+                className="effect-mobile-menu-action effect-mobile-menu-action-primary"
+              >
+                {user ? (language === 'fa' ? 'پنل مدیریت' : 'Admin') : (language === 'fa' ? 'ورود' : 'Login')}
+              </Link>
+            )}
             {!user && renderCta()}
           </div>
         </aside>

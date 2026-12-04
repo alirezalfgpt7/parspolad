@@ -3,6 +3,7 @@ import { ChevronDown, CircleHelp, Headset, MessageCircle, Send, X } from 'lucide
 import { ApiError, apiRequest } from '../../services/api.ts';
 import { useAppStore } from '../../store/useAppStore.ts';
 import { acquireBodyScrollLock } from '../../utils/bodyScrollLock.ts';
+import './LiveChatWidget.css';
 
 interface LiveChatMessage {
   id: number;
@@ -296,7 +297,7 @@ export const LiveChatWidget: React.FC = () => {
                     </span>
                     <ChevronDown className="h-4 w-4 shrink-0 text-(--theme-text-muted) transition-transform group-open:rotate-180" aria-hidden="true" />
                   </summary>
-                  <div className="max-h-44 space-y-1 overflow-y-auto px-3 pb-3">
+                  <div className="live-chat-scrollbar-hidden max-h-44 space-y-1 overflow-y-auto px-3 pb-3">
                     {faqs.map((faq) => (
                       <details key={faq.id} className="rounded-xl border border-(--theme-border) bg-(--theme-surface-muted) px-3 py-2">
                         <summary className="cursor-pointer text-xs font-semibold leading-5 text-(--theme-text)">
@@ -318,7 +319,7 @@ export const LiveChatWidget: React.FC = () => {
           )}
 
           {!session ? (
-            <form onSubmit={startConversation} className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain p-5">
+            <form onSubmit={startConversation} className="live-chat-scrollbar-hidden min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain p-5">
               <div className="rounded-2xl rounded-es-sm bg-(--theme-surface-muted) p-4 text-sm leading-7 text-(--theme-text)">
                 {isPersian
                   ? 'سلام! به پشتیبانی آنلاین پارس پولاد خوش آمدید. برای ارتباط با کارشناسان، گفتگوی خود را آغاز کنید.'
@@ -347,7 +348,7 @@ export const LiveChatWidget: React.FC = () => {
             </form>
           ) : (
             <>
-              <div className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain bg-(--theme-surface-muted) p-4">
+              <div className="live-chat-scrollbar-hidden min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain bg-(--theme-surface-muted) p-4">
                 {messages.map((message) => {
                   const isCustomer = message.sender_type === 'customer';
                   const isSystem = message.sender_type === 'system';
@@ -408,7 +409,18 @@ export const LiveChatWidget: React.FC = () => {
         aria-label={isPersian ? (open ? 'بستن پشتیبانی آنلاین' : 'باز کردن پشتیبانی آنلاین') : (open ? 'Close online support' : 'Open online support')}
         className="relative grid h-14 w-14 place-items-center rounded-full bg-(--theme-primary) text-(--theme-primary-foreground) shadow-xl transition-transform hover:scale-105"
       >
-        {open ? <X className="h-6 w-6" /> : <MessageCircle className="h-6 w-6" />}
+        <span className="relative grid h-6 w-6 place-items-center" aria-hidden="true">
+          <MessageCircle
+            className={`absolute h-6 w-6 transition-all duration-200 motion-reduce:transition-none ${
+              open ? 'rotate-90 scale-50 opacity-0' : 'rotate-0 scale-100 opacity-100'
+            }`}
+          />
+          <X
+            className={`absolute h-6 w-6 transition-all duration-200 motion-reduce:transition-none ${
+              open ? 'rotate-0 scale-100 opacity-100' : '-rotate-90 scale-50 opacity-0'
+            }`}
+          />
+        </span>
       </button>
     </div>
   );

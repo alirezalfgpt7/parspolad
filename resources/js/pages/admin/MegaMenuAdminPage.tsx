@@ -318,20 +318,25 @@ export const MegaMenuAdminPage: React.FC = () => {
                 </label>
                 <div className="block min-w-0 space-y-1 text-xs font-medium text-(--theme-text)">
                   <span className="block">آیکن</span>
-                  <div className="flex min-w-0 items-center gap-2 rounded-xl border border-(--theme-input-border) bg-(--theme-input-bg) px-2.5">
-                    <DynamicLucideIcon name={item.icon || undefined} fallback="Layers" className="h-4 w-4 shrink-0 text-(--theme-primary-ink)" />
-                    <SearchableSelect
-                      ariaLabel={`آیکن ${item.title_fa}`}
-                      value={item.icon || ''}
-                      onChange={(value) => updateItem(idx, { icon: value || null })}
-                      options={[
-                        { value: '', label: 'بدون آیکن' },
-                        ...Object.entries(LUCIDE_ICON_REGISTRY).map(([name, entry]) => ({ value: name, label: entry.label })),
-                      ]}
-                      compact
-                      className="min-w-0 flex-1"
-                    />
-                  </div>
+                  <SearchableSelect
+                    ariaLabel={`آیکن ${item.title_fa}`}
+                    value={item.icon || ''}
+                    onChange={(value) => updateItem(idx, { icon: value || null })}
+                    options={[
+                      { value: '', label: 'بدون آیکن' },
+                      ...Object.entries(LUCIDE_ICON_REGISTRY).map(([name, entry]) => ({ value: name, label: entry.label })),
+                    ]}
+                    compact
+                    portal
+                    className="min-w-0 flex-1"
+                    startAdornment={(
+                      <DynamicLucideIcon
+                        name={item.icon || undefined}
+                        fallback="Layers"
+                        className="h-4 w-4 shrink-0 text-(--theme-primary-ink)"
+                      />
+                    )}
+                  />
                 </div>
                 <div className="flex items-center justify-end gap-2">
                   <button type="button" onClick={() => setDeleteTarget({ type: 'root', index: idx })} aria-label="حذف آیتم اصلی" className="rounded-xl p-2 text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/30">

@@ -21,10 +21,16 @@ describe('SearchableSelect', () => {
       </div>,
     );
 
-    fireEvent.click(screen.getByRole('combobox', { name: 'وضعیت پیگیری' }));
+    const trigger = screen.getByRole('combobox', { name: 'وضعیت پیگیری' });
+    vi.spyOn(trigger, 'getBoundingClientRect').mockReturnValue(new DOMRect(120, 100, 200, 40));
+    fireEvent.click(trigger);
 
     const option = screen.getByRole('option', { name: 'بررسی‌شده' });
+    const popover = option.closest('[role="listbox"]')?.parentElement;
     expect(container.contains(option)).toBe(false);
+    expect(popover?.style.zIndex).toBe('1050');
+    expect(popover?.style.left).toBe('120px');
+    expect(popover?.style.width).toBe('200px');
 
     fireEvent.click(option);
     expect(onChange).toHaveBeenCalledWith('reviewed');

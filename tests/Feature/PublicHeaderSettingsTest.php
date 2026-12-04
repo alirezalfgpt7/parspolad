@@ -226,7 +226,7 @@ it('resolves saved public preloader media paths to usable preview URLs', functio
         ],
     );
 
-    $expectedPreview = "/api/v1/media/{$optimized->id}/preview#video";
+    $expectedPreview = "/api/v1/media/{$source->id}/preview#video";
     $this->getJson('/api/v1/bootstrap')
         ->assertOk()
         ->assertJsonPath('preloader.initial.logo_url', $expectedPreview);

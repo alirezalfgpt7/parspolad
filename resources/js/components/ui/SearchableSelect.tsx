@@ -27,6 +27,7 @@ interface SearchableSelectProps {
   portal?: boolean;
   onMouseDown?: React.MouseEventHandler<HTMLButtonElement>;
   buttonClassName?: string;
+  startAdornment?: React.ReactNode;
 }
 
 export const SearchableSelect: React.FC<SearchableSelectProps> = ({
@@ -46,6 +47,7 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
   portal = false,
   onMouseDown,
   buttonClassName,
+  startAdornment,
 }) => {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
@@ -123,7 +125,14 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
         ? Math.max(margin, triggerRect.top - popoverRect.height - 6)
         : Math.min(triggerRect.bottom + 6, window.innerHeight - popoverRect.height - margin);
 
-      setPopoverStyle({ position: 'fixed', top, left, width, maxHeight: window.innerHeight - margin * 2 });
+      setPopoverStyle({
+        position: 'fixed',
+        top,
+        left,
+        width,
+        maxHeight: window.innerHeight - margin * 2,
+        zIndex: 1050,
+      });
     };
 
     updatePopoverPosition();
@@ -244,8 +253,11 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
           disabled && 'cursor-not-allowed opacity-60'
         )}
       >
-        <span className={cn('min-w-0 flex-1 truncate', !selected && 'text-(--theme-placeholder)')}>
-          <span style={selected?.style}>{selected ? selected.label : placeholder}</span>
+        <span className="flex min-w-0 flex-1 items-center gap-2">
+          {startAdornment}
+          <span className={cn('min-w-0 flex-1 truncate', !selected && 'text-(--theme-placeholder)')}>
+            <span style={selected?.style}>{selected ? selected.label : placeholder}</span>
+          </span>
         </span>
         <span className="flex items-center gap-1 shrink-0">
           {allowClear && value && (

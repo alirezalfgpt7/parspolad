@@ -45,39 +45,38 @@ describe('MediaLibraryPreview', () => {
     expect(container.querySelector('img')?.getAttribute('src')).toBe('/api/v1/media/2/preview');
   });
 
-  it('uses the optimized browser preview URL and poster for videos', () => {
+  it('uses the original video URL and its thumbnail poster', () => {
     const { container } = render(
       <MediaLibraryPreview item={mediaFile({
         url: '/storage/uploads/animation.mp4',
         preview_url: '/api/v1/media/3/preview',
         thumbnail_url: '/api/v1/media/3/thumbnail',
-        optimized_preview_url: '/api/v1/media/4/preview',
         mime_type: 'video/mp4',
         extension: 'mp4',
       })} />,
     );
     const video = container.querySelector('video');
 
-    expect(video?.getAttribute('src')).toBe('/api/v1/media/4/preview');
+    expect(video?.getAttribute('src')).toBe('/api/v1/media/3/preview');
     expect(video?.getAttribute('poster')).toBe('/api/v1/media/3/thumbnail');
     expect(video?.hasAttribute('controls')).toBe(true);
     expect(video?.getAttribute('preload')).toBe('metadata');
   });
 
-  it('falls back to the original video when its optimized preview is unavailable', () => {
+  it('keeps the original video URL when playback fails', () => {
     const { container } = render(
       <MediaLibraryPreview item={mediaFile({
         url: '/storage/uploads/animation.webm',
         preview_url: '/api/v1/media/3/preview',
-        optimized_preview_url: '/api/v1/media/4/preview',
+        thumbnail_url: '/api/v1/media/3/thumbnail',
         mime_type: 'video/webm',
         extension: 'webm',
       })} />,
     );
     const video = container.querySelector('video');
-    expect(video?.getAttribute('src')).toBe('/api/v1/media/4/preview');
+    expect(video?.getAttribute('src')).toBe('/api/v1/media/3/preview');
     fireEvent.error(video!);
 
-    expect(container.querySelector('video')?.getAttribute('src')).toBe('/api/v1/media/3/preview');
+    expect(container.querySelector('img')?.getAttribute('src')).toBe('/api/v1/media/3/thumbnail');
   });
 });

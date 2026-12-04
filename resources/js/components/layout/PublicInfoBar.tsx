@@ -46,6 +46,21 @@ function getIconColorStyle(
   } as React.CSSProperties;
 }
 
+function getSocialIconColorStyle(
+  syncWithTheme: boolean | undefined,
+  iconColor: string | undefined,
+  hoverColor: string | undefined,
+): React.CSSProperties {
+  const colors = getIconColorStyle(syncWithTheme, iconColor, hoverColor);
+  if (syncWithTheme === false) return colors;
+
+  return {
+    ...colors,
+    '--info-bar-icon-color': 'var(--theme-primary-foreground)',
+    '--info-bar-icon-hover-color': 'var(--theme-primary-foreground)',
+  } as React.CSSProperties;
+}
+
 export const PublicInfoBar: React.FC = () => {
   const { bootstrap, language, colorMode, previewMode, toggleColorMode, setLanguage, setSearchOpen } = useAppStore();
   const effectiveColorMode = previewMode || colorMode;
@@ -108,10 +123,10 @@ export const PublicInfoBar: React.FC = () => {
                   rel="noopener noreferrer"
                   aria-label={name}
                   title={name}
-                  className="public-info-social inline-flex h-7 w-7 items-center justify-center rounded-full opacity-90 transition-all hover:opacity-100"
-                  style={getIconColorStyle(sync_with_theme, icon_color, hover_color)}
+                  className="public-info-social inline-flex h-8 w-8 items-center justify-center rounded-full shadow-sm transition-all hover:scale-105"
+                  style={getSocialIconColorStyle(sync_with_theme, icon_color, hover_color)}
                 >
-                  <DynamicLucideIcon name={icon} fallback="Globe" className="h-3.5 w-3.5" />
+                  <DynamicLucideIcon name={icon} fallback="Globe" className="h-4 w-4" />
                 </a>
               ))}
             </nav>

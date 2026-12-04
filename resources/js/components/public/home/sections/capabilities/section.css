@@ -1,0 +1,491 @@
+.home-engineering-road {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border: 1px solid rgb(56 189 248 / 22%);
+  border-radius: 28px;
+  padding: clamp(1rem, 2.8vw, 2rem);
+  color: #f8fafc;
+  background:
+    linear-gradient(110deg, rgb(3 24 39 / 98%), rgb(12 27 45 / 96%)),
+    #071522;
+  box-shadow: 0 24px 60px rgb(15 23 42 / 20%);
+}
+
+.home-engineering-road::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background-image:
+    linear-gradient(rgb(56 189 248 / 6%) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(56 189 248 / 6%) 1px, transparent 1px);
+  background-size: 32px 32px;
+  content: '';
+  mask-image: linear-gradient(90deg, black, transparent 90%);
+}
+
+.home-oilfield-bg {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  color: rgb(34 211 238 / 30%);
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+.home-oilfield-bg svg {
+  width: 100%;
+  height: 100%;
+}
+
+.home-road-header {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  border-bottom: 1px solid rgb(148 163 184 / 24%);
+  padding-bottom: 1rem;
+}
+
+.home-road-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #a5f3fc;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.16em;
+}
+
+.home-road-status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #fbbf24;
+  box-shadow: 0 0 12px #fbbf24;
+  animation: roadStatusPulse 2s infinite;
+}
+
+.home-road-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.home-road-legend span {
+  border: 1px solid rgb(148 163 184 / 30%);
+  border-radius: 5px;
+  padding: 5px 9px;
+  color: #e2e8f0;
+  font-size: 9px;
+  font-weight: 800;
+}
+
+.home-roadmap {
+  position: relative;
+  isolation: isolate;
+  margin-top: 1rem;
+  padding: 0;
+  list-style: none;
+  gap: 1rem;
+}
+
+.home-road-svg {
+  position: absolute;
+  z-index: 0;
+  inset-inline: 0;
+  top: 0;
+  display: none;
+  width: 100%;
+  height: 240px;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.home-road-svg-ltr {
+  transform: scaleX(-1);
+}
+
+.home-road-svg path {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.home-road-glow {
+  opacity: 0.45;
+}
+
+.home-road-main {
+  filter: drop-shadow(0 0 8px rgb(56 189 248 / 36%));
+}
+
+.home-road-dashes {
+  opacity: 0.9;
+  animation: roadDashFlow 18s linear infinite;
+}
+
+.home-road-connectors {
+  fill: none;
+  stroke: rgb(203 213 225 / 78%);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 6;
+}
+
+.home-road-endpoint {
+  fill: #22d3ee;
+  filter: drop-shadow(0 0 8px #22d3ee);
+}
+
+.home-road-endpoint-finish {
+  fill: #fb923c;
+  filter: drop-shadow(0 0 8px #fb923c);
+}
+
+.home-road-station {
+  position: relative;
+  z-index: 2;
+  min-width: 0;
+  padding-top: 190px !important;
+}
+
+.home-road-node {
+  position: absolute;
+  z-index: 5;
+  top: 60px !important;
+  inset-inline-start: 50% !important;
+  display: grid;
+  width: 3.6rem;
+  height: 3.6rem;
+  place-items: center;
+  transform: translateX(-50%);
+  border: 2px solid #38bdf8;
+  border-radius: 50%;
+  background: #071522;
+  color: #f0f9ff;
+  box-shadow: 0 0 0 7px rgb(15 23 42 / 88%), 0 0 25px rgb(56 189 248 / 30%);
+  transition:
+    transform 300ms ease,
+    border-color 300ms ease,
+    box-shadow 300ms ease,
+    color 300ms ease;
+}
+
+.home-road-station-1 .home-road-node {
+  border-color: #22d3ee;
+}
+
+.home-road-station-2 .home-road-node {
+  border-color: #38bdf8;
+}
+
+.home-road-station-3 .home-road-node {
+  border-color: #fbbf24;
+}
+
+.home-road-station-4 .home-road-node {
+  border-color: #fb923c;
+}
+
+.home-road-station:hover .home-road-node, .home-road-station:focus-within .home-road-node {
+  transform: translateX(-50%) scale(1.13);
+  border-color: #fff;
+  color: #fff;
+  box-shadow: 0 0 0 7px rgb(15 23 42 / 90%), 0 0 35px rgb(34 211 238 / 58%);
+}
+
+.home-road-card {
+  position: relative;
+  display: flex;
+  height: 100%;
+  min-height: 270px;
+  flex-direction: column;
+  border: 1px solid rgb(148 163 184 / 34%);
+  border-radius: 20px;
+  padding: 1.25rem;
+  background: linear-gradient(145deg, #17283a 0%, #101f30 58%, #0a1928 100%);
+  box-shadow:
+    inset 0 1px rgb(255 255 255 / 7%),
+    0 12px 30px rgb(0 0 0 / 22%);
+  backdrop-filter: blur(12px);
+  transition:
+    transform 350ms ease,
+    border-color 350ms ease,
+    box-shadow 350ms ease,
+    background 350ms ease;
+}
+
+.home-road-station:hover .home-road-card, .home-road-station:focus-within .home-road-card {
+  transform: translateY(-6px);
+  border-color: rgb(34 211 238 / 72%);
+  box-shadow:
+    0 22px 40px rgb(0 0 0 / 28%),
+    0 0 25px rgb(34 211 238 / 12%);
+}
+
+.home-road-station-1:hover .home-road-card {
+  border-color: #22d3ee;
+}
+
+.home-road-station-2:hover .home-road-card {
+  border-color: #38bdf8;
+}
+
+.home-road-station-3:hover .home-road-card {
+  border-color: #fbbf24;
+}
+
+.home-road-station-4:hover .home-road-card {
+  border-color: #fb923c;
+}
+
+.home-road-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.home-road-stage-label {
+  border: 1px solid rgb(251 191 36 / 32%);
+  border-radius: 7px;
+  padding: 6px 9px;
+  background: rgb(120 53 15 / 40%);
+  color: #fde68a;
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.home-road-number {
+  color: #a5f3fc;
+  font-family: monospace;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+}
+
+.home-road-title {
+  margin-top: 1.1rem;
+  color: #f8fafc;
+  font-size: 14px;
+  font-weight: 900;
+  line-height: 1.9;
+}
+
+.home-road-title-line {
+  width: 48px;
+  height: 3px;
+  margin-top: 0.8rem;
+  border-radius: 20px;
+  background: #22d3ee;
+  box-shadow: 0 0 12px rgb(34 211 238 / 35%);
+  transition: width 300ms ease;
+}
+
+.home-road-station:hover .home-road-title-line, .home-road-station:focus-within .home-road-title-line {
+  width: 80px;
+}
+
+.home-road-description {
+  flex: 1;
+  margin-top: 0.85rem;
+  color: #dbe5ef;
+  font-size: 12px;
+  line-height: 2.1;
+}
+
+.home-road-link {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 1.1rem;
+  border-top: 1px solid rgb(148 163 184 / 24%);
+  padding-top: 0.9rem;
+  color: #a5f3fc;
+  font-size: 11px;
+  font-weight: 800;
+  transition: color 250ms ease;
+}
+
+.home-road-link:hover, .home-road-link:focus-visible {
+  color: #fcd34d;
+}
+
+.home-road-start, .home-road-finish {
+  position: absolute;
+  top: 65px;
+  z-index: 6;
+  list-style: none;
+  pointer-events: none;
+}
+
+.home-road-start {
+  inset-inline-start: 0;
+}
+
+.home-road-finish {
+  inset-inline-end: 0;
+}
+
+.home-road-start-label, .home-road-finish-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  border: 1px solid rgb(255 255 255 / 32%);
+  border-radius: 999px;
+  padding: 8px 12px;
+  background: #071522;
+  color: #f8fafc;
+  font-size: 10px;
+  font-weight: 900;
+  white-space: nowrap;
+}
+
+.home-road-start-label {
+  border-color: rgb(34 211 238 / 75%);
+  color: #a5f3fc;
+  box-shadow: 0 0 18px rgb(34 211 238 / 18%);
+}
+
+.home-road-finish-label {
+  border-color: rgb(251 146 60 / 75%);
+  color: #fed7aa;
+  box-shadow: 0 0 18px rgb(249 115 22 / 18%);
+}
+
+@keyframes roadDashFlow {
+  to {
+    stroke-dashoffset: -300;
+  }
+}
+
+@keyframes roadStatusPulse {
+  50% {
+    opacity: 0.5;
+    box-shadow: 0 0 3px #fbbf24;
+  }
+}
+
+@media (min-width: 1280px) {
+  .home-road-svg {
+    display: block;
+  }
+}
+
+@media (min-width: 640px) and (max-width: 1279px) {
+  .home-road-station {
+    padding-top: 4rem !important;
+  }
+
+  .home-road-node {
+    top: 0.5rem !important;
+  }
+
+  .home-road-card {
+    min-height: 260px;
+  }
+
+  .home-road-start, .home-road-finish {
+    display: none;
+  }
+
+  .home-road-station-1::after, .home-road-station-3::after {
+    position: absolute;
+    z-index: -1;
+    top: 1.95rem;
+    width: calc(100% + 1rem);
+    height: 0.45rem;
+    border: 1px solid rgb(148 163 184 / 42%);
+    border-radius: 999px;
+    background: linear-gradient(90deg, #164e63, #334155 55%, #7f1d1d);
+    content: '';
+  }
+
+  .home-road-station-1::before, .home-road-station-3::before {
+    position: absolute;
+    z-index: 0;
+    top: 2.16rem;
+    width: calc(100% + 1rem);
+    height: 1px;
+    background-image: repeating-linear-gradient(90deg, rgb(248 250 252 / 85%) 0 7px, transparent 7px 16px);
+    content: '';
+  }
+
+  :dir(rtl) .home-road-station-1::before, :dir(rtl) .home-road-station-1::after, :dir(rtl) .home-road-station-3::before, :dir(rtl) .home-road-station-3::after {
+    inset-inline-end: 50%;
+  }
+
+  :dir(ltr) .home-road-station-1::before, :dir(ltr) .home-road-station-1::after, :dir(ltr) .home-road-station-3::before, :dir(ltr) .home-road-station-3::after {
+    inset-inline-start: 50%;
+  }
+}
+
+@media (max-width: 639px) {
+
+  .home-road-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .home-roadmap::before {
+    position: absolute;
+    z-index: 0;
+    top: 2rem;
+    bottom: 2rem;
+    inset-inline-start: 1.35rem;
+    width: 9px;
+    border: 1px solid rgb(56 189 248 / 48%);
+    border-radius: 999px;
+    background: linear-gradient(180deg, #06b6d4, #38bdf8 35%, #fbbf24 70%, #f97316);
+    box-shadow: 0 0 15px rgb(34 211 238 / 18%);
+    content: '';
+  }
+
+  .home-road-station {
+    padding-top: 0 !important;
+    padding-inline-start: 4rem !important;
+  }
+
+  .home-road-node {
+    top: 1rem !important;
+    inset-inline-start: 0 !important;
+    width: 3rem;
+    height: 3rem;
+    transform: none !important;
+  }
+
+  .home-road-station:hover .home-road-node, .home-road-station:focus-within .home-road-node {
+    transform: scale(1.1) !important;
+  }
+
+  .home-road-card {
+    min-height: auto;
+    padding: 1.1rem;
+  }
+
+  .home-road-start, .home-road-finish {
+    position: relative;
+    inset: auto;
+    top: auto;
+    display: block;
+    padding-inline-start: 4rem;
+  }
+
+  .home-road-start-label, .home-road-finish-label {
+    padding: 7px 11px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+  .home-road-dashes, .home-road-status-dot {
+    animation: none !important;
+  }
+
+  .home-road-card, .home-road-node, .home-road-title-line, .home-road-link {
+    transition: none !important;
+  }
+}

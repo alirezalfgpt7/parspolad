@@ -123,6 +123,9 @@ describe('MegaMenuAdminPage', () => {
     fireEvent.click(iconPicker);
     expect(screen.getByRole('option', { name: 'محصولات و تجهیزات' })).toBeTruthy();
     expect(screen.getByRole('option', { name: 'زنجیره محصولات و تجهیزات' })).toBeTruthy();
+    const listbox = screen.getByRole('listbox');
+    expect(listbox.parentElement?.parentElement).toBe(document.body);
+    expect(listbox.parentElement?.style.position).toBe('fixed');
   });
 
   it('reorders submenu items by dragging within their parent menu item', async () => {

@@ -500,7 +500,6 @@ export interface MediaFile {
   derived_files?: MediaFile[];
   preview_url?: string | null;
   thumbnail_url?: string | null;
-  optimized_preview_url?: string | null;
   alt_text?: string | null;
   description?: string | null;
   created_at: string;

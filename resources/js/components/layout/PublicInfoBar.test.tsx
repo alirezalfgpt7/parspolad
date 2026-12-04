@@ -55,8 +55,8 @@ describe('PublicInfoBar icon colors', () => {
     );
 
     const themeLink = screen.getByRole('link', { name: 'Theme network' });
-    expect(themeLink.style.getPropertyValue('--info-bar-icon-color')).toBe('var(--theme-header-ink)');
-    expect(themeLink.style.getPropertyValue('--info-bar-icon-hover-color')).toBe('var(--theme-primary-ink)');
+    expect(themeLink.style.getPropertyValue('--info-bar-icon-color')).toBe('var(--theme-primary-foreground)');
+    expect(themeLink.style.getPropertyValue('--info-bar-icon-hover-color')).toBe('var(--theme-primary-foreground)');
 
     const customLink = screen.getByRole('link', { name: 'Custom network' });
     expect(customLink.style.getPropertyValue('--info-bar-icon-color')).toBe('#2563EB');

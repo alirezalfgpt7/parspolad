@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { cleanup } from '@testing-library/react';
 import { apiRequest } from '../../services/api.ts';
 import { useAppStore } from '../../store/useAppStore.ts';
 import { LiveChatWidget } from './LiveChatWidget.tsx';
@@ -16,6 +17,8 @@ vi.mock('../../services/api.ts', () => ({
 }));
 
 describe('LiveChatWidget FAQs', () => {
+  afterEach(() => cleanup());
+
   beforeEach(() => {
     localStorage.removeItem('ppa_live_chat_session');
     document.body.style.overflow = '';
@@ -43,5 +46,20 @@ describe('LiveChatWidget FAQs', () => {
     expect(apiRequest).toHaveBeenCalledWith('/faqs?live_chat=1&per_page=8');
     fireEvent.click(screen.getByRole('button', { name: 'بستن گفتگو' }));
     expect(document.body.style.overflow).toBe('');
+  });
+
+  it('animates the launcher icons while preserving its expanded state', () => {
+    render(<LiveChatWidget />);
+
+    const launcher = screen.getByRole('button', { name: 'باز کردن پشتیبانی آنلاین' });
+    expect(launcher.getAttribute('aria-expanded')).toBe('false');
+    expect(launcher.querySelector('svg.lucide-message-circle')?.getAttribute('class')).toContain('opacity-100');
+
+    fireEvent.click(launcher);
+
+    const closeLauncher = screen.getByRole('button', { name: 'بستن پشتیبانی آنلاین' });
+    expect(closeLauncher.getAttribute('aria-expanded')).toBe('true');
+    expect(closeLauncher.querySelector('svg.lucide-x')?.getAttribute('class')).toContain('opacity-100');
+    expect(closeLauncher.querySelector('svg.lucide-message-circle')?.getAttribute('class')).toContain('opacity-0');
   });
 });

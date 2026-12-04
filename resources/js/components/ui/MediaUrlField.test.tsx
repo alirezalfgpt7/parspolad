@@ -15,7 +15,7 @@ describe('MediaUrlField', () => {
     vi.clearAllMocks();
   });
 
-  it('selects the optimized API preview URL for a video instead of its raw storage path', async () => {
+  it('selects the original video preview URL instead of its raw storage path', async () => {
     apiRequestMock.mockResolvedValue({
       data: [{
         id: 56,
@@ -27,7 +27,7 @@ describe('MediaUrlField', () => {
         folder: 'preloaders',
         requires_auth: false,
         preview_url: '/api/v1/media/56/preview',
-        optimized_preview_url: '/api/v1/media/57/preview',
+
         thumbnail_url: '/api/v1/media/58/thumbnail',
       }],
       meta: { last_page: 1 },
@@ -38,7 +38,7 @@ describe('MediaUrlField', () => {
     fireEvent.click(screen.getByRole('button', { name: 'انتخاب از کتابخانه رسانه' }));
     fireEvent.click(await screen.findByRole('button', { name: /Rotating_red_glass_logo_9f2c7c41\.mp4/ }));
 
-    expect(onChange).toHaveBeenCalledWith('/api/v1/media/57/preview#video');
+    expect(onChange).toHaveBeenCalledWith('/api/v1/media/56/preview#video');
   });
 
   it('does not filter library media by visibility for public slide fields', () => {

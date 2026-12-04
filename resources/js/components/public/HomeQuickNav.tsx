@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useState } from 'react';
 import { Boxes, BriefcaseBusiness, Cog, Factory, Gauge, Handshake, House, Newspaper } from 'lucide-react';
 import { useAppStore } from '../../store/useAppStore.ts';
 import './HomeQuickNav.css';
@@ -97,7 +97,20 @@ export const HomeQuickNav: React.FC = () => {
     return () => observer.disconnect();
   }, []);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
+    const navigation = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
+    if (navigation?.type === 'reload') {
+      const previousScrollRestoration = window.history.scrollRestoration;
+      window.history.scrollRestoration = 'manual';
+      window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}`);
+      setActiveId(items[0].id);
+      window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+
+      return () => {
+        window.history.scrollRestoration = previousScrollRestoration;
+      };
+    }
+
     const hashId = window.location.hash.slice(1);
     if (!items.some((item) => item.id === hashId)) return;
 

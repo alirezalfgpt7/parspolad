@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createVideoPosterInBrowser } from './browserVideoOptimizer.ts';
+import { createVideoPosterInBrowser } from './browserVideoThumbnail.ts';
 
 const mocks = vi.hoisted(() => ({
   ffmpegConstructor: vi.fn(),

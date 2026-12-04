@@ -1,13 +1,13 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
-import type { Language } from '../../../types/index.ts';
-import type { HomepageArticle } from '../../../utils/homepageSections.ts';
-import { Reveal } from '../../effects/index.ts';
-import { ZeroBrokenImage } from '../../ui/ZeroBrokenImage.tsx';
-import { usePrefersReducedMotion } from '../../../hooks/usePrefersReducedMotion.ts';
-import { HomeSectionHeading } from './HomeSectionHeading.tsx';
-import { getArticleImageObjectFit } from '../../../utils/articleImageFit.ts';
+import type { Language } from '../../../../../types/index.ts';
+import type { HomepageArticle } from '../../../../../utils/homepageSections.ts';
+import { Reveal } from '../../../../effects/index.ts';
+import { ZeroBrokenImage } from '../../../../ui/ZeroBrokenImage.tsx';
+import { usePrefersReducedMotion } from '../../../../../hooks/usePrefersReducedMotion.ts';
+import { HomeSectionHeading } from '../../HomeSectionHeading.tsx';
+import { getArticleImageObjectFit } from '../../../../../utils/articleImageFit.ts';
 
 interface HomeNewsSectionProps {
   articles: HomepageArticle[];

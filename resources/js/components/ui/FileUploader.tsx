@@ -4,6 +4,7 @@ import { apiMultipartRequest, apiRequest, fileToBase64, mediaUrl } from '../../s
 import { useAppStore } from '../../store/useAppStore.ts';
 import type { MediaFile } from '../../types/index.ts';
 import { isVideoMediaUrl } from '../../utils/brandingDefaults.ts';
+import { getMediaFilenameParts } from '../../utils/mediaFilename.ts';
 import { InlineLoader } from '../common/InlineLoader.tsx';
 import { MediaLibraryPreview } from '../admin/MediaLibraryPreview.tsx';
 import { Modal } from './Modal.tsx';
@@ -85,7 +86,7 @@ export const FileUploader: React.FC<FileUploaderProps> = ({
     setVideoPreviewFailed(false);
   }, [previewUrl]);
   const selectedMediaMatchesPreview = selectedMedia !== null
-    && [selectedMedia.url, selectedMedia.preview_url, selectedMedia.optimized_preview_url]
+    && [selectedMedia.url, selectedMedia.preview_url]
       .some((url) => Boolean(url && comparableMediaUrl(url) === comparableMediaUrl(previewUrl)));
   const clearLocalPreview = () => {
     setLocalPreview((url) => {
@@ -156,7 +157,6 @@ export const FileUploader: React.FC<FileUploaderProps> = ({
           requires_auth: targetRequiresAuth,
           preview_url: response.data.url,
           thumbnail_url: undefined,
-          optimized_preview_url: undefined,
         };
       } catch (error) {
         addToast('error', error instanceof Error ? error.message : 'به‌روزرسانی دسترسی رسانه ناموفق بود.');
@@ -169,7 +169,7 @@ export const FileUploader: React.FC<FileUploaderProps> = ({
     const isVideo = selectedMedia.mime_type.startsWith('video/') || isVideoMediaUrl(selectedMedia.url);
     const isImage = selectedMedia.mime_type.startsWith('image/') || isImagePreview(selectedMedia.url);
     const selectedUrl = isVideo
-      ? selectedMedia.optimized_preview_url || selectedMedia.preview_url || selectedMedia.url
+      ? selectedMedia.preview_url || selectedMedia.url
       : isImage
         ? selectedMedia.preview_url || selectedMedia.url
         : selectedMedia.url;
@@ -241,25 +241,29 @@ export const FileUploader: React.FC<FileUploaderProps> = ({
               </p>
             ) : (
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                {mediaItems.filter(matchesAccept).map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => void selectLibraryMedia(item)}
-                    className="group overflow-hidden rounded-xl border border-(--theme-border) bg-(--theme-surface-muted) p-2 text-start transition hover:border-(--theme-primary)"
-                  >
-                    <div className="flex h-24 w-full items-center justify-center overflow-hidden rounded-lg bg-(--theme-surface)">
-                      {item.mime_type.startsWith('image/') || item.mime_type.startsWith('video/') ? (
-                        <MediaLibraryPreview item={item} />
-                      ) : (
-                        <FileText className="h-7 w-7 text-(--theme-text-muted)" aria-hidden="true" />
-                      )}
-                    </div>
-                    <div className="mt-1.5 truncate text-[11px] font-semibold text-(--theme-text)">
-                      {item.name}
-                    </div>
-                  </button>
-                ))}
+                {mediaItems.filter(matchesAccept).map((item) => {
+                  const filename = getMediaFilenameParts(item.name, item.extension).filename;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      aria-label={filename}
+                      onClick={() => void selectLibraryMedia(item)}
+                      className="group overflow-hidden rounded-xl border border-(--theme-border) bg-(--theme-surface-muted) p-2 text-start transition hover:border-(--theme-primary)"
+                    >
+                      <div className="flex h-24 w-full items-center justify-center overflow-hidden rounded-lg bg-(--theme-surface)">
+                        {item.mime_type.startsWith('image/') || item.mime_type.startsWith('video/') ? (
+                          <MediaLibraryPreview item={item} />
+                        ) : (
+                          <FileText className="h-7 w-7 text-(--theme-text-muted)" aria-hidden="true" />
+                        )}
+                      </div>
+                      <div className="mt-1.5 truncate text-[11px] font-semibold text-(--theme-text)">
+                        {filename}
+                      </div>
+                    </button>
+                  );
+                })}
               </div>
             )}
             <Pagination
@@ -343,12 +347,12 @@ export const FileUploader: React.FC<FileUploaderProps> = ({
       if (media.mime_type === 'video/mp4' || media.mime_type === 'video/webm') {
         media = { ...media, thumbnail_url: `/api/v1/media/${media.id}/thumbnail` };
         try {
-          const { createVideoPosterInBrowser } = await import('../../services/browserVideoOptimizer.ts');
+          const { createVideoPosterInBrowser } = await import('../../services/browserVideoThumbnail.ts');
           const poster = await createVideoPosterInBrowser(file, setUploadStatus);
           const form = new FormData();
           form.append('file', poster);
           form.append('variant', 'poster');
-          await apiMultipartRequest(`/admin/media/${media.id}/optimizer-variant`, form);
+          await apiMultipartRequest(`/admin/media/${media.id}/thumbnail`, form);
         } catch (error) {
           previewWarning = error instanceof Error
             ? error.message
@@ -358,12 +362,12 @@ export const FileUploader: React.FC<FileUploaderProps> = ({
         media = { ...media, thumbnail_url: `/api/v1/media/${media.id}/thumbnail` };
         try {
           setUploadStatus('در حال ساخت تصویر بندانگشتی...');
-          const { createImageThumbnailInBrowser } = await import('../../services/browserImageOptimizer.ts');
+          const { createImageThumbnailInBrowser } = await import('../../services/browserImageThumbnail.ts');
           const thumbnail = await createImageThumbnailInBrowser(file);
           const form = new FormData();
           form.append('file', thumbnail);
           form.append('variant', 'thumbnail');
-          await apiMultipartRequest(`/admin/media/${media.id}/optimizer-variant`, form);
+          await apiMultipartRequest(`/admin/media/${media.id}/thumbnail`, form);
         } catch (error) {
           previewWarning = error instanceof Error
             ? error.message

@@ -1,32 +1,22 @@
 import React, { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, Compass, Factory, PlayCircle, ShieldCheck, Wrench } from 'lucide-react';
 import { apiRequest } from '../../services/api.ts';
 import { useAppStore } from '../../store/useAppStore.ts';
 import type { HomepageSectionData } from '../../utils/homepageSections.ts';
-import { BrandLogo } from '../../components/common/BrandLogo.tsx';
 import { SeoHead } from '../../components/common/SeoHead.tsx';
-import { StatCounter } from '../../components/ui/StatCounter.tsx';
-import { ZeroBrokenImage } from '../../components/ui/ZeroBrokenImage.tsx';
-import { sanitizeHtml } from '../../utils/sanitizeHtml.ts';
-import { pickReadableForeground } from '../../utils/themeContrast.ts';
 import { DEFAULT_PAGES_CONFIG } from '../../utils/brandingDefaults.ts';
 import { useCmsPage } from '../../hooks/useCmsPage.ts';
-import {
-  CssSlideshowEffect,
-  EffectAction,
-  EffectImage,
-  InfiniteBrandSlider,
-  Reveal,
-} from '../../components/effects/index.ts';
-import { usePrefersReducedMotion } from '../../hooks/usePrefersReducedMotion.ts';
-import { HomeProjectsSection } from '../../components/public/home/HomeProjectsSection.tsx';
-import { HomeNewsSection } from '../../components/public/home/HomeNewsSection.tsx';
-import './HomePage.css';
+import { HomePerformanceSection } from '../../components/public/home/sections/performance/HomePerformanceSection.tsx';
+import { HomeCapabilitiesSection } from '../../components/public/home/sections/capabilities/HomeCapabilitiesSection.tsx';
+import { HomeProductsSection } from '../../components/public/home/sections/products/HomeProductsSection.tsx';
+import { HomeSpotlightSection } from '../../components/public/home/sections/spotlight/HomeSpotlightSection.tsx';
+import { HomeProjectsSection } from '../../components/public/home/sections/projects/HomeProjectsSection.tsx';
+import { HomePartnersSection } from '../../components/public/home/sections/partners/HomePartnersSection.tsx';
+import { HomeNewsSection } from '../../components/public/home/sections/news/HomeNewsSection.tsx';
+import { HomeBannersSection } from '../../components/public/home/sections/banners/HomeBannersSection.tsx';
+import '../../components/public/home/sections/shared/section.css';
 
 export const HomePage: React.FC = () => {
   const { bootstrap, previewPagesConfig, language } = useAppStore();
-  const shouldReduceMotion = usePrefersReducedMotion();
   const [homeContent, setHomeContent] = useState<HomepageSectionData | null>(null);
   const { page: spotlight } = useCmsPage('home-spotlight');
 
@@ -57,46 +47,10 @@ export const HomePage: React.FC = () => {
   const kpis = homeContent?.kpis || [];
   const services = homeContent?.services || [];
   const products = homeContent?.products || [];
-  const capabilityStages = [
-    {
-      slug: 'design-engineering',
-      label_fa: 'طراحی و مهندسی',
-      label_en: 'Design & Engineering',
-      icon: <Compass className="h-5 w-5" />,
-    },
-    {
-      slug: 'precision-manufacturing',
-      label_fa: 'ساخت دقیق',
-      label_en: 'Precision Manufacturing',
-      icon: <Factory className="h-5 w-5" />,
-    },
-    {
-      slug: 'qc-hydrostatic-testing',
-      label_fa: 'آزمون و تضمین کیفیت',
-      label_en: 'Testing & Quality',
-      icon: <ShieldCheck className="h-5 w-5" />,
-    },
-    {
-      slug: 'field-installation',
-      label_fa: 'نصب و پشتیبانی',
-      label_en: 'Field Installation',
-      icon: <Wrench className="h-5 w-5" />,
-    },
-  ];
-  const capabilityServices = [...services]
-    .sort((a, b) => {
-      const stageRank = (slug: string, sortOrder: number) => {
-        const index = capabilityStages.findIndex((stage) => stage.slug === slug);
-        return index === -1 ? capabilityStages.length + sortOrder : index;
-      };
-      return stageRank(a.slug, a.sort_order) - stageRank(b.slug, b.sort_order);
-    })
-    .slice(0, 4);
   const partners = homeContent?.partners || [];
   const banners = homeContent?.banners || [];
   const featuredProjects = homeContent?.projects || [];
   const articles = homeContent?.articles || [];
-  const ArrowIcon = language === 'fa' ? ArrowLeft : ArrowRight;
   const spotlightOverride = {
     ...DEFAULT_PAGES_CONFIG.home_spotlight,
     ...(bootstrap?.pages_config?.home_spotlight || {}),
@@ -199,528 +153,54 @@ export const HomePage: React.FC = () => {
         language={language}
       />
 
-      {/* Industrial performance metrics */}
-      {kpis.length > 0 && (
-      <section
-        id="home-performance"
-        className={`industrial-performance home-page-snap-section${performanceBackgroundColor ? ' industrial-performance--custom-background' : ''}`}
-        dir={language === 'fa' ? 'rtl' : 'ltr'}
-        style={{
-          '--industrial-overlay-color': performanceOverlayColor,
-          '--industrial-overlay-opacity': performanceOverlayOpacity,
-          '--industrial-background-color': performanceBackgroundColor || undefined,
-        } as React.CSSProperties}
-      >
-        {performanceBackgroundUrl && (
-          <ZeroBrokenImage
-            src={performanceBackgroundUrl}
-            alt=""
-            aria-hidden="true"
-            className="industrial-performance-background-image"
-          />
-        )}
-        <div className="industrial-performance-overlay" aria-hidden="true" />
-        <div className="industrial-performance-scene" aria-hidden="true">
-          <svg
-            viewBox="0 0 1440 520"
-            preserveAspectRatio="xMidYMid slice"
-            className="industrial-scene-svg"
-          >
-            <defs>
-              <linearGradient id="industrialSteel" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0" stopColor="#64748b" />
-                <stop offset=".5" stopColor="#1e293b" />
-                <stop offset="1" stopColor="#0f172a" />
-              </linearGradient>
-              <linearGradient id="industrialRed" x1="0" y1="0" x2="1" y2="0">
-                <stop offset="0" stopColor="#991b1b" />
-                <stop offset=".5" stopColor="#ef4444" />
-                <stop offset="1" stopColor="#991b1b" />
-              </linearGradient>
-            </defs>
-
-            <g fill="none" stroke="url(#industrialSteel)" strokeWidth="3" opacity=".55">
-              <path d="M90 450 L190 80 L290 450 Z" />
-              <path d="M115 350 H265 M130 290 H250 M145 230 H235 M160 170 H220" />
-              <path d="M90 450 L265 350 L115 350 L250 290 L130 290 L235 230 L145 230 L220 170 L160 170 L190 80" />
-              <path d="M290 450 L115 350 L265 290 L130 230 L235 170 L160 80" />
-              <path d="M190 80 V40 M165 40 H215 M175 25 H205" />
-            </g>
-
-            <g fill="none" stroke="#64748b" strokeWidth="3" opacity=".5">
-              <path d="M400 450 V280 H470 V450 M430 280 V210 H490 V280" />
-              <path d="M460 450 V330 H530 V450 M480 330 V260 H510 V330" />
-              <path d="M550 450 V200 H610 V450 M570 200 V130 H590 V200" />
-              <path d="M650 450 V310 H720 V450 M680 310 V230 H700 V310" />
-              <path d="M780 450 V270 H840 V450 M800 270 V180 H820 V270" />
-              <path d="M900 450 V300 H980 V450 M930 300 V220 H950 V300" />
-              <path d="M1040 450 V250 H1100 V450 M1060 250 V140 H1080 V250" />
-              <path d="M1180 450 V320 H1260 V450 M1200 320 V250 H1240 V320" />
-              <path d="M360 370 H1280 M390 400 H1250 M430 430 H1230" />
-            </g>
-
-            <g fill="none" stroke="url(#industrialRed)" strokeWidth="6" opacity=".85">
-              <path d="M0 470 H180 Q220 470 220 430 V400 H400 V440 H640 V400 H820 V460 H1040 V420 H1440" />
-              <path d="M0 495 H300 V460 H550 V485 H950 V455 H1300 V485 H1440" />
-            </g>
-
-            <g stroke="#94a3b8" strokeWidth="4" fill="none" opacity=".6">
-              <path d="M1300 450 L1350 150 L1400 450 Z" />
-              <path d="M1320 330 H1380 M1330 270 H1370 M1340 210 H1360" />
-              <path d="M1300 450 L1380 330 L1320 330 L1370 270 L1330 270 L1360 210" />
-            </g>
-            <path
-              d="M1350 145 C1325 120 1345 90 1365 70 C1360 105 1395 110 1370 145 Z"
-              fill="#ef4444"
-              opacity=".7"
-            />
-            <path
-              d="M1358 145 C1350 120 1367 108 1368 95 C1382 118 1375 135 1358 145 Z"
-              fill="#fbbf24"
-            />
-            <path
-              d="M0 510 Q350 450 650 500 T1440 470"
-              fill="none"
-              stroke="#dc2626"
-              strokeWidth="2"
-              opacity=".65"
-            />
-          </svg>
-        </div>
-
-        <div className="industrial-performance-grid" aria-hidden="true" />
-        <div className="industrial-performance-glow" aria-hidden="true" />
-
-        <div className="industrial-performance-header">
-          <div className="industrial-performance-heading">
-            <span className="industrial-eyebrow">
-              <span className="industrial-eyebrow-line" />
-              {performanceText.eyebrow}
-            </span>
-            <h2>
-              {performanceText.title}
-              {performanceText.titleAccent && <> <span>{performanceText.titleAccent}</span></>}
-            </h2>
-            <p>{performanceText.subtitle}</p>
-          </div>
-
-        </div>
-
-        <div className="industrial-performance-content">
-          <div className="industrial-performance-rail" aria-hidden="true">
-            <span />
-          </div>
-          <div className="industrial-performance-stats">
-            {kpis.map((k, index) => (
-              <Reveal key={k.id} delay={shouldReduceMotion ? 0 : index * 0.12}>
-                <StatCounter
-                  target={k.value}
-                  suffix={language === 'fa' ? k.suffix_fa : k.suffix_en}
-                  label={language === 'fa' ? k.label_fa : k.label_en}
-                  lang={language}
-                  index={index}
-                  icon={k.icon}
-                  backgroundColor={k.background_color}
-                />
-              </Reveal>
-            ))}
-          </div>
-        </div>
-
-        <div className="industrial-performance-footer">
-          <span className="industrial-footer-status">
-            <span className="industrial-footer-dot" />
-            {performanceText.footer}
-          </span>
-          <span className="industrial-footer-coordinates" dir="ltr">
-            35° / 51° — ENGINEERING
-          </span>
-        </div>
-      </section>
-      )}
-
-      {/* Full-cycle wellhead engineering and manufacturing route */}
-      {services.length > 0 && (
-      <section id="home-capabilities" className="home-page-snap-section mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
-        <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <p className="text-xs font-semibold text-(--theme-primary-ink)">{homeText('capabilities_eyebrow')}</p>
-            <h2 className="mt-1.5 text-2xl font-extrabold tracking-tight text-(--theme-text) sm:text-3xl" style={{ textWrap: 'balance' }}>
-              {homeText('capabilities_title')}
-            </h2>
-          </div>
-          <Link
-            to="/services"
-            className="inline-flex items-center gap-1.5 text-sm font-semibold text-(--theme-link) hover:underline whitespace-nowrap"
-          >
-            <span>{homeText('services_all')}</span>
-            <ArrowIcon className="h-4 w-4" />
-          </Link>
-        </div>
-
-        <div className="home-capability-panel home-engineering-road">
-          <div className="home-oilfield-bg" aria-hidden="true">
-            <svg viewBox="0 0 1000 500" preserveAspectRatio="xMidYMid slice">
-              <g fill="none" stroke="currentColor" strokeWidth="1.5">
-                <path d="M100 420 L165 80 L230 420 M120 320 H210 M135 250 H195 M145 180 H185 M155 120 H175" />
-                <path d="M100 420 L230 420 M115 350 L215 350 M125 280 L205 280 M140 210 L190 210 M155 140 L175 140" />
-                <path d="M100 420 L215 350 L120 320 L195 280 L135 250 L185 210 L145 180 L175 140" />
-                <path d="M230 420 L115 350 L210 320 L125 280 L205 250 L140 210 L190 180 L155 140" />
-                <path d="M720 420 L770 170 L820 420 M735 330 H805 M745 260 H795 M755 200 H785" />
-                <path d="M720 420 L805 330 L735 330 L795 260 L745 260 L785 200" />
-                <path d="M820 420 L735 330 L805 260 L745 200" />
-                <path d="M30 440 H360 V400 H520 V440 H970 M40 460 H300 V430 H490 V460 H950" />
-                <rect x="360" y="380" width="160" height="60" rx="4" />
-                <rect x="400" y="350" width="80" height="30" />
-                <circle cx="440" cy="350" r="20" />
-                <path d="M440 330 V280 M430 280 H450 M440 280 L460 260" />
-              </g>
-            </svg>
-          </div>
-
-          <div className="home-road-header">
-            <div className="home-road-status" dir="ltr">
-              <span className="home-road-status-dot" />
-              WELLHEAD ENGINEERING JOURNEY
-            </div>
-            <div className="home-road-legend" dir="ltr">
-              <span>DESIGN</span>
-              <span>BUILD</span>
-              <span>TEST</span>
-              <span>DEPLOY</span>
-            </div>
-          </div>
-
-          <ol
-            dir={language === 'fa' ? 'rtl' : 'ltr'}
-            aria-label={language === 'fa' ? 'مسیر کامل طراحی، ساخت، آزمون و نصب تجهیزات' : 'Complete engineering and manufacturing journey'}
-            className="home-capability-flow home-roadmap relative grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4"
-          >
-            <svg
-              className={`home-road-svg ${language === 'en' ? 'home-road-svg-ltr' : ''}`}
-              viewBox="0 0 1200 250"
-              preserveAspectRatio="none"
-              aria-hidden="true"
-            >
-              <defs>
-                <linearGradient id="roadMainGradient" x1="1200" y1="0" x2="0" y2="0">
-                  <stop offset="0%" stopColor="#06b6d4" />
-                  <stop offset="40%" stopColor="#38bdf8" />
-                  <stop offset="68%" stopColor="#94a3b8" />
-                  <stop offset="100%" stopColor="#f97316" />
-                </linearGradient>
-                <filter id="roadNeonGlow">
-                  <feGaussianBlur stdDeviation="8" />
-                </filter>
-              </defs>
-              <path className="home-road-glow" d="M1120 90 C1030 90 990 150 900 135 S740 45 620 85 S450 155 340 105 S180 40 80 120" stroke="url(#roadMainGradient)" strokeWidth="30" filter="url(#roadNeonGlow)" />
-              <path className="home-road-main" d="M1120 90 C1030 90 990 150 900 135 S740 45 620 85 S450 155 340 105 S180 40 80 120" stroke="url(#roadMainGradient)" strokeWidth="18" />
-              <path d="M1120 90 C1030 90 990 150 900 135 S740 45 620 85 S450 155 340 105 S180 40 80 120" stroke="#10253b" strokeWidth="12" />
-              <path className="home-road-dashes" d="M1120 90 C1030 90 990 150 900 135 S740 45 620 85 S450 155 340 105 S180 40 80 120" stroke="#dbeafe" strokeWidth="1.5" strokeDasharray="8 12" />
-              <path className="home-road-connectors" d="M1050 90 V200 M750 80 V200 M450 105 V200 M150 115 V200" />
-              <circle cx="1120" cy="90" r="8" className="home-road-endpoint" />
-              <circle cx="80" cy="120" r="8" className="home-road-endpoint home-road-endpoint-finish" />
-            </svg>
-
-            <li className="home-road-start">
-              <span className="home-road-start-label">{language === 'fa' ? 'شروع مسیر' : 'START'}</span>
-            </li>
-
-            {capabilityServices.map((svc, index) => {
-              const stageIndex = capabilityStages.findIndex((stage) => stage.slug === svc.slug);
-              const stage = capabilityStages[stageIndex === -1 ? index : stageIndex];
-
-              return (
-                <li key={svc.id} className={`home-road-station home-road-station-${index + 1}`}>
-                  <span className="home-road-node">
-                    {stage?.icon || <Factory className="h-5 w-5" />}
-                  </span>
-                  <Reveal delay={shouldReduceMotion ? 0 : index * 0.08} className="h-full">
-                    <article className="home-road-card">
-                      <div className="home-road-card-top">
-                        <span className="home-road-stage-label">
-                          {language === 'fa' ? stage?.label_fa || `مرحله ${index + 1}` : stage?.label_en || `Stage ${index + 1}`}
-                        </span>
-                        <span dir="ltr" className="home-road-number">
-                          {String(index + 1).padStart(2, '0')} / {String(capabilityServices.length).padStart(2, '0')}
-                        </span>
-                      </div>
-                      <h3 className="home-road-title">
-                        {language === 'fa' ? svc.title_fa : svc.title_en}
-                      </h3>
-                      <div className="home-road-title-line" />
-                      <p className="home-road-description">
-                        {language === 'fa' ? svc.summary_fa : svc.summary_en}
-                      </p>
-                      <Link to="/services" className="home-road-link">
-                        <span>{homeText('service_details')}</span>
-                        <ArrowIcon className="h-4 w-4" />
-                      </Link>
-                    </article>
-                  </Reveal>
-                </li>
-              );
-            })}
-
-            <li className="home-road-finish">
-              <span className="home-road-finish-label">{language === 'fa' ? 'پایان مسیر' : 'FINISH'}</span>
-            </li>
-          </ol>
-        </div>
-      </section>
-      )}
-
-      {/* Configurable real-product chain */ }
-      {products.length > 0 && (
-        <section
-          id="home-products"
-          className="home-product-chain home-page-snap-section"
-          style={{
-            '--home-products-background': productsBackgroundColor,
-            '--home-products-overlay': productsOverlayOpacity,
-          } as React.CSSProperties}
-        >
-          {productsBackgroundUrl && (
-            <ZeroBrokenImage
-              src={productsBackgroundUrl}
-              alt=""
-              aria-hidden="true"
-              className="home-product-chain-background"
-            />
-          )}
-          {productsBackgroundUrl && <div className="home-product-chain-overlay" aria-hidden="true" />}
-          <div className="home-product-chain-grid" aria-hidden="true" />
-          <div className="home-product-chain-content mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-20 lg:px-8">
-            <Reveal>
-              <header className="home-product-chain-heading">
-                <div>
-                  <p className="home-product-chain-eyebrow">{productsEyebrow}</p>
-                  {(() => {
-                    const accentIndex = productsTitle.indexOf('،');
-                    if (accentIndex >= 0) {
-                      return (
-                        <h2 className="home-product-chain-title" style={{ textWrap: 'balance' }}>
-                          {productsTitle.slice(0, accentIndex + 1)}
-                          <span>{productsTitle.slice(accentIndex + 1)}</span>
-                        </h2>
-                      );
-                    }
-                    return <h2 className="home-product-chain-title" style={{ textWrap: 'balance' }}>{productsTitle}</h2>;
-                  })()}
-                </div>
-                <Link to="/products" className="home-product-chain-all-link">
-                  <span>{language === 'fa' ? 'مشاهده همه محصولات' : 'View all products'}</span>
-                  <ArrowIcon className="h-4 w-4" aria-hidden="true" />
-                </Link>
-              </header>
-            </Reveal>
-            <div className="home-product-chain-grid-cards">
-              {products.map((product, index) => (
-                <Reveal key={product.id} delay={shouldReduceMotion ? 0 : index * 0.08}>
-                  <article className="home-product-chain-card">
-                    <div className="home-product-chain-card-top">
-                      <span>{product.model_code || String(product.id).padStart(2, '0')}</span>
-                      <span>{language === 'fa' ? product.category_fa : product.category_en}</span>
-                    </div>
-                    <div className="home-product-chain-image">
-                      <ZeroBrokenImage
-                        src={product.image_url}
-                        alt={language === 'fa' ? product.name_fa : product.name_en}
-                        className="h-full w-full object-contain"
-                      />
-                    </div>
-                    <h3>
-                      <Link to={`/products/${product.slug}`} className="hover:text-(--theme-primary-ink)">
-                        {language === 'fa' ? product.name_fa : product.name_en}
-                      </Link>
-                    </h3>
-                    <p>{language === 'fa' ? product.summary_fa : product.summary_en}</p>
-                    <Link to={`/products/${product.slug}`} className="home-product-chain-link">
-                      <span>{language === 'fa' ? 'مشاهده جزئیات محصول' : 'View product details'}</span>
-                      <ArrowIcon className="h-4 w-4" />
-                    </Link>
-                  </article>
-                </Reveal>
-              ))}
-            </div>
-          </div>
-        </section>
-      )}
-
+      <HomePerformanceSection
+        kpis={kpis}
+        language={language}
+        text={performanceText}
+        backgroundUrl={performanceBackgroundUrl}
+        backgroundColor={performanceBackgroundColor}
+        overlayColor={performanceOverlayColor}
+        overlayOpacity={performanceOverlayOpacity}
+      />
+      <HomeCapabilitiesSection services={services} language={language} text={homeText} />
+      <HomeProductsSection
+        products={products}
+        language={language}
+        eyebrow={productsEyebrow}
+        title={productsTitle}
+        backgroundUrl={productsBackgroundUrl}
+        backgroundColor={productsBackgroundColor}
+        overlayOpacity={productsOverlayOpacity}
+      />
       {spotlight && (
-        <section
-          id="home-spotlight"
-          className="home-spotlight-section home-page-snap-section relative isolate overflow-hidden border-y border-(--theme-border) py-16"
-          style={{
-            '--spotlight-background': spotlightBackgroundColor,
-            '--spotlight-text': spotlightTextColor,
-            '--spotlight-accent': spotlightAccentColor,
-            backgroundColor: spotlightBackgroundColor,
-            color: spotlightTextColor,
-          } as React.CSSProperties}
-        >
-          {spotlightBackgroundUrl && (
-            <ZeroBrokenImage
-              src={spotlightBackgroundUrl}
-              alt=""
-              aria-hidden="true"
-              className="absolute inset-0 -z-10 h-full w-full object-cover"
-            />
-          )}
-          {spotlightBackgroundUrl && (
-            <div
-              className="absolute inset-0 -z-10"
-              aria-hidden="true"
-              style={{ backgroundColor: spotlightBackgroundColor, opacity: spotlightBackgroundOpacity }}
-            />
-          )}
-          <div className="relative mx-auto grid max-w-7xl items-stretch gap-8 px-4 sm:px-6 lg:grid-cols-12 lg:px-8">
-            <div className="flex flex-col justify-between gap-6 lg:col-span-6">
-              <div>
-                <div className="flex items-center gap-3.5">
-                  <div className="h-14 w-14 shrink-0 overflow-hidden rounded-2xl border border-white/15 bg-black/30 p-1">
-                    <BrandLogo
-                      placement="about"
-                      overrideUrl={spotlightOverride.logo_url}
-                      alt={companyTitle}
-                      className="h-full w-full"
-                    />
-                  </div>
-                  <div>
-                    <p className="text-xs font-semibold" style={{ color: spotlightAccentColor }}>{spotlightBadge}</p>
-                    <h2 className="mt-1 text-2xl font-extrabold leading-snug sm:text-3xl" style={{ textWrap: 'balance' }}>
-                      {spotlightTitle}
-                    </h2>
-                  </div>
-                </div>
-                {spotlightSubtitle && (
-                  <p className="mt-3 text-xs leading-relaxed" style={{ color: spotlightAccentColor }}>{spotlightSubtitle}</p>
-                )}
-                <div
-                  className="cms-rich-content mt-4 max-w-none text-sm"
-                  style={{ color: spotlightTextColor }}
-                  dangerouslySetInnerHTML={{ __html: sanitizeHtml(language === 'fa' ? spotlight.content_fa : spotlight.content_en) }}
-                />
-              </div>
-              <div className="flex flex-wrap gap-3">
-                {spotlightPrimaryLink && spotlightPrimaryLabel && (
-                  <EffectAction
-                    as={Link}
-                    to={spotlightPrimaryLink}
-                    style={{
-                      backgroundColor: spotlightAccentColor,
-                      color: pickReadableForeground(spotlightAccentColor, spotlightBackgroundColor, 4.5),
-                    }}
-                    className="rounded-lg px-5 py-2.5 text-xs font-semibold transition-opacity hover:opacity-90 whitespace-nowrap"
-                  >
-                    {spotlightPrimaryLabel}
-                  </EffectAction>
-                )}
-                {spotlightSecondaryLink && spotlightSecondaryLabel && (
-                  <Link
-                    to={spotlightSecondaryLink}
-                    style={{
-                      backgroundColor: spotlightBackgroundColor,
-                      borderColor: `${spotlightTextColor}55`,
-                      color: pickReadableForeground(spotlightBackgroundColor, spotlightTextColor, 4.5),
-                    }}
-                    className="inline-flex items-center gap-2 rounded-lg border px-5 py-2.5 text-xs font-semibold transition-opacity hover:opacity-85 whitespace-nowrap"
-                  >
-                    <PlayCircle className="h-4 w-4" />
-                    <span>{spotlightSecondaryLabel}</span>
-                  </Link>
-                )}
-              </div>
-            </div>
-
-            <div className="flex flex-col gap-4 lg:col-span-6">
-              {spotlightImages.length > 0 && (
-                <div
-                  className="relative min-h-64 flex-1 overflow-hidden rounded-2xl border border-white/10"
-                  style={{ backgroundColor: 'rgb(2 6 23 / 45%)', borderColor: `${spotlightTextColor}33` }}
-                >
-                  <CssSlideshowEffect images={spotlightImages} intervalPerSlideSeconds={5} />
-                </div>
-              )}
-              {spotlightImages.length > 1 && (
-                <div className="grid grid-cols-2 gap-3">
-                  {spotlightImages.map((image) => (
-                    <div key={image} className="h-24 overflow-hidden rounded-xl border border-white/10">
-                      <EffectImage src={image} alt={spotlightTitle} className="h-full w-full object-cover" />
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
-        </section>
+        <HomeSpotlightSection
+          page={spotlight}
+          language={language}
+          companyTitle={companyTitle}
+          logoUrl={spotlightOverride.logo_url || ''}
+          badge={spotlightBadge}
+          title={spotlightTitle}
+          subtitle={spotlightSubtitle}
+          images={spotlightImages}
+          primaryLink={spotlightPrimaryLink}
+          primaryLabel={spotlightPrimaryLabel}
+          secondaryLink={spotlightSecondaryLink}
+          secondaryLabel={spotlightSecondaryLabel}
+          backgroundColor={spotlightBackgroundColor}
+          textColor={spotlightTextColor}
+          accentColor={spotlightAccentColor}
+          backgroundUrl={spotlightBackgroundUrl}
+          backgroundOpacity={spotlightBackgroundOpacity}
+        />
       )}
-
-      {/* Featured Projects */}
       {featuredProjects.length > 0 && (
         <HomeProjectsSection projects={featuredProjects} language={language} text={homeText} />
       )}
-
-      {/* Effect 067: Infinite Brand Partners Strip */}
-      {partners.length > 0 && (
-        <Reveal>
-          <section id="home-partners" className="home-page-snap-section overflow-hidden border-y border-(--theme-border) bg-(--theme-surface) py-12">
-            <div className="mx-auto mb-8 max-w-7xl px-4 text-center sm:px-6">
-              <p className="text-xs font-semibold text-(--theme-primary-ink)">{homeText('partners_eyebrow')}</p>
-              <h2 className="mt-1 text-xl font-extrabold text-(--theme-text)">
-                {homeText('partners_title')}
-              </h2>
-            </div>
-
-            <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-              <InfiniteBrandSlider
-                items={partners.map((partner) => ({
-                  id: partner.id,
-                  name: language === 'fa' ? partner.name_fa : partner.name_en,
-                  logoUrl: partner.logo_url,
-                  sector: partner.sector_fa,
-                }))}
-              />
-            </div>
-          </section>
-        </Reveal>
-      )}
-
-      {/* Latest News & Technical Articles */}
+      <HomePartnersSection partners={partners} language={language} text={homeText} />
       {articles.length > 0 && (
         <HomeNewsSection articles={articles} language={language} text={homeText} />
       )}
-
-      {/* Mid/Bottom Conversion CTA Banner */}
-      {banners.map((banner) => (
-        <section key={banner.id} className="home-page-snap-section mx-auto mb-16 max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="relative overflow-hidden rounded-2xl bg-slate-900 px-6 py-12 text-white sm:px-12">
-            <ZeroBrokenImage
-              src={banner.image_url}
-              alt={banner.title_fa}
-              className="absolute inset-0 h-full w-full object-cover opacity-25"
-            />
-            <div className="relative z-10 flex flex-col items-start justify-between gap-6 lg:flex-row lg:items-center">
-              <div className="max-w-2xl">
-                <h2 className="text-2xl font-extrabold sm:text-3xl" style={{ textWrap: 'balance' }}>
-                  {language === 'fa' ? banner.title_fa : banner.title_en}
-                </h2>
-                <p className="mt-2.5 text-sm text-slate-200">
-                  {language === 'fa' ? banner.subtitle_fa : banner.subtitle_en}
-                </p>
-              </div>
-              <Link
-                to={banner.cta_link}
-                style={{ backgroundColor: 'var(--theme-btn-bg)', color: 'var(--theme-btn-text)' }}
-                className="inline-flex items-center gap-2 rounded-lg px-6 py-3 text-sm font-semibold shadow-lg transition-transform hover:-translate-y-0.5 whitespace-nowrap shrink-0"
-              >
-                <span>{language === 'fa' ? banner.cta_text_fa : banner.cta_text_en}</span>
-                <ArrowIcon className="h-4 w-4" />
-              </Link>
-            </div>
-          </div>
-        </section>
-      ))}
+      <HomeBannersSection banners={banners} language={language} />
     </div>
   );
 };

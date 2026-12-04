@@ -675,7 +675,7 @@ export const SettingsAdminPage: React.FC = () => {
           </div>
 
           <div className="space-y-3 border-t border-(--theme-border) pt-4">
-            <div className="grid items-center gap-3 rounded-xl border border-(--theme-border) bg-(--theme-surface-muted) p-3 sm:grid-cols-[minmax(8rem,1fr)_minmax(12rem,2fr)_minmax(9rem,1fr)_auto_auto]">
+            <div className="grid grid-cols-1 items-center gap-3 rounded-xl border border-(--theme-border) bg-(--theme-surface-muted) p-3 lg:grid-cols-[minmax(8rem,1fr)_minmax(12rem,2fr)_minmax(9rem,1fr)_auto_auto]">
               <span className="rounded-lg border border-(--theme-border) bg-(--theme-surface) px-3 py-2 text-sm text-(--theme-text)">
                 تلفن
               </span>
@@ -691,7 +691,7 @@ export const SettingsAdminPage: React.FC = () => {
                 className="min-w-0 rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder)"
               />
               <div
-                className="flex min-w-0 items-center gap-2 rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-2.5"
+                className="flex min-h-9 min-w-0 items-center gap-2 rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-2.5"
                 style={{
                   color: settings.site.info_bar_phone_sync_with_theme !== false
                     ? 'var(--theme-header-ink)'
@@ -708,7 +708,9 @@ export const SettingsAdminPage: React.FC = () => {
                   })}
                   options={Object.entries(LUCIDE_ICON_REGISTRY).map(([name, entry]) => ({ value: name, label: entry.label }))}
                   compact
+                  portal
                   className="min-w-0 flex-1"
+                  buttonClassName="border-0! bg-transparent! px-1! shadow-none!"
                 />
               </div>
               <label className="flex items-center gap-2 whitespace-nowrap text-xs text-(--theme-text)">
@@ -754,7 +756,7 @@ export const SettingsAdminPage: React.FC = () => {
             </div>
             {(settings.site.social_links ?? []).map((link) => (
               <div key={link.id} className="space-y-3 rounded-xl border border-(--theme-border) bg-(--theme-surface-muted) p-3">
-                <div className="grid items-center gap-3 sm:grid-cols-[minmax(8rem,1fr)_minmax(12rem,2fr)_minmax(9rem,1fr)_auto_auto]">
+                <div className="grid grid-cols-1 items-center gap-3 lg:grid-cols-[minmax(8rem,1fr)_minmax(12rem,2fr)_minmax(9rem,1fr)_auto_auto]">
                   <input
                     aria-label="نام شبکه اجتماعی"
                     value={link.name}
@@ -772,7 +774,7 @@ export const SettingsAdminPage: React.FC = () => {
                     className="min-w-0 rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder)"
                   />
                   <div
-                    className="flex min-w-0 items-center gap-2 rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-2.5"
+                    className="flex min-h-9 min-w-0 items-center gap-2 rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-2.5"
                     style={{
                       color: link.sync_with_theme === false
                         ? link.icon_color || DEFAULT_INFO_BAR_ICON_COLOR
@@ -786,7 +788,9 @@ export const SettingsAdminPage: React.FC = () => {
                       onChange={(value) => updateSocialLink(link.id, { icon: value })}
                       options={Object.entries(LUCIDE_ICON_REGISTRY).map(([name, entry]) => ({ value: name, label: entry.label }))}
                       compact
+                      portal
                       className="min-w-0 flex-1"
+                      buttonClassName="border-0! bg-transparent! px-1! shadow-none!"
                     />
                   </div>
                   <label className="flex items-center gap-2 whitespace-nowrap text-xs text-(--theme-text)">

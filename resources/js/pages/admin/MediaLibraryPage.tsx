@@ -4,6 +4,7 @@ import { apiRequest, mediaUrl } from '../../services/api.ts';
 import { useAppStore } from '../../store/useAppStore.ts';
 import type { MediaCategory, MediaFile } from '../../types/index.ts';
 import { isVideoMediaUrl } from '../../utils/brandingDefaults.ts';
+import { getMediaFilenameParts } from '../../utils/mediaFilename.ts';
 import { FileUploader } from '../../components/ui/FileUploader.tsx';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog.tsx';
 import { Modal } from '../../components/ui/Modal.tsx';
@@ -11,8 +12,6 @@ import { Pagination } from '../../components/ui/Pagination.tsx';
 import { SearchableSelect } from '../../components/ui/SearchableSelect.tsx';
 import { AdminPageHeader } from '../../components/admin/AdminPageHeader.tsx';
 import { MediaThumbnail } from '../../components/admin/MediaThumbnail.tsx';
-import { MediaOptimizerTab } from '../../components/admin/MediaOptimizerTab.tsx';
-import { AnimatedTabsEffect } from '../../components/effects/AnimatedTabsEffect.tsx';
 import { TabbedFormModal, TabbedFormPanel } from '../../components/admin/TabbedFormModal.tsx';
 
 type MediaTypeFilter = 'all' | 'images' | 'gifs' | 'videos' | 'documents' | 'other';
@@ -34,7 +33,6 @@ export const MediaLibraryPage: React.FC = () => {
   const [editingFile, setEditingFile] = useState<MediaFile | null>(null);
   const [previewFile, setPreviewFile] = useState<MediaFile | null>(null);
   const [videoPreviewFailed, setVideoPreviewFailed] = useState(false);
-  const [usingOptimizedVideoPreview, setUsingOptimizedVideoPreview] = useState(false);
   const [editForm, setEditForm] = useState<{ name: string; alt_text: string; description: string; category_id: number | null }>({
     name: '',
     alt_text: '',
@@ -48,8 +46,6 @@ export const MediaLibraryPage: React.FC = () => {
   const [savingCategory, setSavingCategory] = useState(false);
   const [deleteCategory, setDeleteCategory] = useState<MediaCategory | null>(null);
   const [deletingCategory, setDeletingCategory] = useState(false);
-  const [activeTab, setActiveTab] = useState<'library' | 'optimizer'>('library');
-  const [autoOptimizeMediaId, setAutoOptimizeMediaId] = useState<number | null>(null);
   const loadSequence = useRef(0);
 
   const load = async (targetPage = page) => {
@@ -128,7 +124,6 @@ export const MediaLibraryPage: React.FC = () => {
 
   const openPreview = (file: MediaFile) => {
     setVideoPreviewFailed(false);
-    setUsingOptimizedVideoPreview(false);
     setPreviewFile(file);
   };
 
@@ -229,25 +224,7 @@ export const MediaLibraryPage: React.FC = () => {
         title="کتابخانه رسانه"
         description="مدیریت متمرکز فایل‌های بارگذاری‌شده در فضای ذخیره‌سازی سایت."
       />
-      <AnimatedTabsEffect
-        ariaLabel="بخش‌های کتابخانه رسانه"
-        activeId={activeTab}
-        onChange={(next) => setActiveTab(next as 'library' | 'optimizer')}
-        items={[
-          { id: 'library', label: 'همهٔ فایل‌ها', icon: <ImageIcon className="h-4 w-4" /> },
-          { id: 'optimizer', label: 'بهینه‌سازی تصویر و ویدئو', icon: <FileText className="h-4 w-4" /> },
-        ]}
-      />
-      {activeTab === 'optimizer' ? (
-        <div id="media-optimizer-panel" role="tabpanel">
-          <MediaOptimizerTab
-            autoOptimizeMediaId={autoOptimizeMediaId}
-            onAutoOptimizeStarted={() => setAutoOptimizeMediaId(null)}
-            onOptimized={() => void load()}
-          />
-        </div>
-      ) : (
-        <div id="media-library-panel" role="tabpanel" className="space-y-6">
+      <div id="media-library-panel" role="tabpanel" className="space-y-6">
       <div className="rounded-2xl border border-(--theme-card-border) bg-(--theme-card-surface) p-5 shadow-(--theme-card-shadow)">
         <FileUploader folder="uploads" onUploaded={() => load()} />
       </div>
@@ -328,6 +305,7 @@ export const MediaLibraryPage: React.FC = () => {
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {files.map((f) => {
           const extension = f.extension.toLowerCase();
+          const filename = getMediaFilenameParts(f.name, f.extension).filename;
           const isImage = f.mime_type.startsWith('image/') || ['png', 'jpg', 'jpeg', 'webp', 'gif', 'svg'].includes(extension);
           const isVideo = f.mime_type.startsWith('video/') || isVideoMediaUrl(f.url) || ['mp4', 'webm'].includes(extension);
 
@@ -361,7 +339,7 @@ export const MediaLibraryPage: React.FC = () => {
                   <span className="font-mono uppercase">{f.extension}</span>
                   <span className="tabular-nums">{Math.round(f.size_bytes / 1024)} KB</span>
                 </div>
-                <div className="mt-2 truncate text-sm font-bold text-(--theme-text)">{f.name}</div>
+                <div className="mt-2 truncate text-sm font-bold text-(--theme-text)" title={filename} dir="ltr">{filename}</div>
                 {f.category && (
                   <span className="mt-1 inline-flex rounded-full bg-(--theme-primary)/10 px-2 py-0.5 text-[10px] font-semibold text-(--theme-primary-ink)">
                     {f.category.name_fa}
@@ -629,9 +607,8 @@ export const MediaLibraryPage: React.FC = () => {
         onClose={() => {
           setPreviewFile(null);
           setVideoPreviewFailed(false);
-          setUsingOptimizedVideoPreview(false);
         }}
-        title={previewFile?.name || 'پیش‌نمایش رسانه'}
+        title={previewFile ? getMediaFilenameParts(previewFile.name, previewFile.extension).filename : 'پیش‌نمایش رسانه'}
         size="xl"
       >
         {previewFile && (
@@ -651,40 +628,17 @@ export const MediaLibraryPage: React.FC = () => {
                     />
                   </div>
                   <div className="rounded-xl bg-amber-50 p-4 text-sm leading-6 text-amber-900 dark:bg-amber-950/30 dark:text-amber-100">
-                    مرورگر کدک داخلی این ویدئو را پخش نمی‌کند. در صورت وجود، پیش‌نمایش جایگزین نمایش داده می‌شود.
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setAutoOptimizeMediaId(previewFile.id);
-                        setPreviewFile(null);
-                        setVideoPreviewFailed(false);
-                        setUsingOptimizedVideoPreview(false);
-                        setActiveTab('optimizer');
-                      }}
-                      className="ms-2 font-bold underline"
-                    >
-                      ساخت خودکار نسخهٔ سازگار برای پخش
-                    </button>
+                    مرورگر کُدک این ویدئو را پخش نمی‌کند. فایل اصلی و پسوند آن بدون تغییر نگهداری شده است.
                   </div>
                 </div>
               )
               : <video
-                key={usingOptimizedVideoPreview ? previewFile.optimized_preview_url : previewFile.preview_url}
-                src={mediaUrl(
-                  usingOptimizedVideoPreview && previewFile.optimized_preview_url
-                    ? previewFile.optimized_preview_url
-                    : previewFile.preview_url || previewFile.url,
-                )}
+                key={previewFile.preview_url || previewFile.url}
+                src={mediaUrl(previewFile.preview_url || previewFile.url)}
                 controls
                 playsInline
                 preload="metadata"
-                onError={() => {
-                  if (previewFile.optimized_preview_url && !usingOptimizedVideoPreview) {
-                    setUsingOptimizedVideoPreview(true);
-                  } else {
-                    setVideoPreviewFailed(true);
-                  }
-                }}
+                onError={() => setVideoPreviewFailed(true)}
                 className="mx-auto max-h-[75vh] max-w-full"
               />
             : <img
@@ -695,8 +649,7 @@ export const MediaLibraryPage: React.FC = () => {
             />
         )}
       </Modal>
-        </div>
-      )}
+      </div>
     </div>
   );
 };

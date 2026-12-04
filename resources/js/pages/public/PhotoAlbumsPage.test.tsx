@@ -137,17 +137,17 @@ describe('PhotoAlbumsPage', () => {
     expect(document.body.querySelector('.photo-album-fullscreen')).toBeTruthy();
 
     fireEvent.click(modeSelect);
-    fireEvent.click(within(dialog).getByRole('option', { name: 'نامنظم' }));
+    fireEvent.click(screen.getByRole('option', { name: 'نامنظم' }));
     expect(dialog.querySelector('.photo-album-gallery--masonry')).toBeTruthy();
     expect(dialog.querySelectorAll('.photo-album-image-details')).toHaveLength(3);
     fireEvent.click(modeSelect);
-    fireEvent.click(within(dialog).getByRole('option', { name: 'مترو' }));
+    fireEvent.click(screen.getByRole('option', { name: 'مترو' }));
     expect(dialog.querySelector('.photo-album-gallery--mosaic')).toBeTruthy();
     expect(dialog.querySelectorAll('.photo-album-image-details')).toHaveLength(3);
     expect(dialog.querySelector('.photo-album-fullscreen-stage')).toBeNull();
 
     fireEvent.click(modeSelect);
-    fireEvent.click(within(dialog).getByRole('option', { name: 'اسلایدر' }));
+    fireEvent.click(screen.getByRole('option', { name: 'اسلایدر' }));
     expect(dialog.querySelector('.photo-album-fullscreen-stage')).toBeTruthy();
     expect(dialog.querySelectorAll('.photo-album-film-frame')).toHaveLength(3);
     expect(within(dialog).getByRole('link', { name: 'دانلود تصویر image-1.jpg' })).toBeTruthy();

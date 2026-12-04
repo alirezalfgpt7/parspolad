@@ -128,7 +128,7 @@ export const PhotoAlbumsAdminPage: React.FC = () => {
     const sequence = ++requestSequence.current;
     setMediaLoading(true);
     apiRequest<MediaListResponse>(
-      `/admin/media?type=images&optimizable=1&source_only=1&public_only=1&sort=newest&page=${mediaPage}&per_page=18`,
+      `/admin/media?type=images&source_only=1&public_only=1&sort=newest&page=${mediaPage}&per_page=18`,
     )
       .then((response) => {
         if (sequence !== requestSequence.current) return;

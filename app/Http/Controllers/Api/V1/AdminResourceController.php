@@ -337,7 +337,10 @@ class AdminResourceController extends Controller
 
         $query = MediaFile::query()
             ->whereNull('source_media_id')
-            ->with(['variants', 'category']);
+            ->with([
+                'variants' => fn ($variants) => $variants->whereIn('variant', ['thumbnail', 'poster']),
+                'category',
+            ]);
         match ($filters['type'] ?? 'all') {
             'images' => $query->where('mime_type', 'like', 'image/%'),
             'gifs' => $query->where('mime_type', 'image/gif'),
@@ -349,17 +352,6 @@ class AdminResourceController extends Controller
                 ->whereNotIn('extension', ['pdf', 'docx', 'xlsx', 'zip', 'dwg']),
             default => null,
         };
-        if ($request->boolean('optimizable')) {
-            $query->whereNull('source_media_id')
-                ->whereIn('mime_type', [
-                    'image/jpeg',
-                    'image/png',
-                    'image/webp',
-                    'image/gif',
-                    'video/mp4',
-                    'video/webm',
-                ]);
-        }
         if ($request->boolean('public_only')) {
             $query->where('requires_auth', false);
         }
@@ -375,7 +367,7 @@ class AdminResourceController extends Controller
                 fn ($builder) => $builder->orderByDesc('created_at')->orderByDesc('id'),
             );
         $media = $query->paginate($perPage)->withQueryString();
-        $checkSourceAvailability = $request->boolean('optimizable') || $request->boolean('source_only');
+        $checkSourceAvailability = $request->boolean('source_only');
         $checkPublicAvailability = $request->boolean('public_only');
         $media->getCollection()->each(function (MediaFile $file) use ($downloadUrls, $request, $storage, $checkSourceAvailability, $checkPublicAvailability): void {
             if ($checkSourceAvailability) {
@@ -389,19 +381,14 @@ class AdminResourceController extends Controller
             $file->url = $downloadUrls->resolve($file->url, (bool) $file->requires_auth, $request);
             $file->setAttribute('preview_url', $downloadUrls->preview($file, $request));
             $file->setAttribute('thumbnail_url', $downloadUrls->thumbnail($file, $request));
-            $derivedFiles = $file->variants->map(function (MediaFile $variant) use ($downloadUrls, $request): MediaFile {
+            $thumbnailVariants = $file->variants->map(function (MediaFile $variant) use ($downloadUrls, $request): MediaFile {
                 $variant->url = $downloadUrls->resolve($variant->url, (bool) $variant->requires_auth, $request);
                 $variant->setAttribute('preview_url', $downloadUrls->preview($variant, $request));
                 $variant->setAttribute('thumbnail_url', $downloadUrls->thumbnail($variant, $request));
 
                 return $variant;
             })->values();
-            $file->setAttribute('derived_files', $derivedFiles);
-            $optimizedPreview = $derivedFiles->firstWhere('variant', 'video_720');
-            $file->setAttribute(
-                'optimized_preview_url',
-                $optimizedPreview?->preview_url,
-            );
+            $file->setAttribute('derived_files', $thumbnailVariants);
             $file->unsetRelation('variants');
         });
 

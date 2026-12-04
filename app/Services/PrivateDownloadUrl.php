@@ -63,7 +63,6 @@ class PrivateDownloadUrl
                 }
 
                 $media = MediaFile::query()
-                    ->with('variants')
                     ->where('url', $storedUrl)
                     ->where('requires_auth', false)
                     ->first();
@@ -73,10 +72,7 @@ class PrivateDownloadUrl
                 }
 
                 $isVideo = str_starts_with($media->mime_type, 'video/');
-                $playbackMedia = $isVideo
-                    ? $media->variants->firstWhere('variant', 'video_720') ?? $media
-                    : $media;
-                $previewUrl = route('media.preview', ['media' => $playbackMedia->id], false);
+                $previewUrl = route('media.preview', ['media' => $media->id], false);
 
                 $settings[$mode][$field] = $isVideo ? "{$previewUrl}#video" : $previewUrl;
             }

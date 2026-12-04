@@ -206,6 +206,7 @@ const AlbumGallery: React.FC<{
         onChange={(value) => setViewMode(value as PhotoAlbum['layout'])}
         options={displayModes.map((mode) => ({ value: mode, label: modeLabel(mode) }))}
         compact
+        portal
         className="photo-album-mode-select-control"
         buttonClassName="photo-album-mode-select-trigger"
       />

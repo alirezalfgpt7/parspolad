@@ -5,7 +5,9 @@ it('adds baseline security headers to application responses', function (): void 
         ->assertOk()
         ->assertHeader('X-Content-Type-Options', 'nosniff')
         ->assertHeader('X-Frame-Options', 'DENY')
-        ->assertHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+        ->assertHeader('Referrer-Policy', 'strict-origin-when-cross-origin')
+        ->assertHeaderContains('Content-Security-Policy-Report-Only', "default-src 'self'")
+        ->assertHeaderMissing('Content-Security-Policy');
 });
 
 it('can enforce HTTPS without affecting local development by default', function (): void {

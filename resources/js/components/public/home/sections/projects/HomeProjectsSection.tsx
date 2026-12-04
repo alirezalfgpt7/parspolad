@@ -1,11 +1,11 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import type { Language } from '../../../types/index.ts';
-import type { HomepageProject } from '../../../utils/homepageSections.ts';
-import { EffectImage, Reveal } from '../../effects/index.ts';
-import { HomeSectionHeading } from './HomeSectionHeading.tsx';
-import { usePrefersReducedMotion } from '../../../hooks/usePrefersReducedMotion.ts';
-import '../../effects/FlipCard.css';
+import type { Language } from '../../../../../types/index.ts';
+import type { HomepageProject } from '../../../../../utils/homepageSections.ts';
+import { EffectImage, Reveal } from '../../../../effects/index.ts';
+import { HomeSectionHeading } from '../../HomeSectionHeading.tsx';
+import { usePrefersReducedMotion } from '../../../../../hooks/usePrefersReducedMotion.ts';
+import '../../../../effects/FlipCard.css';
 
 interface HomeProjectsSectionProps {
   projects: HomepageProject[];

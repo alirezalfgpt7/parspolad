@@ -21,11 +21,11 @@ vi.mock('../../services/api.ts', () => ({
   mediaUrl: (path: string) => path,
 }));
 
-vi.mock('../../services/browserVideoOptimizer.ts', () => ({
+vi.mock('../../services/browserVideoThumbnail.ts', () => ({
   createVideoPosterInBrowser: mocks.createVideoPosterInBrowser,
 }));
 
-vi.mock('../../services/browserImageOptimizer.ts', () => ({
+vi.mock('../../services/browserImageThumbnail.ts', () => ({
   createImageThumbnailInBrowser: mocks.createImageThumbnailInBrowser,
 }));
 
@@ -85,7 +85,7 @@ describe('FileUploader', () => {
 
     await waitFor(() => expect(mocks.apiMultipartRequest).toHaveBeenCalledTimes(1));
     const [endpoint, form] = mocks.apiMultipartRequest.mock.calls[0] as [string, FormData];
-    expect(endpoint).toBe('/admin/media/45/optimizer-variant');
+    expect(endpoint).toBe('/admin/media/45/thumbnail');
     expect(form.get('variant')).toBe('poster');
     expect(form.get('file')).toBeInstanceOf(File);
     await waitFor(() => expect(onUploaded).toHaveBeenCalledWith(uploadedMedia.url, {
@@ -152,7 +152,7 @@ describe('FileUploader', () => {
     expect(((chunkRequests[5][1] as FormData).get('file') as File).size).toBe(1);
     expect(mocks.apiRequest).not.toHaveBeenCalled();
     expect(mocks.apiMultipartRequest).toHaveBeenCalledWith(
-      '/admin/media/46/optimizer-variant',
+      '/admin/media/46/thumbnail',
       expect.any(FormData),
     );
   });
@@ -188,7 +188,7 @@ describe('FileUploader', () => {
     }));
 
     const [endpoint, form] = mocks.apiMultipartRequest.mock.calls[0] as [string, FormData];
-    expect(endpoint).toBe('/admin/media/48/optimizer-variant');
+    expect(endpoint).toBe('/admin/media/48/thumbnail');
     expect(form.get('variant')).toBe('thumbnail');
     expect(form.get('file')).toBe(thumbnail);
     expect(mocks.createImageThumbnailInBrowser).toHaveBeenCalledWith(image);

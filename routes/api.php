@@ -9,7 +9,6 @@ use App\Http\Controllers\Api\V1\ContractController;
 use App\Http\Controllers\Api\V1\LicenseController;
 use App\Http\Controllers\Api\V1\LiveChatController;
 use App\Http\Controllers\Api\V1\MediaDownloadController;
-use App\Http\Controllers\Api\V1\MediaOptimizationController;
 use App\Http\Controllers\Api\V1\MediaPreviewController;
 use App\Http\Controllers\Api\V1\MediaThumbnailController;
 use App\Http\Controllers\Api\V1\NotificationEventController;
@@ -135,12 +134,9 @@ Route::prefix('v1')->middleware(MaintenanceMode::class)->group(function (): void
             Route::post('/albums', [PhotoAlbumController::class, 'store'])->middleware('permission:media.manage');
             Route::put('/albums/{album}', [PhotoAlbumController::class, 'update'])->middleware('permission:media.manage');
             Route::delete('/albums/{album}', [PhotoAlbumController::class, 'destroy'])->middleware('permission:media.manage');
-            Route::get('/media/optimizer/capabilities', [MediaOptimizationController::class, 'capabilities']);
-            Route::get('/media/{media}/optimization-check', [MediaOptimizationController::class, 'optimizationCheck']);
-            Route::get('/media/{media}/thumbnail', [MediaOptimizationController::class, 'thumbnail']);
-            Route::get('/media/{media}/optimizer-source', [MediaOptimizationController::class, 'optimizerSource']);
-            Route::post('/media/{media}/optimizer-variant', [MediaOptimizationController::class, 'uploadBrowserVariant']);
-            Route::post('/media/{media}/optimize', [MediaOptimizationController::class, 'optimize']);
+            Route::post('/media/{media}/thumbnail', [MediaThumbnailController::class, 'store'])
+                ->whereNumber('media')
+                ->middleware('permission:media.manage');
             Route::put('/media/{media}', [AdminResourceController::class, 'updateMedia']);
             Route::delete('/media/{media}', [AdminResourceController::class, 'destroyMedia']);
             Route::get('/backup/tables', [AdminContentController::class, 'backupTables'])
