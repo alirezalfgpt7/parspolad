@@ -1,42 +1,78 @@
 <?php
 
+use App\Jobs\SendConfiguredNotificationJob;
 use App\Models\Article;
 use App\Models\ArticleComment;
+use App\Models\EmailSetting;
+use App\Models\Notification;
+use App\Models\NotificationEventRule;
+use App\Models\NotificationRecipient;
+use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
+use Illuminate\Routing\Middleware\ThrottleRequests;
+use Illuminate\Support\Facades\Queue;
 
 beforeEach(function (): void {
-    $this->withoutMiddleware(\Illuminate\Routing\Middleware\ThrottleRequests::class);
+    $this->withoutMiddleware(ThrottleRequests::class);
     $this->seed(DatabaseSeeder::class);
 });
 
 it('keeps new comments private until an authorized editor approves them', function (): void {
-    config([
-        'captcha.public.math' => false,
-        'captcha.public.characters' => ['a'],
-        'captcha.public.length' => 1,
-    ]);
-
+    Queue::fake();
     $article = Article::query()->firstOrFail();
+    $editor = User::factory()->create();
+    $editor->assignRole('editor');
+    EmailSetting::query()->create([
+        'smtp_host' => 'smtp.example.test',
+        'smtp_port' => 587,
+        'from_address' => 'no-reply@example.test',
+        'from_name' => 'Pars Polad',
+    ]);
+    $externalRecipient = NotificationRecipient::query()->create([
+        'name' => 'کارشناس محتوا',
+        'email' => 'content-review@example.test',
+    ]);
+    NotificationEventRule::query()->create([
+        'event_key' => 'article_comment_received',
+        'email_enabled' => true,
+        'sms_enabled' => false,
+        'email_subject' => 'دیدگاه تازه برای {article_title}',
+        'email_body' => '{author_name} · {article_slug} · {comment_id}',
+        'recipient_ids' => [$externalRecipient->id],
+    ]);
     $commentData = [
         'author_name' => 'مریم رضایی',
         'body' => 'نکته فنی مفیدی است. <script>alert(1)</script>',
         'website' => '',
     ];
-    $captcha = $this->getJson('/captcha/api/public')->assertOk()->json();
+    $this->postJson("/api/v1/articles/{$article->slug}/comments", array_merge(
+        $commentData,
+        captchaChallengePayload(),
+        ['captcha' => 'wrong'],
+    ))->assertUnprocessable()->assertJsonValidationErrors('captcha');
 
-    $this->postJson("/api/v1/articles/{$article->slug}/comments", $commentData + [
-        'captcha_key' => $captcha['key'],
-        'captcha' => 'wrong',
-    ])->assertUnprocessable()->assertJsonValidationErrors('captcha');
-
-    $captcha = $this->getJson('/captcha/api/public')->assertOk()->json();
-    $this->postJson("/api/v1/articles/{$article->slug}/comments", $commentData + [
-        'captcha_key' => $captcha['key'],
-        'captcha' => 'a',
-    ])->assertCreated()
+    $this->postJson("/api/v1/articles/{$article->slug}/comments", $commentData + captchaChallengePayload())
+        ->assertCreated()
         ->assertJsonPath('message', 'نظر شما پس از بررسی مدیر منتشر خواهد شد.');
 
     $comment = ArticleComment::query()->firstOrFail();
+    $superAdmin = User::role('super_admin')->firstOrFail();
+    expect(Notification::query()
+        ->where('user_id', $editor->id)
+        ->where('title_fa', 'دیدگاه تازه برای بررسی')
+        ->where('body_fa', 'like', '%'.$article->title_fa.'%')
+        ->exists())->toBeTrue()
+        ->and(Notification::query()
+            ->where('user_id', $superAdmin->id)
+            ->where('title_fa', 'دیدگاه تازه برای بررسی')
+            ->exists())->toBeTrue();
+    Queue::assertPushed(
+        SendConfiguredNotificationJob::class,
+        fn (SendConfiguredNotificationJob $job): bool => $job->recipient === $externalRecipient->email
+            && str_contains($job->subject, $article->title_fa)
+            && str_contains($job->body, (string) $comment->id),
+    );
+
     $this->getJson("/api/v1/articles/{$article->slug}/comments")
         ->assertOk()
         ->assertJsonCount(0, 'data');
@@ -49,15 +85,12 @@ it('keeps new comments private until an authorized editor approves them', functi
     ])->assertOk()
         ->assertJsonPath('data.status', 'approved');
 
-    $replyCaptcha = $this->getJson('/captcha/api/public')->assertOk()->json();
     $this->postJson("/api/v1/articles/{$article->slug}/comments", [
         'author_name' => 'علی احمدی',
         'body' => 'از توضیحتان ممنونم، این نکته تکمیلی را هم اضافه می‌کنم.',
         'parent_id' => $comment->id,
         'website' => '',
-        'captcha_key' => $replyCaptcha['key'],
-        'captcha' => 'a',
-    ])->assertCreated();
+    ] + captchaChallengePayload())->assertCreated();
 
     $reply = ArticleComment::query()->where('parent_id', $comment->id)->firstOrFail();
     $this->getJson("/api/v1/articles/{$article->slug}/comments")

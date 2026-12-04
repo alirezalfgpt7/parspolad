@@ -128,7 +128,6 @@ export const HomepageContentSettingsEditor: React.FC<HomepageContentSettingsEdit
         onChange={setSelectedSection}
         label="انتخاب سکشن صفحهٔ خانه"
         placeholder="یک سکشن را انتخاب کنید..."
-        searchPlaceholder="جست‌وجوی سکشن‌ها..."
       />
 
       {selectedSection === 'performance' && (

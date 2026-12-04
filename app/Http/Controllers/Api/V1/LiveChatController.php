@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Controller;
 use App\Models\LiveChatConversation;
 use App\Models\LiveChatMessage;
+use App\Services\InAppNotificationService;
 use App\Services\NotificationEventDispatcher;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -13,8 +14,11 @@ use Illuminate\Support\Str;
 
 class LiveChatController extends Controller
 {
-    public function start(Request $request, NotificationEventDispatcher $notifications): JsonResponse
-    {
+    public function start(
+        Request $request,
+        NotificationEventDispatcher $notifications,
+        InAppNotificationService $inAppNotifications,
+    ): JsonResponse {
         $data = $request->validate([
             'customer_name' => ['nullable', 'string', 'max:120'],
         ]);
@@ -41,6 +45,14 @@ class LiveChatController extends Controller
             'name' => $conversation->customer_name,
             'conversation_id' => $conversation->id,
         ]);
+        $inAppNotifications->notifyUsersWithPermissions(
+            eventKey: 'live_chat_started',
+            permissions: ['messages.view', 'messages.manage'],
+            titleFa: 'گفتگوی آنلاین جدید',
+            titleEn: 'New live chat',
+            bodyFa: "گفتگوی تازه‌ای از {$conversation->customer_name} آغاز شد (شناسه {$conversation->id}).",
+            bodyEn: "A new conversation was started by {$conversation->customer_name} (ID {$conversation->id}).",
+        );
 
         return response()->json([
             'data' => [
@@ -73,6 +85,7 @@ class LiveChatController extends Controller
         Request $request,
         LiveChatConversation $conversation,
         NotificationEventDispatcher $notifications,
+        InAppNotificationService $inAppNotifications,
     ): JsonResponse {
         $this->authorizeVisitor($request, $conversation);
         abort_if($conversation->status === 'closed', 409, 'این گفتگو بسته شده است.');
@@ -98,6 +111,14 @@ class LiveChatController extends Controller
             'conversation_id' => $conversation->id,
             'message' => $message->body,
         ]);
+        $inAppNotifications->notifyUsersWithPermissions(
+            eventKey: 'live_chat_message_received',
+            permissions: ['messages.view', 'messages.manage'],
+            titleFa: 'پیام تازه در گفتگوی آنلاین',
+            titleEn: 'New live chat message',
+            bodyFa: "{$conversation->customer_name}: {$message->body}",
+            bodyEn: "{$conversation->customer_name}: {$message->body}",
+        );
 
         return response()->json(['data' => $this->messageData($message)], 201)
             ->header('Cache-Control', 'no-store, private');

@@ -71,9 +71,8 @@ describe('separate contract and license admin pages', () => {
     await screen.findByText('پیمان نمونه');
     expect(apiRequest).toHaveBeenCalledWith(expect.stringContaining('per_page=10'));
 
-    fireEvent.change(screen.getByRole('combobox', { name: 'تعداد ردیف در هر صفحه' }), {
-      target: { value: '20' },
-    });
+    fireEvent.click(screen.getByRole('combobox', { name: 'تعداد ردیف در هر صفحه' }));
+    fireEvent.click(screen.getByRole('option', { name: '20' }));
     await waitFor(() => {
       expect(apiRequest).toHaveBeenCalledWith(expect.stringContaining('per_page=20'));
     });

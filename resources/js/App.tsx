@@ -55,6 +55,7 @@ const NotificationsPage = lazy(() => import('./pages/admin/ProfileNotificationsP
 const ProfilePage = lazy(() => import('./pages/admin/ProfileNotificationsPage.tsx').then((module) => ({ default: module.ProfilePage })));
 const ProjectsAdminPage = lazy(() => import('./pages/admin/ProjectsAdminPage.tsx').then((module) => ({ default: module.ProjectsAdminPage })));
 const ReportsLogsAdminPage = lazy(() => import('./pages/admin/ReportsLogsAdminPage.tsx').then((module) => ({ default: module.ReportsLogsAdminPage })));
+const DataTransferAdminPage = lazy(() => import('./pages/admin/DataTransferAdminPage.tsx').then((module) => ({ default: module.DataTransferAdminPage })));
 const SettingsAdminPage = lazy(() => import('./pages/admin/SettingsAdminPage.tsx').then((module) => ({ default: module.SettingsAdminPage })));
 const SliderAdminPage = lazy(() => import('./pages/admin/SliderAdminPage.tsx').then((module) => ({ default: module.SliderAdminPage })));
 const ThemeAdminPage = lazy(() => import('./pages/admin/ThemeAdminPage.tsx').then((module) => ({ default: module.ThemeAdminPage })));
@@ -172,6 +173,7 @@ export default function App() {
               <Route path="live-chat" element={<LiveChatAdminPage />} />
               <Route path="users" element={<UsersRolesAdminPage />} />
               <Route path="reports" element={<ReportsLogsAdminPage />} />
+              <Route path="data-transfer" element={<DataTransferAdminPage />} />
               <Route path="settings" element={<SettingsAdminPage />} />
               <Route path="profile" element={<ProfilePage />} />
               <Route path="notifications" element={<NotificationsPage />} />

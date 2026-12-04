@@ -127,10 +127,7 @@ class ThemePreset extends Model
         ];
 
         foreach ($presets as $preset) {
-            self::query()->updateOrCreate(
-                ['slug' => $preset['slug']],
-                $preset,
-            );
+            self::query()->firstOrCreate(['slug' => $preset['slug']], $preset);
         }
     }
 }

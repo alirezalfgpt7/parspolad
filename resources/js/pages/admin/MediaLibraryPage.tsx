@@ -1,17 +1,19 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Copy, FileText, Image as ImageIcon, LoaderCircle, Lock, Pencil, Save, Trash2, Unlock } from 'lucide-react';
+import { Copy, FileText, Image as ImageIcon, LoaderCircle, Lock, Pencil, Search, Trash2, Unlock } from 'lucide-react';
 import { apiRequest, mediaUrl } from '../../services/api.ts';
 import { useAppStore } from '../../store/useAppStore.ts';
 import type { MediaFile } from '../../types/index.ts';
 import { isVideoMediaUrl } from '../../utils/brandingDefaults.ts';
 import { FileUploader } from '../../components/ui/FileUploader.tsx';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog.tsx';
-import { Pagination } from '../../components/ui/Pagination.tsx';
 import { Modal } from '../../components/ui/Modal.tsx';
+import { Pagination } from '../../components/ui/Pagination.tsx';
+import { SearchableSelect } from '../../components/ui/SearchableSelect.tsx';
 import { AdminPageHeader } from '../../components/admin/AdminPageHeader.tsx';
 import { MediaThumbnail } from '../../components/admin/MediaThumbnail.tsx';
 import { MediaOptimizerTab } from '../../components/admin/MediaOptimizerTab.tsx';
 import { AnimatedTabsEffect } from '../../components/effects/AnimatedTabsEffect.tsx';
+import { TabbedFormModal, TabbedFormPanel } from '../../components/admin/TabbedFormModal.tsx';
 
 type MediaTypeFilter = 'all' | 'images' | 'gifs' | 'videos' | 'documents' | 'other';
 type MediaSort = 'newest' | 'largest';
@@ -109,6 +111,15 @@ export const MediaLibraryPage: React.FC = () => {
   const saveMetadata = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!editingFile) return;
+    if (
+      !editForm.name.trim()
+      || editForm.name.length > 255
+      || editForm.alt_text.length > 255
+      || editForm.description.length > 5000
+    ) {
+      addToast('error', 'نام فایل الزامی است و طول نام یا توضیحات از حد مجاز بیشتر است.');
+      return;
+    }
     setSavingMetadata(true);
     try {
       await apiRequest(`/admin/media/${editingFile.id}`, {
@@ -158,38 +169,36 @@ export const MediaLibraryPage: React.FC = () => {
 
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="flex flex-wrap gap-3">
-          <label className="space-y-1 text-xs font-semibold text-(--theme-text-muted)">
-            <span>دسته‌بندی</span>
-            <select
+          <SearchableSelect
+              label="دسته‌بندی"
               value={typeFilter}
-              onChange={(event) => {
-                setTypeFilter(event.target.value as MediaTypeFilter);
+              onChange={(value) => {
+                setTypeFilter(value as MediaTypeFilter);
                 setPage(1);
               }}
-              className="block rounded-xl border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text)"
-            >
-              <option value="all">همهٔ فایل‌ها</option>
-              <option value="images">تصاویر</option>
-              <option value="gifs">GIF متحرک</option>
-              <option value="videos">ویدئوها</option>
-              <option value="documents">اسناد و آرشیوها</option>
-              <option value="other">سایر فایل‌ها</option>
-            </select>
-          </label>
-          <label className="space-y-1 text-xs font-semibold text-(--theme-text-muted)">
-            <span>مرتب‌سازی</span>
-            <select
+              options={[
+                { value: 'all', label: 'همهٔ فایل‌ها' },
+                { value: 'images', label: 'تصاویر' },
+                { value: 'gifs', label: 'GIF متحرک' },
+                { value: 'videos', label: 'ویدئوها' },
+                { value: 'documents', label: 'اسناد و آرشیوها' },
+                { value: 'other', label: 'سایر فایل‌ها' },
+              ]}
+              compact
+          />
+          <SearchableSelect
+              label="مرتب‌سازی"
               value={sort}
-              onChange={(event) => {
-                setSort(event.target.value as MediaSort);
+              onChange={(value) => {
+                setSort(value as MediaSort);
                 setPage(1);
               }}
-              className="block rounded-xl border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text)"
-            >
-              <option value="newest">جدیدترین ابتدا</option>
-              <option value="largest">بزرگ‌ترین ابتدا</option>
-            </select>
-          </label>
+              options={[
+                { value: 'newest', label: 'جدیدترین ابتدا' },
+                { value: 'largest', label: 'بزرگ‌ترین ابتدا' },
+              ]}
+              compact
+          />
         </div>
         <span className="text-xs text-(--theme-text-muted)">{total.toLocaleString('fa-IR')} فایل</span>
       </div>
@@ -309,13 +318,20 @@ export const MediaLibraryPage: React.FC = () => {
       </div>
       )}
       {!loading && <Pagination page={page} lastPage={lastPage} onChange={setPage} />}
-      <Modal
+      <TabbedFormModal
         open={Boolean(editingFile)}
         onClose={() => setEditingFile(null)}
         title="ویرایش مشخصات رسانه و سئو"
-        size="md"
+        tabs={[
+          { id: 'file', label: 'اطلاعات فایل', icon: <FileText className="h-4 w-4" /> },
+          { id: 'seo', label: 'دسترس‌پذیری و توضیحات', icon: <Search className="h-4 w-4" /> },
+        ]}
+        onSubmit={saveMetadata}
+        submitLabel="ذخیره مشخصات"
+        saving={savingMetadata}
       >
-        <form onSubmit={saveMetadata} className="space-y-4">
+        <TabbedFormPanel id="file">
+          <div className="space-y-4">
           <label className="block space-y-1">
             <span className="text-xs font-semibold text-(--theme-text)">پیوند فایل در کتابخانه</span>
             <div className="flex items-center gap-2">
@@ -362,6 +378,10 @@ export const MediaLibraryPage: React.FC = () => {
               className="w-full rounded-xl border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text)"
             />
           </label>
+          </div>
+        </TabbedFormPanel>
+        <TabbedFormPanel id="seo">
+          <div className="space-y-4">
           <label className="block space-y-1">
             <span className="text-xs font-semibold text-(--theme-text)">متن جایگزین تصویر (Alt)</span>
             <input
@@ -383,16 +403,9 @@ export const MediaLibraryPage: React.FC = () => {
               className="w-full rounded-xl border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder)"
             />
           </label>
-          <button
-            type="submit"
-            disabled={savingMetadata}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-(--theme-btn-bg) px-4 py-2.5 text-xs font-semibold text-(--theme-btn-text) transition hover:bg-(--theme-btn-hover) disabled:opacity-60"
-          >
-            <Save className="h-4 w-4" />
-            {savingMetadata ? 'در حال ذخیره...' : 'ذخیره مشخصات'}
-          </button>
-        </form>
-      </Modal>
+          </div>
+        </TabbedFormPanel>
+      </TabbedFormModal>
       <Modal
         open={Boolean(previewFile)}
         onClose={() => {

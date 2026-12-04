@@ -806,17 +806,24 @@ export const ContentRecordsAdminPage: React.FC<ContentRecordsAdminPageProps> = (
                           <span className="text-sm font-medium">فعال / Active</span>
                         </span>
                       ) : field.type === 'select' ? (
-                        <select
-                          {...register(field.name)}
-                          className="h-11 w-full rounded-xl border border-(--theme-input-border) bg-(--theme-input-bg) px-3 text-sm font-normal text-(--theme-input-text) outline-none transition focus:border-(--theme-primary) focus:ring-2 focus:ring-(--theme-primary)/15"
-                        >
-                          {(!field.required || field.name === 'article_category_id') && <option value="">انتخاب کنید / Select</option>}
-                          {(field.options ?? []).map((option) => (
-                            <option key={option.value} value={option.value}>
-                              {option.label_fa} · {option.label_en}
-                            </option>
-                          ))}
-                        </select>
+                        <>
+                          <SearchableSelect
+                            ariaLabel={field.label_fa}
+                            value={String(watch(field.name) ?? '')}
+                            onChange={(value) => setValue(field.name, value, { shouldDirty: true, shouldValidate: true })}
+                            options={[
+                              ...((!field.required || field.name === 'article_category_id')
+                                ? [{ value: '', label: 'انتخاب کنید / Select' }]
+                                : []),
+                              ...(field.options ?? []).map((option) => ({
+                                value: option.value,
+                                label: `${option.label_fa} · ${option.label_en}`,
+                              })),
+                            ]}
+                            allowClear={!field.required}
+                          />
+                          <input type="hidden" {...register(field.name)} value={String(watch(field.name) ?? '')} />
+                        </>
                       ) : field.type === 'richtext' ? (
                         <RichTextEditor
                           value={String(watch(field.name) ?? '')}

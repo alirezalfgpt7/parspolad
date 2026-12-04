@@ -4,6 +4,7 @@ import { apiRequest } from '../../services/api.ts';
 import { useAppStore } from '../../store/useAppStore.ts';
 import type { Menu, MenuItem } from '../../types/index.ts';
 import { FileUploader } from '../../components/ui/FileUploader.tsx';
+import { SearchableSelect } from '../../components/ui/SearchableSelect.tsx';
 import { DynamicLucideIcon, LUCIDE_ICON_REGISTRY } from '../../components/ui/LucideIconMap.tsx';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog.tsx';
 import { AdminPageHeader } from '../../components/admin/AdminPageHeader.tsx';
@@ -315,23 +316,23 @@ export const MegaMenuAdminPage: React.FC = () => {
                   <span className="block">نشانی لینک *</span>
                   <input dir="ltr" value={item.url} onChange={(e) => updateItem(idx, { url: e.target.value })} placeholder="/url" className="w-full min-w-0 rounded-xl border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder)" />
                 </label>
-                <label className="block min-w-0 space-y-1 text-xs font-medium text-(--theme-text)">
+                <div className="block min-w-0 space-y-1 text-xs font-medium text-(--theme-text)">
                   <span className="block">آیکن</span>
-                  <span className="flex min-w-0 items-center gap-2 rounded-xl border border-(--theme-input-border) bg-(--theme-input-bg) px-2.5">
+                  <div className="flex min-w-0 items-center gap-2 rounded-xl border border-(--theme-input-border) bg-(--theme-input-bg) px-2.5">
                     <DynamicLucideIcon name={item.icon || undefined} fallback="Layers" className="h-4 w-4 shrink-0 text-(--theme-primary-ink)" />
-                    <select
-                      aria-label={`آیکن ${item.title_fa}`}
+                    <SearchableSelect
+                      ariaLabel={`آیکن ${item.title_fa}`}
                       value={item.icon || ''}
-                      onChange={(event) => updateItem(idx, { icon: event.target.value || null })}
-                      className="min-w-0 flex-1 bg-transparent py-2 text-xs text-(--theme-input-text) outline-none"
-                    >
-                      <option value="">بدون آیکن</option>
-                      {Object.entries(LUCIDE_ICON_REGISTRY).map(([name, entry]) => (
-                        <option key={name} value={name}>{entry.label}</option>
-                      ))}
-                    </select>
-                  </span>
-                </label>
+                      onChange={(value) => updateItem(idx, { icon: value || null })}
+                      options={[
+                        { value: '', label: 'بدون آیکن' },
+                        ...Object.entries(LUCIDE_ICON_REGISTRY).map(([name, entry]) => ({ value: name, label: entry.label })),
+                      ]}
+                      compact
+                      className="min-w-0 flex-1"
+                    />
+                  </div>
+                </div>
                 <div className="flex items-center justify-end gap-2">
                   <button type="button" onClick={() => setDeleteTarget({ type: 'root', index: idx })} aria-label="حذف آیتم اصلی" className="rounded-xl p-2 text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/30">
                     <Trash2 className="h-4 w-4" />

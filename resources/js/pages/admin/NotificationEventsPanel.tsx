@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { BellRing, Check, Mail, MessageSquareText, Pencil, Plus, Send, Trash2, Users, X } from 'lucide-react';
 import { apiRequest } from '../../services/api.ts';
 import { DataTable, type Column } from '../../components/ui/DataTable.tsx';
+import { SearchableSelect } from '../../components/ui/SearchableSelect.tsx';
 
 interface NotificationRecipient {
   id: number;
@@ -312,6 +313,7 @@ export const NotificationEventsPanel: React.FC<NotificationEventsPanelProps> = (
             <div>
               <h2 className="text-sm font-bold text-(--theme-text)">قواعد اعلان رویدادها</h2>
               <p className="mt-1 text-xs leading-5 text-(--theme-text-muted)">رویداد را انتخاب کنید، کانال‌ها و مخاطبان را تعیین و متن قابل‌جایگذاری تنظیم کنید.</p>
+              <p className="mt-1 text-xs leading-5 text-(--theme-text-muted)">اعلان داخل پنل برای کاربران فعالِ عضو سایت با مجوز مرتبط، خودکار ثبت می‌شود؛ برای اعضای شرکت بدون حساب پنل، رویداد و گیرندهٔ ایمیل یا پیامک را اینجا تنظیم کنید.</p>
             </div>
           </div>
           <div className="flex flex-wrap gap-2 text-[11px] font-semibold">
@@ -400,10 +402,16 @@ export const NotificationEventsPanel: React.FC<NotificationEventsPanelProps> = (
           <input required value={recipientForm.name} onChange={(event) => setRecipientForm({ ...recipientForm, name: event.target.value })} placeholder="نام مخاطب" aria-label="نام مخاطب" className={inputClass} />
           <input dir="ltr" type="email" value={recipientForm.email} onChange={(event) => setRecipientForm({ ...recipientForm, email: event.target.value })} placeholder="ایمیل" aria-label="ایمیل مخاطب" className={inputClass} />
           <input dir="ltr" value={recipientForm.phone} onChange={(event) => setRecipientForm({ ...recipientForm, phone: event.target.value })} placeholder="شماره تماس" aria-label="شماره تماس مخاطب" className={inputClass} />
-          <select value={recipientForm.group_id} onChange={(event) => setRecipientForm({ ...recipientForm, group_id: event.target.value })} aria-label="گروه مخاطب" className={inputClass}>
-            <option value="">بدون گروه</option>
-            {data.groups.map((group) => <option key={group.id} value={group.id}>{group.name_fa}</option>)}
-          </select>
+          <SearchableSelect
+            ariaLabel="گروه مخاطب"
+            value={recipientForm.group_id}
+            onChange={(group_id) => setRecipientForm({ ...recipientForm, group_id })}
+            options={[
+              { value: '', label: 'بدون گروه' },
+              ...data.groups.map((group) => ({ value: String(group.id), label: group.name_fa })),
+            ]}
+            compact
+          />
           <div className="flex flex-wrap items-center gap-2">
             <label className="flex items-center gap-2 text-xs text-(--theme-text)"><input type="checkbox" checked={recipientForm.is_active} onChange={(event) => setRecipientForm({ ...recipientForm, is_active: event.target.checked })} className="h-4 w-4 accent-(--theme-primary)" /> فعال</label>
             <button type="submit" disabled={savingRecipient} className="inline-flex min-h-9 items-center gap-2 rounded-lg bg-(--theme-btn-bg) px-3 py-2 text-xs font-semibold text-(--theme-btn-text) hover:bg-(--theme-btn-hover) disabled:opacity-50">{savingRecipient ? 'ذخیره...' : editingRecipientId ? 'ذخیره ویرایش' : 'افزودن'}</button>
@@ -435,7 +443,16 @@ export const NotificationEventsPanel: React.FC<NotificationEventsPanelProps> = (
           <div><h2 className="text-sm font-bold text-(--theme-text)">ارسال پیام سفارشی</h2><p className="mt-1 text-xs text-(--theme-text-muted)">برای یک مخاطب یا چند نفر از دفترچه، پیام ایمیل یا پیامک صف کنید.</p></div>
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
-          <label className="space-y-1.5 text-xs font-semibold text-(--theme-text)"><span>کانال ارسال</span><select value={sendChannel} onChange={(event) => setSendChannel(event.target.value as 'email' | 'sms')} className={inputClass}><option value="email">ایمیل</option><option value="sms">پیامک</option></select></label>
+          <SearchableSelect
+            label="کانال ارسال"
+            value={sendChannel}
+            onChange={(value) => setSendChannel(value as 'email' | 'sms')}
+            options={[
+              { value: 'email', label: 'ایمیل' },
+              { value: 'sms', label: 'پیامک' },
+            ]}
+            compact
+          />
           <label className="space-y-1.5 text-xs font-semibold text-(--theme-text)"><span>مخاطبان فعال</span><select multiple value={sendRecipientIds.map(String)} onChange={(event) => setSendRecipientIds(Array.from(event.target.selectedOptions, (option) => Number(option.value)))} className={`${inputClass} min-h-24`} aria-label="انتخاب مخاطبان پیام سفارشی">{activeRecipients.map((recipient) => <option key={recipient.id} value={recipient.id}>{recipient.name}{recipient.group?.name_fa ? ` — ${recipient.group.name_fa}` : ''}</option>)}</select></label>
         </div>
         {sendChannel === 'email' && <label className="block space-y-1.5 text-xs font-semibold text-(--theme-text)"><span>موضوع ایمیل</span><input value={sendSubject} onChange={(event) => setSendSubject(event.target.value)} className={inputClass} /></label>}

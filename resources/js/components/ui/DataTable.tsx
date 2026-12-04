@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { ArrowDown, ArrowUp, ArrowUpDown, Columns3, Search } from 'lucide-react';
+import { SearchableSelect } from './SearchableSelect.tsx';
 import { Pagination } from './Pagination.tsx';
 
 export type TableSortDirection = 'asc' | 'desc';
@@ -316,22 +317,23 @@ export function DataTable<T>({
               </label>
             )}
             {pageSizeOptions.length > 0 && (
-              <label className="flex shrink-0 items-center gap-2 text-xs text-(--theme-text-muted)">
+              <div className="flex shrink-0 items-center gap-2 text-xs text-(--theme-text-muted)">
                 <span>ردیف در صفحه</span>
-                <select
-                  value={activePageSize}
-                  onChange={(event) => {
-                    const nextPageSize = Number(event.target.value);
-                    if (onPageSizeChange) onPageSizeChange(nextPageSize);
-                    else setUncontrolledPageSize(nextPageSize);
-                    handlePageChange(1);
-                  }}
-                  className="min-w-16 rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-2.5 py-2 font-semibold text-(--theme-input-text) outline-none focus:border-(--theme-primary)"
-                  aria-label="تعداد ردیف در هر صفحه"
-                >
-                  {pageSizeOptions.map((size) => <option key={size} value={size}>{size}</option>)}
-                </select>
-              </label>
+                <div className="w-20">
+                  <SearchableSelect
+                    ariaLabel="تعداد ردیف در هر صفحه"
+                    value={String(activePageSize)}
+                    onChange={(value) => {
+                      const nextPageSize = Number(value);
+                      if (onPageSizeChange) onPageSizeChange(nextPageSize);
+                      else setUncontrolledPageSize(nextPageSize);
+                      handlePageChange(1);
+                    }}
+                    options={pageSizeOptions.map((size) => ({ value: String(size), label: String(size) }))}
+                    compact
+                  />
+                </div>
+              </div>
             )}
             {hasColumnChooser && (
               <details className="relative shrink-0">

@@ -689,7 +689,7 @@ export const SettingsAdminPage: React.FC = () => {
                 })}
                 className="min-w-0 rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder)"
               />
-              <label
+              <div
                 className="flex min-w-0 items-center gap-2 rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-2.5"
                 style={{
                   color: settings.site.info_bar_phone_sync_with_theme !== false
@@ -698,20 +698,18 @@ export const SettingsAdminPage: React.FC = () => {
                 }}
               >
                 <DynamicLucideIcon name={settings.site.info_bar_phone_icon || 'Phone'} className="h-4 w-4 shrink-0" />
-                <select
-                  aria-label="آیکن شماره تلفن"
+                <SearchableSelect
+                  ariaLabel="آیکن شماره تلفن"
                   value={settings.site.info_bar_phone_icon || 'Phone'}
-                  onChange={(event) => setSettings({
+                  onChange={(value) => setSettings({
                     ...settings,
-                    site: { ...settings.site, info_bar_phone_icon: event.target.value },
+                    site: { ...settings.site, info_bar_phone_icon: value },
                   })}
-                  className="min-w-0 flex-1 bg-(--theme-input-bg) py-2 text-xs text-(--theme-input-text) outline-none"
-                >
-                  {Object.entries(LUCIDE_ICON_REGISTRY).map(([name, entry]) => (
-                    <option key={name} value={name}>{entry.label}</option>
-                  ))}
-                </select>
-              </label>
+                  options={Object.entries(LUCIDE_ICON_REGISTRY).map(([name, entry]) => ({ value: name, label: entry.label }))}
+                  compact
+                  className="min-w-0 flex-1"
+                />
+              </div>
               <label className="flex items-center gap-2 whitespace-nowrap text-xs text-(--theme-text)">
                 <input
                   type="checkbox"
@@ -772,7 +770,7 @@ export const SettingsAdminPage: React.FC = () => {
                     placeholder="https://..."
                     className="min-w-0 rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder)"
                   />
-                  <label
+                  <div
                     className="flex min-w-0 items-center gap-2 rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-2.5"
                     style={{
                       color: link.sync_with_theme === false
@@ -781,17 +779,15 @@ export const SettingsAdminPage: React.FC = () => {
                     }}
                   >
                     <DynamicLucideIcon name={link.icon} fallback="Globe" className="h-4 w-4 shrink-0" />
-                    <select
-                      aria-label={`آیکن ${link.name}`}
+                    <SearchableSelect
+                      ariaLabel={`آیکن ${link.name}`}
                       value={link.icon}
-                      onChange={(event) => updateSocialLink(link.id, { icon: event.target.value })}
-                      className="min-w-0 flex-1 bg-(--theme-input-bg) py-2 text-xs text-(--theme-input-text) outline-none"
-                    >
-                      {Object.entries(LUCIDE_ICON_REGISTRY).map(([name, entry]) => (
-                        <option key={name} value={name}>{entry.label}</option>
-                      ))}
-                    </select>
-                  </label>
+                      onChange={(value) => updateSocialLink(link.id, { icon: value })}
+                      options={Object.entries(LUCIDE_ICON_REGISTRY).map(([name, entry]) => ({ value: name, label: entry.label }))}
+                      compact
+                      className="min-w-0 flex-1"
+                    />
+                  </div>
                   <label className="flex items-center gap-2 whitespace-nowrap text-xs text-(--theme-text)">
                     <input
                       type="checkbox"
@@ -889,26 +885,26 @@ export const SettingsAdminPage: React.FC = () => {
               پاک‌سازی خودکار روزانه اجرا می‌شود و گزارش‌های قدیمی‌تر از بازه انتخابی حذف می‌شوند. اجرای زمان‌بندی‌شده نیازمند فعال بودن زمان‌بند Laravel روی سرور است.
             </p>
           </div>
-          <label className="block max-w-md space-y-1.5 text-xs font-semibold text-(--theme-text)">
-            <span>حفظ لاگ‌ها برای</span>
-            <select
-              value={settings.logs?.activity_logs_retention_months ?? 12}
-              onChange={(event) =>
+          <SearchableSelect
+              label="حفظ لاگ‌ها برای"
+              value={String(settings.logs?.activity_logs_retention_months ?? 12)}
+              onChange={(value) =>
                 setSettings({
                   ...settings,
                   logs: {
-                    activity_logs_retention_months: Number(event.target.value) as 1 | 3 | 6 | 12,
+                    activity_logs_retention_months: Number(value) as 1 | 3 | 6 | 12,
                   },
                 })
               }
-              className="w-full rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) outline-none transition focus:border-(--theme-primary)"
-            >
-              <option value={1}>۱ ماه</option>
-              <option value={3}>۳ ماه</option>
-              <option value={6}>۶ ماه</option>
-              <option value={12}>۱ سال</option>
-            </select>
-          </label>
+              options={[
+                { value: '1', label: '۱ ماه' },
+                { value: '3', label: '۳ ماه' },
+                { value: '6', label: '۶ ماه' },
+                { value: '12', label: '۱ سال' },
+              ]}
+              compact
+              className="max-w-md"
+          />
         </EffectTabPanel>
         </SettingsSection>
       )}
@@ -1011,18 +1007,17 @@ export const SettingsAdminPage: React.FC = () => {
           <textarea dir="ltr" value={settings.seo.meta_description_en || ''} onChange={(e) => setSettings({ ...settings, seo: { ...settings.seo, meta_description_en: e.target.value } })} placeholder="Meta description (English)" rows={3} className="rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none transition focus:border-(--theme-primary)" />
           <input value={settings.seo.keywords || ''} onChange={(e) => setSettings({ ...settings, seo: { ...settings.seo, keywords: e.target.value } })} placeholder="کلمات کلیدی (فارسی)" className="rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none transition focus:border-(--theme-primary)" />
           <input dir="ltr" value={settings.seo.keywords_en || ''} onChange={(e) => setSettings({ ...settings, seo: { ...settings.seo, keywords_en: e.target.value } })} placeholder="SEO keywords (English)" className="rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none transition focus:border-(--theme-primary)" />
-          <label className="flex flex-col gap-1 text-xs font-medium text-(--theme-text)">
-            <span>سیاست نمایه‌سازی موتورهای جستجو</span>
-            <select
+          <SearchableSelect
+              label="سیاست نمایه‌سازی موتورهای جستجو"
               value={settings.seo.robots || 'index,follow'}
-              onChange={(e) => setSettings({ ...settings, seo: { ...settings.seo, robots: e.target.value as SiteSettings['seo']['robots'] } })}
-              className="rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) outline-none transition focus:border-(--theme-primary)"
-            >
-              <option value="index,follow">نمایه‌سازی و دنبال‌کردن پیوندها</option>
-              <option value="noindex,follow">عدم نمایه‌سازی، دنبال‌کردن پیوندها</option>
-              <option value="noindex,nofollow">عدم نمایه‌سازی و دنبال‌کردن پیوندها</option>
-            </select>
-          </label>
+              onChange={(value) => setSettings({ ...settings, seo: { ...settings.seo, robots: value as SiteSettings['seo']['robots'] } })}
+              options={[
+                { value: 'index,follow', label: 'نمایه‌سازی و دنبال‌کردن پیوندها' },
+                { value: 'noindex,follow', label: 'عدم نمایه‌سازی، دنبال‌کردن پیوندها' },
+                { value: 'noindex,nofollow', label: 'عدم نمایه‌سازی و دنبال‌کردن پیوندها' },
+              ]}
+              compact
+          />
           <div className="sm:col-span-2">
             <MediaUrlField
               label="تصویر پیش‌نمایش اشتراک‌گذاری و شبکه‌های اجتماعی (OG Image)"

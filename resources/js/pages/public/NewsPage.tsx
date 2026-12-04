@@ -455,7 +455,6 @@ export const NewsPage: React.FC = () => {
                   setArticlePage(1);
                 }}
                 placeholder={language === 'fa' ? 'همهٔ دسته‌ها' : 'All categories'}
-                searchPlaceholder={language === 'fa' ? 'جستجوی دسته...' : 'Search categories...'}
                 allowClear
               />
             </div>

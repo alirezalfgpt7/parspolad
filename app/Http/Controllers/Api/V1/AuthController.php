@@ -8,6 +8,7 @@ use App\Http\Requests\Auth\LoginRequest;
 use App\Http\Resources\UserResource;
 use App\Models\Setting;
 use App\Models\User;
+use App\Rules\CaptchaAnswer;
 use App\Services\NotificationEventDispatcher;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -71,8 +72,8 @@ class AuthController extends Controller
             'phone' => ['nullable', 'string', 'max:30'],
             'password' => ['required', 'string', Password::min(8)],
             'website' => ['prohibited'],
-            'captcha_key' => ['required', 'string', 'max:512'],
-            'captcha' => ['required', 'string', 'max:20', 'captcha_api:'.$request->input('captcha_key').',public'],
+            'captcha_key' => ['required', 'string', 'size:48', 'alpha_num'],
+            'captcha' => ['bail', 'required', 'string', 'max:20', new CaptchaAnswer($request->input('captcha_key'))],
         ]);
         unset($data['captcha'], $data['captcha_key'], $data['website']);
 

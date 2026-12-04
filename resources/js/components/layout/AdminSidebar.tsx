@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import {
   Award,
+  ArrowLeftRight,
   Bell,
   Building2,
   ChevronDown,
@@ -42,6 +43,7 @@ export interface AdminNavItem {
   label_fa: string;
   label_en: string;
   icon: LucideIcon;
+  requiredPermission?: string;
 }
 
 interface AdminNavGroup {
@@ -79,6 +81,7 @@ export const adminNavGroups: AdminNavGroup[] = [
       { to: '/admin/content', label_fa: 'صفحات و مدیریت محتوای سایت', label_en: 'Pages & Site Content', icon: FileText },
       { to: '/admin/content-records', label_fa: 'مقادیر فیلدهای پویا', label_en: 'Dynamic Field Values', icon: Files },
       { to: '/admin/organization', label_fa: 'ساختار سازمانی و شرکا', label_en: 'Org & Partners', icon: Building2 },
+      { to: '/admin/data-transfer', label_fa: 'ورود و خروج اکسل', label_en: 'Excel Data Transfer', icon: ArrowLeftRight },
     ],
   },
   {
@@ -113,9 +116,9 @@ export const adminNavGroups: AdminNavGroup[] = [
     icon: Settings,
     items: [
       { to: '/admin/users', label_fa: 'کاربران و ماتریس نقش‌ها', label_en: 'Users & RBAC', icon: Shield },
-      { to: '/admin/reports', label_fa: 'گزارش اکسل و لاگ‌ها', label_en: 'Reports & Logs', icon: FileSpreadsheet },
+      { to: '/admin/reports', label_fa: 'لاگ‌های فعالیت سیستم', label_en: 'Activity Logs', icon: FileSpreadsheet },
       { to: '/admin/profile', label_fa: 'پروفایل و امنیت 2FA', label_en: 'Profile & 2FA', icon: UserCircle },
-      { to: '/admin/notifications', label_fa: 'مرکز اعلان‌ها', label_en: 'Notifications', icon: Bell },
+      { to: '/admin/notifications', label_fa: 'مرکز اعلان‌ها', label_en: 'Notifications', icon: Bell, requiredPermission: 'notifications.view' },
     ],
   },
 ];
@@ -132,6 +135,7 @@ interface AdminSidebarProps {
 }
 
 const SIDEBAR_GROUPS_STORAGE_KEY = 'ppa_admin_sidebar_groups';
+const SIDEBAR_SCROLL_STORAGE_KEY = 'ppa_admin_sidebar_scroll';
 
 const defaultOpenGroups = (): Record<string, boolean> =>
   Object.fromEntries(adminNavGroups.map((group) => [group.id, true]));
@@ -174,9 +178,34 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
     group.items.some((item) => item.to === location.pathname)
   );
   const previousPath = useRef(location.pathname);
+  const sidebarNavRef = useRef<HTMLElement>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const searchInputRef = useRef<HTMLInputElement>(null);
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>(readOpenGroups);
+  const sidebarScrollStorageKey = `${SIDEBAR_SCROLL_STORAGE_KEY}_${user?.id ?? 'guest'}`;
+
+  useEffect(() => {
+    const sidebarNav = sidebarNavRef.current;
+    if (!sidebarNav) return;
+
+    try {
+      const savedScrollTop = window.sessionStorage.getItem(sidebarScrollStorageKey);
+      if (savedScrollTop !== null) {
+        const scrollTop = Number(savedScrollTop);
+        if (Number.isFinite(scrollTop) && scrollTop >= 0) sidebarNav.scrollTop = scrollTop;
+      }
+    } catch (error) {
+      console.warn('Could not restore admin sidebar scroll position:', error);
+    }
+  }, [sidebarScrollStorageKey]);
+
+  const saveSidebarScroll = (event: React.UIEvent<HTMLElement>) => {
+    try {
+      window.sessionStorage.setItem(sidebarScrollStorageKey, String(event.currentTarget.scrollTop));
+    } catch (error) {
+      console.warn('Could not save admin sidebar scroll position:', error);
+    }
+  };
 
   useEffect(() => {
     if (previousPath.current === location.pathname) return;
@@ -210,6 +239,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
     .map((group) => ({
       ...group,
       items: group.items.filter((item) => {
+        if (item.requiredPermission && !user?.permissions.includes(item.requiredPermission)) return false;
         const label = language === 'fa' ? item.label_fa : item.label_en;
         return !query || label.toLocaleLowerCase().includes(query);
       }),
@@ -337,6 +367,8 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
       </div>
 
       <nav
+        ref={sidebarNavRef}
+        onScroll={saveSidebarScroll}
         className="admin-sidebar-scroll admin-sidebar-nav"
         aria-label={language === 'fa' ? 'منوی مدیریت' : 'Admin navigation'}
       >

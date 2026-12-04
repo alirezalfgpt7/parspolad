@@ -51,20 +51,25 @@ export const TabbedFormModal: React.FC<TabbedFormModalProps> = ({
   }, [open]);
 
   const activeTabLabel = tabs.find((tab) => tab.id === activeTab)?.label ?? 'اطلاعات';
+  const handleClose = () => {
+    if (!saving) onClose();
+  };
 
   return (
-    <Modal open={open} onClose={onClose} title={title} size="xl" fixedHeight>
+    <Modal open={open} onClose={handleClose} title={title} size="xl" fixedHeight mobileFullHeight>
       {loadingContent ? (
         loadingContent
       ) : (
         <form onSubmit={onSubmit} className="flex h-full min-h-0 flex-col gap-3">
-          <AnimatedTabsEffect
-            items={tabs}
-            activeId={activeTab}
-            onChange={setActiveTab}
-            ariaLabel="بخش‌های فرم"
-            className="shrink-0"
-          />
+          <div className="shrink-0 overflow-x-auto overflow-y-hidden">
+            <AnimatedTabsEffect
+              items={tabs}
+              activeId={activeTab}
+              onChange={setActiveTab}
+              ariaLabel="بخش‌های فرم"
+              className="shrink-0"
+            />
+          </div>
           <div
             role="tabpanel"
             aria-label={activeTabLabel}
@@ -74,19 +79,19 @@ export const TabbedFormModal: React.FC<TabbedFormModalProps> = ({
               {children}
             </ActiveTabContext.Provider>
           </div>
-          <div className="flex shrink-0 justify-end gap-2 border-t border-(--theme-border) pt-3">
+          <div className="flex shrink-0 flex-col-reverse gap-2 border-t border-(--theme-border) pt-3 sm:flex-row sm:justify-end">
             <button
               type="button"
-              onClick={onClose}
+              onClick={handleClose}
               disabled={saving}
-              className="rounded-lg border border-(--theme-border) bg-(--theme-surface) px-4 py-2 text-xs font-semibold text-(--theme-text) hover:bg-(--theme-surface-muted) disabled:opacity-50"
+              className="w-full rounded-lg border border-(--theme-border) bg-(--theme-surface) px-4 py-2 text-xs font-semibold text-(--theme-text) hover:bg-(--theme-surface-muted) disabled:opacity-50 sm:w-auto"
             >
               انصراف
             </button>
             <button
               type="submit"
               disabled={saving || disabled}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-(--theme-btn-bg) px-5 py-2 text-xs font-semibold text-(--theme-btn-text) hover:bg-(--theme-btn-hover) disabled:opacity-50"
+              className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-(--theme-btn-bg) px-5 py-2 text-xs font-semibold text-(--theme-btn-text) hover:bg-(--theme-btn-hover) disabled:opacity-50 sm:w-auto"
             >
               <Save className="h-4 w-4" />
               <span>{saving ? 'در حال ذخیره...' : submitLabel}</span>

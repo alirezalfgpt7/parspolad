@@ -11,6 +11,7 @@ interface ModalProps {
   children: React.ReactNode;
   size?: 'sm' | 'md' | 'lg' | 'xl';
   fixedHeight?: boolean;
+  mobileFullHeight?: boolean;
 }
 
 export const Modal: React.FC<ModalProps> = ({
@@ -20,6 +21,7 @@ export const Modal: React.FC<ModalProps> = ({
   children,
   size = 'lg',
   fixedHeight = false,
+  mobileFullHeight = false,
 }) => {
   const titleId = useId();
 
@@ -41,11 +43,15 @@ export const Modal: React.FC<ModalProps> = ({
   };
 
   return createPortal(
-    <div className="effect-modal-backdrop fixed inset-0 z-100 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs">
+    <div className={cn(
+      'effect-modal-backdrop fixed inset-0 z-100 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs',
+      mobileFullHeight && 'max-sm:p-2',
+    )}>
       <div
         className={cn(
           'theme-solid-surface effect-modal-panel flex w-full flex-col overflow-hidden rounded-2xl border border-(--theme-border) bg-(--theme-surface) text-(--theme-text) shadow-2xl',
           fixedHeight ? 'h-[63vh] max-h-[63vh]' : 'max-h-[90vh]',
+          mobileFullHeight && 'max-sm:h-[90dvh] max-sm:max-h-[90dvh]',
           sizeMap[size]
         )}
         style={{ backgroundColor: 'var(--theme-surface)', backdropFilter: 'none' }}

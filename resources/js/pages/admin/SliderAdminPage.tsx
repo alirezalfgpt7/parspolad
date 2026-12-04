@@ -379,17 +379,16 @@ export const SliderAdminPage: React.FC = () => {
             <label htmlFor="active-slider" className="block text-sm font-bold text-(--theme-text)">اسلایدر صفحه</label>
             <p className="mt-1 text-xs text-(--theme-text-muted)">صفحه‌ای را که می‌خواهید ویرایش کنید انتخاب کنید.</p>
           </div>
-          <select
-            id="active-slider"
-            aria-label="انتخاب اسلایدر"
-            value={selectedSliderId ?? ''}
-            onChange={(event) => setSelectedSliderId(Number(event.target.value) || null)}
-            className="w-full rounded-xl border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2.5 text-sm text-(--theme-input-text) outline-none focus:border-(--theme-primary) sm:max-w-md"
-          >
-            {sliders.map((item) => (
-              <option key={item.id} value={item.id}>{item.title_fa} · /{item.page_slug}</option>
-            ))}
-          </select>
+          <SearchableSelect
+            ariaLabel="انتخاب اسلایدر"
+            value={String(selectedSliderId ?? '')}
+            onChange={(value) => setSelectedSliderId(Number(value) || null)}
+            options={sliders.map((item) => ({
+              value: String(item.id),
+              label: `${item.title_fa} · /${item.page_slug}`,
+            }))}
+            className="w-full sm:max-w-md"
+          />
         </div>
       )}
 
@@ -559,16 +558,19 @@ export const SliderAdminPage: React.FC = () => {
             <div style={{ display: slideFormTab === 'content' ? 'grid' : 'none' }} className={slideFormGroupClass}>
               <div>
                 <label className={slideFormLabelClass}>مقصد پیشنهادی دکمه</label>
-                <select
+                <SearchableSelect
+                  ariaLabel="مقصد پیشنهادی دکمه"
                   value={CTA_DESTINATIONS.some((route) => route.value === editing.cta_link) ? editing.cta_link || '' : ''}
-                  onChange={(event) => setEditing({ ...editing, cta_link: event.target.value })}
-                  className={slideFormControlClass}
-                >
-                  <option value="">انتخاب از مسیرهای آماده</option>
-                  {CTA_DESTINATIONS.map((route) => (
-                    <option key={route.value} value={route.value}>{route.label} — {route.value}</option>
-                  ))}
-                </select>
+                  onChange={(value) => setEditing({ ...editing, cta_link: value })}
+                  options={[
+                    { value: '', label: 'انتخاب از مسیرهای آماده' },
+                    ...CTA_DESTINATIONS.map((route) => ({
+                      value: route.value,
+                      label: `${route.label} — ${route.value}`,
+                    })),
+                  ]}
+                  compact
+                />
                 <p className="mt-1 text-[11px] text-(--theme-text-muted)">برای مثال، «پروژه‌ها» مسیر /projects را تنظیم می‌کند.</p>
               </div>
               <div>
@@ -733,18 +735,19 @@ export const SliderAdminPage: React.FC = () => {
             <div style={{ display: slideFormTab === 'appearance' ? 'grid' : 'none' }} className="grid gap-4">
               <div>
                 <label className={slideFormLabelClass}>پوشش رنگی روی تصویر (Overlay)</label>
-                <select
+                <SearchableSelect
+                  ariaLabel="پوشش رنگی روی تصویر"
                   value={OVERLAY_PRESETS.some((preset) => preset.value === editing.overlay_gradient) ? editing.overlay_gradient || '' : ''}
-                  onChange={(event) => {
-                    if (event.target.value) setEditing({ ...editing, overlay_gradient: event.target.value });
+                  onChange={(value) => {
+                    if (value) setEditing({ ...editing, overlay_gradient: value });
                   }}
-                  className={`${slideFormControlClass} mb-2`}
-                >
-                  <option value="">گرادیان سفارشی</option>
-                  {OVERLAY_PRESETS.map((preset) => (
-                    <option key={preset.value} value={preset.value}>{preset.label}</option>
-                  ))}
-                </select>
+                  options={[
+                    { value: '', label: 'گرادیان سفارشی' },
+                    ...OVERLAY_PRESETS.map((preset) => ({ value: preset.value, label: preset.label })),
+                  ]}
+                  compact
+                  className="mb-2"
+                />
                 <textarea rows={2} value={editing.overlay_gradient || ''} onChange={(event) => setEditing({ ...editing, overlay_gradient: event.target.value })} dir="ltr" aria-label="CSS گرادیان پوشش اسلاید" className="w-full rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-xs text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none focus:border-(--theme-primary)" />
               </div>
             </div>

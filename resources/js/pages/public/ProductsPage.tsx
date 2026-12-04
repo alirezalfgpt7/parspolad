@@ -63,7 +63,6 @@ export const ProductsPage: React.FC = () => {
               setPage(1);
             }}
             placeholder={language === 'fa' ? 'همه دسته‌های تجهیزاتی' : 'All equipment categories'}
-            searchPlaceholder={language === 'fa' ? 'جستجوی دسته...' : 'Search categories...'}
             label={language === 'fa' ? 'فیلتر سریع' : 'Quick filter'}
             allowClear
           />

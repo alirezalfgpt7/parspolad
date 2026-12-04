@@ -1,5 +1,5 @@
-import { fireEvent, render, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   defaultHomepageSectionsSettings,
   defaultPublicListingLimits,
@@ -7,6 +7,8 @@ import {
 import { HomepageSectionsSettingsEditor } from './HomepageSectionsSettingsEditor.tsx';
 
 describe('HomepageSectionsSettingsEditor', () => {
+  afterEach(cleanup);
+
   it('searches public pages and edits their per-page display count', () => {
     const onChange = vi.fn();
     const onPublicListingLimitsChange = vi.fn();
@@ -20,11 +22,11 @@ describe('HomepageSectionsSettingsEditor', () => {
     );
 
     expect(screen.queryByRole('checkbox', { name: 'نمایش این بخش در صفحهٔ خانه' })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'انتخاب کنید...' }));
+    fireEvent.click(screen.getByRole('combobox', { name: 'انتخاب بخش یا صفحه' }));
     expect(container.querySelector('.theme-popover ul li button')?.textContent).toContain('شاخص‌های عملکرد');
-    fireEvent.click(screen.getByRole('button', { name: /شاخص‌های عملکرد/ }));
-    fireEvent.click(screen.getByRole('button', { name: /شاخص‌های عملکرد/ }));
-    fireEvent.click(screen.getByRole('button', { name: /زنجیرهٔ محصولات/ }));
+    fireEvent.click(screen.getByRole('option', { name: /شاخص‌های عملکرد/ }));
+    fireEvent.click(screen.getByRole('combobox', { name: 'انتخاب بخش یا صفحه' }));
+    fireEvent.click(screen.getByRole('option', { name: /زنجیرهٔ محصولات/ }));
 
     const enabled = screen.getByRole('checkbox', { name: 'نمایش این بخش در صفحهٔ خانه' });
     expect(enabled).toHaveProperty('checked', true);
@@ -34,11 +36,11 @@ describe('HomepageSectionsSettingsEditor', () => {
       products: { ...defaultHomepageSectionsSettings().products, enabled: false },
     });
 
-    fireEvent.click(screen.getByRole('button', { name: /زنجیرهٔ محصولات/ }));
-    fireEvent.change(screen.getByPlaceholderText('جست‌وجوی بخش‌ها و صفحه‌ها...'), {
+    fireEvent.click(screen.getByRole('combobox', { name: 'انتخاب بخش یا صفحه' }));
+    fireEvent.change(screen.getByPlaceholderText('جستجو ...'), {
       target: { value: 'صفحهٔ محصولات' },
     });
-    fireEvent.click(screen.getByRole('button', { name: /صفحهٔ محصولات/ }));
+    fireEvent.click(screen.getByRole('option', { name: /صفحهٔ محصولات/ }));
 
     const pageSize = screen.getByRole('spinbutton', { name: 'تعداد نمایش در هر صفحه' });
     expect(pageSize).toHaveProperty('value', '12');
@@ -61,8 +63,8 @@ describe('HomepageSectionsSettingsEditor', () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole('button', { name: 'انتخاب کنید...' }));
-    fireEvent.click(screen.getByRole('button', { name: /کارنامهٔ اجرایی/ }));
+    fireEvent.click(screen.getByRole('combobox', { name: 'انتخاب بخش یا صفحه' }));
+    fireEvent.click(screen.getByRole('option', { name: /کارنامهٔ اجرایی/ }));
 
     expect(screen.getByRole('checkbox', { name: 'نمایش این بخش در صفحهٔ خانه' })).toHaveProperty('checked', true);
     const limit = screen.getByRole('spinbutton', { name: 'تعداد نمایش' });

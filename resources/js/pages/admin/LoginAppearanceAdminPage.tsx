@@ -40,6 +40,7 @@ import { IconPicker } from '../../components/ui/IconPicker.tsx';
 import { DynamicLucideIcon } from '../../components/ui/LucideIconMap.tsx';
 import { MediaUrlField } from '../../components/ui/MediaUrlField.tsx';
 import { ColorPicker } from '../../components/ui/ColorPicker.tsx';
+import { SearchableSelect } from '../../components/ui/SearchableSelect.tsx';
 import { pickReadableForeground } from '../../utils/themeContrast.ts';
 import { AdminPageHeader } from '../../components/admin/AdminPageHeader.tsx';
 import { PreloaderSettingsEditor } from '../../components/admin/PreloaderSettingsEditor.tsx';
@@ -593,20 +594,17 @@ export const LoginAppearanceAdminPage: React.FC = () => {
                 const fontMeta = BUNDLED_FONTS.find((f) => f.key === currentKey) || BUNDLED_FONTS[0];
                 return (
                   <div key={slot.key} className="rounded-xl border border-(--theme-border) bg-(--theme-surface-muted) p-3.5">
-                    <label className="block text-xs font-bold text-(--theme-text)">
-                      {slot.label}
-                    </label>
-                    <select
+                    <SearchableSelect
+                      label={slot.label}
                       value={currentKey}
-                      onChange={(e) => setAppearanceCfg({ ...appearanceCfg, [slot.key]: e.target.value as FontFamilyKey })}
-                      className="mt-1.5 w-full rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-xs text-(--theme-input-text) outline-none focus:border-(--theme-primary)"
-                    >
-                      {BUNDLED_FONTS.map((f) => (
-                        <option key={f.key} value={f.key}>
-                          {f.label_fa}
-                        </option>
-                      ))}
-                    </select>
+                      onChange={(value) => setAppearanceCfg({ ...appearanceCfg, [slot.key]: value as FontFamilyKey })}
+                      options={BUNDLED_FONTS.map((font) => ({
+                        value: font.key,
+                        label: font.label_fa,
+                        style: { fontFamily: FONT_CSS_MAP[font.key] },
+                      }))}
+                      compact
+                    />
                     <p
                       className="mt-2.5 rounded-lg border border-(--theme-border) bg-(--theme-surface) px-3 py-2 text-sm text-(--theme-text)"
                       style={{ fontFamily: FONT_CSS_MAP[fontMeta.key] }}
@@ -629,18 +627,14 @@ export const LoginAppearanceAdminPage: React.FC = () => {
             <strong>پشتیبانی کامل از آرم و فایل‌های متحرک:</strong> برای هر بخش از سایت (نوبار، فوتر، سایدبار پنل، لاگین، ثبت‌نام، پیش‌بارگذاری، صفحه درباره ما و فاوآیکون) می‌توانید تصویر ثابت (PNG/JPG/WEBP) یا فایل متحرک (GIF، MP4، WEBM) را انتخاب کنید. لوگوی پیش‌بارگذاری و سایدبار تنظیم‌های جداگانه دارند؛ برای استفاده از یک لوگو در هر دو بخش، از دکمهٔ «استفاده از این لوگو در سایدبار هم» استفاده کنید.
           </div>
 
-          <label className="block max-w-xl space-y-1.5">
-            <span className="text-xs font-semibold text-(--theme-text)">انتخاب نوع لوگو یا فایل متحرک برای ویرایش</span>
-            <select
-              value={selectedLogoKey}
-              onChange={(event) => setSelectedLogoKey(event.target.value as LogoPlacement)}
-              className="w-full rounded-xl border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2.5 text-sm text-(--theme-input-text)"
-            >
-              {LOGO_FIELDS.map((field) => (
-                <option key={field.key} value={field.key}>{field.label}</option>
-              ))}
-            </select>
-          </label>
+          <SearchableSelect
+            label="انتخاب نوع لوگو یا فایل متحرک برای ویرایش"
+            value={selectedLogoKey}
+            onChange={(value) => setSelectedLogoKey(value as LogoPlacement)}
+            options={LOGO_FIELDS.map((field) => ({ value: field.key, label: field.label }))}
+            compact
+            className="max-w-xl"
+          />
           {LOGO_FIELDS.filter((field) => field.key === selectedLogoKey).map((field) => (
             <div key={field.key} className="space-y-2 rounded-xl border border-(--theme-border) bg-(--theme-surface-muted) p-4">
               <MediaUrlField
@@ -709,19 +703,14 @@ export const LoginAppearanceAdminPage: React.FC = () => {
           <section className="rounded-2xl border border-(--theme-card-border) bg-(--theme-card-surface) p-5 shadow-(--theme-card-shadow)">
             <h2 className="mb-4 text-base font-extrabold text-(--theme-text)">متون و لوگوی صفحات سیستمی</h2>
             <div className="space-y-4">
-              <label className="block max-w-xl space-y-1.5 text-xs">
-                <span className="font-semibold text-(--theme-text-muted)">انتخاب صفحه برای ویرایش</span>
-                <select
-                  aria-label="انتخاب صفحه سیستمی"
-                  value={selectedSystemPageKey}
-                  onChange={(event) => setSelectedSystemPageKey(event.target.value)}
-                  className="w-full rounded-xl border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2.5 text-sm text-(--theme-input-text)"
-                >
-                  {SYSTEM_PAGE_CARDS.map((card) => (
-                    <option key={card.key} value={card.key}>{card.label}</option>
-                  ))}
-                </select>
-              </label>
+              <SearchableSelect
+                label="انتخاب صفحه برای ویرایش"
+                value={selectedSystemPageKey}
+                onChange={setSelectedSystemPageKey}
+                options={SYSTEM_PAGE_CARDS.map((card) => ({ value: card.key, label: card.label }))}
+                compact
+                className="max-w-xl"
+              />
               {SYSTEM_PAGE_CARDS.filter((card) => card.key === selectedSystemPageKey).map((card) => {
                 const entry = pagesConfig[card.key] || {};
                 return (

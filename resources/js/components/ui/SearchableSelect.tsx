@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Check, ChevronDown, LoaderCircle, Search, X } from 'lucide-react';
 import { cn } from '../../utils/i18n.ts';
 
@@ -6,6 +6,7 @@ export interface SelectOption {
   value: string;
   label: string;
   sublabel?: string;
+  style?: React.CSSProperties;
 }
 
 interface SearchableSelectProps {
@@ -13,7 +14,6 @@ interface SearchableSelectProps {
   value: string;
   onChange: (value: string) => void;
   placeholder?: string;
-  searchPlaceholder?: string;
   label?: string;
   allowClear?: boolean;
   className?: string;
@@ -21,6 +21,10 @@ interface SearchableSelectProps {
   serverSearch?: boolean;
   onSearchChange?: (query: string) => void;
   searchLoading?: boolean;
+  compact?: boolean;
+  ariaLabel?: string;
+  onMouseDown?: React.MouseEventHandler<HTMLButtonElement>;
+  buttonClassName?: string;
 }
 
 export const SearchableSelect: React.FC<SearchableSelectProps> = ({
@@ -28,7 +32,6 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
   value,
   onChange,
   placeholder = 'انتخاب کنید...',
-  searchPlaceholder = 'جستجو در گزینه‌ها...',
   label,
   allowClear = false,
   className,
@@ -36,9 +39,15 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
   serverSearch = false,
   onSearchChange,
   searchLoading = false,
+  compact = false,
+  ariaLabel,
+  onMouseDown,
+  buttonClassName,
 }) => {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
+  const controlId = useId();
+  const listboxId = `${controlId}-options`;
   const containerRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
 
@@ -81,21 +90,30 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
   return (
     <div ref={containerRef} className={cn('relative min-w-0 w-full', className)}>
       {label && (
-        <label className="mb-1.5 block text-xs font-medium text-(--theme-text)">
+        <label htmlFor={controlId} className="mb-1.5 block text-xs font-medium text-(--theme-text)">
           {label}
         </label>
       )}
       <button
+        id={controlId}
         type="button"
+        role="combobox"
+        aria-label={ariaLabel ?? label}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-controls={open ? listboxId : undefined}
         disabled={disabled}
+        onMouseDown={onMouseDown}
         onClick={() => setOpen((o) => !o)}
         className={cn(
-          'flex min-h-10.5 min-w-0 w-full items-center justify-between gap-2 rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-start text-sm text-(--theme-input-text) transition-colors hover:border-(--theme-border-strong) focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--theme-primary)',
+          'flex min-w-0 w-full items-center justify-between gap-2 rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) text-start text-(--theme-input-text) transition-colors hover:border-(--theme-border-strong) focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--theme-primary)',
+          compact ? 'min-h-9 px-2.5 py-1.5 text-xs' : 'min-h-10.5 px-3 py-2 text-sm',
+          buttonClassName,
           disabled && 'cursor-not-allowed opacity-60'
         )}
       >
         <span className={cn('min-w-0 flex-1 truncate', !selected && 'text-(--theme-placeholder)')}>
-          {selected ? selected.label : placeholder}
+          <span style={selected?.style}>{selected ? selected.label : placeholder}</span>
         </span>
         <span className="flex items-center gap-1 shrink-0">
           {allowClear && value && (
@@ -124,10 +142,13 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
 
       {open && (
         <div
-          className="theme-popover absolute inset-x-0 z-50 mt-1.5 min-w-0 overflow-hidden rounded-lg border border-(--theme-border) bg-(--theme-surface) text-(--theme-text) shadow-lg"
+          className="theme-popover absolute inset-x-0 z-50 mt-1.5 min-w-28 max-w-[calc(100vw-1rem)] overflow-hidden rounded-lg border border-(--theme-border) bg-(--theme-surface) text-(--theme-text) shadow-lg"
         >
           {/* Mandatory Search Box on the First Row */}
-          <div className="flex items-center gap-2 border-b border-(--theme-border) bg-(--theme-surface-muted) px-3 py-2">
+          <div className={cn(
+            'flex items-center gap-2 border-b border-(--theme-border) bg-(--theme-surface-muted)',
+            compact ? 'px-2.5 py-1.5' : 'px-3 py-2',
+          )}>
             {searchLoading
               ? <LoaderCircle className="h-4 w-4 shrink-0 animate-spin text-(--theme-placeholder)" />
               : <Search className="h-4 w-4 shrink-0 text-(--theme-placeholder)" />}
@@ -139,11 +160,19 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
                 setQuery(e.target.value);
                 onSearchChange?.(e.target.value);
               }}
-              placeholder={searchPlaceholder}
+              placeholder="جستجو ..."
               className="w-full bg-transparent text-xs text-(--theme-input-text) placeholder:text-(--theme-placeholder) focus:outline-none"
             />
           </div>
-          <ul className="max-h-60 overflow-y-auto py-1">
+          <ul
+            id={listboxId}
+            role="listbox"
+            aria-label={ariaLabel ?? label ?? placeholder}
+            className={cn(
+              'overflow-y-auto py-1',
+              compact ? 'max-h-[min(12rem,35dvh)]' : 'max-h-60',
+            )}
+          >
             {searchLoading ? (
               <li className="px-3 py-3 text-center text-xs text-(--theme-text-muted)" role="status">
                 در حال جست‌وجو...
@@ -156,19 +185,22 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
               filtered.map((opt) => {
                 const isSelected = opt.value === value;
                 return (
-                  <li key={opt.value}>
+                  <li key={opt.value} role="presentation">
                     <button
                       type="button"
+                      role="option"
+                      aria-selected={isSelected}
                       onClick={() => {
                         onChange(opt.value);
                         setOpen(false);
                       }}
                       className={cn(
-                        'flex w-full items-center justify-between gap-2 px-3 py-2 text-start text-sm text-(--theme-text) transition-colors hover:bg-(--theme-surface-muted)',
+                        'flex w-full items-center justify-between gap-2 text-start text-(--theme-text) transition-colors hover:bg-(--theme-surface-muted)',
+                        compact ? 'px-2.5 py-1.5 text-xs' : 'px-3 py-2 text-sm',
                         isSelected && 'bg-(--theme-surface-muted) font-semibold text-(--theme-primary-ink)'
                       )}
                     >
-                      <span className="min-w-0 truncate">
+                      <span className="min-w-0 truncate" style={opt.style}>
                         {opt.label}
                         {opt.sublabel && (
                           <span className="ms-2 inline-block max-w-[45%] truncate align-bottom text-xs font-normal text-(--theme-text-muted)">

@@ -19,8 +19,8 @@ describe('HomepageContentSettingsEditor', () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole('button', { name: 'یک سکشن را انتخاب کنید...' }));
-    fireEvent.click(screen.getByRole('button', { name: /کارنامهٔ اجرایی/ }));
+    fireEvent.click(screen.getByRole('combobox', { name: 'انتخاب سکشن صفحهٔ خانه' }));
+    fireEvent.click(screen.getByRole('option', { name: /کارنامهٔ اجرایی/ }));
 
     const title = screen.getByRole('textbox', { name: 'عنوان کارنامهٔ اجرایی (فارسی)' });
     expect(title).toHaveProperty('value', 'پروژه‌های شاخص');

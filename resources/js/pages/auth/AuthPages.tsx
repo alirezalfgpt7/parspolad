@@ -313,7 +313,6 @@ const AuthShellPage: React.FC<{ initialMode: 'login' | 'register' }> = ({ initia
           onRefresh={refreshLoginCaptcha}
           error={loginForm.formState.errors.captcha?.message}
           appearance="glass"
-          mode="mixed"
         />
 
         <EffectAction

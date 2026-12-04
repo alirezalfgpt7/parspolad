@@ -6,9 +6,9 @@ use Tests\TestCase;
 
 uses(TestCase::class, RefreshDatabase::class)->in('Feature');
 
-function loginPayloadWithCaptcha(TestCase $test, array $credentials = []): array
+function captchaChallengePayload(string $kind = 'letters'): array
 {
-    $captcha = app(CaptchaChallengeService::class)->issue('letters');
+    $captcha = app(CaptchaChallengeService::class)->issue($kind);
     $svg = base64_decode(substr($captcha['img'], strlen('data:image/svg+xml;base64,')), true);
     preg_match_all('/<text\b[^>]*>(.*?)<\/text>/s', (string) $svg, $matches);
     $answer = implode('', array_map(
@@ -16,10 +16,16 @@ function loginPayloadWithCaptcha(TestCase $test, array $credentials = []): array
         $matches[1] ?? [],
     ));
 
+    return [
+        'captcha_key' => $captcha['key'],
+        'captcha' => $answer,
+    ];
+}
+
+function loginPayloadWithCaptcha(TestCase $test, array $credentials = []): array
+{
     return array_replace([
         'email' => env('SUPER_ADMIN_EMAIL', 'admin@parspooladaghaei.ir'),
         'password' => env('SUPER_ADMIN_PASSWORD', 'ParsPolad@1404'),
-        'captcha_key' => $captcha['key'],
-        'captcha' => $answer,
-    ], $credentials);
+    ], captchaChallengePayload(), $credentials);
 }

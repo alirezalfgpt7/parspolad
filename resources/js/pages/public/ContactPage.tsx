@@ -9,6 +9,7 @@ import { useAppStore } from '../../store/useAppStore.ts';
 import { CmsPageIntro } from '../../components/common/CmsPageIntro.tsx';
 import { SelfHostedCaptcha } from '../../components/forms/SelfHostedCaptcha.tsx';
 import { PublicHoneypotField } from '../../components/forms/PublicHoneypotField.tsx';
+import { SearchableSelect } from '../../components/ui/SearchableSelect.tsx';
 
 const contactSchema = z.object({
   name: z.string().min(2, 'نام و نام خانوادگی را وارد کنید'),
@@ -16,7 +17,7 @@ const contactSchema = z.object({
   phone: z.string().min(7, 'شماره تماس معتبر وارد کنید'),
   company: z.string().optional(),
   subject: z.string().min(3, 'موضوع پیام را وارد کنید'),
-  message: z.string().min(10, 'متن پیام حداقل ۱۰ کاراکتر باشد'),
+  message: z.string().min(1, 'متن پیام را وارد کنید').max(5000, 'متن پیام نمی‌تواند بیش از ۵۰۰۰ نویسه باشد'),
   captcha: z.string().min(1, 'کد امنیتی را وارد کنید'),
   website: z.string().optional(),
 });
@@ -294,11 +295,16 @@ export const ContactPage: React.FC = () => {
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-medium text-(--theme-text)">نوع درخواست</label>
-              <select value={messageType} onChange={(event) => setMessageType(event.target.value as 'contact' | 'ticket')} className="w-full rounded-xl border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text)">
-                <option value="contact">پیام عمومی</option>
-                <option value="ticket">ثبت تیکت قابل پیگیری</option>
-              </select>
+              <SearchableSelect
+                label="نوع درخواست"
+                value={messageType}
+                onChange={(value) => setMessageType(value as 'contact' | 'ticket')}
+                options={[
+                  { value: 'contact', label: 'پیام عمومی' },
+                  { value: 'ticket', label: 'ثبت تیکت قابل پیگیری' },
+                ]}
+                compact
+              />
             </div>
 
             <div>

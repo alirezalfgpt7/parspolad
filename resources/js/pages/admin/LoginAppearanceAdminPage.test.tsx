@@ -63,11 +63,12 @@ describe('LoginAppearanceAdminPage', () => {
     render(<LoginAppearanceAdminPage />);
 
     fireEvent.click(await screen.findByRole('tab', { name: 'صفحات سیستمی' }));
-    const pageSelector = screen.getByRole('combobox', { name: 'انتخاب صفحه سیستمی' });
+    const pageSelector = screen.getByRole('combobox', { name: 'انتخاب صفحه برای ویرایش' });
     expect(screen.queryByRole('option', { name: 'بخش اسپات‌لایت صفحه اصلی' })).toBeNull();
     expect(screen.queryByLabelText('برچسب محصولات (فارسی)')).toBeNull();
 
-    fireEvent.change(pageSelector, { target: { value: 'error_404' } });
+    fireEvent.click(pageSelector);
+    fireEvent.click(screen.getByRole('option', { name: /۴۰۴/ }));
 
     expect(screen.getByLabelText('تیتر (فارسی)')).toBeTruthy();
     expect(screen.queryByLabelText('برچسب محصولات (فارسی)')).toBeNull();

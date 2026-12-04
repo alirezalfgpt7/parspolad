@@ -133,13 +133,16 @@ describe('PhotoAlbumsPage', () => {
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'image-1.jpg' })).toBeNull());
     expect(document.body.querySelector('.photo-album-fullscreen')).toBeTruthy();
 
-    fireEvent.change(modeSelect, { target: { value: 'masonry' } });
+    fireEvent.click(modeSelect);
+    fireEvent.click(within(dialog).getByRole('option', { name: 'نامنظم' }));
     expect(dialog.querySelector('.photo-album-gallery--masonry')).toBeTruthy();
-    fireEvent.change(modeSelect, { target: { value: 'mosaic' } });
+    fireEvent.click(modeSelect);
+    fireEvent.click(within(dialog).getByRole('option', { name: 'مترو' }));
     expect(dialog.querySelector('.photo-album-gallery--mosaic')).toBeTruthy();
     expect(dialog.querySelector('.photo-album-fullscreen-stage')).toBeNull();
 
-    fireEvent.change(modeSelect, { target: { value: 'slider' } });
+    fireEvent.click(modeSelect);
+    fireEvent.click(within(dialog).getByRole('option', { name: 'اسلایدر' }));
     expect(dialog.querySelector('.photo-album-fullscreen-stage')).toBeTruthy();
     expect(dialog.querySelectorAll('.photo-album-film-frame')).toHaveLength(3);
     fireEvent.click(within(dialog).getByRole('button', { name: 'تصویر بعدی' }));

@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Rules\CaptchaAnswer;
 use Illuminate\Foundation\Http\FormRequest;
 
 class StoreArticleCommentRequest extends FormRequest
@@ -18,8 +19,8 @@ class StoreArticleCommentRequest extends FormRequest
             'body' => ['required', 'string', 'min:10', 'max:2000'],
             'parent_id' => ['nullable', 'integer'],
             'website' => ['prohibited'],
-            'captcha_key' => ['required', 'string', 'max:512'],
-            'captcha' => ['required', 'string', 'max:20', 'captcha_api:'.$this->input('captcha_key').',public'],
+            'captcha_key' => ['required', 'string', 'size:48', 'alpha_num'],
+            'captcha' => ['bail', 'required', 'string', 'max:20', new CaptchaAnswer($this->input('captcha_key'))],
         ];
     }
 }

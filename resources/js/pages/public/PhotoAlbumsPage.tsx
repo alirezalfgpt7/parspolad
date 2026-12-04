@@ -7,6 +7,7 @@ import { AnimatedBackground } from '../../components/effects/AnimatedBackground.
 import { SeoHead } from '../../components/common/SeoHead.tsx';
 import { Modal } from '../../components/ui/Modal.tsx';
 import { Pagination } from '../../components/ui/Pagination.tsx';
+import { SearchableSelect } from '../../components/ui/SearchableSelect.tsx';
 import { ZeroBrokenImage } from '../../components/ui/ZeroBrokenImage.tsx';
 import { usePrefersReducedMotion } from '../../hooks/usePrefersReducedMotion.ts';
 import { Gallery3D } from '../../components/public/Gallery3D.tsx';
@@ -158,17 +159,18 @@ const AlbumGallery: React.FC<{
   if (!activeImage) return null;
 
   const renderModeSelect = () => (
-    <label className="photo-album-mode-select">
+    <div className="photo-album-mode-select">
       <Images className="h-4 w-4 shrink-0" aria-hidden="true" />
-      <span className="sr-only">{language === 'fa' ? 'حالت نمایش آلبوم' : 'Album display mode'}</span>
-      <select
+      <SearchableSelect
+        ariaLabel={language === 'fa' ? 'حالت نمایش آلبوم' : 'Album display mode'}
         value={viewMode}
-        onChange={(event) => setViewMode(event.target.value as PhotoAlbum['layout'])}
-        aria-label={language === 'fa' ? 'حالت نمایش آلبوم' : 'Album display mode'}
-      >
-        {displayModes.map((mode) => <option key={mode} value={mode}>{modeLabel(mode)}</option>)}
-      </select>
-    </label>
+        onChange={(value) => setViewMode(value as PhotoAlbum['layout'])}
+        options={displayModes.map((mode) => ({ value: mode, label: modeLabel(mode) }))}
+        compact
+        className="photo-album-mode-select-control"
+        buttonClassName="photo-album-mode-select-trigger"
+      />
+    </div>
   );
 
   return createPortal(

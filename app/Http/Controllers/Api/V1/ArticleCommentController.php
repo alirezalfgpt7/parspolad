@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreArticleCommentRequest;
 use App\Models\Article;
 use App\Models\ArticleComment;
+use App\Services\InAppNotificationService;
+use App\Services\NotificationEventDispatcher;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -29,24 +31,42 @@ class ArticleCommentController extends Controller
         return $this->paginatedResponse($comments);
     }
 
-    public function store(StoreArticleCommentRequest $request, string $slug): JsonResponse
-    {
+    public function store(
+        StoreArticleCommentRequest $request,
+        string $slug,
+        InAppNotificationService $inAppNotifications,
+        NotificationEventDispatcher $events,
+    ): JsonResponse {
         $article = Article::query()->where('slug', $slug)->firstOrFail();
         $data = $request->safe()->except(['captcha', 'captcha_key', 'website']);
-        if (!empty($data['parent_id'])) {
+        if (! empty($data['parent_id'])) {
             $validParent = $article->comments()
                 ->whereKey($data['parent_id'])
                 ->whereNull('parent_id')
                 ->where('status', 'approved')
                 ->exists();
-            if (!$validParent) {
+            if (! $validParent) {
                 throw ValidationException::withMessages([
                     'parent_id' => 'پاسخ فقط برای دیدگاه منتشرشده همین مقاله امکان‌پذیر است.',
                 ]);
             }
         }
 
-        $article->comments()->create($data + ['status' => 'pending']);
+        $comment = $article->comments()->create($data + ['status' => 'pending']);
+        $inAppNotifications->notifyUsersWithPermissions(
+            eventKey: 'article_comment_received',
+            permissions: ['comments.manage'],
+            titleFa: 'دیدگاه تازه برای بررسی',
+            titleEn: 'New comment awaiting review',
+            bodyFa: "دیدگاه تازه‌ای برای مقالهٔ «{$article->title_fa}» از {$comment->author_name} ثبت شد.",
+            bodyEn: "A new comment on \"{$article->title_en}\" from {$comment->author_name} is awaiting review.",
+        );
+        $events->dispatch('article_comment_received', [
+            'author_name' => $comment->author_name,
+            'article_title' => $article->title_fa,
+            'article_slug' => $article->slug,
+            'comment_id' => (string) $comment->id,
+        ]);
 
         return response()->json([
             'message' => 'نظر شما پس از بررسی مدیر منتشر خواهد شد.',

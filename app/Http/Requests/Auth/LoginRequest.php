@@ -19,7 +19,7 @@ class LoginRequest extends FormRequest
             'password' => ['required', 'string', 'min:6'],
             'two_factor_code' => ['nullable', 'string', 'size:6'],
             'website' => ['prohibited'],
-            'captcha_key' => ['required', 'string', 'max:80'],
+            'captcha_key' => ['required', 'string', 'size:48', 'alpha_num'],
             'captcha' => ['bail', 'required', 'string', 'max:20', new CaptchaAnswer($this->input('captcha_key'))],
         ];
     }

@@ -30,7 +30,17 @@ class NotificationEventDispatcher
         'contact_request_received' => [
             'label_fa' => 'دریافت پیام یا درخواست',
             'description_fa' => 'پس از ثبت فرم تماس، استعلام یا تیکت.',
-            'variables' => ['name', 'email', 'phone', 'subject', 'message', 'type'],
+            'variables' => ['name', 'email', 'phone', 'subject', 'message', 'type', 'tracking_number'],
+        ],
+        'contact_reply_received' => [
+            'label_fa' => 'دریافت پاسخ مشتری',
+            'description_fa' => 'پس از ثبت پاسخ تازه توسط مشتری در درخواست پیگیری‌شونده.',
+            'variables' => ['name', 'email', 'phone', 'subject', 'message', 'type', 'tracking_number'],
+        ],
+        'article_comment_received' => [
+            'label_fa' => 'دریافت دیدگاه تازه',
+            'description_fa' => 'پس از ثبت دیدگاه تازه برای مقاله و پیش از بررسی مدیر.',
+            'variables' => ['author_name', 'article_title', 'article_slug', 'comment_id'],
         ],
         'live_chat_started' => [
             'label_fa' => 'شروع گفت‌وگوی آنلاین',

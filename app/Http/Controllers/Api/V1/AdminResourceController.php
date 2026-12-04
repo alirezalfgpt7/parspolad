@@ -308,7 +308,13 @@ class AdminResourceController extends Controller
 
         $perPage = min(max($request->integer('per_page', 20), 1), 100);
 
-        return $this->paginatedResponse(Notification::query()->latest()->paginate($perPage)->withQueryString());
+        return $this->paginatedResponse(
+            Notification::query()
+                ->where(fn ($query) => $query->whereNull('user_id')->orWhere('user_id', $request->user()->id))
+                ->latest()
+                ->paginate($perPage)
+                ->withQueryString(),
+        );
     }
 
     public function media(

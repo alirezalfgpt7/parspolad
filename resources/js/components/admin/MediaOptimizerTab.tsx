@@ -4,7 +4,7 @@ import { ApiError, apiBlob, apiMultipartRequest, apiRequest } from '../../servic
 import { isBrowserImageOptimizerAvailable, optimizeImageInBrowser } from '../../services/browserImageOptimizer.ts';
 import { useAppStore } from '../../store/useAppStore.ts';
 import type { MediaFile } from '../../types/index.ts';
-import { Modal } from '../ui/Modal.tsx';
+import { ConfirmDialog } from '../ui/ConfirmDialog.tsx';
 import { Pagination } from '../ui/Pagination.tsx';
 import { MediaThumbnail } from './MediaThumbnail.tsx';
 
@@ -353,30 +353,14 @@ export const MediaOptimizerTab: React.FC<MediaOptimizerTabProps> = ({
         </div>
       )}
       {!loading && <Pagination page={page} lastPage={lastPage} onChange={setPage} />}
-      <Modal
+      <ConfirmDialog
         open={Boolean(confirmation)}
         onClose={() => setConfirmation(null)}
+        onConfirm={confirmOptimization}
         title="بررسی نیاز به بهینه‌سازی"
-        size="sm"
-      >
-        <p className="text-sm leading-6 text-(--theme-text-muted)">{confirmation?.message}</p>
-        <div className="mt-6 flex justify-end gap-3">
-          <button
-            type="button"
-            onClick={() => setConfirmation(null)}
-            className="rounded-xl border border-(--theme-border) px-4 py-2 text-sm font-medium text-(--theme-text) hover:bg-(--theme-surface-muted)"
-          >
-            انصراف
-          </button>
-          <button
-            type="button"
-            onClick={confirmOptimization}
-            className="rounded-xl bg-(--theme-btn-bg) px-4 py-2 text-sm font-semibold text-(--theme-btn-text) hover:bg-(--theme-btn-hover)"
-          >
-            ادامه و بهینه‌سازی
-          </button>
-        </div>
-      </Modal>
+        message={confirmation?.message ?? ''}
+        confirmLabel="ادامه و بهینه‌سازی"
+      />
     </section>
   );
 };

@@ -5,9 +5,10 @@
   "author": "Alireza Labbaf",
   "type": "module",
   "scripts": {
-    "dev": "concurrently --kill-others --names backend,frontend \"npm:dev:backend\" \"npm:dev:frontend\"",
+    "dev": "concurrently --kill-others --names backend,frontend,queue \"npm:dev:backend\" \"npm:dev:frontend\" \"npm:dev:queue\"",
     "dev:frontend": "vite",
     "dev:backend": "php artisan serve --host=127.0.0.1 --port=8000",
+    "dev:queue": "php artisan queue:work --tries=3 --timeout=90",
     "build": "vite build",
     "clean": "node -e \"const fs=require('node:fs');fs.rmSync('public/build',{recursive:true,force:true});for(const file of fs.readdirSync('public'))if(/^(sw\\.js|registerSW\\.js|manifest\\.webmanifest|workbox-.*\\.js)$/.test(file))fs.rmSync('public/'+file,{force:true})\"",
     "lint": "tsc --noEmit",

@@ -2,11 +2,9 @@
 
 namespace App\Http\Controllers\Api\V1;
 
-use App\Enums\NotificationChannelEnum;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Contact\StoreContactMessageRequest;
 use App\Http\Resources\ProductResource;
-use App\Jobs\DispatchNotificationJob;
 use App\Models\Article;
 use App\Models\ArticleCategory;
 use App\Models\ContactMessage;
@@ -25,9 +23,10 @@ use App\Models\Project;
 use App\Models\Service;
 use App\Models\TeamMember;
 use App\Services\BootstrapService;
+use App\Services\ContactMessageNotificationService;
 use App\Services\HomepageSectionsService;
-use App\Services\NotificationEventDispatcher;
 use App\Services\SitemapService;
+use App\Services\TicketCustomerEmailService;
 use App\Services\TicketService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -514,29 +513,19 @@ class PublicController extends Controller
     public function submitContact(
         StoreContactMessageRequest $request,
         TicketService $tickets,
-        NotificationEventDispatcher $notifications,
+        ContactMessageNotificationService $contactNotifications,
+        TicketCustomerEmailService $customerEmails,
     ): JsonResponse {
         $data = $request->safe()->except(['captcha', 'captcha_key', 'website']);
-        $message = $data['type'] === 'ticket'
+        $isTrackable = in_array($data['type'], ['ticket', 'rfq'], true);
+        $message = $isTrackable
             ? $tickets->open($data + ['status' => 'new'])
             : ContactMessage::query()->create($data + ['status' => 'new']);
 
-        DispatchNotificationJob::dispatch(
-            userId: 1,
-            titleFa: 'پیام / درخواست استعلام جدید ثبت شد',
-            titleEn: 'New Contact / RFQ Submission',
-            bodyFa: "{$message->name} ({$message->phone}): {$message->subject}",
-            bodyEn: "{$message->name}: {$message->subject}",
-            channel: NotificationChannelEnum::IN_APP,
-        );
-        $notifications->dispatch('contact_request_received', [
-            'name' => $message->name,
-            'email' => $message->email,
-            'phone' => $message->phone,
-            'subject' => $message->subject,
-            'message' => $message->message,
-            'type' => $message->type,
-        ]);
+        $contactNotifications->newSubmission($message);
+        if ($isTrackable) {
+            $customerEmails->sendSubmissionConfirmation($message);
+        }
 
         return response()->json([
             'message' => 'درخواست شما با موفقیت ثبت شد.',

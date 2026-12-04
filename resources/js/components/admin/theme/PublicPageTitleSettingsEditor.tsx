@@ -5,6 +5,7 @@ import { BUNDLED_FONTS, FONT_CSS_MAP } from '../../../utils/brandingDefaults.ts'
 import { resolveCmsPageTypography } from '../../../utils/cmsPageTypography.ts';
 import { ColorPicker } from '../../ui/ColorPicker.tsx';
 import { IconPicker } from '../../ui/IconPicker.tsx';
+import { SearchableSelect } from '../../ui/SearchableSelect.tsx';
 import { CmsPageHeader } from '../../common/CmsPageHeader.tsx';
 import { CollapsibleThemeCard } from './CollapsibleThemeCard.tsx';
 
@@ -204,33 +205,28 @@ export const PublicPageTitleSettingsEditor: React.FC<PublicPageTitleSettingsEdit
               {label}
             </label>
           ))}
-          <label className="block text-xs font-semibold text-(--theme-text)">
-            تراز عمودی محتوا
-            <select
-              value={settings.content_alignment}
-              onChange={(event) => update({ content_alignment: contentAlignmentValue(event.target.value) })}
-              className="mt-1.5 w-full rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-xs text-(--theme-input-text)"
-            >
-              <option value="top">بالا</option>
-              <option value="center">وسط</option>
-              <option value="bottom">پایین</option>
-            </select>
-          </label>
-          <label className="block text-xs font-semibold text-(--theme-text)">
-            عنصر سمت چپ سربرگ همهٔ صفحات
-            <select
-              value={settings.header_decoration}
-              onChange={(event) => {
-                const value = event.target.value;
-                update({ header_decoration: value === 'cube' || value === 'none' ? value : 'icon' });
-              }}
-              className="mt-1.5 w-full rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-xs text-(--theme-input-text)"
-            >
-              <option value="icon">آیکن انتخاب‌شده در تنظیمات</option>
-              <option value="cube">مکعب سه‌بعدی</option>
-              <option value="none">بدون آیکن</option>
-            </select>
-          </label>
+          <SearchableSelect
+            label="تراز عمودی محتوا"
+            value={settings.content_alignment}
+            onChange={(value) => update({ content_alignment: contentAlignmentValue(value) })}
+            options={[
+              { value: 'top', label: 'بالا' },
+              { value: 'center', label: 'وسط' },
+              { value: 'bottom', label: 'پایین' },
+            ]}
+            compact
+          />
+          <SearchableSelect
+            label="عنصر سمت چپ سربرگ همهٔ صفحات"
+            value={settings.header_decoration}
+            onChange={(value) => update({ header_decoration: value === 'cube' || value === 'none' ? value : 'icon' })}
+            options={[
+              { value: 'icon', label: 'آیکن انتخاب‌شده در تنظیمات' },
+              { value: 'cube', label: 'مکعب سه‌بعدی' },
+              { value: 'none', label: 'بدون آیکن' },
+            ]}
+            compact
+          />
           <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-semibold text-(--theme-text)">
             <input
               type="checkbox"
@@ -251,21 +247,21 @@ export const PublicPageTitleSettingsEditor: React.FC<PublicPageTitleSettingsEdit
             { label: 'فونت عنوان', value: settings.title_font_family, key: 'title_font_family' },
             { label: 'فونت توضیحات', value: settings.subtitle_font_family, key: 'subtitle_font_family' },
           ] as const).map(({ label, value, key }) => (
-            <label key={key} className="block text-xs font-semibold text-(--theme-text)">
-              {label}
-              <select
-                value={value}
-                onChange={(event) => update({ [key]: fontFamilyValue(event.target.value) })}
-                className="mt-1.5 w-full rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-xs text-(--theme-input-text)"
-              >
-                <option value="inherit">همگام با فونت عمومی سایت</option>
-                {BUNDLED_FONTS.map((font) => (
-                  <option key={font.key} value={font.key} style={{ fontFamily: FONT_CSS_MAP[font.key] }}>
-                    {font.label_fa}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <SearchableSelect
+              key={key}
+              label={label}
+              value={value}
+              onChange={(nextValue) => update({ [key]: fontFamilyValue(nextValue) })}
+              options={[
+                { value: 'inherit', label: 'همگام با فونت عمومی سایت' },
+                ...BUNDLED_FONTS.map((font) => ({
+                  value: font.key,
+                  label: font.label_fa,
+                  style: { fontFamily: FONT_CSS_MAP[font.key] },
+                })),
+              ]}
+              compact
+            />
           ))}
         </div>
 

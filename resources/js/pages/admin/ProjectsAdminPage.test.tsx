@@ -75,9 +75,8 @@ describe('ProjectsAdminPage', () => {
     expect(within(projectCells[1]).queryByRole('img')).toBeNull();
     expect(apiRequest).toHaveBeenCalledWith(expect.stringContaining('per_page=10'));
 
-    fireEvent.change(screen.getByRole('combobox', { name: 'تعداد ردیف در هر صفحه' }), {
-      target: { value: '20' },
-    });
+    fireEvent.click(screen.getByRole('combobox', { name: 'تعداد ردیف در هر صفحه' }));
+    fireEvent.click(screen.getByRole('option', { name: '20' }));
     await waitFor(() => {
       expect(apiRequest).toHaveBeenCalledWith(expect.stringContaining('per_page=20'));
     });
@@ -100,8 +99,8 @@ describe('ProjectsAdminPage', () => {
 
     await screen.findByText('دسته آزمایشی');
     fireEvent.click(screen.getByRole('button', { name: 'پروژه جدید' }));
-    fireEvent.click(await screen.findByRole('button', { name: 'دسته آزمایشی' }));
-    fireEvent.change(screen.getByPlaceholderText('جستجو در گزینه‌ها...'), {
+    fireEvent.click(screen.getByRole('combobox', { name: 'دسته فنی' }));
+    fireEvent.change(screen.getByPlaceholderText('جستجو ...'), {
       target: { value: 'specialty' },
     });
     await waitFor(() => {

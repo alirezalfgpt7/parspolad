@@ -33,6 +33,12 @@ describe('TabbedFormModal', () => {
       </TabbedFormModal>,
     );
 
+    const dialog = screen.getByRole('dialog');
+    expect(dialog.className).toContain('max-sm:h-[90dvh]');
+    const tabScroller = dialog.querySelector('[role="tablist"]')?.parentElement?.parentElement;
+    expect(tabScroller?.className).toContain('overflow-x-auto');
+    expect(tabScroller?.className).toContain('overflow-y-hidden');
+
     const title = screen.getByRole('textbox', { name: 'عنوان' }) as HTMLInputElement;
     fireEvent.change(title, { target: { value: 'محصول نمونه' } });
     fireEvent.click(screen.getByRole('tab', { name: 'فایل‌ها' }));

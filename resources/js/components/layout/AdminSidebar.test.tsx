@@ -15,10 +15,19 @@ vi.mock('../ui/ZeroBrokenImage.tsx', () => ({
   ZeroBrokenImage: () => <img alt="" />,
 }));
 
-const renderSidebar = (language: 'fa' | 'en' = 'fa') => render(
+const renderSidebar = (language: 'fa' | 'en' = 'fa', permissions?: string[]) => render(
   <MemoryRouter initialEntries={['/admin/projects']}>
     <AdminSidebar
-      user={null}
+      user={permissions ? {
+        id: 1,
+        name: 'مدیر',
+        email: 'admin@example.test',
+        role: 'admin',
+        permissions,
+        two_factor_enabled: false,
+        is_active: true,
+        created_at: '',
+      } : null}
       language={language}
       mini={false}
       mobileOpen={false}
@@ -32,6 +41,20 @@ describe('AdminSidebar', () => {
   afterEach(() => {
     cleanup();
     window.localStorage.clear();
+    window.sessionStorage.clear();
+  });
+
+  it('restores the navigation scroll position after a refresh and saves subsequent scrolling', () => {
+    const storageKey = 'ppa_admin_sidebar_scroll_guest';
+    window.sessionStorage.setItem(storageKey, '140');
+
+    renderSidebar();
+    const nav = screen.getByRole('navigation', { name: 'منوی مدیریت' });
+    expect(nav.scrollTop).toBe(140);
+
+    nav.scrollTop = 75;
+    fireEvent.scroll(nav);
+    expect(window.sessionStorage.getItem(storageKey)).toBe('75');
   });
 
   it('restores collapsed navigation groups after remounting', () => {
@@ -57,5 +80,14 @@ describe('AdminSidebar', () => {
     renderSidebar('en');
     expect(screen.getByRole('link', { name: 'User profile' }).getAttribute('href')).toBe('/admin/profile');
     expect(screen.getByRole('complementary').getAttribute('dir')).toBe('ltr');
+  });
+
+  it('shows the notification center only to users with notification access', () => {
+    const withoutAccess = renderSidebar('fa', []);
+    expect(screen.queryByRole('link', { name: 'مرکز اعلان‌ها' })).toBeNull();
+    withoutAccess.unmount();
+
+    renderSidebar('fa', ['notifications.view']);
+    expect(screen.getByRole('link', { name: 'مرکز اعلان‌ها' }).getAttribute('href')).toBe('/admin/notifications');
   });
 });

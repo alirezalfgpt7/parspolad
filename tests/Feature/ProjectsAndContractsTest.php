@@ -215,16 +215,6 @@ it('returns pagination metadata consistently for endpoints backed by raw Laravel
 });
 
 it('allows authenticated super admin to create projects and submit RFQ messages', function (): void {
-    config([
-        'captcha.public.math' => false,
-        'captcha.public.characters' => ['a'],
-        'captcha.public.length' => 1,
-    ]);
-    $captcha = $this->getJson('/captcha/api/public')
-        ->assertOk()
-        ->assertJsonStructure(['key', 'img'])
-        ->json();
-
     $rfqMessage = [
         'name' => 'مهندس رضایی',
         'email' => 'rezaei@nisoc.ir',
@@ -237,16 +227,13 @@ it('allows authenticated super admin to create projects and submit RFQ messages'
     ];
 
     $this->withServerVariables(['REMOTE_ADDR' => '198.51.100.'.random_int(1, 254)]);
-    $this->postJson('/api/v1/contact', $rfqMessage + [
-        'captcha_key' => $captcha['key'],
-        'captcha' => 'wrong',
-    ])->assertUnprocessable()->assertJsonValidationErrors('captcha');
+    $this->postJson('/api/v1/contact', array_merge(
+        $rfqMessage,
+        captchaChallengePayload(),
+        ['captcha' => 'wrong-answer'],
+    ))->assertUnprocessable()->assertJsonValidationErrors('captcha');
 
-    $captcha = $this->getJson('/captcha/api/public')->assertOk()->json();
-    $this->postJson('/api/v1/contact', $rfqMessage + [
-        'captcha_key' => $captcha['key'],
-        'captcha' => 'a',
-    ])->assertCreated();
+    $this->postJson('/api/v1/contact', $rfqMessage + captchaChallengePayload())->assertCreated();
 
     $token = $this->postJson('/api/v1/auth/login', loginPayloadWithCaptcha($this))->json('token');
     $categoryId = ProjectCategory::query()->firstOrFail()->id;

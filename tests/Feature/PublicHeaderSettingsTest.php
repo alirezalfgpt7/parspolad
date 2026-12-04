@@ -237,12 +237,6 @@ it('resolves saved public preloader media paths to usable preview URLs', functio
 });
 
 it('only accepts replies to approved top-level comments on the same article', function (): void {
-    config([
-        'captcha.public.math' => false,
-        'captcha.public.characters' => ['a'],
-        'captcha.public.length' => 1,
-    ]);
-
     $article = Article::query()->firstOrFail();
     $otherArticle = $article->replicate();
     $otherArticle->slug = $article->slug.'-other';
@@ -252,16 +246,12 @@ it('only accepts replies to approved top-level comments on the same article', fu
         'body' => 'دیدگاه تاییدشده برای مقاله دیگر است.',
         'status' => 'approved',
     ]);
-    $captcha = $this->getJson('/captcha/api/public')->assertOk()->json();
-
     $this->postJson("/api/v1/articles/{$article->slug}/comments", [
         'author_name' => 'پاسخ‌دهنده',
         'body' => 'این پاسخ نباید به مقاله دیگری متصل شود.',
         'parent_id' => $foreignParent->id,
         'website' => '',
-        'captcha_key' => $captcha['key'],
-        'captcha' => 'a',
-    ])->assertUnprocessable()
+    ] + captchaChallengePayload())->assertUnprocessable()
         ->assertJsonValidationErrors('parent_id');
 });
 

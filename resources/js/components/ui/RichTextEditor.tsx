@@ -18,6 +18,7 @@ import {
   Unlink,
   type LucideIcon,
 } from 'lucide-react';
+import { SearchableSelect } from './SearchableSelect.tsx';
 import { sanitizeHtml } from '../../utils/sanitizeHtml.ts';
 
 interface RichTextEditorProps {
@@ -125,26 +126,28 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-(--theme-border) bg-(--theme-surface-muted) p-2">
           <div className="flex min-w-0 flex-wrap items-center gap-1">
             <div role="group" aria-label="ساختار متن" className="flex items-center gap-1">
-              <select
-                aria-label="نوع پاراگراف"
-                defaultValue=""
+              <SearchableSelect
+                ariaLabel="نوع پاراگراف"
+                value=""
+                placeholder="پاراگراف / تیتر"
                 onMouseDown={rememberSelection}
-                onChange={(event) => {
-                  if (!event.target.value) return;
+                onChange={(value) => {
+                  if (!value) return;
                   restoreSelection();
-                  execute('formatBlock', event.target.value);
-                  event.target.value = '';
+                  execute('formatBlock', value);
                 }}
-                className="h-8 max-w-36 rounded-lg border border-(--theme-border) bg-(--theme-surface) px-2 text-[11px] font-medium text-(--theme-text)"
-              >
-                <option value="" disabled>پاراگراف / تیتر</option>
-                <option value="<p>">پاراگراف</option>
-                <option value="<h2>">تیتر اصلی</option>
-                <option value="<h3>">تیتر بخش</option>
-                <option value="<h4>">تیتر کوچک</option>
-                <option value="<blockquote>">نقل‌قول</option>
-                <option value="<pre>">کد</option>
-              </select>
+                options={[
+                  { value: '<p>', label: 'پاراگراف' },
+                  { value: '<h2>', label: 'تیتر اصلی' },
+                  { value: '<h3>', label: 'تیتر بخش' },
+                  { value: '<h4>', label: 'تیتر کوچک' },
+                  { value: '<blockquote>', label: 'نقل‌قول' },
+                  { value: '<pre>', label: 'کد' },
+                ]}
+                compact
+                className="max-w-36"
+                buttonClassName="h-8 min-h-0 rounded-lg border-(--theme-border) bg-(--theme-surface) px-2 text-[11px] font-medium text-(--theme-text)"
+              />
             </div>
 
             <span className="mx-1 h-6 w-px bg-(--theme-border)" aria-hidden="true" />

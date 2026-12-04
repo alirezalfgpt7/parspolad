@@ -302,9 +302,8 @@ describe('FileUploader', () => {
       '/admin/media?page=1&per_page=40&type=images',
     );
 
-    fireEvent.change(screen.getByRole('combobox', { name: 'نوع فایل‌های کتابخانه' }), {
-      target: { value: 'videos' },
-    });
+    fireEvent.click(screen.getByRole('combobox', { name: 'نوع فایل‌های کتابخانه' }));
+    fireEvent.click(screen.getByRole('option', { name: 'ویدئوها' }));
     const videoButton = await screen.findByRole('button', { name: /animation\.webm/ });
     expect(mocks.apiRequest).toHaveBeenNthCalledWith(
       2,

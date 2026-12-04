@@ -94,7 +94,7 @@ describe('ContentRecordsAdminPage', () => {
     expect(screen.getByRole('link', { name: 'دسته‌بندی' }).getAttribute('href'))
       .toBe('/admin/content-records?resource=article-categories');
     const categorySelect = await screen.findByRole('combobox', { name: /دسته‌بندی مقاله/ });
-    expect((categorySelect as HTMLSelectElement).value).toBe('4');
+    expect(categorySelect.textContent).toContain('فنی · Technical');
     expect((await screen.findAllByRole('img', { name: 'مقاله آزمایشی' }))[0].getAttribute('src'))
       .toBe('/storage/news/sample.jpg');
     const headers = screen.getAllByRole('columnheader');

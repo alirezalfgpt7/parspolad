@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Ticket\StoreTicketReplyRequest;
 use App\Models\ContactMessage;
+use App\Services\ContactMessageNotificationService;
+use App\Services\TicketCustomerEmailService;
 use App\Services\TicketService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -23,11 +25,18 @@ class TicketController extends Controller
         return response()->json(['data' => $this->publicData($ticket)]);
     }
 
-    public function reply(StoreTicketReplyRequest $request, string $trackingNumber, TicketService $tickets): JsonResponse
-    {
+    public function reply(
+        StoreTicketReplyRequest $request,
+        string $trackingNumber,
+        TicketService $tickets,
+        ContactMessageNotificationService $contactNotifications,
+        TicketCustomerEmailService $customerEmails,
+    ): JsonResponse {
         $data = $request->validated();
         $ticket = $this->findTicket($trackingNumber, $data['email'], $data['phone']);
         $message = $tickets->reply($ticket, $data['message'], $ticket->name, null);
+        $contactNotifications->customerReplyReceived($ticket, $data['message']);
+        $customerEmails->sendCustomerReplyReceipt($ticket, $data['message']);
 
         return response()->json(['message' => 'پاسخ شما به تیکت افزوده شد.', 'data' => $message], 201);
     }
@@ -36,7 +45,7 @@ class TicketController extends Controller
     {
         $this->ensurePermission($request, 'messages.view');
         $perPage = min(max($request->integer('per_page', 20), 1), 100);
-        $tickets = ContactMessage::query()->where('type', 'ticket')->with('assignee')->latest()->paginate($perPage);
+        $tickets = ContactMessage::query()->whereIn('type', ['ticket', 'rfq'])->with('assignee')->latest()->paginate($perPage);
 
         return $this->paginatedResponse($tickets);
     }
@@ -61,8 +70,12 @@ class TicketController extends Controller
         return response()->json(['data' => $tickets->update($ticket, $data, $request->user()->id)]);
     }
 
-    public function adminReply(Request $request, ContactMessage $ticket, TicketService $tickets): JsonResponse
-    {
+    public function adminReply(
+        Request $request,
+        ContactMessage $ticket,
+        TicketService $tickets,
+        TicketCustomerEmailService $customerEmails,
+    ): JsonResponse {
         $this->ensureTicket($request, $ticket, 'messages.manage');
         $data = $request->validate([
             'message' => ['required', 'string', 'min:2', 'max:5000'],
@@ -75,14 +88,17 @@ class TicketController extends Controller
             $request->user()->id,
             (bool) ($data['is_internal'] ?? false),
         );
+        $emailQueued = ! ($data['is_internal'] ?? false)
+            ? $customerEmails->sendStaffReply($ticket, $data['message'])
+            : null;
 
-        return response()->json(['data' => $message], 201);
+        return response()->json(['data' => $message, 'email_queued' => $emailQueued], 201);
     }
 
     private function findTicket(string $trackingNumber, string $email, string $phone): ContactMessage
     {
         return ContactMessage::query()
-            ->where('type', 'ticket')
+            ->whereIn('type', ['ticket', 'rfq'])
             ->where('tracking_number', strtoupper($trackingNumber))
             ->where('email', $email)
             ->where('phone', $phone)
@@ -109,7 +125,10 @@ class TicketController extends Controller
     private function ensureTicket(Request $request, ContactMessage $ticket, string $permission = 'messages.view'): void
     {
         $this->ensurePermission($request, $permission);
-        abort_unless($ticket->type === 'ticket', 404);
+        abort_unless(
+            in_array($ticket->type, ['ticket', 'rfq'], true) && filled($ticket->tracking_number),
+            404,
+        );
     }
 
     private function ensurePermission(Request $request, string $permission): void

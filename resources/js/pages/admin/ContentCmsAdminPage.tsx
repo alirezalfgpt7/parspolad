@@ -6,6 +6,7 @@ import { useAppStore } from '../../store/useAppStore.ts';
 import type { CmsPageTypographyOverrides, FontFamilyKey, PageContent, PageOverrideEntry } from '../../types/index.ts';
 import { RichTextEditor } from '../../components/ui/RichTextEditor.tsx';
 import { MediaUrlField } from '../../components/ui/MediaUrlField.tsx';
+import { SearchableSelect } from '../../components/ui/SearchableSelect.tsx';
 import { ColorPicker } from '../../components/ui/ColorPicker.tsx';
 import { CollapsibleThemeCard } from '../../components/admin/theme/CollapsibleThemeCard.tsx';
 import { CmsPageHeader } from '../../components/common/CmsPageHeader.tsx';
@@ -327,21 +328,20 @@ export const ContentCmsAdminPage: React.FC = () => {
                           value: pageTypographyOverrides.content_font_family ?? 'inherit',
                         },
                       ] as const).map(({ key, label, value }) => (
-                        <label key={key} className="block text-xs font-semibold text-(--theme-text)">
-                          {label}
-                          <select
-                            value={value}
-                            onChange={(event) => updatePageTypography({ [key]: fontFamilyValue(event.target.value) })}
-                            className="mt-1.5 w-full rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-xs text-(--theme-input-text)"
-                          >
-                            <option value="inherit">همگام با تنظیمات عمومی</option>
-                            {BUNDLED_FONTS.map((font) => (
-                              <option key={font.key} value={font.key} style={{ fontFamily: FONT_CSS_MAP[font.key] }}>
-                                {font.label_fa}
-                              </option>
-                            ))}
-                          </select>
-                        </label>
+                        <SearchableSelect
+                          key={key}
+                          label={label}
+                          value={value}
+                          onChange={(nextValue) => updatePageTypography({ [key]: fontFamilyValue(nextValue) })}
+                          options={[
+                            { value: 'inherit', label: 'همگام با تنظیمات عمومی' },
+                            ...BUNDLED_FONTS.map((font) => ({
+                              value: font.key,
+                              label: font.label_fa,
+                              style: { fontFamily: FONT_CSS_MAP[font.key] },
+                            })),
+                          ]}
+                        />
                       ))}
                     </div>
                     <button

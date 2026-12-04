@@ -120,8 +120,9 @@ describe('MegaMenuAdminPage', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'بازکردن صفحه اصلی' }));
 
     const iconPicker = screen.getByRole('combobox', { name: 'آیکن صفحه اصلی' });
-    expect(within(iconPicker).getByRole('option', { name: 'محصولات و تجهیزات' })).toBeTruthy();
-    expect(within(iconPicker).getByRole('option', { name: 'زنجیره محصولات و تجهیزات' })).toBeTruthy();
+    fireEvent.click(iconPicker);
+    expect(screen.getByRole('option', { name: 'محصولات و تجهیزات' })).toBeTruthy();
+    expect(screen.getByRole('option', { name: 'زنجیره محصولات و تجهیزات' })).toBeTruthy();
   });
 
   it('reorders submenu items by dragging within their parent menu item', async () => {

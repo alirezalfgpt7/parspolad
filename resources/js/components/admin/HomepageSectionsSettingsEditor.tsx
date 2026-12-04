@@ -326,7 +326,6 @@ export const HomepageSectionsSettingsEditor: React.FC<HomepageSectionsSettingsEd
             onChange={setSelection}
             label="انتخاب بخش یا صفحه"
             placeholder="انتخاب کنید..."
-            searchPlaceholder="جست‌وجوی بخش‌ها و صفحه‌ها..."
           />
           <p className="text-[11px] leading-5 text-(--theme-text-muted)">
             در بخش صفحهٔ خانه می‌توانید منبع، ترتیب و وضعیت نمایش را تنظیم کنید. برای صفحات داخلی، تعداد ردیف هر صفحه قابل تغییر است.
@@ -348,18 +347,13 @@ export const HomepageSectionsSettingsEditor: React.FC<HomepageSectionsSettingsEd
               </label>
             </div>
             <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_8rem]">
-              <label className="space-y-1 text-[11px] font-semibold text-(--theme-text-muted)">
-                روش انتخاب منبع
-                <select
-                  value={selectedSetting.mode}
-                  onChange={(event) => updateSection(selectedSection.key, { mode: event.target.value })}
-                  className="h-10 w-full rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-2 text-xs text-(--theme-input-text)"
-                >
-                  {selectedSection.modes.map((mode) => (
-                    <option key={mode.value} value={mode.value}>{mode.label}</option>
-                  ))}
-                </select>
-              </label>
+              <SearchableSelect
+                label="روش انتخاب منبع"
+                value={selectedSetting.mode}
+                onChange={(mode) => updateSection(selectedSection.key, { mode })}
+                options={selectedSection.modes}
+                compact
+              />
               <label className="space-y-1 text-[11px] font-semibold text-(--theme-text-muted)">
                 تعداد نمایش
                 <input

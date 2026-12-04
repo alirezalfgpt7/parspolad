@@ -304,7 +304,9 @@ class AdminContentController extends Controller
                 'count' => (int) ($projectCountsByStatus[$status->value] ?? 0),
             ]);
 
-        $recentMessages = ContactMessage::query()->latest()->limit(5)->get();
+        $recentMessages = $request->user()->can('messages.view')
+            ? ContactMessage::query()->latest()->limit(5)->get()
+            : collect();
         $recentLogs = Activity::query()->latest()->limit(8)->get()->map(fn (Activity $activity): array => [
             'user_name' => $activity->causer?->name ?? 'سامانه',
             'action' => $activity->description,
@@ -325,7 +327,11 @@ class AdminContentController extends Controller
             'charts' => ['byCategory' => $byCategory, 'byStatus' => $byStatus],
             'recent_messages' => $recentMessages,
             'recent_logs' => $recentLogs,
-            'notifications' => Notification::query()->latest()->limit(6)->get(),
+            'notifications' => Notification::query()
+                ->where(fn ($query) => $query->whereNull('user_id')->orWhere('user_id', $request->user()->id))
+                ->latest()
+                ->limit(6)
+                ->get(),
         ]);
     }
 

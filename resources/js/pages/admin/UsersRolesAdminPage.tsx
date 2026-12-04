@@ -1,14 +1,14 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Pencil, Plus, Shield, Trash2, Users } from 'lucide-react';
+import { KeyRound, Pencil, Plus, Shield, Trash2, UserRound, Users } from 'lucide-react';
 import { z } from 'zod';
 import { apiRequest } from '../../services/api.ts';
 import { useAppStore } from '../../store/useAppStore.ts';
 import type { Role, User } from '../../types/index.ts';
 import { DataTable, type Column } from '../../components/ui/DataTable.tsx';
-import { Modal } from '../../components/ui/Modal.tsx';
 import { SearchableSelect } from '../../components/ui/SearchableSelect.tsx';
 import { AdminPageHeader } from '../../components/admin/AdminPageHeader.tsx';
 import { MediaUrlField } from '../../components/ui/MediaUrlField.tsx';
+import { TabbedFormModal, TabbedFormPanel } from '../../components/admin/TabbedFormModal.tsx';
 
 interface UserForm {
   name: string;
@@ -65,6 +65,7 @@ export const UsersRolesAdminPage: React.FC = () => {
   const [editingRole, setEditingRole] = useState<Role | null>(null);
   const [userForm, setUserForm] = useState<UserForm>(emptyUser);
   const [roleForm, setRoleForm] = useState<RoleForm>(emptyRole);
+  const [savingModal, setSavingModal] = useState(false);
   const permissionNamesFa: Record<string, string> = {
     'dashboard.view': 'مشاهدهٔ داشبورد',
     'analytics.view': 'مشاهدهٔ آمار و تحلیل‌ها',
@@ -200,6 +201,7 @@ export const UsersRolesAdminPage: React.FC = () => {
       return;
     }
 
+    setSavingModal(true);
     try {
       await apiRequest(editingUser ? `/admin/users/${editingUser.id}` : '/admin/users', {
         method: editingUser ? 'PUT' : 'POST',
@@ -210,6 +212,8 @@ export const UsersRolesAdminPage: React.FC = () => {
       await load();
     } catch (error) {
       addToast('error', error instanceof Error ? error.message : 'ذخیره کاربر ناموفق بود.');
+    } finally {
+      setSavingModal(false);
     }
   };
 
@@ -248,6 +252,7 @@ export const UsersRolesAdminPage: React.FC = () => {
       addToast('error', parsed.error.issues[0]?.message ?? 'اطلاعات نقش معتبر نیست.');
       return;
     }
+    setSavingModal(true);
     try {
       await apiRequest(editingRole ? `/admin/roles/${editingRole.id}` : '/admin/roles', {
         method: editingRole ? 'PUT' : 'POST',
@@ -260,6 +265,8 @@ export const UsersRolesAdminPage: React.FC = () => {
       await load();
     } catch (error) {
       addToast('error', error instanceof Error ? error.message : 'ایجاد نقش ناموفق بود.');
+    } finally {
+      setSavingModal(false);
     }
   };
 
@@ -498,8 +505,23 @@ export const UsersRolesAdminPage: React.FC = () => {
         />
       </div>
 
-      <Modal open={userModalOpen} onClose={() => setUserModalOpen(false)} title={editingUser ? 'ویرایش کاربر' : 'ایجاد کاربر جدید'} size="md">
-        <form onSubmit={saveUser} className="space-y-3">
+      <TabbedFormModal
+        open={userModalOpen}
+        onClose={() => {
+          if (!savingModal) setUserModalOpen(false);
+        }}
+        title={editingUser ? 'ویرایش کاربر' : 'ایجاد کاربر جدید'}
+        tabs={[
+          { id: 'identity', label: 'اطلاعات کاربر', icon: <UserRound className="h-4 w-4" /> },
+          { id: 'access', label: 'دسترسی و رمز', icon: <KeyRound className="h-4 w-4" /> },
+          { id: 'profile', label: 'تصویر پروفایل', icon: <Users className="h-4 w-4" /> },
+        ]}
+        onSubmit={saveUser}
+        submitLabel={editingUser ? 'ذخیره تغییرات' : 'ایجاد کاربر'}
+        saving={savingModal}
+      >
+        <TabbedFormPanel id="identity">
+          <div className="space-y-3">
           <label className="block space-y-1 text-xs font-medium text-(--theme-text)">
             <span className="block">نام و نام خانوادگی *</span>
             <input required maxLength={120} placeholder="نام و نام خانوادگی" value={userForm.name} onChange={(event) => setUserForm({ ...userForm, name: event.target.value })} className="w-full rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none focus:border-(--theme-primary)" />
@@ -512,6 +534,9 @@ export const UsersRolesAdminPage: React.FC = () => {
             <span className="block">شماره تماس (اختیاری)</span>
             <input dir="ltr" maxLength={30} placeholder="شماره تماس" value={userForm.phone} onChange={(event) => setUserForm({ ...userForm, phone: event.target.value })} className="w-full rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none focus:border-(--theme-primary)" />
           </label>
+          </div>
+        </TabbedFormPanel>
+        <TabbedFormPanel id="profile">
           <MediaUrlField
             label="عکس پروفایل"
             value={userForm.avatar}
@@ -520,19 +545,38 @@ export const UsersRolesAdminPage: React.FC = () => {
             accept=".jpg,.jpeg,.png,.webp,.gif"
             placeholder="/storage/logos/logo-small.png"
           />
+        </TabbedFormPanel>
+        <TabbedFormPanel id="access">
+          <div className="space-y-3">
           <SearchableSelect label="نقش" options={roles.map((role) => ({ value: role.name, label: role.label_fa }))} value={userForm.role} onChange={(role) => setUserForm({ ...userForm, role })} />
           <label className="block space-y-1 text-xs font-medium text-(--theme-text)">
             <span className="block">{editingUser ? 'رمز عبور جدید (اختیاری)' : 'رمز عبور *'}</span>
             <input required={!editingUser} minLength={8} type="password" dir="ltr" autoComplete="new-password" placeholder={editingUser ? 'حداقل ۸ کاراکتر' : 'حداقل ۸ کاراکتر'} value={userForm.password} onChange={(event) => setUserForm({ ...userForm, password: event.target.value })} className="w-full rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none focus:border-(--theme-primary)" />
           </label>
-          <button type="submit" className="w-full rounded-lg bg-(--theme-btn-bg) py-2 text-xs font-semibold text-(--theme-btn-text) hover:bg-(--theme-btn-hover)">
-            {editingUser ? 'ذخیره تغییرات' : 'ایجاد کاربر'}
-          </button>
-        </form>
-      </Modal>
+          </div>
+        </TabbedFormPanel>
+      </TabbedFormModal>
 
-      <Modal open={roleModalOpen} onClose={() => { setRoleModalOpen(false); setEditingRole(null); setRoleForm(emptyRole); }} title={editingRole ? 'ویرایش نقش' : 'ایجاد نقش جدید'} size="md">
-        <form onSubmit={saveRole} className="space-y-4">
+      <TabbedFormModal
+        open={roleModalOpen}
+        onClose={() => {
+          if (!savingModal) {
+            setRoleModalOpen(false);
+            setEditingRole(null);
+            setRoleForm(emptyRole);
+          }
+        }}
+        title={editingRole ? 'ویرایش نقش' : 'ایجاد نقش جدید'}
+        tabs={[
+          { id: 'details', label: 'اطلاعات نقش', icon: <Shield className="h-4 w-4" /> },
+          { id: 'permissions', label: 'دسترسی‌ها', icon: <KeyRound className="h-4 w-4" /> },
+        ]}
+        onSubmit={saveRole}
+        submitLabel={editingRole ? 'ذخیره نقش' : 'ایجاد نقش'}
+        saving={savingModal}
+      >
+        <TabbedFormPanel id="details">
+          <div className="space-y-3">
           {!editingRole && (
             <label className="block space-y-1 text-xs font-medium text-(--theme-text)">
               <span className="block">شناسه نقش *</span>
@@ -547,6 +591,9 @@ export const UsersRolesAdminPage: React.FC = () => {
             <span className="block">نام انگلیسی نقش *</span>
             <input required maxLength={120} dir="ltr" placeholder="Role label" value={roleForm.label_en} onChange={(event) => setRoleForm({ ...roleForm, label_en: event.target.value })} className="w-full rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none focus:border-(--theme-primary)" />
           </label>
+          </div>
+        </TabbedFormPanel>
+        <TabbedFormPanel id="permissions">
           <fieldset className="max-h-56 space-y-2 overflow-y-auto rounded-lg border border-(--theme-border) bg-(--theme-surface-muted) p-3">
             <legend className="px-1 text-xs font-semibold text-(--theme-text)">دسترسی‌های نقش</legend>
             {permissions.map((permission) => (
@@ -566,9 +613,8 @@ export const UsersRolesAdminPage: React.FC = () => {
               </label>
             ))}
           </fieldset>
-          <button type="submit" className="w-full rounded-lg bg-(--theme-btn-bg) py-2 text-xs font-semibold text-(--theme-btn-text) hover:bg-(--theme-btn-hover)">{editingRole ? 'ذخیره نقش' : 'ایجاد نقش'}</button>
-        </form>
-      </Modal>
+        </TabbedFormPanel>
+      </TabbedFormModal>
     </div>
   );
 };

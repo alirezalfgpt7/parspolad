@@ -1,11 +1,12 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Building2, Pencil, Plus, Trash2, Users } from 'lucide-react';
+import { Building2, ContactRound, Pencil, Plus, Settings2, Trash2, Users } from 'lucide-react';
 import { apiRequest } from '../../services/api.ts';
 import { useAppStore } from '../../store/useAppStore.ts';
 import type { Department, TeamMember } from '../../types/index.ts';
-import { Modal } from '../../components/ui/Modal.tsx';
+import { TabbedFormModal, TabbedFormPanel } from '../../components/admin/TabbedFormModal.tsx';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog.tsx';
 import { FileUploader } from '../../components/ui/FileUploader.tsx';
+import { SearchableSelect } from '../../components/ui/SearchableSelect.tsx';
 import { AdminPageHeader } from '../../components/admin/AdminPageHeader.tsx';
 
 interface DepartmentForm {
@@ -173,6 +174,29 @@ export const OrganizationAdminPage: React.FC = () => {
 
   const saveDepartment = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    const requiredDepartmentFields = [
+      departmentForm.name_fa,
+      departmentForm.name_en,
+      departmentForm.head_name_fa,
+      departmentForm.head_name_en,
+      departmentForm.head_title_fa,
+      departmentForm.head_title_en,
+    ];
+    if (requiredDepartmentFields.some((value) => !value.trim())) {
+      addToast('error', 'نام واحد و اطلاعات مدیر باید تکمیل شوند.');
+      return;
+    }
+    const memberCount = Number(departmentForm.member_count);
+    const departmentSort = Number(departmentForm.sort_order);
+    if (
+      [departmentForm.name_fa, departmentForm.name_en, departmentForm.head_name_fa, departmentForm.head_name_en, departmentForm.head_title_fa, departmentForm.head_title_en]
+        .some((value) => value.length > 255)
+      || (departmentForm.member_count !== '' && (!Number.isInteger(memberCount) || memberCount < 0))
+      || (departmentForm.sort_order !== '' && (!Number.isInteger(departmentSort) || departmentSort < 0))
+    ) {
+      addToast('error', 'مقادیر واحد سازمانی معتبر نیستند.');
+      return;
+    }
     setSaving(true);
     const body = {
       ...departmentForm,
@@ -229,6 +253,29 @@ export const OrganizationAdminPage: React.FC = () => {
 
   const saveMember = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (
+      !memberForm.department_id
+      || !memberForm.name_fa.trim()
+      || !memberForm.name_en.trim()
+      || !memberForm.role_fa.trim()
+      || !memberForm.role_en.trim()
+    ) {
+      addToast('error', 'نام، سمت و واحد سازمانی باید تکمیل شوند.');
+      return;
+    }
+    const experience = Number(memberForm.experience_years);
+    const memberSort = Number(memberForm.sort_order);
+    if (
+      [memberForm.name_fa, memberForm.name_en, memberForm.role_fa, memberForm.role_en].some((value) => value.length > 255)
+      || memberForm.phone.length > 30
+      || memberForm.email.length > 255
+      || (memberForm.email !== '' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(memberForm.email))
+      || !Number.isInteger(experience) || experience < 0 || experience > 100
+      || (memberForm.sort_order !== '' && (!Number.isInteger(memberSort) || memberSort < 0))
+    ) {
+      addToast('error', 'مقادیر عضو سازمانی معتبر نیستند.');
+      return;
+    }
     setSaving(true);
     const body = {
       ...memberForm,
@@ -414,22 +461,19 @@ export const OrganizationAdminPage: React.FC = () => {
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {departments.length > 0 && (
-              <select
-                aria-label="فیلتر اعضا بر اساس واحد سازمانی"
+              <SearchableSelect
+                ariaLabel="فیلتر اعضا بر اساس واحد سازمانی"
                 value={selectedDepartmentFilter === 'all' ? 'all' : String(selectedDepartmentFilter)}
-                onChange={(event) => {
-                  const val = event.target.value;
+                onChange={(val) => {
                   setSelectedDepartmentFilter(val === 'all' ? 'all' : Number(val));
                 }}
-                className="rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-xs text-(--theme-input-text) outline-none focus:border-(--theme-primary)"
-              >
-                <option value="all">همهٔ واحدها</option>
-                {departments.map((department) => (
-                  <option key={department.id} value={department.id}>
-                    {department.name_fa}
-                  </option>
-                ))}
-              </select>
+                options={[
+                  { value: 'all', label: 'همهٔ واحدها' },
+                  ...departments.map((department) => ({ value: String(department.id), label: department.name_fa })),
+                ]}
+                compact
+                className="min-w-40"
+              />
             )}
             <button
               type="button"
@@ -482,13 +526,21 @@ export const OrganizationAdminPage: React.FC = () => {
         )}
       </section>
 
-      <Modal
+      <TabbedFormModal
         open={departmentModalOpen}
         onClose={() => setDepartmentModalOpen(false)}
         title={editingDepartment ? 'ویرایش واحد سازمانی' : 'افزودن واحد سازمانی'}
-        size="lg"
+        tabs={[
+          { id: 'department', label: 'اطلاعات واحد', icon: <Building2 className="h-4 w-4" /> },
+          { id: 'manager', label: 'مدیر واحد', icon: <ContactRound className="h-4 w-4" /> },
+          { id: 'settings', label: 'ساختار و نمایش', icon: <Settings2 className="h-4 w-4" /> },
+        ]}
+        onSubmit={saveDepartment}
+        submitLabel="ذخیره واحد سازمانی"
+        saving={saving}
       >
-        <form onSubmit={saveDepartment} className="grid gap-3 sm:grid-cols-2">
+        <TabbedFormPanel id="department">
+          <div className="grid gap-3 sm:grid-cols-2">
           <label className="space-y-1 text-xs font-semibold">
             <span>نام واحد (فارسی)</span>
             <input required maxLength={255} value={departmentForm.name_fa} onChange={(event) => setDepartmentForm({ ...departmentForm, name_fa: event.target.value })} className={inputClass} />
@@ -497,6 +549,10 @@ export const OrganizationAdminPage: React.FC = () => {
             <span>نام واحد (انگلیسی)</span>
             <input required maxLength={255} dir="ltr" value={departmentForm.name_en} onChange={(event) => setDepartmentForm({ ...departmentForm, name_en: event.target.value })} className={inputClass} />
           </label>
+          </div>
+        </TabbedFormPanel>
+        <TabbedFormPanel id="manager">
+          <div className="grid gap-3 sm:grid-cols-2">
           <label className="space-y-1 text-xs font-semibold">
             <span>نام مدیر (فارسی)</span>
             <input required maxLength={255} value={departmentForm.head_name_fa} onChange={(event) => setDepartmentForm({ ...departmentForm, head_name_fa: event.target.value })} className={inputClass} />
@@ -513,17 +569,22 @@ export const OrganizationAdminPage: React.FC = () => {
             <span>سمت مدیر (انگلیسی)</span>
             <input required maxLength={255} dir="ltr" value={departmentForm.head_title_en} onChange={(event) => setDepartmentForm({ ...departmentForm, head_title_en: event.target.value })} className={inputClass} />
           </label>
-          <label className="space-y-1 text-xs font-semibold">
-            <span>واحد بالادست (برای ساخت زیرمجموعه)</span>
-            <select value={departmentForm.parent_id} onChange={(event) => setDepartmentForm({ ...departmentForm, parent_id: event.target.value })} className={inputClass}>
-              <option value="">واحد اصلی</option>
-              {departments
+          </div>
+        </TabbedFormPanel>
+        <TabbedFormPanel id="settings">
+          <div className="grid gap-3 sm:grid-cols-2">
+          <SearchableSelect
+            label="واحد بالادست (برای ساخت زیرمجموعه)"
+            value={departmentForm.parent_id}
+            onChange={(parent_id) => setDepartmentForm({ ...departmentForm, parent_id })}
+            options={[
+              { value: '', label: 'واحد اصلی' },
+              ...departments
                 .filter((department) => !excludedParentIds.has(department.id))
-                .map((department) => (
-                  <option key={department.id} value={department.id}>{department.name_fa}</option>
-                ))}
-            </select>
-          </label>
+                .map((department) => ({ value: String(department.id), label: department.name_fa })),
+            ]}
+            compact
+          />
           <label className="space-y-1 text-xs font-semibold">
             <span>رنگ واحد</span>
             <input type="color" value={departmentForm.color} onChange={(event) => setDepartmentForm({ ...departmentForm, color: event.target.value })} className="h-10 w-full rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) p-1" />
@@ -536,19 +597,26 @@ export const OrganizationAdminPage: React.FC = () => {
             <span>ترتیب نمایش (عدد کمتر، بالاتر)</span>
             <input type="number" min="0" value={departmentForm.sort_order} onChange={(event) => setDepartmentForm({ ...departmentForm, sort_order: event.target.value })} className={inputClass} />
           </label>
-          <button type="submit" disabled={saving} className="mt-2 rounded-lg bg-(--theme-btn-bg) px-4 py-2.5 text-xs font-semibold text-(--theme-btn-text) hover:bg-(--theme-btn-hover) disabled:opacity-60 sm:col-span-2">
-            {saving ? 'در حال ذخیره...' : 'ذخیره واحد سازمانی'}
-          </button>
-        </form>
-      </Modal>
+          </div>
+        </TabbedFormPanel>
+      </TabbedFormModal>
 
-      <Modal
+      <TabbedFormModal
         open={memberModalOpen}
         onClose={() => setMemberModalOpen(false)}
         title={editingMember ? 'ویرایش مدیر یا کارمند' : 'افزودن مدیر یا کارمند'}
-        size="lg"
+        tabs={[
+          { id: 'identity', label: 'اطلاعات فردی', icon: <ContactRound className="h-4 w-4" /> },
+          { id: 'contact', label: 'راه‌های ارتباطی', icon: <Users className="h-4 w-4" /> },
+          { id: 'display', label: 'تصویر و ترتیب', icon: <Settings2 className="h-4 w-4" /> },
+        ]}
+        onSubmit={saveMember}
+        submitLabel="ذخیره اطلاعات"
+        saving={saving}
+        disabled={departments.length === 0}
       >
-        <form onSubmit={saveMember} className="grid gap-3 sm:grid-cols-2">
+        <TabbedFormPanel id="identity">
+          <div className="grid gap-3 sm:grid-cols-2">
           <label className="space-y-1 text-xs font-semibold">
             <span>نام (فارسی)</span>
             <input required maxLength={255} value={memberForm.name_fa} onChange={(event) => setMemberForm({ ...memberForm, name_fa: event.target.value })} className={inputClass} />
@@ -565,17 +633,24 @@ export const OrganizationAdminPage: React.FC = () => {
             <span>سمت (انگلیسی)</span>
             <input required maxLength={255} dir="ltr" value={memberForm.role_en} onChange={(event) => setMemberForm({ ...memberForm, role_en: event.target.value })} className={inputClass} />
           </label>
-          <label className="space-y-1 text-xs font-semibold">
-            <span>واحد سازمانی</span>
-            <select required value={memberForm.department_id} onChange={(event) => setMemberForm({ ...memberForm, department_id: event.target.value })} className={inputClass}>
-              <option value="">انتخاب واحد</option>
-              {departments.map((department) => <option key={department.id} value={department.id}>{department.name_fa}</option>)}
-            </select>
-          </label>
+          <SearchableSelect
+            label="واحد سازمانی"
+            value={memberForm.department_id}
+            onChange={(department_id) => setMemberForm({ ...memberForm, department_id })}
+            options={[
+              { value: '', label: 'انتخاب واحد' },
+              ...departments.map((department) => ({ value: String(department.id), label: department.name_fa })),
+            ]}
+            compact
+          />
           <label className="space-y-1 text-xs font-semibold">
             <span>سابقه (سال)</span>
             <input type="number" min="0" max="100" value={memberForm.experience_years} onChange={(event) => setMemberForm({ ...memberForm, experience_years: event.target.value })} className={inputClass} />
           </label>
+          </div>
+        </TabbedFormPanel>
+        <TabbedFormPanel id="contact">
+          <div className="grid gap-3 sm:grid-cols-2">
           <label className="space-y-1 text-xs font-semibold">
             <span>ایمیل</span>
             <input type="email" maxLength={255} dir="ltr" value={memberForm.email} onChange={(event) => setMemberForm({ ...memberForm, email: event.target.value })} className={inputClass} />
@@ -594,15 +669,15 @@ export const OrganizationAdminPage: React.FC = () => {
               onUploaded={(url) => setMemberForm({ ...memberForm, avatar_url: url })}
             />
           </div>
-          <label className="space-y-1 text-xs font-semibold">
+          </div>
+        </TabbedFormPanel>
+        <TabbedFormPanel id="display">
+          <label className="block space-y-1 text-xs font-semibold">
             <span>ترتیب نمایش کارت (عدد کمتر، بالاتر)</span>
             <input type="number" min="0" value={memberForm.sort_order} onChange={(event) => setMemberForm({ ...memberForm, sort_order: event.target.value })} className={inputClass} />
           </label>
-          <button type="submit" disabled={saving || departments.length === 0} className="mt-2 rounded-lg bg-(--theme-btn-bg) px-4 py-2.5 text-xs font-semibold text-(--theme-btn-text) hover:bg-(--theme-btn-hover) disabled:opacity-60 sm:col-span-2">
-            {saving ? 'در حال ذخیره...' : 'ذخیره اطلاعات'}
-          </button>
-        </form>
-      </Modal>
+        </TabbedFormPanel>
+      </TabbedFormModal>
 
       <ConfirmDialog
         open={pendingDelete !== null}

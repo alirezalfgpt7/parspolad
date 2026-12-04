@@ -109,14 +109,22 @@ export const MessagesRfqAdminPage: React.FC = () => {
   const sendTicketReply = async () => {
     if (!ticket || !ticketReply.trim()) return;
     try {
-      await apiRequest(`/admin/tickets/${ticket.id}/messages`, {
+      const sendResult = await apiRequest<{ email_queued: boolean | null }>(`/admin/tickets/${ticket.id}/messages`, {
         method: 'POST',
         body: JSON.stringify({ message: ticketReply, is_internal: internalReply }),
       });
       setTicketReply('');
-      const response = await apiRequest<{ data: AdminTicket }>(`/admin/tickets/${ticket.id}`);
-      setTicket(response.data);
-      addToast('success', internalReply ? 'یادداشت داخلی ثبت شد.' : 'پاسخ به مشتری ارسال شد.');
+      const refreshedTicket = await apiRequest<{ data: AdminTicket }>(`/admin/tickets/${ticket.id}`);
+      setTicket(refreshedTicket.data);
+      await load();
+      addToast(
+        'success',
+        internalReply
+          ? 'یادداشت داخلی ثبت شد.'
+          : sendResult.email_queued
+            ? 'پاسخ ثبت شد و ایمیل آن در صف ارسال قرار گرفت.'
+            : 'پاسخ ثبت شد، اما ایمیل به‌دلیل آماده‌نبودن تنظیمات ایمیل صف نشد.',
+      );
     } catch (error) {
       addToast('error', error instanceof Error ? error.message : 'ارسال پاسخ تیکت ناموفق بود.');
     }
@@ -160,6 +168,7 @@ export const MessagesRfqAdminPage: React.FC = () => {
               { value: 'replied', label: 'پاسخ‌داده‌شده' },
             ]}
             value={m.status}
+            disabled={!canManageMessages}
             onChange={async (val) => {
               try {
                 await apiRequest(`/admin/messages/${m.id}`, {
@@ -179,13 +188,19 @@ export const MessagesRfqAdminPage: React.FC = () => {
     {
       key: 'ticket',
       hideable: true,
-      header: 'پیگیری تیکت',
-      render: (message) => message.type === 'ticket' ? (
+      header: 'پیگیری تیکت / استعلام',
+      render: (message) => ['ticket', 'rfq'].includes(message.type) ? (
         <div className="space-y-1">
-          <div className="font-mono text-[11px] text-(--theme-text-muted)">{message.tracking_number}</div>
-          <button type="button" onClick={() => setSelectedTicketId(message.id)} className="text-xs font-semibold text-(--theme-link) hover:underline">
-            مشاهده گفتگو
-          </button>
+          {message.tracking_number ? (
+            <>
+              <div dir="ltr" className="font-mono text-[11px] text-(--theme-text-muted)">{message.tracking_number}</div>
+              <button type="button" onClick={() => setSelectedTicketId(message.id)} className="text-xs font-semibold text-(--theme-link) hover:underline">
+                مشاهدهٔ گفتگو و پاسخ
+              </button>
+            </>
+          ) : (
+            <span className="text-[11px] text-(--theme-text-muted)">درخواست قدیمی؛ بدون شمارهٔ پیگیری</span>
+          )}
         </div>
       ) : null,
     },
@@ -265,12 +280,33 @@ export const MessagesRfqAdminPage: React.FC = () => {
             <button type="button" onClick={() => setSelectedTicketId(null)} className="text-xs text-(--theme-text-muted) hover:underline">بستن</button>
           </div>
           <div className="grid gap-3 sm:grid-cols-3">
-            <select value={ticket.ticket_status ?? 'open'} onChange={(event) => updateTicket({ ticket_status: event.target.value })} disabled={!canManageMessages} className="rounded-xl border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text)">
-              <option value="open">باز</option><option value="in_progress">در حال بررسی</option><option value="waiting_customer">منتظر مشتری</option><option value="resolved">حل‌شده</option><option value="closed">بسته</option>
-            </select>
-            <select value={ticket.priority ?? 'normal'} onChange={(event) => updateTicket({ priority: event.target.value })} disabled={!canManageMessages} className="rounded-xl border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text)">
-              <option value="low">کم</option><option value="normal">عادی</option><option value="high">زیاد</option><option value="urgent">فوری</option>
-            </select>
+            <SearchableSelect
+              ariaLabel="وضعیت تیکت"
+              value={ticket.ticket_status ?? 'open'}
+              onChange={(ticket_status) => updateTicket({ ticket_status })}
+              disabled={!canManageMessages}
+              options={[
+                { value: 'open', label: 'باز' },
+                { value: 'in_progress', label: 'در حال بررسی' },
+                { value: 'waiting_customer', label: 'منتظر مشتری' },
+                { value: 'resolved', label: 'حل‌شده' },
+                { value: 'closed', label: 'بسته' },
+              ]}
+              compact
+            />
+            <SearchableSelect
+              ariaLabel="اولویت تیکت"
+              value={ticket.priority ?? 'normal'}
+              onChange={(priority) => updateTicket({ priority })}
+              disabled={!canManageMessages}
+              options={[
+                { value: 'low', label: 'کم' },
+                { value: 'normal', label: 'عادی' },
+                { value: 'high', label: 'زیاد' },
+                { value: 'urgent', label: 'فوری' },
+              ]}
+              compact
+            />
             <div className="flex gap-2">
               <input type="number" min="1" value={assigneeIdText} disabled={!canManageMessages} onChange={(event) => setAssigneeIdText(event.target.value)} placeholder="شناسه مسئول" className="min-w-0 flex-1 rounded-xl border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder)" />
               <button type="button" disabled={!canManageMessages} onClick={() => updateTicket({ assignee_id: assigneeIdText ? Number(assigneeIdText) : null })} className="rounded-xl border border-(--theme-border) bg-(--theme-surface) px-3 py-2 text-xs text-(--theme-text) hover:bg-(--theme-surface-muted) disabled:opacity-50">ثبت مسئول</button>

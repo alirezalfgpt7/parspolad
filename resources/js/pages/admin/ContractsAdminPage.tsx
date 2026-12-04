@@ -9,6 +9,7 @@ import { FileUploader } from '../../components/ui/FileUploader.tsx';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog.tsx';
 import { InlineLoader } from '../../components/common/InlineLoader.tsx';
 import { AdminPageHeader } from '../../components/admin/AdminPageHeader.tsx';
+import { SearchableSelect } from '../../components/ui/SearchableSelect.tsx';
 import { TabbedFormModal, TabbedFormPanel } from '../../components/admin/TabbedFormModal.tsx';
 
 const contractFormSchema = z.object({
@@ -310,9 +311,18 @@ export const ContractsAdminPage: React.FC = () => {
               </label>
               <label className="block space-y-1 text-xs text-(--theme-text-muted)">
                 <span className="block">وضعیت</span>
-                <select value={contractModal.status || 'active'} onChange={(event) => setContractModal({ ...contractModal, status: event.target.value as Contract['status'] })} className="w-full min-w-0 rounded-xl border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text)">
-                  <option value="active">فعال</option><option value="completed">تکمیل‌شده</option><option value="pending">در انتظار</option><option value="archived">بایگانی</option>
-                </select>
+                <SearchableSelect
+                  ariaLabel="وضعیت قرارداد"
+                  value={contractModal.status || 'active'}
+                  onChange={(value) => setContractModal({ ...contractModal, status: value as Contract['status'] })}
+                  options={[
+                    { value: 'active', label: 'فعال' },
+                    { value: 'completed', label: 'تکمیل‌شده' },
+                    { value: 'pending', label: 'در انتظار' },
+                    { value: 'archived', label: 'بایگانی' },
+                  ]}
+                  compact
+                />
               </label>
             </div>
             </TabbedFormPanel>

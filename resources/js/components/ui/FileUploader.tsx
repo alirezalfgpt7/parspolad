@@ -8,6 +8,7 @@ import { InlineLoader } from '../common/InlineLoader.tsx';
 import { MediaLibraryPreview } from '../admin/MediaLibraryPreview.tsx';
 import { Modal } from './Modal.tsx';
 import { Pagination } from './Pagination.tsx';
+import { SearchableSelect } from './SearchableSelect.tsx';
 import { ZeroBrokenImage } from './ZeroBrokenImage.tsx';
 
 interface FileUploaderProps {
@@ -193,23 +194,21 @@ export const FileUploader: React.FC<FileUploaderProps> = ({
           </p>
         )}
         {libraryFilterOptions.length > 1 && (
-          <label className="flex items-center gap-3 text-xs font-semibold text-(--theme-text-muted)">
+          <div className="flex min-w-0 items-center gap-3 text-xs font-semibold text-(--theme-text-muted)">
             <span>نمایش</span>
-            <select
-              aria-label="نوع فایل‌های کتابخانه"
+            <SearchableSelect
+              ariaLabel="نوع فایل‌های کتابخانه"
               value={libraryFilter}
-              onChange={(event) => {
-                const nextFilter = event.target.value as MediaLibraryFilter;
+              onChange={(value) => {
+                const nextFilter = value as MediaLibraryFilter;
                 setLibraryFilter(nextFilter);
                 void loadLibraryPage(1, nextFilter);
               }}
-              className="rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text)"
-            >
-              {libraryFilterOptions.map((option) => (
-                <option key={option.value} value={option.value}>{option.label}</option>
-              ))}
-            </select>
-          </label>
+              options={libraryFilterOptions}
+              compact
+              className="min-w-40 flex-1"
+            />
+          </div>
         )}
         {presets.length > 0 && (
           <div className="flex flex-wrap gap-2">

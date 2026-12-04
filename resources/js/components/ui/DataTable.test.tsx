@@ -51,9 +51,8 @@ describe('DataTable', () => {
       />,
     );
 
-    fireEvent.change(screen.getByRole('combobox', { name: 'تعداد ردیف در هر صفحه' }), {
-      target: { value: '5' },
-    });
+    fireEvent.click(screen.getByRole('combobox', { name: 'تعداد ردیف در هر صفحه' }));
+    fireEvent.click(screen.getByRole('option', { name: '5' }));
     expect(screen.getAllByRole('row')).toHaveLength(6);
 
     fireEvent.click(screen.getByText('ستون‌ها'));

@@ -78,8 +78,8 @@ describe('NewsPage', () => {
       expect(apiRequest).toHaveBeenCalledWith('/articles?page=1&per_page=9&q=tungsten');
     });
 
-    fireEvent.click(screen.getByRole('button', { name: 'همهٔ دسته‌ها' }));
-    fireEvent.click(await screen.findByRole('button', { name: 'اخبار تنگستن' }));
+    fireEvent.click(screen.getByRole('combobox', { name: 'دسته‌بندی' }));
+    fireEvent.click(await screen.findByRole('option', { name: 'اخبار تنگستن' }));
     await waitFor(() => {
       expect(apiRequest).toHaveBeenCalledWith('/articles?page=1&per_page=9&q=tungsten&category=tungsten-news');
     });

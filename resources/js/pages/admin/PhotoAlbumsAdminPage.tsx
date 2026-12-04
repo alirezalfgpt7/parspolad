@@ -1,10 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Check, FileText, Images, LayoutGrid, LoaderCircle, Pencil, Plus, Trash2 } from 'lucide-react';
+import { Check, ChevronDown, FileText, Images, LayoutGrid, LoaderCircle, Pencil, Plus, Trash2 } from 'lucide-react';
 import { AdminPageHeader } from '../../components/admin/AdminPageHeader.tsx';
 import { TabbedFormModal, TabbedFormPanel } from '../../components/admin/TabbedFormModal.tsx';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog.tsx';
 import { MediaThumbnail } from '../../components/admin/MediaThumbnail.tsx';
 import { Pagination } from '../../components/ui/Pagination.tsx';
+import { SearchableSelect } from '../../components/ui/SearchableSelect.tsx';
 import { apiRequest } from '../../services/api.ts';
 import { useAppStore } from '../../store/useAppStore.ts';
 import type { MediaFile, PhotoAlbum, PhotoAlbumMedia } from '../../types/index.ts';
@@ -89,6 +90,7 @@ export const PhotoAlbumsAdminPage: React.FC = () => {
   const [loadingAlbum, setLoadingAlbum] = useState(false);
   const [form, setForm] = useState<AlbumForm>(emptyForm);
   const [selectedMedia, setSelectedMedia] = useState<PhotoAlbumMedia[]>([]);
+  const [selectedMediaExpanded, setSelectedMediaExpanded] = useState(false);
   const [images, setImages] = useState<MediaFile[]>([]);
   const [mediaPage, setMediaPage] = useState(1);
   const [mediaLastPage, setMediaLastPage] = useState(1);
@@ -148,6 +150,7 @@ export const PhotoAlbumsAdminPage: React.FC = () => {
     setEditingId(null);
     setForm(emptyForm());
     setSelectedMedia([]);
+    setSelectedMediaExpanded(false);
     setMediaPage(1);
     setSlugEdited(false);
     setFormOpen(true);
@@ -181,6 +184,7 @@ export const PhotoAlbumsAdminPage: React.FC = () => {
         is_active: album.is_active,
       });
       setSelectedMedia(album.media.map(toAlbumMedia));
+      setSelectedMediaExpanded(false);
       setMediaPage(1);
       setSlugEdited(true);
       setFormOpen(true);
@@ -476,21 +480,59 @@ export const PhotoAlbumsAdminPage: React.FC = () => {
             </div>
 
             {selectedMedia.length > 0 && (
-              <div className="flex flex-wrap gap-2">
-                {selectedMedia.map((media, index) => (
-                  <div key={media.id} className="flex items-center gap-2 rounded-lg border border-(--theme-border) bg-(--theme-card-surface) px-2 py-1.5">
-                    <label className="flex cursor-pointer items-center gap-1.5 text-[11px] text-(--theme-text)">
-                      <input
-                        type="radio"
-                        name="album-cover"
-                        checked={form.cover_media_id === media.id}
-                        onChange={() => updateForm('cover_media_id', media.id)}
-                      />
-                      {index === 0 ? 'کاور' : `تصویر ${index + 1}`}
-                    </label>
-                    <button type="button" onClick={() => removeSelected(media.id)} className="text-red-600 hover:text-red-700" aria-label={`حذف ${media.name} از آلبوم`}>×</button>
+              <div className="overflow-hidden rounded-xl border border-(--theme-border) bg-(--theme-card-surface)">
+                <button
+                  type="button"
+                  aria-expanded={selectedMediaExpanded}
+                  aria-controls="selected-album-media"
+                  onClick={() => setSelectedMediaExpanded((expanded) => !expanded)}
+                  className="flex min-h-12 w-full min-w-0 items-center justify-between gap-3 px-3 py-2 text-start hover:bg-(--theme-surface-muted)"
+                >
+                  <span className="min-w-0">
+                    <span className="block truncate text-xs font-bold text-(--theme-text)">
+                      مدیریت تصاویر انتخاب‌شده ({selectedMedia.length})
+                    </span>
+                    <span className="mt-0.5 block truncate text-[11px] text-(--theme-text-muted)">
+                      کاور: {selectedMedia.find((media) => media.id === form.cover_media_id)?.name || 'انتخاب نشده'}
+                    </span>
+                  </span>
+                  <ChevronDown
+                    className={`h-4 w-4 shrink-0 text-(--theme-text-muted) transition-transform ${selectedMediaExpanded ? 'rotate-180' : ''}`}
+                    aria-hidden="true"
+                  />
+                </button>
+                <div
+                  id="selected-album-media"
+                  hidden={!selectedMediaExpanded}
+                  className="max-h-36 overflow-y-auto overscroll-contain border-t border-(--theme-border) p-2"
+                >
+                  <div className="grid grid-cols-[repeat(auto-fill,minmax(9rem,1fr))] gap-2">
+                    {selectedMedia.map((media, index) => (
+                      <div key={media.id} className="flex min-w-0 items-center gap-2 rounded-lg border border-(--theme-border) px-2 py-1.5">
+                        <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-1.5 text-[11px] text-(--theme-text)" title={media.name}>
+                          <input
+                            type="radio"
+                            name="album-cover"
+                            checked={form.cover_media_id === media.id}
+                            onChange={() => updateForm('cover_media_id', media.id)}
+                            aria-label={`انتخاب ${media.name} به‌عنوان کاور`}
+                          />
+                          <span className="truncate">
+                            {index + 1}. {media.name}
+                          </span>
+                        </label>
+                        <button
+                          type="button"
+                          onClick={() => removeSelected(media.id)}
+                          className="shrink-0 rounded p-1 text-red-600 hover:bg-red-50 hover:text-red-700 dark:hover:bg-red-950/30"
+                          aria-label={`حذف ${media.name} از آلبوم`}
+                        >
+                          ×
+                        </button>
+                      </div>
+                    ))}
                   </div>
-                ))}
+                </div>
               </div>
             )}
 
@@ -537,16 +579,18 @@ export const PhotoAlbumsAdminPage: React.FC = () => {
 
         <TabbedFormPanel id="layout">
           <section className="grid gap-4 rounded-2xl border border-(--theme-border) p-4 sm:grid-cols-2 lg:grid-cols-4">
-            <label className="space-y-1.5 text-xs font-semibold text-(--theme-text)">
-              <span>حالت نمایش</span>
-              <select value={form.layout} onChange={(event) => updateForm('layout', event.target.value as AlbumForm['layout'])} className={fieldClass}>
-                <option value="grid">شبکه‌ای</option>
-                <option value="masonry">نامنظم (Masonry)</option>
-                <option value="mosaic">موزاییکی</option>
-                <option value="slider">اسلایدر</option>
-                <option value="gallery3d">گالری سه‌بعدی</option>
-              </select>
-            </label>
+            <SearchableSelect
+              label="حالت نمایش"
+              value={form.layout}
+              onChange={(value) => updateForm('layout', value as AlbumForm['layout'])}
+              options={[
+                { value: 'grid', label: 'شبکه‌ای' },
+                { value: 'masonry', label: 'نامنظم (Masonry)' },
+                { value: 'mosaic', label: 'موزاییکی' },
+                { value: 'slider', label: 'اسلایدر' },
+                { value: 'gallery3d', label: 'گالری سه‌بعدی' },
+              ]}
+            />
             <label className="space-y-1.5 text-xs font-semibold text-(--theme-text)">
               <span>تعداد ستون‌ها</span>
               <input type="number" min={2} max={8} value={form.columns} onChange={(event) => updateForm('columns', Number(event.target.value))} className={fieldClass} />
@@ -555,34 +599,40 @@ export const PhotoAlbumsAdminPage: React.FC = () => {
               <span>تعداد ردیف‌های اولیه</span>
               <input type="number" min={1} max={10} value={form.rows} onChange={(event) => updateForm('rows', Number(event.target.value))} className={fieldClass} />
             </label>
-            <label className="space-y-1.5 text-xs font-semibold text-(--theme-text)">
-              <span>افکت تغییر اسلاید</span>
-              <select value={form.transition} onChange={(event) => updateForm('transition', event.target.value as AlbumForm['transition'])} className={fieldClass}>
-                <option value="fade">محو شدن</option>
-                <option value="slide">حرکت</option>
-                <option value="zoom">بزرگ‌نمایی</option>
-              </select>
-            </label>
+            <SearchableSelect
+              label="افکت تغییر اسلاید"
+              value={form.transition}
+              onChange={(value) => updateForm('transition', value as AlbumForm['transition'])}
+              options={[
+                { value: 'fade', label: 'محو شدن' },
+                { value: 'slide', label: 'حرکت' },
+                { value: 'zoom', label: 'بزرگ‌نمایی' },
+              ]}
+            />
             <label className="space-y-1.5 text-xs font-semibold text-(--theme-text)">
               <span>زمان اسلاید (ثانیه)</span>
               <input type="number" min={2.5} max={15} step={0.5} value={form.interval_ms / 1000} onChange={(event) => updateForm('interval_ms', Number(event.target.value) * 1000)} className={fieldClass} />
             </label>
-            <label className="space-y-1.5 text-xs font-semibold text-(--theme-text)">
-              <span>افکت تصویر</span>
-              <select value={form.image_effect} onChange={(event) => updateForm('image_effect', event.target.value as AlbumForm['image_effect'])} className={fieldClass}>
-                <option value="none">بدون افکت</option>
-                <option value="zoom">بزرگ‌نمایی</option>
-                <option value="pan">حرکت آرام</option>
-              </select>
-            </label>
-            <label className="space-y-1.5 text-xs font-semibold text-(--theme-text)">
-              <span>افکت کارت</span>
-              <select value={form.card_effect} onChange={(event) => updateForm('card_effect', event.target.value as AlbumForm['card_effect'])} className={fieldClass}>
-                <option value="none">بدون افکت</option>
-                <option value="lift">برجسته‌شدن</option>
-                <option value="glow">درخشش</option>
-              </select>
-            </label>
+            <SearchableSelect
+              label="افکت تصویر"
+              value={form.image_effect}
+              onChange={(value) => updateForm('image_effect', value as AlbumForm['image_effect'])}
+              options={[
+                { value: 'none', label: 'بدون افکت' },
+                { value: 'zoom', label: 'بزرگ‌نمایی' },
+                { value: 'pan', label: 'حرکت آرام' },
+              ]}
+            />
+            <SearchableSelect
+              label="افکت کارت"
+              value={form.card_effect}
+              onChange={(value) => updateForm('card_effect', value as AlbumForm['card_effect'])}
+              options={[
+                { value: 'none', label: 'بدون افکت' },
+                { value: 'lift', label: 'برجسته‌شدن' },
+                { value: 'glow', label: 'درخشش' },
+              ]}
+            />
             <label className="flex items-center gap-2 self-end rounded-xl border border-(--theme-border) px-3 py-3 text-xs font-semibold text-(--theme-text)">
               <input type="checkbox" checked={form.is_active} onChange={(event) => updateForm('is_active', event.target.checked)} />
               انتشار عمومی

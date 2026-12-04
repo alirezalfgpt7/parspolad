@@ -3,12 +3,15 @@
 use App\Enums\NotificationChannelEnum;
 use App\Http\Controllers\Api\V1\LiveChatController;
 use App\Jobs\SendConfiguredNotificationJob;
+use App\Models\ContactMessage;
 use App\Models\EmailSetting;
+use App\Models\Notification;
 use App\Models\NotificationEventRule;
 use App\Models\NotificationRecipient;
 use App\Models\NotificationRecipientGroup;
 use App\Models\SmsProviderSetting;
 use App\Models\User;
+use App\Services\InAppNotificationService;
 use App\Services\NotificationEventDispatcher;
 use App\Services\SmsDispatcherService;
 use App\Services\SmtpEmailService;
@@ -167,8 +170,24 @@ it('sends an event notification only after a visitor starts a live chat', functi
     $response = app(LiveChatController::class)->start(
         Request::create('/api/v1/live-chat/conversations', 'POST', ['customer_name' => 'کاربر مهمان']),
         app(NotificationEventDispatcher::class),
+        app(InAppNotificationService::class),
     );
     expect($response->getStatusCode())->toBe(201);
+    $admin = User::role('super_admin')->firstOrFail();
+    expect(Notification::query()
+        ->where('user_id', $admin->id)
+        ->where('title_fa', 'گفتگوی آنلاین جدید')
+        ->exists())->toBeTrue();
+    $conversation = $response->getData(true)['data'];
+    $this->withHeaders(['X-Chat-Token' => $conversation['visitor_token']])
+        ->postJson('/api/v1/live-chat/conversations/'.$conversation['conversation']['id'].'/messages', [
+            'body' => 'برای پیگیری سفارش کمک می‌خواهم.',
+        ])->assertCreated();
+    expect(Notification::query()
+        ->where('user_id', $admin->id)
+        ->where('title_fa', 'پیام تازه در گفتگوی آنلاین')
+        ->where('body_fa', 'like', '%برای پیگیری سفارش کمک می‌خواهم.%')
+        ->exists())->toBeTrue();
 
     Queue::assertPushed(SendConfiguredNotificationJob::class, fn (SendConfiguredNotificationJob $job): bool => $job->channel === NotificationChannelEnum::EMAIL
             && $job->recipient === 'support@example.test'
@@ -189,4 +208,68 @@ it('uses the existing configured delivery services for queued email jobs', funct
         'Subject',
         'Body',
     ))->handle($sms, $email);
+});
+
+it('limits the admin notification center and dashboard to the signed-in user and global notices', function (): void {
+    $admin = User::role('super_admin')->firstOrFail();
+    $otherAdmin = User::factory()->create();
+    $otherAdmin->assignRole('editor');
+
+    Notification::query()->create([
+        'user_id' => $admin->id,
+        'title_fa' => 'اعلان مدیر جاری',
+        'title_en' => 'Current admin notice',
+        'body_fa' => 'محتوای اختصاصی مدیر جاری',
+        'body_en' => 'Current admin content',
+        'channel' => NotificationChannelEnum::IN_APP,
+        'is_read' => false,
+    ]);
+    ContactMessage::query()->create([
+        'name' => 'Private visitor',
+        'email' => 'private@example.test',
+        'phone' => '09120000000',
+        'subject' => 'Private inquiry',
+        'message' => 'Private contact details',
+        'type' => 'rfq',
+        'status' => 'new',
+    ]);
+    Notification::query()->create([
+        'user_id' => $otherAdmin->id,
+        'title_fa' => 'اعلان مدیر دیگر',
+        'title_en' => 'Other admin notice',
+        'body_fa' => 'محتوای اختصاصی مدیر دیگر',
+        'body_en' => 'Other admin content',
+        'channel' => NotificationChannelEnum::IN_APP,
+        'is_read' => false,
+    ]);
+    Notification::query()->create([
+        'user_id' => null,
+        'title_fa' => 'اعلان عمومی',
+        'title_en' => 'Global notice',
+        'body_fa' => 'برای همه مدیران',
+        'body_en' => 'For all admins',
+        'channel' => NotificationChannelEnum::IN_APP,
+        'is_read' => false,
+    ]);
+
+    $this->actingAs($admin, 'sanctum')
+        ->getJson('/api/v1/admin/notifications')
+        ->assertOk()
+        ->assertJsonCount(2, 'data')
+        ->assertJsonFragment(['title_fa' => 'اعلان مدیر جاری'])
+        ->assertJsonFragment(['title_fa' => 'اعلان عمومی'])
+        ->assertJsonMissing(['title_fa' => 'اعلان مدیر دیگر']);
+
+    $this->getJson('/api/v1/admin/dashboard')
+        ->assertOk()
+        ->assertJsonCount(2, 'notifications')
+        ->assertJsonMissing(['title_fa' => 'اعلان مدیر دیگر']);
+
+    $client = User::factory()->create();
+    $client->assignRole('client');
+    $this->actingAs($client, 'sanctum')
+        ->getJson('/api/v1/admin/dashboard')
+        ->assertOk()
+        ->assertJsonCount(0, 'recent_messages')
+        ->assertJsonMissing(['email' => 'private@example.test']);
 });

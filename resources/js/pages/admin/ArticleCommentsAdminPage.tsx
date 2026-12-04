@@ -5,6 +5,7 @@ import { apiRequest } from '../../services/api.ts';
 import { useAppStore } from '../../store/useAppStore.ts';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog.tsx';
 import { Pagination } from '../../components/ui/Pagination.tsx';
+import { SearchableSelect } from '../../components/ui/SearchableSelect.tsx';
 import { AdminPageHeader } from '../../components/admin/AdminPageHeader.tsx';
 
 type CommentStatus = 'pending' | 'approved' | 'rejected';
@@ -88,23 +89,25 @@ export const ArticleCommentsAdminPage: React.FC = () => {
         title="مدیریت دیدگاه‌های مقالات"
         description="دیدگاه‌ها تا زمان تأیید مدیر برای بازدیدکنندگان نمایش داده نمی‌شوند."
         actions={(
-          <label className="flex min-w-52 items-center gap-2 text-xs text-(--theme-text)">
+          <div className="flex min-w-52 items-center gap-2 text-xs text-(--theme-text)">
             <span className="shrink-0">وضعیت</span>
-            <select
-              aria-label="فیلتر وضعیت دیدگاه‌ها"
+            <SearchableSelect
+              ariaLabel="فیلتر وضعیت دیدگاه‌ها"
               value={statusFilter}
-              onChange={(event) => {
-                setStatusFilter(event.target.value as CommentStatus | 'all');
+              onChange={(value) => {
+                setStatusFilter(value as CommentStatus | 'all');
                 setPage(1);
               }}
-              className="min-w-0 flex-1 rounded-xl border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-(--theme-input-text)"
-            >
-              <option value="pending">در انتظار بررسی</option>
-              <option value="approved">منتشرشده</option>
-              <option value="rejected">ردشده</option>
-              <option value="all">همه</option>
-            </select>
-          </label>
+              options={[
+                { value: 'pending', label: 'در انتظار بررسی' },
+                { value: 'approved', label: 'منتشرشده' },
+                { value: 'rejected', label: 'ردشده' },
+                { value: 'all', label: 'همه' },
+              ]}
+              compact
+              className="min-w-0 flex-1"
+            />
+          </div>
         )}
       />
 

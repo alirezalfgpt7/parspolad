@@ -17,7 +17,6 @@ interface SelfHostedCaptchaProps {
   onRefresh: () => void;
   error?: string;
   appearance?: 'default' | 'glass';
-  mode?: 'standard' | 'mixed';
 }
 
 function isCaptchaChallenge(value: unknown): value is CaptchaChallenge {
@@ -36,7 +35,6 @@ export const SelfHostedCaptcha: React.FC<SelfHostedCaptchaProps> = ({
   onRefresh,
   error,
   appearance = 'default',
-  mode = 'standard',
 }) => {
   const [challenge, setChallenge] = useState<CaptchaChallenge | null>(null);
   const [loadError, setLoadError] = useState('');
@@ -49,19 +47,7 @@ export const SelfHostedCaptcha: React.FC<SelfHostedCaptchaProps> = ({
     setImageError(false);
     onKeyChange('');
 
-    const challengeRequest = mode === 'mixed'
-      ? apiRequest<unknown>('/captcha/challenge', { cache: 'no-store' })
-      : fetch('/captcha/api/public', {
-          headers: { Accept: 'application/json' },
-          cache: 'no-store',
-        }).then(async (response) => {
-          if (!response.ok) {
-            throw new Error(`CAPTCHA request failed with status ${response.status}`);
-          }
-          return response.json();
-        });
-
-    challengeRequest
+    apiRequest<unknown>('/captcha/challenge', { cache: 'no-store' })
       .then((payload: unknown) => {
         if (!isCaptchaChallenge(payload)) {
           throw new TypeError('CAPTCHA response did not contain an image and challenge key.');
@@ -81,14 +67,12 @@ export const SelfHostedCaptcha: React.FC<SelfHostedCaptchaProps> = ({
     return () => {
       active = false;
     };
-  }, [refreshToken, onKeyChange, mode]);
+  }, [refreshToken, onKeyChange]);
 
   return (
     <div className={cn('space-y-2', appearance === 'glass' && 'auth-glass-captcha')}>
       <label htmlFor={registration.name} className="block text-xs font-medium">
-        {mode === 'mixed'
-          ? 'عبارت یا حروف داخل تصویر را وارد کنید'
-          : 'کد امنیتی را از تصویر وارد کنید'}
+        عبارت یا حروف داخل تصویر را وارد کنید
       </label>
       <div className="flex flex-wrap items-center gap-3">
         {challenge && !imageError ? (

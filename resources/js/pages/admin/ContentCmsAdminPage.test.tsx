@@ -105,7 +105,7 @@ describe('ContentCmsAdminPage', () => {
     fireEvent.click(screen.getByRole('tab', { name: 'بخش‌های خانه' }));
     expect(screen.queryByText(/مقادیر فعلی صفحهٔ خانه از تنظیمات ذخیره‌شده بارگذاری شده‌اند/)).toBeNull();
     expect(screen.queryByLabelText('عنوان سکشن محصولات (فارسی)')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'یک سکشن را انتخاب کنید...' }));
+    fireEvent.click(screen.getByRole('combobox', { name: 'انتخاب سکشن صفحهٔ خانه' }));
     expect(
       Array.from(container.querySelectorAll('.theme-popover ul li button'))
         .map((button) => button.textContent?.trim()),
@@ -115,7 +115,7 @@ describe('ContentCmsAdminPage', () => {
       'بخش معرفی صفحهٔ خانهپس از محصولات',
       'کارنامهٔ اجراییپس از بخش معرفی',
     ]);
-    fireEvent.click(screen.getByRole('button', { name: /زنجیرهٔ محصولات و تجهیزات/ }));
+    fireEvent.click(screen.getByRole('option', { name: /زنجیرهٔ محصولات و تجهیزات/ }));
 
     const title = await screen.findByLabelText('عنوان سکشن محصولات (فارسی)') as HTMLInputElement;
     expect(title.value).toBe('زنجیرهٔ تجهیزات ویژه');

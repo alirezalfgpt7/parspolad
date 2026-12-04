@@ -143,14 +143,19 @@ export const ProfilePage: React.FC = () => {
 
 export const NotificationsPage: React.FC = () => {
   const addToast = useAppStore((state) => state.addToast);
+  const user = useAppStore((state) => state.user);
   const [items, setItems] = useState<NotificationItem[]>([]);
   const [page, setPage] = useState(1);
   const [lastPage, setLastPage] = useState(1);
+  const [loading, setLoading] = useState(true);
 
-  const load = async (targetPage = page) => {
+  const load = async (targetPage = page, silent = false) => {
+    if (!user?.permissions.includes('notifications.view')) return;
+    if (!silent) setLoading(true);
+
     try {
       const response = await apiRequest<{ data: NotificationItem[]; meta: { last_page: number } }>(
-        `/notifications?page=${targetPage}&per_page=20`,
+        `/admin/notifications?page=${targetPage}&per_page=20`,
       );
       if (targetPage > response.meta.last_page) {
         setPage(Math.max(1, response.meta.last_page));
@@ -159,13 +164,37 @@ export const NotificationsPage: React.FC = () => {
       setItems(response.data);
       setLastPage(response.meta.last_page);
     } catch (error) {
-      addToast('error', error instanceof Error ? error.message : 'دریافت اعلان‌ها ناموفق بود.');
+      if (!silent) {
+        addToast('error', error instanceof Error ? error.message : 'دریافت اعلان‌ها ناموفق بود.');
+      }
+    } finally {
+      if (!silent) setLoading(false);
     }
   };
 
   useEffect(() => {
+    if (!user?.permissions.includes('notifications.view')) return;
+
     void load(page);
-  }, [page]);
+    const refreshVisible = () => {
+      if (document.visibilityState === 'visible') void load(page, true);
+    };
+    const interval = window.setInterval(refreshVisible, 30_000);
+    window.addEventListener('focus', refreshVisible);
+
+    return () => {
+      window.clearInterval(interval);
+      window.removeEventListener('focus', refreshVisible);
+    };
+  }, [page, user?.permissions]);
+
+  if (!user?.permissions.includes('notifications.view')) {
+    return (
+      <div role="alert" className="rounded-xl border border-(--theme-card-border) bg-(--theme-card-surface) p-5 text-sm text-(--theme-text)">
+        برای مشاهدهٔ اعلان‌ها دسترسی لازم را ندارید.
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-4">
@@ -175,7 +204,15 @@ export const NotificationsPage: React.FC = () => {
         title="مرکز اعلان‌ها (Notification Center)"
         description="اعلان‌های داخل پنل را ببینید و وضعیت خوانده‌شدنشان را مدیریت کنید."
       />
-      {items.map((n) => (
+      {loading && items.length === 0 ? (
+        <div role="status" className="rounded-2xl border border-(--theme-card-border) bg-(--theme-card-surface) p-5 text-sm text-(--theme-text-muted)">
+          در حال دریافت اعلان‌ها...
+        </div>
+      ) : items.length === 0 ? (
+        <div className="rounded-2xl border border-(--theme-card-border) bg-(--theme-card-surface) p-5 text-sm text-(--theme-text-muted)">
+          هنوز اعلانی برای این حساب ثبت نشده است.
+        </div>
+      ) : items.map((n) => (
         <div key={n.id} className="flex items-start justify-between gap-4 rounded-2xl border border-(--theme-card-border) bg-(--theme-card-surface) p-4 shadow-(--theme-card-shadow)">
           <div>
             <div className="text-sm font-bold text-(--theme-text)">{n.title_fa}</div>
