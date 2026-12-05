@@ -275,40 +275,22 @@ it('does not overwrite existing records when adding source catalog data', functi
     ]);
 });
 
-it('removes only the unverified factory image from existing About page metadata', function (): void {
-    $page = Page::query()->create([
-        'slug' => 'about',
-        'title_fa' => 'درباره شرکت',
-        'title_en' => 'About us',
-        'content_fa' => '',
-        'metadata' => [
-            'path' => '/about',
-            'image_url' => '/images/factory_ahvaz_exterior_1794834721582.jpg',
-            'download_1_url' => '/storage/documents/machinery-list.pdf',
-        ],
-    ]);
+it('seeds the verified About metadata without the unverified factory image', function (): void {
+    $this->seed(DatabaseSeeder::class);
 
-    $migration = require database_path('migrations/2026_12_01_010000_remove_unverified_about_factory_image.php');
-    $migration->up();
+    $metadata = Page::query()->where('slug', 'about')->firstOrFail()->metadata;
 
-    expect($page->fresh()->metadata)
-        ->toBe([
+    expect($metadata)
+        ->not->toHaveKey('image_url')
+        ->and($metadata)->toMatchArray([
             'path' => '/about',
             'download_1_url' => '/storage/documents/machinery-list.pdf',
+            'download_2_url' => '/storage/documents/qc-equipment-list.pdf',
         ]);
 });
 
-it('splits the existing public contracts and licenses CMS page', function (): void {
-    Page::query()->create([
-        'slug' => 'contracts-licenses',
-        'title_fa' => 'قراردادها و گواهینامه‌ها',
-        'title_en' => 'Contracts and Certifications',
-        'content_fa' => '',
-        'metadata' => ['path' => '/contracts-licenses'],
-    ]);
-
-    $migration = require database_path('migrations/2026_12_01_030000_split_public_contracts_and_licenses.php');
-    $migration->up();
+it('seeds separate public contracts and licenses CMS pages', function (): void {
+    $this->seed(DatabaseSeeder::class);
 
     $this->assertDatabaseMissing('pages', ['slug' => 'contracts-licenses']);
     $this->assertDatabaseHas('pages', [

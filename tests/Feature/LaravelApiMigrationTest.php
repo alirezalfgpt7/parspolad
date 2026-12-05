@@ -80,7 +80,7 @@ it('supports protected admin content and requires explicit opt-in for public acc
     $this->withToken($token)
         ->getJson('/api/v1/admin/pages')
         ->assertOk()
-        ->assertJsonCount(16, 'data');
+        ->assertJsonCount(17, 'data');
     $this->withToken($token)->getJson('/api/v1/admin/contracts')->assertOk()->assertJsonCount(10, 'data');
     $this->withToken($token)->getJson('/api/v1/admin/licenses')->assertOk()->assertJsonCount(10, 'data');
     $this->withToken($token)->getJson('/api/v1/admin/settings')
