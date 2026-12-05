@@ -65,11 +65,11 @@ npm run build
 
 ### دیتابیس فعلی و baseline مایگریشن
 
-مایگریشن‌های اجراشده در یک baseline استاندارد Laravel ادغام شده‌اند: `database/schema/mysql-schema.sql` ساختار نهایی MySQL و تاریخچهٔ اجرا را نگه می‌دارد؛ `database/schema/sqlite-schema.sql` نیز برای تست‌های SQLite است. هر دو فقط schema و سابقهٔ migration را دارند، نه محتوای سایت. تغییرات بعدی را به‌صورت migration جدید بسازید؛ baseline را برای تغییرهای بعدی ویرایش نکنید.
+فایل‌های migration قبلی در `database/migrations/` برای نگهداری تاریخچه باقی مانده‌اند و رکوردهای اجرای آن‌ها در هر دو baseline ثبت شده است: `database/schema/mysql-schema.sql` ساختار نهایی MySQL و `database/schema/sqlite-schema.sql` ساختار تست‌های SQLite را نگه می‌دارند. baselineها فقط schema و سابقهٔ اجرا را دارند، نه محتوای سایت. برای تغییر بعدی ساختار، migration جدید بسازید (مثلاً با `php artisan make:migration add_column_to_table`) و آن را با `php artisan migrate` اجرا کنید؛ migrationهای قبلی و baseline را برای تغییرهای بعدی ویرایش نکنید.
 
 برای استقرار فعلی، دیتابیس کامل MySQL لوکال را پس از آخرین تغییرات export و در هاست import کنید؛ جدول `migrations` را هم در export نگه دارید. این دیتابیس از قبل schema نهایی و محتوای موجود را دارد، بنابراین در هاست `php artisan migrate --force` فقط وضعیت را بررسی می‌کند. روی دیتابیس import‌شده `migrate:fresh` یا `db:seed` اجرا نکنید؛ `migrate:fresh` همهٔ جدول‌ها را حذف می‌کند و seederها محتوای مدیریت‌شده را با داده‌های seed همگام می‌کنند. اجرای `--seed` فقط برای نصب واقعاً تازه است؛ در آن حالت `SUPER_ADMIN_PASSWORD` یکتا را پیش از `php artisan migrate --seed --force` تنظیم کنید.
 
-اگر دیتابیس کاملاً خالی و تازه می‌سازید، snapshot خودکار Laravel هنگام `migrate` بارگذاری می‌شود؛ برای این حالت MySQL CLI (`mysql`) باید در دسترس PHP CLI باشد. در مسیر استقرار فعلی که دیتابیس کامل import شده، migrationهای قبلی در جدول `migrations` ثبت‌اند و snapshot دوباره بارگذاری نمی‌شود.
+اگر دیتابیس کاملاً خالی و تازه می‌سازید، snapshot خودکار Laravel هنگام `migrate` بارگذاری می‌شود؛ برای این حالت MySQL CLI (`mysql`) باید در دسترس PHP CLI باشد. اگر در ویندوز MySQL CLI ندارید، یک دیتابیس خالی بسازید، فقط در همان دیتابیس خالی فایل `database/schema/mysql-schema.sql` را از phpMyAdmin وارد کنید، سپس `.env` را به آن دیتابیس وصل کنید و `php artisan migrate --force` و `php artisan db:seed --force` را اجرا کنید. اجرای `migrate` پس از import، migrationهای جدیدی را که در snapshot ثبت نشده‌اند اعمال می‌کند. snapshot شامل دستورهای ساخت/حذف جدول است؛ هرگز آن را روی دیتابیس دارای اطلاعات import نکنید. در مسیر استقرار فعلی که دیتابیس کامل import شده، migrationهای قبلی در جدول `migrations` ثبت‌اند و snapshot دوباره بارگذاری نمی‌شود.
 
 پس از تنظیم `.env`، cacheهای قدیمی را پاک و cacheهای production را بسازید:
 
