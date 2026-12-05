@@ -80,6 +80,7 @@ class SpaController extends Controller
             'admin/albums',
             'admin/messages',
             'admin/live-chat',
+            'admin/notification-recipients',
             'admin/users',
             'admin/reports',
             'admin/data-transfer',

@@ -57,7 +57,7 @@ Route::prefix('v1')->middleware(MaintenanceMode::class)->group(function (): void
     Route::get('/articles/filters', [PublicController::class, 'articleFilters']);
     Route::get('/articles', [PublicController::class, 'articles']);
     Route::get('/articles/{slug}/comments', [ArticleCommentController::class, 'publicIndex'])->middleware('throttle:60,1');
-    Route::post('/articles/{slug}/comments', [ArticleCommentController::class, 'store'])->middleware('throttle:3,1');
+    Route::post('/articles/{slug}/comments', [ArticleCommentController::class, 'store'])->middleware('throttle:10,1');
     Route::get('/articles/{slug}', [PublicController::class, 'article']);
     Route::get('/pages/{slug}', [PublicController::class, 'page']);
     Route::get('/sliders', [SliderController::class, 'index']);
@@ -187,6 +187,7 @@ Route::prefix('v1')->middleware(MaintenanceMode::class)->group(function (): void
             Route::put('/settings/sms', [SettingsController::class, 'updateSms']);
             Route::post('/settings/sms/test', [SettingsController::class, 'testSms']);
             Route::get('/events', [NotificationEventController::class, 'index']);
+            Route::get('/notification-recipients', [NotificationEventController::class, 'recipients']);
             Route::put('/events/{eventKey}', [NotificationEventController::class, 'updateEvent'])
                 ->where('eventKey', '[a-z_]+');
             Route::post('/events/send', [NotificationEventController::class, 'sendCustom']);

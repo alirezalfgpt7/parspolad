@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import {
   FileText,
   Image as ImageIcon,
+  ChevronDown,
   LoaderCircle,
   RotateCcw,
   Save,
@@ -313,8 +314,12 @@ export const LoginAppearanceAdminPage: React.FC = () => {
         <div className="grid gap-6 xl:grid-cols-12">
           <div className="space-y-5 xl:col-span-7">
             {/* Texts */}
-            <section className="rounded-2xl border border-(--theme-card-border) bg-(--theme-card-surface) p-5 shadow-(--theme-card-shadow)">
-              <h2 className="mb-4 text-sm font-extrabold text-(--theme-text)">متون صفحه ورود و احراز هویت دوعاملی (FA / EN)</h2>
+            <details className="group rounded-2xl border border-(--theme-card-border) bg-(--theme-card-surface) shadow-(--theme-card-shadow)">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-3 p-5 text-sm font-extrabold text-(--theme-text) [&::-webkit-details-marker]:hidden">
+                <span>متون صفحه ورود و احراز هویت دوعاملی (FA / EN)</span>
+                <ChevronDown className="h-4 w-4 shrink-0 transition-transform group-open:rotate-180" aria-hidden="true" />
+              </summary>
+              <div className="px-5 pb-5">
               <div className="grid gap-3 sm:grid-cols-2">
                 <TextField label="برچسب امنیتی (فارسی)" value={loginCfg.badge_text_fa} onChange={(v) => setLoginCfg({ ...loginCfg, badge_text_fa: v })} />
                 <TextField label="Badge Text (EN)" dir="ltr" value={loginCfg.badge_text_en} onChange={(v) => setLoginCfg({ ...loginCfg, badge_text_en: v })} />
@@ -341,11 +346,16 @@ export const LoginAppearanceAdminPage: React.FC = () => {
                 <TextField label="بازگشت به سایت (فارسی)" value={loginCfg.back_home_fa} onChange={(v) => setLoginCfg({ ...loginCfg, back_home_fa: v })} />
                 <TextField label="Back to Site (EN)" dir="ltr" value={loginCfg.back_home_en} onChange={(v) => setLoginCfg({ ...loginCfg, back_home_en: v })} />
               </div>
-            </section>
+              </div>
+            </details>
 
             {/* Register Texts */}
-            <section className="rounded-2xl border border-(--theme-card-border) bg-(--theme-card-surface) p-5 shadow-(--theme-card-shadow)">
-              <h2 className="mb-4 text-sm font-extrabold text-(--theme-text)">متون فرم ثبت‌نام (کارت چرخشی پشتی / Register)</h2>
+            <details className="group rounded-2xl border border-(--theme-card-border) bg-(--theme-card-surface) shadow-(--theme-card-shadow)">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-3 p-5 text-sm font-extrabold text-(--theme-text) [&::-webkit-details-marker]:hidden">
+                <span>متون فرم ثبت‌نام (کارت چرخشی پشتی / Register)</span>
+                <ChevronDown className="h-4 w-4 shrink-0 transition-transform group-open:rotate-180" aria-hidden="true" />
+              </summary>
+              <div className="px-5 pb-5">
               <div className="grid gap-3 sm:grid-cols-2">
                 <TextField label="تیتر ثبت‌نام (فارسی)" value={loginCfg.register_title_fa} onChange={(v) => setLoginCfg({ ...loginCfg, register_title_fa: v })} />
                 <TextField label="Register Title (EN)" dir="ltr" value={loginCfg.register_title_en} onChange={(v) => setLoginCfg({ ...loginCfg, register_title_en: v })} />
@@ -360,11 +370,16 @@ export const LoginAppearanceAdminPage: React.FC = () => {
                 <TextField label="لینک بازگشت به ورود (فارسی)" value={loginCfg.login_cta_fa} onChange={(v) => setLoginCfg({ ...loginCfg, login_cta_fa: v })} />
                 <TextField label="Sign In Link (EN)" dir="ltr" value={loginCfg.login_cta_en} onChange={(v) => setLoginCfg({ ...loginCfg, login_cta_en: v })} />
               </div>
-            </section>
+              </div>
+            </details>
 
             {/* Icons & Visual Colors & Effect Toggles */}
-            <section className="rounded-2xl border border-(--theme-card-border) bg-(--theme-card-surface) p-5 shadow-(--theme-card-shadow)">
-              <h2 className="mb-4 text-sm font-extrabold text-(--theme-text)">آیکون‌های لاگین، رنگ‌بندی اختصاصی و افکت‌ها</h2>
+            <details className="group rounded-2xl border border-(--theme-card-border) bg-(--theme-card-surface) shadow-(--theme-card-shadow)">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-3 p-5 text-sm font-extrabold text-(--theme-text) [&::-webkit-details-marker]:hidden">
+                <span>آیکون‌های لاگین، رنگ‌بندی اختصاصی و افکت‌ها</span>
+                <ChevronDown className="h-4 w-4 shrink-0 transition-transform group-open:rotate-180" aria-hidden="true" />
+              </summary>
+              <div className="px-5 pb-5">
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 <IconPicker label="آیکون برچسب امنیتی" value={loginCfg.badge_icon} onChange={(v) => setLoginCfg({ ...loginCfg, badge_icon: v })} />
                 <IconPicker label="آیکون ایمیل" value={loginCfg.email_icon} onChange={(v) => setLoginCfg({ ...loginCfg, email_icon: v })} />
@@ -427,7 +442,8 @@ export const LoginAppearanceAdminPage: React.FC = () => {
                   </label>
                 ))}
               </div>
-            </section>
+              </div>
+            </details>
           </div>
 
           {/* Live Preview Column */}
@@ -673,16 +689,7 @@ export const LoginAppearanceAdminPage: React.FC = () => {
               hint="این تصویر جایگزین محتوای فاقد تصویر در تمام صفحات عمومی و مدیریتی است."
             />
           </div>
-          <div className="flex flex-col gap-4 rounded-xl border border-(--theme-border) bg-(--theme-surface-muted) p-4 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-center gap-3">
-              <div className="h-14 w-14 shrink-0 overflow-hidden rounded-xl border border-(--theme-border) bg-slate-950 p-1">
-                <BrandLogo placement="admin_sidebar" overrideUrl={logosCfg.admin_sidebar} alt="پیش‌نمایش لوگوی سایدبار" className="h-full w-full" />
-              </div>
-              <div>
-                <p className="text-xs font-bold text-(--theme-text)">پیش‌نمایش لوگوی سایدبار</p>
-                <p className="mt-1 text-[11px] text-(--theme-text-muted)">فایل GIF یا ویدئو باید در این کادر به‌صورت متحرک دیده شود.</p>
-              </div>
-            </div>
+          <div className="flex justify-end">
             <button
               type="button"
               onClick={handleSaveCurrentTab}

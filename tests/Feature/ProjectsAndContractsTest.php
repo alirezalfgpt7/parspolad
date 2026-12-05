@@ -7,9 +7,11 @@ use App\Models\Contract;
 use App\Models\Department;
 use App\Models\Faq;
 use App\Models\Kpi;
+use App\Models\MachineryAsset;
 use App\Models\NotificationTemplate;
 use App\Models\Page;
 use App\Models\Partner;
+use App\Models\PhotoAlbum;
 use App\Models\Product;
 use App\Models\Project;
 use App\Models\ProjectCategory;
@@ -145,6 +147,21 @@ it('returns live project status totals without contract value on the dashboard',
                 "charts.byStatus.{$index}.count",
                 Project::query()->where('status', $status->value)->count(),
             );
+    }
+
+    foreach ([
+        'products_count' => Product::class,
+        'machinery_count' => MachineryAsset::class,
+        'articles_count' => Article::class,
+        'faqs_count' => Faq::class,
+        'albums_count' => PhotoAlbum::class,
+        'services_count' => Service::class,
+        'pages_count' => Page::class,
+        'departments_count' => Department::class,
+        'team_members_count' => TeamMember::class,
+        'partners_count' => Partner::class,
+    ] as $key => $model) {
+        $response->assertJsonPath("stats.{$key}", $model::query()->count());
     }
 });
 

@@ -18,10 +18,18 @@ const AnimatedHeadline: React.FC<{
   text: string;
   mode: SlideTextAnimation;
   color: string;
+  strokeEnabled: boolean;
+  strokeColor: string;
+  strokeWidth: number;
   active: boolean;
   reducedMotion: boolean;
-}> = ({ text, mode, color, active, reducedMotion }) => {
+}> = ({ text, mode, color, strokeEnabled, strokeColor, strokeWidth, active, reducedMotion }) => {
   const [typedCount, setTypedCount] = useState(text.length);
+  const textStyle = {
+    color,
+    textWrap: 'balance' as const,
+    WebkitTextStroke: strokeEnabled ? `${Math.min(12, Math.max(1, strokeWidth || 1))}px ${strokeColor}` : undefined,
+  };
 
   useEffect(() => {
     if (!active || mode !== 'typewriter' || reducedMotion) {
@@ -44,7 +52,7 @@ const AnimatedHeadline: React.FC<{
       <h1
         key={`${text}-${active}`}
         data-animation={mode}
-        style={{ color, textWrap: 'balance' }}
+        style={textStyle}
         className="effect-hero-title flex max-w-3xl flex-wrap gap-x-2.5 gap-y-1 text-3xl font-extrabold leading-tight tracking-tight sm:text-5xl lg:text-[54px]"
       >
         {text.split(' ').map((word, index) => (
@@ -60,7 +68,7 @@ const AnimatedHeadline: React.FC<{
     <h1
       key={`${text}-${active}`}
       data-animation={mode}
-      style={{ color, textWrap: 'balance' }}
+      style={textStyle}
       className="effect-hero-title max-w-3xl text-3xl font-extrabold leading-tight tracking-tight sm:text-5xl lg:text-[54px]"
     >
       {mode === 'typewriter' ? text.slice(0, typedCount) : text}
@@ -264,23 +272,31 @@ export const HeroSlider: React.FC<{ slides: Slide[]; pauseOnHover?: boolean }> =
               />
             )}
 
-            <div className="absolute inset-0 z-10" style={{ background: slide.overlay_gradient || undefined }} />
+            <div
+              className="absolute inset-0 z-10"
+              style={{ background: slide.particles_enabled ? slide.overlay_gradient || undefined : undefined }}
+            />
             <ParticleHoverNetwork
               enabled={active && slide.particles_enabled && !shouldReduceMotion}
               className={slide.particles_position === 'under' ? 'z-[-1]' : 'z-10'}
             />
 
             <div className="relative z-20 mx-auto flex h-full max-w-7xl items-center px-6 sm:px-10">
-              <div className={cn('effect-hero-copy flex max-w-3xl flex-col gap-5', alignClass)}>
+              <div
+                className={cn('effect-hero-copy flex max-w-3xl flex-col gap-5', alignClass)}
+              >
                 <AnimatedHeadline
                   text={title}
                   mode={slide.text_animation}
                   color={slide.text_color}
+                  strokeEnabled={Boolean(slide.text_border_enabled)}
+                  strokeColor={slide.text_border_color || '#FFFFFF'}
+                  strokeWidth={slide.text_border_width || 1}
                   active={active}
                   reducedMotion={shouldReduceMotion}
                 />
                 <p
-                  style={{ color: slide.text_color, animationDelay: '80ms' }}
+                  style={{ color: slide.subtitle_color || slide.text_color, animationDelay: '80ms' }}
                   className="max-w-2xl text-sm leading-relaxed sm:text-base lg:text-lg"
                 >
                   {subtitle}
@@ -291,7 +307,7 @@ export const HeroSlider: React.FC<{ slides: Slide[]; pauseOnHover?: boolean }> =
                     to={slide.cta_link || '/projects'}
                     style={{
                       backgroundColor: slide.button_color || 'var(--theme-btn-bg)',
-                      color: 'var(--theme-btn-text)',
+                      color: slide.button_text_color || 'var(--theme-btn-text)',
                     }}
                     effects={['shimmer']}
                     className="inline-flex items-center gap-2.5 rounded-lg px-6 py-3 text-sm font-semibold shadow-md transition-transform hover:-translate-y-0.5 whitespace-nowrap"

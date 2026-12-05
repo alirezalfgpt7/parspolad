@@ -33,10 +33,19 @@ it('exports all or selected application tables in a versioned JSON backup', func
     $token = $this->postJson('/api/v1/auth/login', loginPayloadWithCaptcha($this))
         ->assertOk()->json('token');
 
+    expect(collect(app(\App\Services\DatabaseBackupService::class)->catalog())
+        ->filter(fn (array $table): bool => str_starts_with($table['label_fa'], 'جدول '))
+        ->pluck('name')
+        ->all())->toBe([]);
+
     $this->withToken($token)
         ->getJson('/api/v1/admin/backup/tables')
         ->assertOk()
-        ->assertJsonFragment(['name' => 'services', 'label_fa' => 'خدمات']);
+        ->assertJsonFragment(['name' => 'services', 'label_fa' => 'خدمات'])
+        ->assertJsonFragment(['name' => 'faqs', 'label_fa' => 'سوالات متداول', 'sensitive' => false])
+        ->assertJsonFragment(['name' => 'notification_recipients', 'label_fa' => 'مخاطبان اعلان', 'sensitive' => true])
+        ->assertJsonFragment(['name' => 'live_chat_conversations', 'label_fa' => 'گفتگوهای آنلاین', 'sensitive' => true])
+        ->assertJsonFragment(['name' => 'photo_album_media', 'label_fa' => 'رسانه‌های آلبوم تصاویر', 'sensitive' => false]);
 
     $response = $this->withToken($token)
         ->get('/api/v1/admin/backup?tables%5B%5D=services')
@@ -52,6 +61,10 @@ it('exports all or selected application tables in a versioned JSON backup', func
 
     expect($fullBackup['scope'])->toBe('complete')
         ->and(isset($fullBackup['tables']['users']))->toBeTrue()
+        ->and(isset($fullBackup['tables']['notification_event_rules']))->toBeTrue()
+        ->and(isset($fullBackup['tables']['notification_recipients']))->toBeTrue()
+        ->and(isset($fullBackup['tables']['photo_albums']))->toBeTrue()
+        ->and(isset($fullBackup['tables']['site_daily_page_views']))->toBeTrue()
         ->and(isset($fullBackup['tables']['permissions']))->toBeTrue()
         ->and(isset($fullBackup['tables']['personal_access_tokens']))->toBeFalse();
 });

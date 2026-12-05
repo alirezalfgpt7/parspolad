@@ -39,7 +39,7 @@ interface ArticleComment {
 
 const commentSchema = z.object({
   author_name: z.string().min(2, 'نام خود را وارد کنید').max(120),
-  body: z.string().min(10, 'متن دیدگاه حداقل ۱۰ کاراکتر باشد').max(2000, 'متن دیدگاه حداکثر ۲۰۰۰ کاراکتر باشد'),
+  body: z.string().max(1000, 'متن دیدگاه حداکثر ۱۰۰۰ کاراکتر باشد').refine((value) => value.trim().length > 0, 'متن دیدگاه را وارد کنید'),
   captcha: z.string().min(1, 'کد امنیتی را وارد کنید'),
   website: z.string().optional(),
 });
@@ -402,7 +402,7 @@ export const NewsPage: React.FC = () => {
                     {...register('body')}
                     id="comment-body"
                     rows={4}
-                    maxLength={2000}
+                    maxLength={1000}
                     className="w-full rounded-xl border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder)"
                   />
                   {errors.body && <p className="mt-1 text-xs text-red-600">{errors.body.message}</p>}

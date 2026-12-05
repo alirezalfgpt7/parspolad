@@ -34,7 +34,12 @@ const videoSlide: Slide = {
   mobile_media_position: 'center',
   text_position: 'center',
   text_color: '#FFFFFF',
+  subtitle_color: null,
+  text_border_enabled: false,
+  text_border_color: '#FFFFFF',
+  text_border_width: 1,
   button_color: '#B91C1C',
+  button_text_color: null,
   overlay_gradient: '',
   duration_ms: 6000,
   transition_duration_ms: DEFAULT_SLIDE_TRANSITION_DURATION_MS,
@@ -114,6 +119,59 @@ describe('HeroSlider responsive media', () => {
     expect(container.querySelector('.effect-hero-media')?.className).toContain('z-0');
     expect(container.querySelector('canvas')?.className).toContain('z-[-1]');
     getContext.mockRestore();
+  });
+
+  it('does not apply the overlay veil when the star effect is disabled', () => {
+    const imageSlide: Slide = {
+      ...videoSlide,
+      media_type: 'image',
+      desktop_media: '/storage/hero/clear.jpg',
+      mobile_media: '',
+      particles_enabled: false,
+      overlay_gradient: 'linear-gradient(90deg, rgba(10,15,28,0.5), transparent)',
+    };
+
+    const { container } = render(
+      <MemoryRouter>
+        <HeroSlider slides={[imageSlide]} />
+      </MemoryRouter>,
+    );
+
+    const overlay = container.querySelector('.effect-hero-slide > .absolute.inset-0.z-10');
+    expect(overlay?.getAttribute('style')).toBeNull();
+  });
+
+  it('uses the configured text border, subtitle color, and CTA colors', () => {
+    const customizedSlide: Slide = {
+      ...videoSlide,
+      media_type: 'image',
+      desktop_media: '/storage/hero/custom.jpg',
+      mobile_media: '',
+      cta_text_fa: 'جزئیات',
+      subtitle_fa: 'زیرعنوان رنگی',
+      subtitle_color: '#123456',
+      text_border_enabled: true,
+      text_border_color: '#00FFAA',
+      text_border_width: 4,
+      button_color: '#654321',
+      button_text_color: '#ABCDEF',
+    };
+
+    const { container } = render(
+      <MemoryRouter>
+        <HeroSlider slides={[customizedSlide]} />
+      </MemoryRouter>,
+    );
+
+    const heading = container.querySelector('.effect-hero-title') as HTMLElement;
+    const textBox = container.querySelector('.effect-hero-copy') as HTMLElement;
+    const subtitle = screen.getByText('زیرعنوان رنگی') as HTMLElement;
+    const cta = screen.getByRole('link', { name: /جزئیات/ }) as HTMLAnchorElement;
+    expect(heading.style.webkitTextStroke).toBe('4px rgb(0, 255, 170)');
+    expect(textBox.style.borderWidth).toBe('');
+    expect(subtitle.style.color).toBe('rgb(18, 52, 86)');
+    expect(cta.style.backgroundColor).toBe('rgb(101, 67, 33)');
+    expect(cta.style.color).toBe('rgb(171, 205, 239)');
   });
 
   it('continues cycling when the configured slider does not pause on hover', () => {

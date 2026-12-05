@@ -55,7 +55,7 @@ class NotificationEventDispatcher
     ];
 
     /**
-     * @return list<array{key: string, label_fa: string, description_fa: string, variables: list<string>, rule: array<string, mixed>}>
+     * @return list<array{key: string, label_fa: string, description_fa: string, variables: list<string>, rule: array<string, mixed>, default_email_subject: string, default_email_body: string}>
      */
     public function all(): array
     {
@@ -70,13 +70,67 @@ class NotificationEventDispatcher
                 'rule' => [
                     'email_enabled' => $rule?->email_enabled ?? false,
                     'sms_enabled' => $rule?->sms_enabled ?? false,
-                    'email_subject' => $rule?->email_subject ?? '',
-                    'email_body' => $rule?->email_body ?? '',
+                    'email_subject' => filled($rule?->email_subject)
+                        ? $rule->email_subject
+                        : $this->defaultEmailSubject($event),
+                    'email_body' => filled($rule?->email_body)
+                        ? $rule->email_body
+                        : $this->defaultEmailBody($event),
                     'sms_body' => $rule?->sms_body ?? '',
                     'recipient_ids' => $rule?->recipient_ids ?? [],
                 ],
+                'default_email_subject' => $this->defaultEmailSubject($event),
+                'default_email_body' => $this->defaultEmailBody($event),
             ];
         })->values()->all();
+    }
+
+    /**
+     * @param  array{label_fa: string, description_fa: string, variables: list<string>}  $event
+     */
+    private function defaultEmailSubject(array $event): string
+    {
+        return $event['label_fa'].' | شرکت پارس پولاد آقایی';
+    }
+
+    /**
+     * @param  array{label_fa: string, description_fa: string, variables: list<string>}  $event
+     */
+    private function defaultEmailBody(array $event): string
+    {
+        $labels = [
+            'name' => 'نام',
+            'email' => 'ایمیل',
+            'phone' => 'شماره تماس',
+            'subject' => 'موضوع',
+            'message' => 'متن پیام',
+            'type' => 'نوع درخواست',
+            'tracking_number' => 'شماره پیگیری',
+            'author_name' => 'نویسنده دیدگاه',
+            'article_title' => 'عنوان مقاله',
+            'article_slug' => 'شناسه مقاله',
+            'comment_id' => 'شناسه دیدگاه',
+            'conversation_id' => 'شناسه گفتگو',
+        ];
+        $rows = '';
+        foreach ($event['variables'] as $variable) {
+            $label = htmlspecialchars($labels[$variable] ?? $variable, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+            $rows .= '<tr><td style="padding:10px 12px;border-bottom:1px solid #e2e8f0;color:#475569;font-size:13px">'.$label.'</td><td style="padding:10px 12px;border-bottom:1px solid #e2e8f0;color:#0f172a;font-size:13px">{'.$variable.'}</td></tr>';
+        }
+
+        $title = htmlspecialchars($event['label_fa'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        $description = htmlspecialchars($event['description_fa'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+
+        return '<div style="margin:0;padding:24px;background-color:#f1f5f9;font-family:Tahoma,Arial,sans-serif;color:#0f172a;text-align:right">'
+            .'<table style="width:100%;max-width:640px;margin:0 auto;border-collapse:collapse;background-color:#ffffff;border:1px solid #e2e8f0;border-radius:12px">'
+            .'<tr><td style="padding:24px 28px;background-color:#0f172a;color:#ffffff;border-radius:12px 12px 0 0">'
+            .'<div style="font-size:12px;color:#cbd5e1">شرکت پارس پولاد آقایی · مرکز اعلان‌ها</div>'
+            .'<h1 style="margin:12px 0 0;font-size:21px;line-height:1.6;color:#ffffff">'.$title.'</h1>'
+            .'</td></tr><tr><td style="padding:24px 28px">'
+            .'<p style="margin:0 0 18px;font-size:14px;line-height:1.9;color:#334155">'.$description.'</p>'
+            .'<table style="width:100%;border-collapse:collapse;background-color:#f8fafc;border:1px solid #e2e8f0">'.$rows.'</table>'
+            .'<p style="margin:20px 0 0;font-size:11px;line-height:1.8;color:#64748b">این پیام به‌صورت خودکار و بر اساس تنظیمات رویداد سامانه ارسال شده است.</p>'
+            .'</td></tr></table></div>';
     }
 
     /**
@@ -105,6 +159,13 @@ class NotificationEventDispatcher
         $sms = SmsProviderSetting::query()->first();
         $emailReady = filled($email?->smtp_host) && filled($email?->from_address) && filled($email?->from_name);
         $smsReady = (bool) ($sms?->enabled && filled($sms?->api_key_encrypted));
+        $event = self::EVENTS[$eventKey] ?? null;
+        $emailSubject = filled($rule->email_subject)
+            ? $rule->email_subject
+            : ($event ? $this->defaultEmailSubject($event) : '');
+        $emailBody = filled($rule->email_body)
+            ? $rule->email_body
+            : ($event ? $this->defaultEmailBody($event) : '');
 
         if ($rule->email_enabled && ! $emailReady) {
             Log::warning('Configured event email skipped because SMTP settings are incomplete.', ['event_key' => $eventKey]);
@@ -121,8 +182,8 @@ class NotificationEventDispatcher
                 SendConfiguredNotificationJob::dispatch(
                     NotificationChannelEnum::EMAIL,
                     $recipient->email,
-                    $this->render($rule->email_subject ?? '', $values),
-                    $this->render($rule->email_body ?? '', $values),
+                    $this->render($emailSubject, $values),
+                    $this->renderEmail($emailBody, $values),
                 );
             }
 
@@ -148,5 +209,18 @@ class NotificationEventDispatcher
         }
 
         return strtr($template, $replacements);
+    }
+
+    /**
+     * @param  array<string, string>  $context
+     */
+    private function renderEmail(string $template, array $context): string
+    {
+        $escapedContext = array_map(
+            static fn (string $value): string => htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
+            $context,
+        );
+
+        return $this->render($template, $escapedContext);
     }
 }

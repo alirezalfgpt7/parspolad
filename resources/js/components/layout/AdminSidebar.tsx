@@ -28,6 +28,7 @@ import {
   Shield,
   Sliders,
   Sparkles,
+  Users,
   UserCircle,
   type LucideIcon,
 } from 'lucide-react';
@@ -107,6 +108,7 @@ export const adminNavGroups: AdminNavGroup[] = [
       { to: '/admin/messages', label_fa: 'پیام‌ها و RFQ', label_en: 'Messages & RFQ', icon: MessageSquare },
       { to: '/admin/live-chat', label_fa: 'گفتگوی آنلاین', label_en: 'Live Chat', icon: MessagesSquare },
       { to: '/admin/comments', label_fa: 'دیدگاه‌های مقالات', label_en: 'Article Comments', icon: MessageSquare },
+      { to: '/admin/notification-recipients', label_fa: 'دفترچهٔ ایمیل و شماره‌ها', label_en: 'Email & phone directory', icon: Users, requiredPermission: 'settings.manage' },
     ],
   },
   {

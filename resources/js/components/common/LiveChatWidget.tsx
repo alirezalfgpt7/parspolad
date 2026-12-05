@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ChevronDown, CircleHelp, Headset, MessageCircle, Send, X } from 'lucide-react';
 import { ApiError, apiRequest } from '../../services/api.ts';
 import { useAppStore } from '../../store/useAppStore.ts';
@@ -16,6 +16,8 @@ interface LiveChatMessage {
 interface LiveChatConversation {
   id: number;
   customer_name: string;
+  customer_email: string | null;
+  customer_phone: string | null;
   status: 'open' | 'closed';
 }
 
@@ -84,9 +86,12 @@ function readSavedSession(): VisitorSession | null {
 export const LiveChatWidget: React.FC = () => {
   const language = useAppStore((state) => state.language);
   const [open, setOpen] = useState(false);
+  const [scrollbarWidth, setScrollbarWidth] = useState(0);
   const [session, setSession] = useState<VisitorSession | null>(readSavedSession);
   const [messages, setMessages] = useState<LiveChatMessage[]>([]);
   const [customerName, setCustomerName] = useState('');
+  const [customerEmail, setCustomerEmail] = useState('');
+  const [customerPhone, setCustomerPhone] = useState('');
   const [draft, setDraft] = useState('');
   const [starting, setStarting] = useState(false);
   const [sending, setSending] = useState(false);
@@ -98,7 +103,7 @@ export const LiveChatWidget: React.FC = () => {
   const endRef = useRef<HTMLDivElement>(null);
   const isPersian = language === 'fa';
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!open) return undefined;
     return acquireBodyScrollLock();
   }, [open]);
@@ -178,12 +183,16 @@ export const LiveChatWidget: React.FC = () => {
   }, [open, session?.conversation.id, session?.token, isPersian]);
 
   useEffect(() => {
-    endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+    endRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'end' });
   }, [messages.length, open]);
 
   const startConversation = async (event: React.FormEvent) => {
     event.preventDefault();
     if (starting) return;
+    if (!customerEmail.trim() && !customerPhone.trim()) {
+      setError(isPersian ? 'ایمیل یا شماره تلفن را وارد کنید.' : 'Enter an email address or phone number.');
+      return;
+    }
     setStarting(true);
     setError('');
     try {
@@ -191,7 +200,11 @@ export const LiveChatWidget: React.FC = () => {
         '/live-chat/conversations',
         {
           method: 'POST',
-          body: JSON.stringify({ customer_name: customerName.trim() || undefined }),
+          body: JSON.stringify({
+            customer_name: customerName.trim(),
+            customer_email: customerEmail.trim() || null,
+            customer_phone: customerPhone.trim() || null,
+          }),
         },
       );
       const nextSession = {
@@ -206,11 +219,24 @@ export const LiveChatWidget: React.FC = () => {
         console.error('Unable to persist the live-chat session in local storage.', cause);
       }
       setCustomerName('');
+      setCustomerEmail('');
+      setCustomerPhone('');
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'شروع گفتگو ناموفق بود.');
     } finally {
       setStarting(false);
     }
+  };
+
+  const startNewConversation = () => {
+    localStorage.removeItem(SESSION_KEY);
+    setSession(null);
+    setMessages([]);
+    setDraft('');
+    setCustomerName('');
+    setCustomerEmail('');
+    setCustomerPhone('');
+    setError('');
   };
 
   const sendMessage = async (event: React.FormEvent) => {
@@ -247,16 +273,27 @@ export const LiveChatWidget: React.FC = () => {
     isPersian ? 'fa-IR' : 'en-US',
     { hour: '2-digit', minute: '2-digit' },
   ).format(new Date(value));
+  const toggleWidget = () => {
+    const nextOpen = !open;
+    const clientWidth = document.documentElement.clientWidth;
+    setScrollbarWidth(nextOpen && clientWidth > 0
+      ? Math.max(0, window.innerWidth - clientWidth)
+      : 0);
+    setOpen(nextOpen);
+  };
 
   return (
-    <div className="fixed bottom-5 right-5 z-70 flex flex-col items-end gap-3">
+    <div
+      className={`fixed bottom-5 z-70 flex flex-col gap-3 ${isPersian ? 'items-start' : 'items-end'}`}
+      style={{ right: `calc(1.25rem + ${open ? scrollbarWidth : 0}px)` }}
+    >
       {open && (
         <section
           aria-label={isPersian ? 'گفتگوی آنلاین' : 'Live chat'}
           className="theme-solid-surface flex h-[min(34rem,calc(100dvh-7rem))] w-88 max-w-[calc(100vw-2.5rem)] flex-col overflow-hidden overscroll-contain rounded-3xl border border-(--theme-border) bg-(--theme-surface) text-(--theme-text) shadow-2xl"
         >
           <header
-            className="flex items-center justify-between border-b border-(--theme-border) px-4 py-3"
+            className="flex items-center border-b border-(--theme-border) px-4 py-3"
             style={{ backgroundColor: 'color-mix(in srgb, var(--theme-primary) 7%, var(--theme-surface))' }}
           >
             <div className="flex items-center gap-3">
@@ -273,9 +310,6 @@ export const LiveChatWidget: React.FC = () => {
                 </p>
               </div>
             </div>
-            <button type="button" onClick={() => setOpen(false)} aria-label={isPersian ? 'بستن گفتگو' : 'Close chat'} className="rounded-full p-2 text-(--theme-text-muted) transition hover:bg-(--theme-surface-muted) hover:text-(--theme-text)">
-              <X className="h-4 w-4" />
-            </button>
           </header>
 
           {(loadingFaqs || faqLoadError || faqs.length > 0) && (
@@ -327,16 +361,48 @@ export const LiveChatWidget: React.FC = () => {
               </div>
               <div className="space-y-3">
                 <label htmlFor="live-chat-name" className="block text-xs font-medium text-(--theme-text-muted)">
-                  {isPersian ? 'نام شما (اختیاری)' : 'Your name (optional)'}
+                  {isPersian ? 'نام شما *' : 'Your name *'}
                 </label>
                 <input
                   id="live-chat-name"
                   value={customerName}
                   onChange={(event) => setCustomerName(event.target.value)}
+                  required
                   maxLength={120}
                   autoComplete="name"
                   className="w-full rounded-xl border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2.5 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) focus:border-(--theme-primary) focus:outline-none"
                 />
+                <label htmlFor="live-chat-email" className="block text-xs font-medium text-(--theme-text-muted)">
+                  {isPersian ? 'ایمیل (یا شماره تلفن) *' : 'Email (or phone) *'}
+                </label>
+                <input
+                  id="live-chat-email"
+                  type="email"
+                  value={customerEmail}
+                  onChange={(event) => setCustomerEmail(event.target.value)}
+                  required={!customerPhone.trim()}
+                  maxLength={254}
+                  autoComplete="email"
+                  dir="ltr"
+                  className="w-full rounded-xl border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2.5 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) focus:border-(--theme-primary) focus:outline-none"
+                />
+                <label htmlFor="live-chat-phone" className="block text-xs font-medium text-(--theme-text-muted)">
+                  {isPersian ? 'شماره تلفن' : 'Phone number'}
+                </label>
+                <input
+                  id="live-chat-phone"
+                  type="tel"
+                  value={customerPhone}
+                  onChange={(event) => setCustomerPhone(event.target.value)}
+                  required={!customerEmail.trim()}
+                  maxLength={32}
+                  autoComplete="tel"
+                  dir="ltr"
+                  className="w-full rounded-xl border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2.5 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) focus:border-(--theme-primary) focus:outline-none"
+                />
+                <p className="text-[11px] text-(--theme-text-muted)">
+                  {isPersian ? 'برای شروع گفتگو نام و یکی از راه‌های تماس لازم است.' : 'Your name and one contact method are required.'}
+                </p>
                 {error && <p role="alert" className="text-xs text-red-500">{error}</p>}
                 <button type="submit" disabled={starting} className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-(--theme-primary) px-4 py-3 text-sm font-semibold text-(--theme-primary-foreground) transition hover:bg-(--theme-primary-hover) disabled:opacity-60">
                   <MessageCircle className="h-4 w-4" />
@@ -372,7 +438,13 @@ export const LiveChatWidget: React.FC = () => {
                 })}
                 {error && <p role="alert" className="rounded-lg bg-red-500/10 p-2 text-xs text-red-600 dark:text-red-300">{error}</p>}
                 {session.conversation.status === 'closed' && (
-                  <p className="text-center text-xs text-(--theme-text-muted)">{isPersian ? 'این گفتگو بسته شده است.' : 'This conversation is closed.'}</p>
+                  <div className="space-y-2 text-center">
+                    <p className="text-xs text-(--theme-text-muted)">{isPersian ? 'این گفتگو بسته شده است.' : 'This conversation is closed.'}</p>
+                    <button type="button" onClick={startNewConversation} className="inline-flex items-center gap-2 rounded-xl bg-(--theme-primary) px-4 py-2.5 text-xs font-semibold text-(--theme-primary-foreground) transition hover:bg-(--theme-primary-hover)">
+                      <MessageCircle className="h-4 w-4" aria-hidden="true" />
+                      {isPersian ? 'شروع گفتگوی جدید' : 'Start a new conversation'}
+                    </button>
+                  </div>
                 )}
                 <div ref={endRef} />
               </div>
@@ -404,20 +476,20 @@ export const LiveChatWidget: React.FC = () => {
 
       <button
         type="button"
-        onClick={() => setOpen((current) => !current)}
+        onClick={toggleWidget}
         aria-expanded={open}
         aria-label={isPersian ? (open ? 'بستن پشتیبانی آنلاین' : 'باز کردن پشتیبانی آنلاین') : (open ? 'Close online support' : 'Open online support')}
         className="relative grid h-14 w-14 place-items-center rounded-full bg-(--theme-primary) text-(--theme-primary-foreground) shadow-xl transition-transform hover:scale-105"
       >
         <span className="relative grid h-6 w-6 place-items-center" aria-hidden="true">
           <MessageCircle
-            className={`absolute h-6 w-6 transition-all duration-200 motion-reduce:transition-none ${
-              open ? 'rotate-90 scale-50 opacity-0' : 'rotate-0 scale-100 opacity-100'
+            className={`absolute h-6 w-6 transition-all duration-300 ease-in-out motion-reduce:transition-none ${
+              open ? '-rotate-180 scale-75 opacity-0' : 'rotate-0 scale-100 opacity-100'
             }`}
           />
           <X
-            className={`absolute h-6 w-6 transition-all duration-200 motion-reduce:transition-none ${
-              open ? 'rotate-0 scale-100 opacity-100' : '-rotate-90 scale-50 opacity-0'
+            className={`absolute h-6 w-6 transition-all duration-300 ease-in-out motion-reduce:transition-none ${
+              open ? 'rotate-0 scale-100 opacity-100' : 'rotate-180 scale-75 opacity-0'
             }`}
           />
         </span>

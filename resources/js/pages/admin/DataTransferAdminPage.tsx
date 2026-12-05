@@ -102,6 +102,14 @@ const LICENSE_FIELDS: TransferField[] = [
   required: ['code', 'title_fa', 'title_en', 'issuer_fa', 'issuer_en', 'category', 'image_url'].includes(name),
 }));
 
+const NOTIFICATION_RECIPIENT_FIELDS: TransferField[] = [
+  { name: 'name', label_fa: 'نام', type: 'string', required: true },
+  { name: 'email', label_fa: 'ایمیل', type: 'string', required: false },
+  { name: 'phone', label_fa: 'شماره تماس', type: 'string', required: false },
+  { name: 'group_id', label_fa: 'شناسه گروه', type: 'number', required: false },
+  { name: 'is_active', label_fa: 'فعال', type: 'boolean', required: false },
+];
+
 const ALBUM_FIELDS: TransferField[] = [
   'title_fa', 'title_en', 'slug', 'description_fa', 'description_en', 'cover_media_id', 'layout',
   'gallery3d_settings', 'columns', 'rows', 'transition', 'interval_ms', 'image_effect', 'card_effect',
@@ -128,6 +136,7 @@ const SPECIAL_DATASETS: TransferDataset[] = [
   { key: 'contracts', label: 'مدیریت قراردادها', kind: 'contracts', fields: CONTRACT_FIELDS },
   { key: 'licenses', label: 'گواهینامه‌ها', kind: 'licenses', fields: LICENSE_FIELDS },
   { key: 'albums', label: 'آلبوم تصاویر', kind: 'albums', fields: ALBUM_FIELDS },
+  { key: 'notification-recipients', label: 'دفترچهٔ ایمیل و شماره‌ها', kind: 'content', fields: NOTIFICATION_RECIPIENT_FIELDS },
   { key: 'machinery', label: 'ماشین‌آلات', kind: 'content' },
   { key: 'articles', label: 'اخبار و مقالات', kind: 'content' },
 ];

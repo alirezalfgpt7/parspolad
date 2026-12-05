@@ -39,6 +39,34 @@ class NotificationEventController extends Controller
         ]);
     }
 
+    public function recipients(Request $request): JsonResponse
+    {
+        $this->ensurePermission($request);
+        $perPage = min(max($request->integer('per_page', 100), 1), 1000);
+        $recipients = NotificationRecipient::query()
+            ->with('group:id,name_fa,name_en')
+            ->latest()
+            ->paginate($perPage)
+            ->withQueryString();
+
+        return response()->json(
+            [
+                'data' => $recipients->items(),
+                'meta' => [
+                    'current_page' => $recipients->currentPage(),
+                    'last_page' => $recipients->lastPage(),
+                    'per_page' => $recipients->perPage(),
+                    'total' => $recipients->total(),
+                ],
+                'groups' => NotificationRecipientGroup::query()
+                    ->where('is_active', true)
+                    ->orderBy('sort_order')
+                    ->orderBy('name_fa')
+                    ->get(['id', 'name_fa', 'name_en']),
+            ],
+        );
+    }
+
     public function updateEvent(Request $request, string $eventKey, NotificationEventDispatcher $events): JsonResponse
     {
         $this->ensurePermission($request);

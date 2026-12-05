@@ -119,3 +119,27 @@ it('rejects article comments that fill the honeypot field', function (): void {
     ])->assertUnprocessable()
         ->assertJsonValidationErrors('website');
 });
+
+it('allows a short nonblank comment and rejects blank or oversized text', function (): void {
+    $article = Article::query()->firstOrFail();
+
+    $this->postJson("/api/v1/articles/{$article->slug}/comments", [
+        'author_name' => 'Short comment',
+        'body' => 'x',
+        'website' => '',
+    ] + captchaChallengePayload())->assertCreated();
+
+    $this->postJson("/api/v1/articles/{$article->slug}/comments", [
+        'author_name' => 'Blank comment',
+        'body' => '   ',
+        'website' => '',
+    ] + captchaChallengePayload())->assertUnprocessable()
+        ->assertJsonValidationErrors('body');
+
+    $this->postJson("/api/v1/articles/{$article->slug}/comments", [
+        'author_name' => 'Long comment',
+        'body' => str_repeat('x', 1001),
+        'website' => '',
+    ] + captchaChallengePayload())->assertUnprocessable()
+        ->assertJsonValidationErrors('body');
+});

@@ -22,9 +22,8 @@ import {
 import { apiRequest } from '../../services/api.ts';
 import { AdminPageHeader } from '../../components/admin/AdminPageHeader.tsx';
 import { useAppStore } from '../../store/useAppStore.ts';
-import type { NotificationTemplate, SiteSettings, SocialLinkSetting, SmsProvider } from '../../types/index.ts';
+import type { SiteSettings, SocialLinkSetting, SmsProvider } from '../../types/index.ts';
 import { MediaUrlField } from '../../components/ui/MediaUrlField.tsx';
-import { RichTextEditor } from '../../components/ui/RichTextEditor.tsx';
 import { SearchableSelect } from '../../components/ui/SearchableSelect.tsx';
 import { PagePreloader } from '../../components/common/PagePreloader.tsx';
 import { AnimatedTabsEffect, EffectAction, EffectTabPanel } from '../../components/effects/index.ts';
@@ -48,9 +47,9 @@ const settingsTabs: Array<{
 }> = [
   { id: 'company', label: 'اطلاعات شرکت و لوگو', description: 'هویت و اطلاعات سازمانی', icon: Building2 },
   { id: 'social', label: 'نوار تماس و شبکه‌های اجتماعی', description: 'راه‌های ارتباطی سایت', icon: Share2 },
-  { id: 'email', label: 'تنظیمات ایمیل و قالب HTML', description: 'ارسال ایمیل و قالب‌ها', icon: Mail },
+  { id: 'email', label: 'تنظیمات ایمیل (SMTP)', description: 'پیکربندی و آزمون ارسال ایمیل', icon: Mail },
   { id: 'sms', label: 'تنظیمات پنل پیامک (SMS)', description: 'سرویس و ارسال پیامک', icon: MessageSquareText },
-  { id: 'events', label: 'ایونت‌ها و مخاطبان', description: 'قواعد اعلان و دفترچهٔ ارسال', icon: BellRing },
+  { id: 'events', label: 'ایونت‌های اعلان', description: 'قواعد اطلاع‌رسانی رویدادها', icon: BellRing },
   { id: 'map_seo', label: 'نقشه، سئو و حالت نگهداری', description: 'نمایش و تنظیمات سایت', icon: MapPinned },
   { id: 'backup', label: 'پشتیبان‌گیری دیتابیس', description: 'نسخه‌برداری و بازیابی', icon: Database },
   { id: 'logs', label: 'نگهداری لاگ‌ها', description: 'سیاست نگهداری گزارش‌ها', icon: ScrollText },
@@ -94,9 +93,7 @@ const SettingsSection: React.FC<SettingsSectionProps> = ({
           <span className="block text-sm font-bold text-(--theme-text)">{title}</span>
           <span className="mt-1 block text-xs leading-5 text-(--theme-text-muted)">{description}</span>
         </span>
-        <span className="hidden shrink-0 text-[10px] font-semibold text-(--theme-text-muted) sm:inline">
-          {collapsed ? 'بازکردن بخش' : 'بستن بخش'}
-        </span>
+        <span className="sr-only">{collapsed ? `بازکردن ${title}` : `بستن ${title}`}</span>
         <ChevronDown
           className={`h-4 w-4 shrink-0 text-(--theme-text-muted) transition-transform duration-200 ${collapsed ? '' : 'rotate-180'}`}
           aria-hidden="true"
@@ -191,7 +188,6 @@ export const SettingsAdminPage: React.FC = () => {
   const { addToast, fetchBootstrap, token, user, logout } = useAppStore();
   const [settings, setSettings] = useState<SiteSettings | null>(null);
   const [saving, setSaving] = useState(false);
-  const [templates, setTemplates] = useState<NotificationTemplate[]>([]);
   const [smtpPassPlain, setSmtpPassPlain] = useState('');
   const [emailTestAddress, setEmailTestAddress] = useState('');
   const [testingEmail, setTestingEmail] = useState(false);
@@ -280,7 +276,6 @@ export const SettingsAdminPage: React.FC = () => {
       })
       .finally(() => window.clearTimeout(timeout));
 
-    apiRequest<{ data: NotificationTemplate[] }>('/admin/notification-templates').then((r) => setTemplates(r.data)).catch(() => {});
     return () => {
       active = false;
       window.clearTimeout(timeout);
@@ -916,8 +911,8 @@ export const SettingsAdminPage: React.FC = () => {
 
       {tab === 'email' && (
         <SettingsSection
-          title="تنظیمات ایمیل و قالب HTML"
-          description="پیکربندی SMTP، ارسال ایمیل آزمایشی و ویرایش قالب اعلان‌ها."
+          title="تنظیمات ایمیل (SMTP)"
+          description="پیکربندی اتصال ایمیل و ارسال پیام آزمایشی. قالب‌های رویدادها در بخش ایونت‌ها مدیریت می‌شوند."
           icon={Mail}
         >
         <EffectTabPanel className="space-y-6 p-5">
@@ -935,28 +930,6 @@ export const SettingsAdminPage: React.FC = () => {
               {testingEmail ? 'در حال ارسال...' : 'ارسال ایمیل آزمایشی'}
             </button>
           </div>
-          {templates[0] && (
-            <div className="space-y-3 border-t border-(--theme-border) pt-4">
-              <h3 className="text-sm font-bold text-(--theme-text)">ادیتور اختصاصی قالب HTML ایمیل ({templates[0].name_fa})</h3>
-              <RichTextEditor
-                value={templates[0].body_html}
-                onChange={(html) => setTemplates((prev) => prev.map((t, i) => (i === 0 ? { ...t, body_html: html } : t)))}
-              />
-              <button
-                type="button"
-                onClick={async () => {
-                  await apiRequest(`/admin/notification-templates/${templates[0].id}`, {
-                    method: 'PUT',
-                    body: JSON.stringify(templates[0]),
-                  });
-                  addToast('success', 'قالب HTML ایمیل ذخیره شد.');
-                }}
-                className="rounded-lg border border-(--theme-border) bg-(--theme-surface) px-4 py-2 text-xs font-semibold text-(--theme-text) transition hover:bg-(--theme-surface-muted)"
-              >
-                ذخیره قالب ایمیل
-              </button>
-            </div>
-          )}
         </EffectTabPanel>
         </SettingsSection>
       )}
@@ -964,7 +937,7 @@ export const SettingsAdminPage: React.FC = () => {
       {tab === 'sms' && (
         <SettingsSection
           title="تنظیمات پنل پیامک"
-          description="انتخاب سرویس‌دهنده، شمارهٔ ارسال و وضعیت ارسال خودکار پیامک."
+          description="تنظیم اتصال سرویس‌دهندهٔ پیامک؛ ارسال خودکار هر رویداد جداگانه در بخش ایونت‌ها کنترل می‌شود."
           icon={MessageSquareText}
         >
         <EffectTabPanel className="grid gap-4 p-5 sm:grid-cols-2">
@@ -988,8 +961,11 @@ export const SettingsAdminPage: React.FC = () => {
           </div>
           <label className="flex items-center gap-2 text-xs font-medium text-(--theme-text)">
             <input type="checkbox" checked={settings.sms.enabled} onChange={(e) => setSettings({ ...settings, sms: { ...settings.sms, enabled: e.target.checked } })} className="accent-(--theme-primary)" />
-            <span>ارسال خودکار پیامک برای رویدادهای RFQ و ورود فعال باشد</span>
+            <span>سرویس ارسال پیامک فعال باشد</span>
           </label>
+          <p className="text-xs leading-5 text-(--theme-text-muted) sm:col-span-2">
+            این گزینه فقط دسترسی به سرویس پیامک را فعال می‌کند. روشن یا خاموش‌کردن پیامک برای ورود، RFQ و سایر رویدادها در بخش ایونت‌ها انجام می‌شود.
+          </p>
         </EffectTabPanel>
         </SettingsSection>
       )}

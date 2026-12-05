@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowLeftRight, Bell, Globe, Home, LogOut, Moon, Sun, UserCircle } from 'lucide-react';
+import { ArrowLeftRight, Bell, Globe, Home, LayoutDashboard, LogOut, Moon, Sun, UserCircle } from 'lucide-react';
 import type { ColorMode, Language, User } from '../../types/index.ts';
 import { useAppStore } from '../../store/useAppStore.ts';
 import { ZeroBrokenImage } from '../ui/ZeroBrokenImage.tsx';
@@ -103,6 +103,14 @@ export const AdminTopbar: React.FC<AdminTopbarProps> = ({
 
       <div className="flex shrink-0 items-center gap-2">
         <PersianClockBadge className="hidden sm:inline-flex" />
+        <Link
+          to="/admin"
+          className="admin-topbar-control rounded-lg p-2"
+          title={language === 'fa' ? 'داشبورد مدیریت' : 'Admin dashboard'}
+          aria-label={language === 'fa' ? 'داشبورد مدیریت' : 'Admin dashboard'}
+        >
+          <LayoutDashboard className="h-4 w-4" />
+        </Link>
         <Link
           to="/"
           className="admin-topbar-control rounded-lg p-2"

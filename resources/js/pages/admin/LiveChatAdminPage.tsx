@@ -15,6 +15,8 @@ interface LiveChatMessage {
 interface LiveChatConversation {
   id: number;
   customer_name: string;
+  customer_email: string | null;
+  customer_phone: string | null;
   status: 'open' | 'closed';
   unread_by_admin: number;
   last_message: string | null;
@@ -211,7 +213,7 @@ export const LiveChatAdminPage: React.FC = () => {
               <input
                 value={searchInput}
                 onChange={(event) => setSearchInput(event.target.value)}
-                placeholder={isPersian ? 'جستجوی نام...' : 'Search by name...'}
+                placeholder={isPersian ? 'جستجوی نام، ایمیل یا تلفن...' : 'Search name, email or phone...'}
                 aria-label={isPersian ? 'جستجوی گفتگوها' : 'Search conversations'}
                 className="min-w-0 flex-1 bg-transparent py-2.5 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none"
               />
@@ -244,6 +246,11 @@ export const LiveChatAdminPage: React.FC = () => {
                   <span className="truncate text-sm font-semibold text-(--theme-text)">{conversation.customer_name}</span>
                   <span className="shrink-0 text-[10px] text-(--theme-text-muted)">{formatDate(conversation.last_message_at || conversation.created_at)}</span>
                 </span>
+                {(conversation.customer_email || conversation.customer_phone) && (
+                  <span className="mt-1 block truncate text-[10px] text-(--theme-text-muted)" dir="ltr">
+                    {conversation.customer_email || conversation.customer_phone}
+                  </span>
+                )}
                 <span className="mt-1 flex items-center justify-between gap-2">
                   <span className="truncate text-xs text-(--theme-text-muted)">{conversation.last_message || (isPersian ? 'بدون پیام' : 'No messages')}</span>
                   {conversation.unread_by_admin > 0 && (
@@ -268,6 +275,11 @@ export const LiveChatAdminPage: React.FC = () => {
                   <p className="mt-0.5 text-xs text-(--theme-text-muted)">
                     {isPersian ? 'شروع گفتگو:' : 'Started:'} {formatDate(selectedConversation.created_at, true)}
                   </p>
+                  {(selectedConversation.customer_email || selectedConversation.customer_phone) && (
+                    <p className="mt-1 text-xs text-(--theme-text-muted)" dir="ltr">
+                      {selectedConversation.customer_email || selectedConversation.customer_phone}
+                    </p>
+                  )}
                 </div>
                 {canManage && (
                   <button

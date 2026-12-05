@@ -1,6 +1,27 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Award, Bell, FileSpreadsheet, FolderKanban, LayoutDashboard, MessageSquare, ShieldCheck } from 'lucide-react';
+import {
+  Award,
+  Bell,
+  Building2,
+  Check,
+  ConciergeBell,
+  Factory,
+  FileSpreadsheet,
+  FileText,
+  FolderKanban,
+  Handshake,
+  HelpCircle,
+  Image,
+  LayoutDashboard,
+  MessageSquare,
+  Newspaper,
+  Package,
+  Settings2,
+  ShieldCheck,
+  Users,
+  UserRound,
+} from 'lucide-react';
 import { apiRequest } from '../../services/api.ts';
 import type { ActivityLog, ContactMessage, NotificationItem } from '../../types/index.ts';
 import { CategoryBarChart } from '../../components/charts/IndustrialCharts.tsx';
@@ -8,6 +29,7 @@ import { PersianDatePicker, gregorianToJalali, jalaliToGregorian } from '../../c
 import { PagePreloader } from '../../components/common/PagePreloader.tsx';
 import { InlineLoader } from '../../components/common/InlineLoader.tsx';
 import { AdminPageHeader } from '../../components/admin/AdminPageHeader.tsx';
+import { Modal } from '../../components/ui/Modal.tsx';
 
 interface AnalyticsPoint {
   date: string;
@@ -30,6 +52,16 @@ interface DashboardData {
     projects_count: number;
     contracts_count: number;
     licenses_count: number;
+    products_count: number;
+    machinery_count: number;
+    articles_count: number;
+    faqs_count: number;
+    albums_count: number;
+    services_count: number;
+    pages_count: number;
+    departments_count: number;
+    team_members_count: number;
+    partners_count: number;
     new_messages_count: number;
     users_count: number;
   };
@@ -42,8 +74,57 @@ interface DashboardData {
   notifications: NotificationItem[];
 }
 
+type DashboardWidgetKey =
+  | 'summary'
+  | 'analytics'
+  | 'project_charts'
+  | 'recent_messages'
+  | 'recent_logs'
+  | 'notifications';
+
+const DASHBOARD_WIDGETS: Array<{ key: DashboardWidgetKey; label: string }> = [
+  { key: 'summary', label: 'کارت‌های آمار کلی' },
+  { key: 'analytics', label: 'آمار بازدید صفحه‌ها' },
+  { key: 'project_charts', label: 'نمودارهای پروژه‌ها' },
+  { key: 'recent_messages', label: 'پیام‌ها و RFQهای اخیر' },
+  { key: 'recent_logs', label: 'لاگ‌های اخیر سیستم' },
+  { key: 'notifications', label: 'اعلان‌های اخیر' },
+];
+
+const DEFAULT_DASHBOARD_WIDGETS: Record<DashboardWidgetKey, boolean> = {
+  summary: true,
+  analytics: true,
+  project_charts: true,
+  recent_messages: true,
+  recent_logs: true,
+  notifications: true,
+};
+const DASHBOARD_WIDGETS_STORAGE_KEY = 'ppa:admin-dashboard-widgets';
+
+const readDashboardWidgets = (): Record<DashboardWidgetKey, boolean> => {
+  try {
+    const stored: unknown = JSON.parse(localStorage.getItem(DASHBOARD_WIDGETS_STORAGE_KEY) || 'null');
+    if (!stored || typeof stored !== 'object' || Array.isArray(stored)) return DEFAULT_DASHBOARD_WIDGETS;
+    return Object.fromEntries(
+      DASHBOARD_WIDGETS.map(({ key }) => [
+        key,
+        typeof (stored as Record<string, unknown>)[key] === 'boolean'
+          ? (stored as Record<DashboardWidgetKey, boolean>)[key]
+          : true,
+      ]),
+    ) as Record<DashboardWidgetKey, boolean>;
+  } catch (error) {
+    if (error instanceof SyntaxError) return DEFAULT_DASHBOARD_WIDGETS;
+    console.error('Unable to read dashboard widget preferences.', error);
+    return DEFAULT_DASHBOARD_WIDGETS;
+  }
+};
+
 export const DashboardPage: React.FC = () => {
   const [data, setData] = useState<DashboardData | null>(null);
+  const [loadError, setLoadError] = useState('');
+  const [widgetSettingsOpen, setWidgetSettingsOpen] = useState(false);
+  const [visibleWidgets, setVisibleWidgets] = useState(readDashboardWidgets);
   const [analytics, setAnalytics] = useState<AnalyticsData | null>(null);
   const [rangeFrom, setRangeFrom] = useState('');
   const [rangeTo, setRangeTo] = useState('');
@@ -74,20 +155,65 @@ export const DashboardPage: React.FC = () => {
   };
 
   useEffect(() => {
-    apiRequest<DashboardData>('/admin/dashboard').then(setData).catch(() => {});
+    apiRequest<DashboardData>('/admin/dashboard')
+      .then(setData)
+      .catch((error: unknown) => setLoadError(error instanceof Error ? error.message : 'بارگذاری داشبورد ناموفق بود.'));
     loadAnalytics();
   }, []);
 
   if (!data) {
-    return <PagePreloader fullScreen label="در حال آماده‌سازی داشبورد..." />;
+    return loadError
+      ? <div role="alert" className="m-6 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/30 dark:text-red-300">{loadError}</div>
+      : <PagePreloader fullScreen label="در حال آماده‌سازی داشبورد..." />;
   }
 
   const cards = [
-    { label: 'پروژه‌های ثبت‌شده', val: data.stats.projects_count, icon: FolderKanban, to: '/admin/projects' },
-    { label: 'قراردادهای ثبت‌شده', val: data.stats.contracts_count, icon: FileSpreadsheet, to: '/admin/contracts' },
-    { label: 'گواهینامه‌ها و استانداردها', val: data.stats.licenses_count, icon: Award, to: '/admin/licenses' },
-    { label: 'پیام‌ها و RFQ جدید', val: data.stats.new_messages_count, icon: MessageSquare, to: '/admin/messages' },
-  ];
+    { label: 'پروژه‌های ثبت‌شده', val: data.stats.projects_count, icon: FolderKanban, to: '/admin/projects', color: 'sky' },
+    { label: 'محصولات', val: data.stats.products_count, icon: Package, to: '/admin/products', color: 'violet' },
+    { label: 'ماشین‌آلات', val: data.stats.machinery_count, icon: Factory, to: '/admin/machinery', color: 'amber' },
+    { label: 'قراردادهای ثبت‌شده', val: data.stats.contracts_count, icon: FileSpreadsheet, to: '/admin/contracts', color: 'emerald' },
+    { label: 'گواهینامه‌ها و استانداردها', val: data.stats.licenses_count, icon: Award, to: '/admin/licenses', color: 'rose' },
+    { label: 'اخبار و مقالات', val: data.stats.articles_count, icon: Newspaper, to: '/admin/articles', color: 'cyan' },
+    { label: 'سوالات متداول', val: data.stats.faqs_count, icon: HelpCircle, to: '/admin/faqs', color: 'indigo' },
+    { label: 'آلبوم‌های تصاویر', val: data.stats.albums_count, icon: Image, to: '/admin/albums', color: 'fuchsia' },
+    { label: 'خدمات', val: data.stats.services_count, icon: ConciergeBell, to: '/admin/content-records?resource=services', color: 'teal' },
+    { label: 'صفحات سایت', val: data.stats.pages_count, icon: FileText, to: '/admin/content', color: 'blue' },
+    { label: 'واحدهای سازمانی', val: data.stats.departments_count, icon: Building2, to: '/admin/organization', color: 'orange' },
+    { label: 'اعضای سازمان', val: data.stats.team_members_count, icon: UserRound, to: '/admin/organization', color: 'lime' },
+    { label: 'شرکای سازمان', val: data.stats.partners_count, icon: Handshake, to: '/admin/organization', color: 'purple' },
+    { label: 'پیام‌ها و RFQ جدید', val: data.stats.new_messages_count, icon: MessageSquare, to: '/admin/messages', color: 'red' },
+    { label: 'کاربران سامانه', val: data.stats.users_count, icon: Users, to: '/admin/users', color: 'slate' },
+  ] as const;
+
+  const cardColors = {
+    sky: 'from-sky-500/12 to-cyan-500/5 text-sky-700 dark:text-sky-300',
+    violet: 'from-violet-500/12 to-purple-500/5 text-violet-700 dark:text-violet-300',
+    amber: 'from-amber-500/12 to-orange-500/5 text-amber-700 dark:text-amber-300',
+    emerald: 'from-emerald-500/12 to-teal-500/5 text-emerald-700 dark:text-emerald-300',
+    rose: 'from-rose-500/12 to-pink-500/5 text-rose-700 dark:text-rose-300',
+    cyan: 'from-cyan-500/12 to-sky-500/5 text-cyan-700 dark:text-cyan-300',
+    indigo: 'from-indigo-500/12 to-blue-500/5 text-indigo-700 dark:text-indigo-300',
+    fuchsia: 'from-fuchsia-500/12 to-pink-500/5 text-fuchsia-700 dark:text-fuchsia-300',
+    teal: 'from-teal-500/12 to-emerald-500/5 text-teal-700 dark:text-teal-300',
+    blue: 'from-blue-500/12 to-indigo-500/5 text-blue-700 dark:text-blue-300',
+    orange: 'from-orange-500/12 to-amber-500/5 text-orange-700 dark:text-orange-300',
+    lime: 'from-lime-500/12 to-green-500/5 text-lime-700 dark:text-lime-300',
+    purple: 'from-purple-500/12 to-violet-500/5 text-purple-700 dark:text-purple-300',
+    red: 'from-red-500/12 to-rose-500/5 text-red-700 dark:text-red-300',
+    slate: 'from-slate-500/12 to-gray-500/5 text-slate-700 dark:text-slate-300',
+  } as const;
+
+  const toggleWidget = (key: DashboardWidgetKey) => {
+    setVisibleWidgets((current) => {
+      const next = { ...current, [key]: !current[key] };
+      try {
+        localStorage.setItem(DASHBOARD_WIDGETS_STORAGE_KEY, JSON.stringify(next));
+      } catch (error) {
+        console.error('Unable to save dashboard widget preferences.', error);
+      }
+      return next;
+    });
+  };
 
   return (
     <div className="space-y-6">
@@ -96,29 +222,69 @@ export const DashboardPage: React.FC = () => {
         eyebrow="Administration overview"
         title="داشبورد مدیریت"
         description="نمای کلی آمار، فعالیت‌ها و وضعیت سامانه را مشاهده کنید."
+        actions={(
+          <button
+            type="button"
+            onClick={() => setWidgetSettingsOpen(true)}
+            className="inline-flex items-center gap-2 rounded-xl border border-(--theme-border) bg-(--theme-surface) px-4 py-2 text-sm font-semibold text-(--theme-text) transition hover:bg-(--theme-surface-muted)"
+          >
+            <Settings2 className="h-4 w-4" aria-hidden="true" />
+            تنظیم ویجت‌ها
+          </button>
+        )}
       />
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4 tabular-nums">
+      <Modal
+        open={widgetSettingsOpen}
+        onClose={() => setWidgetSettingsOpen(false)}
+        title="تنظیم ویجت‌های داشبورد"
+        size="md"
+      >
+        <div className="space-y-3">
+          <p className="text-sm leading-6 text-(--theme-text-muted)">بخش‌هایی را که می‌خواهید در داشبورد نمایش داده شوند انتخاب کنید. تنظیم فقط در همین مرورگر ذخیره می‌شود.</p>
+          <div className="grid gap-2 sm:grid-cols-2">
+            {DASHBOARD_WIDGETS.map(({ key, label }) => (
+              <label key={key} className="flex cursor-pointer items-center gap-3 rounded-xl border border-(--theme-border) bg-(--theme-surface-muted) p-3 text-sm text-(--theme-text)">
+                <input
+                  type="checkbox"
+                  checked={visibleWidgets[key]}
+                  onChange={() => toggleWidget(key)}
+                  className="h-4 w-4 accent-(--theme-primary)"
+                />
+                <span>{label}</span>
+              </label>
+            ))}
+          </div>
+          <div className="flex justify-end border-t border-(--theme-border) pt-3">
+            <button type="button" onClick={() => setWidgetSettingsOpen(false)} className="inline-flex items-center gap-2 rounded-xl bg-(--theme-btn-bg) px-4 py-2 text-sm font-semibold text-(--theme-btn-text) hover:bg-(--theme-btn-hover)">
+              <Check className="h-4 w-4" aria-hidden="true" />
+              انجام شد
+            </button>
+          </div>
+        </div>
+      </Modal>
+      {visibleWidgets.summary && <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5 tabular-nums">
         {cards.map((c) => {
           const Icon = c.icon;
           return (
             <Link
               key={c.label}
               to={c.to}
-              className="flex items-center justify-between rounded-2xl border border-(--theme-card-border) bg-(--theme-card-surface) p-5 shadow-(--theme-card-shadow) transition-all hover:border-(--theme-card-border-hover) hover:shadow-(--theme-card-shadow-hover)"
+              className={`group relative flex min-h-28 items-center justify-between overflow-hidden rounded-2xl border border-(--theme-card-border) bg-(--theme-card-surface) bg-gradient-to-br p-5 shadow-(--theme-card-shadow) transition-all duration-300 motion-safe:hover:-translate-y-1 motion-safe:hover:shadow-lg motion-safe:focus-visible:-translate-y-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--theme-primary) ${cardColors[c.color]}`}
             >
-              <div>
-                <p className="text-xs text-(--theme-text-muted)">{c.label}</p>
-                <p className="mt-1.5 text-xl font-extrabold text-(--theme-text)">{c.val}</p>
+              <span className="pointer-events-none absolute -end-8 -top-8 h-24 w-24 rounded-full bg-current opacity-[0.035] transition-transform duration-500 motion-safe:group-hover:scale-150" />
+              <div className="relative">
+                <p className="text-xs text-(--theme-text-muted) transition-colors group-hover:text-current">{c.label}</p>
+                <p className="mt-1.5 text-xl font-extrabold text-(--theme-text)">{c.val.toLocaleString('fa-IR')}</p>
               </div>
-              <div className="rounded-xl bg-(--theme-primary)/10 p-2.5 text-(--theme-primary-ink)">
-                <Icon className="h-5 w-5" />
+              <div className="relative rounded-xl bg-current/10 p-2.5 transition-transform duration-300 motion-safe:group-hover:rotate-6 motion-safe:group-hover:scale-110">
+                <Icon className="h-5 w-5 text-current" />
               </div>
             </Link>
           );
         })}
-      </div>
+      </div>}
 
-      <section className="space-y-5 rounded-2xl border border-(--theme-card-border) bg-(--theme-card-surface) p-5 shadow-(--theme-card-shadow)">
+      {visibleWidgets.analytics && <section className="space-y-5 rounded-2xl border border-(--theme-card-border) bg-(--theme-card-surface) p-5 shadow-(--theme-card-shadow)">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <h2 className="text-sm font-bold text-(--theme-text)">تعداد نمایش صفحه‌های عمومی</h2>
@@ -169,9 +335,9 @@ export const DashboardPage: React.FC = () => {
             </div>
           </>
         )}
-      </section>
+      </section>}
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      {visibleWidgets.project_charts && <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <div className="rounded-2xl border border-(--theme-card-border) bg-(--theme-card-surface) p-5 shadow-(--theme-card-shadow)">
           <h2 className="mb-4 text-sm font-bold text-(--theme-text)">تعداد پروژه‌ها به تفکیک دسته فنی</h2>
           <CategoryBarChart data={data.charts.byCategory} />
@@ -180,15 +346,16 @@ export const DashboardPage: React.FC = () => {
           <h2 className="mb-4 text-sm font-bold text-(--theme-text)">وضعیت فعلی پروژه‌ها</h2>
           <CategoryBarChart data={data.charts.byStatus} />
         </div>
-      </div>
+      </div>}
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+      {(visibleWidgets.recent_messages || visibleWidgets.recent_logs || visibleWidgets.notifications) && <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+        {visibleWidgets.recent_messages && (
         <div className="rounded-2xl border border-(--theme-card-border) bg-(--theme-card-surface) p-5 shadow-(--theme-card-shadow)">
           <div className="mb-3 flex items-center justify-between">
             <h2 className="text-sm font-bold text-(--theme-text)">پیام‌ها و RFQهای اخیر</h2>
             <Link to="/admin/messages" className="text-xs font-semibold text-(--theme-link) hover:underline">همه</Link>
           </div>
-          <div className="space-y-3">
+          <div tabIndex={0} className="h-72 space-y-3 overflow-y-auto md:overflow-hidden md:hover:overflow-y-auto md:focus-within:overflow-y-auto">
             {data.recent_messages.map((m) => (
               <div key={m.id} className="border-b border-(--theme-border) pb-2.5 text-xs last:border-0">
                 <div className="font-semibold text-(--theme-text)">{m.subject}</div>
@@ -197,7 +364,9 @@ export const DashboardPage: React.FC = () => {
             ))}
           </div>
         </div>
+        )}
 
+        {visibleWidgets.recent_logs && (
         <div className="rounded-2xl border border-(--theme-card-border) bg-(--theme-card-surface) p-5 shadow-(--theme-card-shadow)">
           <div className="mb-3 flex items-center justify-between">
             <h2 className="flex items-center gap-1.5 text-sm font-bold text-(--theme-text)">
@@ -206,7 +375,7 @@ export const DashboardPage: React.FC = () => {
             </h2>
             <Link to="/admin/reports" className="text-xs font-semibold text-(--theme-link) hover:underline">مشاهده</Link>
           </div>
-          <div className="space-y-2.5">
+          <div tabIndex={0} className="h-72 space-y-2.5 overflow-y-auto md:overflow-hidden md:hover:overflow-y-auto md:focus-within:overflow-y-auto">
             {data.recent_logs.map((l) => (
               <div key={l.id} className="border-b border-(--theme-border) pb-2 text-xs last:border-0">
                 <div className="font-medium text-(--theme-text)">{l.subject_label}</div>
@@ -218,7 +387,9 @@ export const DashboardPage: React.FC = () => {
             ))}
           </div>
         </div>
+        )}
 
+        {visibleWidgets.notifications && (
         <div className="rounded-2xl border border-(--theme-card-border) bg-(--theme-card-surface) p-5 shadow-(--theme-card-shadow)">
           <div className="mb-3 flex items-center justify-between">
             <h2 className="flex items-center gap-1.5 text-sm font-bold text-(--theme-text)">
@@ -227,7 +398,7 @@ export const DashboardPage: React.FC = () => {
             </h2>
             <Link to="/admin/notifications" className="text-xs font-semibold text-(--theme-link) hover:underline">مرکز اعلان‌ها</Link>
           </div>
-          <div className="space-y-3">
+          <div tabIndex={0} className="h-72 space-y-3 overflow-y-auto md:overflow-hidden md:hover:overflow-y-auto md:focus-within:overflow-y-auto">
             {data.notifications.map((n) => (
               <div key={n.id} className="border-b border-(--theme-border) pb-2.5 text-xs last:border-0">
                 <div className="font-semibold text-(--theme-text)">{n.title_fa}</div>
@@ -236,7 +407,8 @@ export const DashboardPage: React.FC = () => {
             ))}
           </div>
         </div>
-      </div>
+        )}
+      </div>}
     </div>
   );
 };

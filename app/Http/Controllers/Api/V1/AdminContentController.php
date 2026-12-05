@@ -28,10 +28,12 @@ use App\Models\License;
 use App\Models\MachineryCategory;
 use App\Models\Menu;
 use App\Models\MenuItem;
+use App\Models\MachineryAsset;
 use App\Models\Notification;
 use App\Models\NotificationTemplate;
 use App\Models\Page;
 use App\Models\Partner;
+use App\Models\PhotoAlbum;
 use App\Models\Product;
 use App\Models\Project;
 use App\Models\ProjectCategory;
@@ -321,6 +323,16 @@ class AdminContentController extends Controller
                 'projects_count' => Project::query()->count(),
                 'contracts_count' => Contract::query()->count(),
                 'licenses_count' => License::query()->count(),
+                'products_count' => Product::query()->count(),
+                'machinery_count' => MachineryAsset::query()->count(),
+                'articles_count' => Article::query()->count(),
+                'faqs_count' => Faq::query()->count(),
+                'albums_count' => PhotoAlbum::query()->count(),
+                'services_count' => Service::query()->count(),
+                'pages_count' => Page::query()->count(),
+                'departments_count' => Department::query()->count(),
+                'team_members_count' => TeamMember::query()->count(),
+                'partners_count' => Partner::query()->count(),
                 'new_messages_count' => ContactMessage::query()->where('status', 'new')->count(),
                 'users_count' => User::query()->count(),
             ],
@@ -379,7 +391,12 @@ class AdminContentController extends Controller
             'slides.*.mobile_media_position' => ['sometimes', 'in:center,top,bottom,left,right'],
             'slides.*.text_position' => ['required', 'in:right,center,left'],
             'slides.*.text_color' => ['required', 'string', 'max:20'],
+            'slides.*.subtitle_color' => ['nullable', 'string', 'max:20'],
+            'slides.*.text_border_enabled' => ['sometimes', 'boolean'],
+            'slides.*.text_border_color' => ['sometimes', 'string', 'max:20'],
+            'slides.*.text_border_width' => ['sometimes', 'integer', 'min:1', 'max:12'],
             'slides.*.button_color' => ['required', 'string', 'max:20'],
+            'slides.*.button_text_color' => ['nullable', 'string', 'max:20'],
             'slides.*.overlay_gradient' => ['nullable', 'string', 'max:255'],
             'slides.*.duration_ms' => ['required', 'integer', 'min:3000', 'max:30000'],
             'slides.*.transition_duration_ms' => ['sometimes', 'integer', 'min:500', 'max:5000'],

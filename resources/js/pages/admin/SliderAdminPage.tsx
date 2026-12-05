@@ -88,7 +88,12 @@ const slideFormSchema = z.object({
   mobile_media_position: z.enum(['center', 'top', 'bottom', 'left', 'right']),
   text_position: z.enum(['right', 'center', 'left']),
   text_color: z.string().min(1).max(20),
+  subtitle_color: z.string().max(20).nullish().transform((value) => value ?? ''),
+  text_border_enabled: z.boolean().default(false),
+  text_border_color: z.string().min(1).max(20),
+  text_border_width: z.number().int().min(1).max(12),
   button_color: z.string().min(1).max(20),
+  button_text_color: z.string().max(20).nullish().transform((value) => value ?? ''),
   overlay_gradient: z.string().max(255).nullish().transform((value) => value ?? ''),
   duration_ms: z.number().int().min(3000).max(30000),
   transition_duration_ms: z.number().int().min(500).max(5000),
@@ -278,7 +283,12 @@ export const SliderAdminPage: React.FC = () => {
       mobile_media_position: 'center',
       text_position: 'right',
       text_color: '#FFFFFF',
+      subtitle_color: '#FFFFFF',
+      text_border_enabled: false,
+      text_border_color: '#FFFFFF',
+      text_border_width: 1,
       button_color: '#B91C1C',
+      button_text_color: '#FFFFFF',
       overlay_gradient: 'linear-gradient(90deg, rgba(10,15,28,0.88) 0%, rgba(15,23,42,0.4) 100%)',
       duration_ms: 6000,
       transition_duration_ms: DEFAULT_SLIDE_TRANSITION_DURATION_MS,
@@ -753,8 +763,49 @@ export const SliderAdminPage: React.FC = () => {
             </div>
 
             <div style={{ display: slideFormTab === 'appearance' ? 'grid' : 'none' }} className="grid gap-4 sm:grid-cols-2">
-              <ColorPicker label="رنگ متن اسلاید" value={editing.text_color} onChange={(v) => setEditing({ ...editing, text_color: v })} />
-              <ColorPicker label="رنگ دکمه CTA" value={editing.button_color} onChange={(v) => setEditing({ ...editing, button_color: v })} />
+              <ColorPicker label="رنگ عنوان اصلی اسلاید" value={editing.text_color} onChange={(v) => setEditing({ ...editing, text_color: v })} />
+              <ColorPicker
+                label="رنگ متن زیرعنوان"
+                value={editing.subtitle_color || editing.text_color}
+                onChange={(v) => setEditing({ ...editing, subtitle_color: v })}
+              />
+              <ColorPicker label="رنگ پس‌زمینه دکمه CTA" value={editing.button_color} onChange={(v) => setEditing({ ...editing, button_color: v })} />
+              <ColorPicker
+                label="رنگ نوشته دکمه CTA"
+                value={editing.button_text_color || '#FFFFFF'}
+                onChange={(v) => setEditing({ ...editing, button_text_color: v })}
+              />
+              <div className="space-y-3 rounded-xl border border-(--theme-border) p-3 sm:col-span-2">
+                <label className="flex items-center gap-2 text-xs font-medium text-(--theme-text)">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(editing.text_border_enabled)}
+                    onChange={(event) => setEditing({ ...editing, text_border_enabled: event.target.checked })}
+                    className="accent-(--theme-primary)"
+                  />
+                  استروک دور حروف عنوان اصلی
+                </label>
+                {editing.text_border_enabled && (
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <ColorPicker
+                      label="رنگ استروک عنوان"
+                      value={editing.text_border_color || '#FFFFFF'}
+                      onChange={(v) => setEditing({ ...editing, text_border_color: v })}
+                    />
+                    <label className="block text-xs font-semibold text-(--theme-text-muted)">
+                      ضخامت استروک (پیکسل)
+                      <input
+                        type="number"
+                        min={1}
+                        max={12}
+                        value={editing.text_border_width || 1}
+                        onChange={(event) => setEditing({ ...editing, text_border_width: Number(event.target.value) })}
+                        className={`${slideFormControlClass} mt-1.5`}
+                      />
+                    </label>
+                  </div>
+                )}
+              </div>
             </div>
 
             <div style={{ display: slideFormTab === 'appearance' ? 'flex' : 'none' }} className="flex flex-wrap gap-6">

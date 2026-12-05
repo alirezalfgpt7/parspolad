@@ -165,7 +165,12 @@ export interface Slide {
   mobile_media_position: 'center' | 'top' | 'bottom' | 'left' | 'right';
   text_position: 'right' | 'center' | 'left';
   text_color: string;
+  subtitle_color?: string | null;
+  text_border_enabled?: boolean;
+  text_border_color?: string;
+  text_border_width?: number;
   button_color: string;
+  button_text_color?: string | null;
   overlay_gradient: string | null;
   duration_ms: number;
   transition_duration_ms: number;

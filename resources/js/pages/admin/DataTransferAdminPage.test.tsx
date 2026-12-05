@@ -44,6 +44,17 @@ describe('DataTransferAdminPage', () => {
     fireEvent.click(within(screen.getByRole('listbox')).getByRole('option', { name: 'مدیریت پروژه‌ها' }));
   });
 
+  it('offers the notification contact directory as an Excel dataset', async () => {
+    render(<MemoryRouter><DataTransferAdminPage /></MemoryRouter>);
+    const selector = await screen.findByRole('combobox', { name: 'بخش موردنظر' });
+    fireEvent.click(selector);
+    fireEvent.click(within(screen.getByRole('listbox')).getByRole('option', { name: 'دفترچهٔ ایمیل و شماره‌ها' }));
+
+    expect(await screen.findByText('group_id')).toBeTruthy();
+    expect(screen.getByText('email')).toBeTruthy();
+    expect(screen.getByText('phone')).toBeTruthy();
+  });
+
   it('previews and imports a new project from an Excel sheet', async () => {
     render(<MemoryRouter><DataTransferAdminPage /></MemoryRouter>);
     const workbook = XLSX.utils.book_new();

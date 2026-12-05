@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Bell, Check, Save, ShieldCheck, UserRound } from 'lucide-react';
+import { Bell, Check, Mail, Save, ShieldCheck, UserRound } from 'lucide-react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
@@ -8,8 +8,9 @@ import { useAppStore } from '../../store/useAppStore.ts';
 import type { NotificationItem, User } from '../../types/index.ts';
 import { FileUploader } from '../../components/ui/FileUploader.tsx';
 import { Pagination } from '../../components/ui/Pagination.tsx';
-import { EffectProfileAvatar, EffectProfileCard } from '../../components/effects/index.ts';
+import { AnimatedTabsEffect, EffectProfileAvatar, EffectProfileCard, EffectTabPanel } from '../../components/effects/index.ts';
 import { AdminPageHeader } from '../../components/admin/AdminPageHeader.tsx';
+import { CustomNotificationPanel } from './CustomNotificationPanel.tsx';
 
 const profileSchema = z.object({
   name: z.string().trim().min(1, 'نام الزامی است.').max(120, 'نام نمی‌تواند بیش از ۱۲۰ نویسه باشد.'),
@@ -148,6 +149,8 @@ export const NotificationsPage: React.FC = () => {
   const [page, setPage] = useState(1);
   const [lastPage, setLastPage] = useState(1);
   const [loading, setLoading] = useState(true);
+  const [activeTab, setActiveTab] = useState<'inbox' | 'custom'>('inbox');
+  const canSendCustom = user?.permissions.includes('settings.manage') ?? false;
 
   const load = async (targetPage = page, silent = false) => {
     if (!user?.permissions.includes('notifications.view')) return;
@@ -202,43 +205,60 @@ export const NotificationsPage: React.FC = () => {
         icon={Bell}
         eyebrow="Notification center"
         title="مرکز اعلان‌ها (Notification Center)"
-        description="اعلان‌های داخل پنل را ببینید و وضعیت خوانده‌شدنشان را مدیریت کنید."
+        description="اعلان‌های پنل را مدیریت کنید یا پیام سفارشی برای مخاطبان بفرستید."
       />
-      {loading && items.length === 0 ? (
-        <div role="status" className="rounded-2xl border border-(--theme-card-border) bg-(--theme-card-surface) p-5 text-sm text-(--theme-text-muted)">
-          در حال دریافت اعلان‌ها...
-        </div>
-      ) : items.length === 0 ? (
-        <div className="rounded-2xl border border-(--theme-card-border) bg-(--theme-card-surface) p-5 text-sm text-(--theme-text-muted)">
-          هنوز اعلانی برای این حساب ثبت نشده است.
-        </div>
-      ) : items.map((n) => (
-        <div key={n.id} className="flex items-start justify-between gap-4 rounded-2xl border border-(--theme-card-border) bg-(--theme-card-surface) p-4 shadow-(--theme-card-shadow)">
-          <div>
-            <div className="text-sm font-bold text-(--theme-text)">{n.title_fa}</div>
-            <p className="mt-1 text-xs text-(--theme-text-muted)">{n.body_fa}</p>
-            <div className="mt-2 text-[11px] text-(--theme-text-muted)">{n.channel} · {new Date(n.created_at).toLocaleString('fa-IR')}</div>
-          </div>
-          {!n.is_read && (
-            <button
-              type="button"
-              onClick={async () => {
-                try {
-                  await apiRequest(`/notifications/${n.id}/read`, { method: 'POST' });
-                  await load();
-                } catch (error) {
-                  addToast('error', error instanceof Error ? error.message : 'علامت‌گذاری اعلان ناموفق بود.');
-                }
-              }}
-              className="inline-flex items-center gap-1 rounded-lg border border-(--theme-border) bg-(--theme-surface) px-3 py-1.5 text-xs font-semibold text-(--theme-text) hover:bg-(--theme-surface-muted)"
-            >
-              <Check className="h-3.5 w-3.5 text-emerald-600" />
-              <span>خوانده شد</span>
-            </button>
-          )}
-        </div>
-      ))}
-      <Pagination page={page} lastPage={lastPage} onChange={setPage} />
+      {canSendCustom && (
+        <AnimatedTabsEffect
+          ariaLabel="بخش‌های مرکز اعلان"
+          activeId={activeTab}
+          onChange={(next) => setActiveTab(next as 'inbox' | 'custom')}
+          items={[
+            { id: 'inbox', label: 'اعلان‌های پنل', icon: <Bell className="h-4 w-4" /> },
+            { id: 'custom', label: 'ارسال پیام سفارشی', icon: <Mail className="h-4 w-4" /> },
+          ]}
+        />
+      )}
+      {canSendCustom && activeTab === 'custom' ? (
+        <EffectTabPanel><CustomNotificationPanel /></EffectTabPanel>
+      ) : (
+        <EffectTabPanel className="space-y-4">
+          {loading && items.length === 0 ? (
+            <div role="status" className="rounded-2xl border border-(--theme-card-border) bg-(--theme-card-surface) p-5 text-sm text-(--theme-text-muted)">
+              در حال دریافت اعلان‌ها...
+            </div>
+          ) : items.length === 0 ? (
+            <div className="rounded-2xl border border-(--theme-card-border) bg-(--theme-card-surface) p-5 text-sm text-(--theme-text-muted)">
+              هنوز اعلانی برای این حساب ثبت نشده است.
+            </div>
+          ) : items.map((n) => (
+            <div key={n.id} className="flex items-start justify-between gap-4 rounded-2xl border border-(--theme-card-border) bg-(--theme-card-surface) p-4 shadow-(--theme-card-shadow)">
+              <div>
+                <div className="text-sm font-bold text-(--theme-text)">{n.title_fa}</div>
+                <p className="mt-1 text-xs text-(--theme-text-muted)">{n.body_fa}</p>
+                <div className="mt-2 text-[11px] text-(--theme-text-muted)">{n.channel} · {new Date(n.created_at).toLocaleString('fa-IR')}</div>
+              </div>
+              {!n.is_read && (
+                <button
+                  type="button"
+                  onClick={async () => {
+                    try {
+                      await apiRequest(`/notifications/${n.id}/read`, { method: 'POST' });
+                      await load();
+                    } catch (error) {
+                      addToast('error', error instanceof Error ? error.message : 'علامت‌گذاری اعلان ناموفق بود.');
+                    }
+                  }}
+                  className="inline-flex items-center gap-1 rounded-lg border border-(--theme-border) bg-(--theme-surface) px-3 py-1.5 text-xs font-semibold text-(--theme-text) hover:bg-(--theme-surface-muted)"
+                >
+                  <Check className="h-3.5 w-3.5 text-emerald-600" />
+                  <span>خوانده شد</span>
+                </button>
+              )}
+            </div>
+          ))}
+          <Pagination page={page} lastPage={lastPage} onChange={setPage} />
+        </EffectTabPanel>
+      )}
     </div>
   );
 };

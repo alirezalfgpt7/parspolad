@@ -246,8 +246,9 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
         disabled={disabled}
         onMouseDown={onMouseDown}
         onClick={() => setOpen((o) => !o)}
+        style={{ backgroundColor: 'color-mix(in srgb, var(--theme-surface-muted) 60%, var(--theme-border-strong))' }}
         className={cn(
-          'flex min-w-0 w-full items-center justify-between gap-2 rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) text-start text-(--theme-input-text) transition-colors hover:border-(--theme-border-strong) focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--theme-primary)',
+          'flex min-w-0 w-full items-center justify-between gap-2 rounded-lg border border-(--theme-input-border) bg-(--theme-surface-muted) text-start text-(--theme-input-text) transition-colors hover:border-(--theme-border-strong) focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--theme-primary)',
           compact ? 'min-h-9 px-2.5 py-1.5 text-xs' : 'min-h-10.5 px-3 py-2 text-sm',
           buttonClassName,
           disabled && 'cursor-not-allowed opacity-60'

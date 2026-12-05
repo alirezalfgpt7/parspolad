@@ -20,16 +20,21 @@ class LiveChatController extends Controller
         InAppNotificationService $inAppNotifications,
     ): JsonResponse {
         $data = $request->validate([
-            'customer_name' => ['nullable', 'string', 'max:120'],
+            'customer_name' => ['required', 'string', 'min:1', 'max:120'],
+            'customer_email' => ['required_without:customer_phone', 'nullable', 'email:rfc', 'max:254'],
+            'customer_phone' => ['required_without:customer_email', 'nullable', 'string', 'max:32', 'regex:/^\+?[0-9\s().-]{7,24}$/'],
         ]);
+        $data['customer_name'] = trim($data['customer_name']);
+        $data['customer_email'] = isset($data['customer_email']) ? trim($data['customer_email']) : null;
+        $data['customer_phone'] = isset($data['customer_phone']) ? trim($data['customer_phone']) : null;
         $visitorToken = Str::random(64);
 
         $conversation = DB::transaction(function () use ($data, $visitorToken): LiveChatConversation {
             $conversation = LiveChatConversation::query()->create([
                 'visitor_token_hash' => hash('sha256', $visitorToken),
-                'customer_name' => filled($data['customer_name'] ?? null)
-                    ? trim($data['customer_name'])
-                    : 'مهمان',
+                'customer_name' => $data['customer_name'],
+                'customer_email' => $data['customer_email'],
+                'customer_phone' => $data['customer_phone'],
                 'status' => 'open',
                 'last_message_at' => now(),
             ]);
@@ -133,7 +138,12 @@ class LiveChatController extends Controller
             ->with('latestMessage')
             ->when($status, fn ($query) => $query->where('status', $status))
             ->when($request->filled('q'), function ($query) use ($request): void {
-                $query->where('customer_name', 'like', '%'.trim($request->string('q')->toString()).'%');
+                $search = '%'.trim($request->string('q')->toString()).'%';
+                $query->where(function ($nested) use ($search): void {
+                    $nested->where('customer_name', 'like', $search)
+                        ->orWhere('customer_email', 'like', $search)
+                        ->orWhere('customer_phone', 'like', $search);
+                });
             })
             ->orderByDesc('last_message_at')
             ->limit(100)
@@ -217,6 +227,8 @@ class LiveChatController extends Controller
         return [
             'id' => $conversation->id,
             'customer_name' => $conversation->customer_name,
+            'customer_email' => $conversation->customer_email,
+            'customer_phone' => $conversation->customer_phone,
             'status' => $conversation->status,
             'unread_by_admin' => $conversation->unread_by_admin,
             'unread_by_customer' => $conversation->unread_by_customer,

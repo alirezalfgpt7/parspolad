@@ -13,9 +13,12 @@ beforeEach(function (): void {
 it('allows visitors with their private token to send and read messages but blocks other visitors', function (): void {
     $start = $this->postJson('/api/v1/live-chat/conversations', [
         'customer_name' => '  Visitor Name  ',
+        'customer_email' => 'visitor@example.test',
     ])->assertCreated()
         ->assertHeader('Cache-Control', 'no-store, private')
-        ->assertJsonStructure(['data' => ['conversation' => ['id', 'status'], 'visitor_token', 'messages']]);
+        ->assertJsonStructure(['data' => ['conversation' => ['id', 'status', 'customer_email', 'customer_phone'], 'visitor_token', 'messages']])
+        ->assertJsonPath('data.conversation.customer_email', 'visitor@example.test')
+        ->assertJsonPath('data.conversation.customer_phone', null);
 
     $conversationId = $start->json('data.conversation.id');
     $visitorToken = $start->json('data.visitor_token');
@@ -45,7 +48,10 @@ it('allows visitors with their private token to send and read messages but block
 });
 
 it('requires admin permissions to read and manage conversations', function (): void {
-    $start = $this->postJson('/api/v1/live-chat/conversations')->assertCreated();
+    $start = $this->postJson('/api/v1/live-chat/conversations', [
+        'customer_name' => 'Visitor',
+        'customer_phone' => '+1 555 123 4567',
+    ])->assertCreated();
     $conversationId = $start->json('data.conversation.id');
     $admin = User::query()->where('email', env('SUPER_ADMIN_EMAIL', 'admin@parspooladaghaei.ir'))->firstOrFail();
     $token = $this->postJson('/api/v1/auth/login', loginPayloadWithCaptcha($this, [
@@ -71,4 +77,23 @@ it('requires admin permissions to read and manage conversations', function (): v
     $this->postJson("/api/v1/live-chat/conversations/{$conversationId}/messages", [
         'body' => 'I have one more question.',
     ], ['X-Chat-Token' => $start->json('data.visitor_token')])->assertStatus(409);
+});
+
+it('requires a name and either a valid email address or phone number to start a conversation', function (): void {
+    $this->postJson('/api/v1/live-chat/conversations', [
+        'customer_name' => 'Visitor',
+    ])->assertUnprocessable()
+        ->assertJsonValidationErrors(['customer_email', 'customer_phone']);
+
+    $this->postJson('/api/v1/live-chat/conversations', [
+        'customer_name' => 'Visitor',
+        'customer_email' => 'not-an-email',
+    ])->assertUnprocessable()
+        ->assertJsonValidationErrors(['customer_email']);
+
+    $this->postJson('/api/v1/live-chat/conversations', [
+        'customer_name' => 'Visitor',
+        'customer_phone' => 'not-a-phone',
+    ])->assertUnprocessable()
+        ->assertJsonValidationErrors(['customer_phone']);
 });

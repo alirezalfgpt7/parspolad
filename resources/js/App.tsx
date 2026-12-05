@@ -53,6 +53,7 @@ const MegaMenuAdminPage = lazy(() => import('./pages/admin/MegaMenuAdminPage.tsx
 const MessagesRfqAdminPage = lazy(() => import('./pages/admin/MessagesRfqAdminPage.tsx').then((module) => ({ default: module.MessagesRfqAdminPage })));
 const OrganizationAdminPage = lazy(() => import('./pages/admin/OrganizationAdminPage.tsx').then((module) => ({ default: module.OrganizationAdminPage })));
 const NotificationsPage = lazy(() => import('./pages/admin/ProfileNotificationsPage.tsx').then((module) => ({ default: module.NotificationsPage })));
+const NotificationRecipientsAdminPage = lazy(() => import('./pages/admin/NotificationRecipientsAdminPage.tsx').then((module) => ({ default: module.NotificationRecipientsAdminPage })));
 const ProfilePage = lazy(() => import('./pages/admin/ProfileNotificationsPage.tsx').then((module) => ({ default: module.ProfilePage })));
 const ProjectsAdminPage = lazy(() => import('./pages/admin/ProjectsAdminPage.tsx').then((module) => ({ default: module.ProjectsAdminPage })));
 const ReportsLogsAdminPage = lazy(() => import('./pages/admin/ReportsLogsAdminPage.tsx').then((module) => ({ default: module.ReportsLogsAdminPage })));
@@ -178,6 +179,7 @@ export default function App() {
               <Route path="settings" element={<SettingsAdminPage />} />
               <Route path="profile" element={<ProfilePage />} />
               <Route path="notifications" element={<NotificationsPage />} />
+              <Route path="notification-recipients" element={<NotificationRecipientsAdminPage />} />
               <Route path="*" element={<AdminNotFoundPage />} />
             </Route>
           </Routes>

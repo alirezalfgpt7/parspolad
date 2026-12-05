@@ -16,7 +16,7 @@ class StoreArticleCommentRequest extends FormRequest
     {
         return [
             'author_name' => ['required', 'string', 'max:120'],
-            'body' => ['required', 'string', 'min:10', 'max:2000'],
+            'body' => ['required', 'string', 'max:1000'],
             'parent_id' => ['nullable', 'integer'],
             'website' => ['prohibited'],
             'captcha_key' => ['required', 'string', 'size:48', 'alpha_num'],

@@ -50,6 +50,13 @@ it('saves event rules and queues configured notifications to selected contacts',
         ->assertJsonPath('data.group.id', $group->id)
         ->json('data');
 
+    $this->getJson('/api/v1/admin/notification-recipients?per_page=1')
+        ->assertOk()
+        ->assertJsonCount(1, 'data')
+        ->assertJsonPath('meta.per_page', 1)
+        ->assertJsonPath('data.0.id', $recipient['id'])
+        ->assertJsonStructure(['groups' => [['id', 'name_fa']]]);
+
     $this->putJson('/api/v1/admin/events/live_chat_started', [
         'email_enabled' => true,
         'sms_enabled' => true,
@@ -75,6 +82,49 @@ it('saves event rules and queues configured notifications to selected contacts',
     Queue::assertPushed(SendConfiguredNotificationJob::class, fn (SendConfiguredNotificationJob $job): bool => $job->channel === NotificationChannelEnum::SMS
             && $job->recipient === '+989121234567'
             && $job->body === 'گفت‌وگوی 42 از بازدیدکننده'
+    );
+});
+
+it('provides event-specific HTML email defaults and escapes dynamic values', function (): void {
+    Queue::fake();
+    EmailSetting::query()->create([
+        'smtp_host' => 'smtp.example.test',
+        'smtp_port' => 587,
+        'from_address' => 'no-reply@example.test',
+        'from_name' => 'Pars Polad',
+    ]);
+    $recipient = NotificationRecipient::query()->create([
+        'name' => 'مدیر',
+        'email' => 'admin@example.test',
+        'is_active' => true,
+    ]);
+    NotificationEventRule::query()->create([
+        'event_key' => 'user_login',
+        'email_enabled' => true,
+        'sms_enabled' => false,
+        'email_subject' => '',
+        'email_body' => '',
+        'recipient_ids' => [$recipient->id],
+    ]);
+
+    $events = app(NotificationEventDispatcher::class)->all();
+    $loginEvent = collect($events)->firstWhere('key', 'user_login');
+    $registeredEvent = collect($events)->firstWhere('key', 'user_registered');
+
+    expect($loginEvent['rule']['email_subject'])->toBe($loginEvent['default_email_subject'])
+        ->and($loginEvent['rule']['email_body'])->toContain('<table')
+        ->and($loginEvent['default_email_subject'])->not->toBe($registeredEvent['default_email_subject']);
+
+    app(NotificationEventDispatcher::class)->dispatch('user_login', [
+        'name' => '<img src=x onerror=alert(1)>',
+        'email' => 'user@example.test',
+        'phone' => '',
+    ]);
+
+    Queue::assertPushed(SendConfiguredNotificationJob::class, fn (SendConfiguredNotificationJob $job): bool =>
+        $job->channel === NotificationChannelEnum::EMAIL
+            && str_contains($job->body, '<table')
+            && str_contains($job->body, '&lt;img src=x onerror=alert(1)&gt;')
     );
 });
 
@@ -168,7 +218,10 @@ it('sends an event notification only after a visitor starts a live chat', functi
     ]);
 
     $response = app(LiveChatController::class)->start(
-        Request::create('/api/v1/live-chat/conversations', 'POST', ['customer_name' => 'کاربر مهمان']),
+        Request::create('/api/v1/live-chat/conversations', 'POST', [
+            'customer_name' => 'کاربر مهمان',
+            'customer_email' => 'guest@example.test',
+        ]),
         app(NotificationEventDispatcher::class),
         app(InAppNotificationService::class),
     );

@@ -50,6 +50,36 @@ it('sends using the encrypted SMTP settings and configured sender', function ():
     app(SmtpEmailService::class)->send('recipient@example.test', 'Test subject', 'Test body');
 });
 
+it('sends HTML notification templates with the HTML content type', function (): void {
+    EmailSetting::query()->create([
+        'smtp_host' => 'smtp.example.test',
+        'smtp_port' => 587,
+        'from_address' => 'no-reply@example.test',
+        'from_name' => 'Pars Polad',
+    ]);
+
+    $mailer = Mockery::mock(Mailer::class);
+    $message = Mockery::mock(Message::class);
+    $message->shouldReceive('from')->once()->with('no-reply@example.test', 'Pars Polad')->andReturnSelf();
+    $message->shouldReceive('to')->once()->with('recipient@example.test')->andReturnSelf();
+    $message->shouldReceive('subject')->once()->with('HTML subject')->andReturnSelf();
+    $mailer->shouldReceive('html')
+        ->once()
+        ->with('<table><tr><td>HTML</td></tr></table>', Mockery::on(function (Closure $callback) use ($message): bool {
+            $callback($message);
+
+            return true;
+        }));
+
+    Mail::shouldReceive('build')->once()->andReturn($mailer);
+
+    app(SmtpEmailService::class)->send(
+        'recipient@example.test',
+        'HTML subject',
+        '<table><tr><td>HTML</td></tr></table>',
+    );
+});
+
 it('does not send when SMTP settings are incomplete', function (): void {
     Mail::shouldReceive('build')->never();
 

@@ -11,6 +11,8 @@ class LiveChatConversation extends Model
     protected $fillable = [
         'visitor_token_hash',
         'customer_name',
+        'customer_email',
+        'customer_phone',
         'status',
         'unread_by_admin',
         'unread_by_customer',

@@ -41,6 +41,13 @@ it('validates slide duration and media updates without clearing existing slides'
         ->assertJsonValidationErrors('slides.0.transition_duration_ms');
 
     $invalidSlides = $slides;
+    $invalidSlides[0]['text_border_width'] = 13;
+    $this->withToken($token)->putJson("/api/v1/admin/sliders/{$slider['id']}/slides", [
+        'slides' => $invalidSlides,
+    ])->assertUnprocessable()
+        ->assertJsonValidationErrors('slides.0.text_border_width');
+
+    $invalidSlides = $slides;
     $invalidSlides[0]['media_fit'] = 'stretch';
     $this->withToken($token)->putJson("/api/v1/admin/sliders/{$slider['id']}/slides", [
         'slides' => $invalidSlides,
@@ -79,6 +86,11 @@ it('validates slide duration and media updates without clearing existing slides'
     $slides[0]['mobile_media_fit'] = 'cover';
     $slides[0]['mobile_media_position'] = 'bottom';
     $slides[0]['particles_position'] = 'under';
+    $slides[0]['subtitle_color'] = '#123456';
+    $slides[0]['text_border_enabled'] = true;
+    $slides[0]['text_border_color'] = '#00FFAA';
+    $slides[0]['text_border_width'] = 4;
+    $slides[0]['button_text_color'] = '#111111';
     $slides[0]['cta_text_fa'] = null;
     $slides[0]['cta_text_en'] = null;
     $slides[0]['cta_link'] = null;
@@ -93,6 +105,11 @@ it('validates slide duration and media updates without clearing existing slides'
         ->assertJsonPath('data.slides.0.mobile_media_fit', 'cover')
         ->assertJsonPath('data.slides.0.mobile_media_position', 'bottom')
         ->assertJsonPath('data.slides.0.particles_position', 'under')
+        ->assertJsonPath('data.slides.0.subtitle_color', '#123456')
+        ->assertJsonPath('data.slides.0.text_border_enabled', true)
+        ->assertJsonPath('data.slides.0.text_border_color', '#00FFAA')
+        ->assertJsonPath('data.slides.0.text_border_width', 4)
+        ->assertJsonPath('data.slides.0.button_text_color', '#111111')
         ->assertJsonPath('data.slides.0.cta_link', '')
         ->json('data.slides');
 
@@ -104,4 +121,11 @@ it('validates slide duration and media updates without clearing existing slides'
         ->assertJsonPath('sliders.0.slides.0.mobile_media_fit', 'cover')
         ->assertJsonPath('sliders.0.slides.0.mobile_media_position', 'bottom')
         ->assertJsonPath('sliders.0.slides.0.particles_position', 'under');
+    $this->getJson('/api/v1/bootstrap')
+        ->assertOk()
+        ->assertJsonPath('sliders.0.slides.0.subtitle_color', '#123456')
+        ->assertJsonPath('sliders.0.slides.0.text_border_enabled', true)
+        ->assertJsonPath('sliders.0.slides.0.text_border_color', '#00FFAA')
+        ->assertJsonPath('sliders.0.slides.0.text_border_width', 4)
+        ->assertJsonPath('sliders.0.slides.0.button_text_color', '#111111');
 });

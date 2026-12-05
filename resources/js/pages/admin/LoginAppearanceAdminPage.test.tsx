@@ -59,6 +59,22 @@ describe('LoginAppearanceAdminPage', () => {
     });
   });
 
+  it('starts the three login appearance cards collapsed and removes the large sidebar-logo preview', async () => {
+    const { container } = render(<LoginAppearanceAdminPage />);
+    await screen.findByText('متون صفحه ورود و احراز هویت دوعاملی (FA / EN)');
+
+    for (const title of [
+      'متون صفحه ورود و احراز هویت دوعاملی (FA / EN)',
+      'متون فرم ثبت‌نام (کارت چرخشی پشتی / Register)',
+      'آیکون‌های لاگین، رنگ‌بندی اختصاصی و افکت‌ها',
+    ]) {
+      expect(screen.getByText(title).closest('details')?.hasAttribute('open')).toBe(false);
+    }
+
+    fireEvent.click(screen.getByRole('tab', { name: 'لوگوها و فایل‌های متحرک' }));
+    expect(container.querySelector('[aria-label="پیش‌نمایش لوگوی سایدبار"]')).toBeNull();
+  });
+
   it('keeps homepage section settings out of the system-page editor', async () => {
     render(<LoginAppearanceAdminPage />);
 
