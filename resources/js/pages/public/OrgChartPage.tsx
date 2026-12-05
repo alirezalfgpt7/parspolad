@@ -1,616 +1,730 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { Mail, Phone, Users } from 'lucide-react';
-import { apiRequest } from '../../services/api.ts';
+import React, { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { ArrowLeft, Mail, Phone, Users, X } from 'lucide-react';
 import { useAppStore } from '../../store/useAppStore.ts';
 import type { Department, TeamMember } from '../../types/index.ts';
 import { CmsPageIntro } from '../../components/common/CmsPageIntro.tsx';
-import { ProfileCardEffect, SlidingProfileCardEffect } from '../../components/effects/index.ts';
+import { useOrganizationData } from '../../hooks/useOrganizationData.ts';
+import './OrgChartPage.css';
 
-const sortByOrderThenId = <T extends { sort_order: number; id: number }>(items: T[]): T[] =>
-  [...items].sort((a, b) => ((a.sort_order ?? 0) - (b.sort_order ?? 0)) || (a.id - b.id));
+type ChartSelection =
+  | { type: 'department'; department: Department }
+  | { type: 'member'; member: TeamMember };
 
-const hasDescendantOrSelf = (
-  departments: Department[],
-  rootId: number,
-  targetId: number | null,
-): boolean => {
-  if (targetId === null) return false;
-  if (rootId === targetId) return true;
-  const visited = new Set<number>([rootId]);
-  const queue = [rootId];
-  while (queue.length > 0) {
-    const currentId = queue.shift()!;
-    for (const dept of departments) {
-      if (dept.parent_id === currentId && !visited.has(dept.id)) {
-        if (dept.id === targetId) return true;
-        visited.add(dept.id);
-        queue.push(dept.id);
-      }
-    }
+type ChartRow = { items: Department[]; depth: number };
+type CeoAssistantPosition =
+  | { kind: 'member'; item: TeamMember }
+  | { kind: 'department'; item: Department };
+
+const getDepartmentLevels = (departments: Department[]): Department[][] => {
+  const visibleDepartments = departments.filter(
+    (department) => department.chart_position !== 'ceo_assistant',
+  );
+  const departmentIds = new Set(visibleDepartments.map((department) => department.id));
+  const roots = visibleDepartments.filter(
+    (department) => department.parent_id === null || !departmentIds.has(department.parent_id),
+  );
+  const visited = new Set<number>();
+  const levels: Department[][] = [];
+  let currentLevel = roots;
+
+  while (currentLevel.length > 0) {
+    const level = currentLevel.filter((department) => !visited.has(department.id));
+    if (level.length === 0) break;
+    level.forEach((department) => visited.add(department.id));
+    levels.push(level);
+    const parentIds = new Set(level.map((department) => department.id));
+    currentLevel = visibleDepartments.filter(
+      (department) => department.parent_id !== null && parentIds.has(department.parent_id),
+    );
   }
-  return false;
+
+  return levels;
+};
+
+const getInitials = (name: string) =>
+  name.trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join('') || '؟';
+
+const getDepartmentName = (department: Department, language: string) =>
+  language === 'fa' ? department.name_fa : department.name_en;
+
+const getHeadName = (department: Department, language: string) =>
+  language === 'fa' ? department.head_name_fa : department.head_name_en;
+
+const getHeadTitle = (department: Department, language: string) =>
+  language === 'fa' ? department.head_title_fa : department.head_title_en;
+
+const getMemberName = (member: TeamMember, language: string) =>
+  language === 'fa' ? member.name_fa : member.name_en;
+
+const getMemberRole = (member: TeamMember, language: string) =>
+  language === 'fa' ? member.role_fa : member.role_en;
+
+const isSourcePosition = (member: TeamMember) => member.source_key?.startsWith('source-chart-') ?? false;
+const isKeyPerson = (member: TeamMember) => member.source_key?.startsWith('prior-key-person-') ?? false;
+
+const normalizePersonName = (name: string) =>
+  name
+    .replace(/^(مهندس|دکتر|سیده|سید|Eng\.|Dr\.)\s+/i, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLocaleLowerCase();
+
+const memberIsDepartmentHead = (member: TeamMember, department: Department) => {
+  const departmentKey = department.source_key?.replace(/^source-chart-/, '');
+
+  return (
+    member.id === department.head_member_id
+    || (departmentKey !== undefined && member.source_key === `prior-key-person-${departmentKey}`)
+    || normalizePersonName(member.name_fa) === normalizePersonName(department.head_name_fa)
+    || normalizePersonName(member.name_en) === normalizePersonName(department.head_name_en)
+  );
+};
+
+interface DepartmentCardProps {
+  department: Department;
+  depth: number;
+  language: string;
+  avatarUrl?: string;
+  isSelected: boolean;
+  onClick: () => void;
+}
+
+const DepartmentCard: React.FC<DepartmentCardProps> = ({
+  department,
+  depth,
+  language,
+  avatarUrl,
+  isSelected,
+  onClick,
+}) => {
+  const name = getHeadName(department, language);
+  const title = getHeadTitle(department, language);
+  const hasPersonName = name
+    && normalizePersonName(name) !== normalizePersonName(title)
+    && normalizePersonName(name) !== normalizePersonName(getDepartmentName(department, language));
+  const showPersonName = department.parent_id !== null;
+  const displayName = hasPersonName ? name : language === 'fa' ? 'بدون انتصاب' : 'Unassigned';
+
+  return (
+    <button
+      type="button"
+      className="org-chart-person-card"
+      data-depth={depth % 4}
+      data-selected={isSelected}
+      style={{ borderColor: department.color || undefined }}
+      onClick={onClick}
+      aria-pressed={isSelected}
+      aria-label={language === 'fa'
+        ? `جزئیات ${getDepartmentName(department, language)}، ${title || getDepartmentName(department, language)}${showPersonName ? `، ${displayName}` : ''}`
+        : `${getDepartmentName(department, language)}, ${title || getDepartmentName(department, language)} details${showPersonName ? `, ${displayName}` : ''}`}
+    >
+      {avatarUrl ? (
+        <img className="org-chart-person-avatar" src={avatarUrl} alt={name} loading="lazy" />
+      ) : (
+        <span className="org-chart-person-avatar" aria-hidden="true">
+          {getInitials(hasPersonName ? name : title || getDepartmentName(department, language))}
+        </span>
+      )}
+      <span className="org-chart-person-copy">
+        <span className="org-chart-person-unit">{getDepartmentName(department, language)}</span>
+        <span className="org-chart-person-role">{title || getDepartmentName(department, language)}</span>
+        {showPersonName && <span className="org-chart-person-name">{displayName}</span>}
+      </span>
+    </button>
+  );
+};
+
+interface TeamRoleCardProps {
+  member: TeamMember;
+  language: string;
+  depth: number;
+  isSelected: boolean;
+  onClick: () => void;
+}
+
+const TeamRoleCard: React.FC<TeamRoleCardProps> = ({
+  member,
+  language,
+  depth,
+  isSelected,
+  onClick,
+}) => {
+  const role = getMemberRole(member, language) || getMemberName(member, language);
+  const name = getMemberName(member, language);
+  const personName = isSourcePosition(member) ? '' : name;
+  const displayName = personName || (language === 'fa' ? 'بدون انتصاب' : 'Unassigned');
+
+  return (
+    <button
+      type="button"
+      className="org-chart-person-card org-chart-role-card"
+      data-depth={depth % 4}
+      data-selected={isSelected}
+      onClick={onClick}
+      aria-pressed={isSelected}
+      aria-label={language === 'fa'
+        ? `جزئیات ${role}، ${displayName}`
+        : `${role} details, ${displayName}`}
+    >
+      {member.avatar_url ? (
+        <img
+          className="org-chart-person-avatar"
+          src={member.avatar_url}
+          alt={personName || role}
+          loading="lazy"
+        />
+      ) : (
+        <span className="org-chart-person-avatar" aria-hidden="true">
+          {getInitials(personName || role)}
+        </span>
+      )}
+      <span className="org-chart-person-copy">
+        <span className="org-chart-person-role org-chart-role-title">{role}</span>
+        <span className="org-chart-person-name">{displayName}</span>
+      </span>
+    </button>
+  );
+};
+
+interface AssistantDepartmentCardProps {
+  department: Department;
+  language: string;
+  avatarUrl?: string;
+  isSelected: boolean;
+  onClick: () => void;
+}
+
+const AssistantDepartmentCard: React.FC<AssistantDepartmentCardProps> = ({
+  department,
+  language,
+  avatarUrl,
+  isSelected,
+  onClick,
+}) => {
+  const role = getDepartmentName(department, language);
+  const name = getHeadName(department, language);
+  const normalizedName = normalizePersonName(name);
+  const hasPersonName = name
+    && normalizedName !== normalizePersonName('تخصیص‌نیافته')
+    && normalizedName !== normalizePersonName('Unassigned')
+    && normalizedName !== normalizePersonName(role);
+  const displayName = hasPersonName ? name : language === 'fa' ? 'بدون انتصاب' : 'Unassigned';
+
+  return (
+    <button
+      type="button"
+      className="org-chart-person-card org-chart-role-card"
+      data-depth="2"
+      data-selected={isSelected}
+      style={{ borderColor: department.color || undefined }}
+      onClick={onClick}
+      aria-pressed={isSelected}
+      aria-label={language === 'fa'
+        ? `جزئیات ${role}، ${displayName}`
+        : `${role} details, ${displayName}`}
+    >
+      {avatarUrl ? (
+        <img
+          className="org-chart-person-avatar"
+          src={avatarUrl}
+          alt={hasPersonName ? name : role}
+          loading="lazy"
+        />
+      ) : (
+        <span className="org-chart-person-avatar" aria-hidden="true">
+          {getInitials(hasPersonName ? name : role)}
+        </span>
+      )}
+      <span className="org-chart-person-copy">
+        <span className="org-chart-person-role org-chart-role-title">{role}</span>
+        <span className="org-chart-person-name">{displayName}</span>
+      </span>
+    </button>
+  );
 };
 
 export const OrgChartPage: React.FC = () => {
-  const language = useAppStore((s) => s.language);
-  const [departments, setDepartments] = useState<Department[]>([]);
-  const [team, setTeam] = useState<TeamMember[]>([]);
-  const [selectedDeptId, setSelectedDeptId] = useState<number | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const language = useAppStore((state) => state.language);
+  const { departments, team, loading, error } = useOrganizationData();
+  const [selection, setSelection] = useState<ChartSelection | null>(null);
+  const chartScrollRef = useRef<HTMLDivElement>(null);
+  const chartContentRef = useRef<HTMLDivElement>(null);
+  const detailPanelRef = useRef<HTMLElement>(null);
+  const isPersian = language === 'fa';
+  const departmentLevels = useMemo(() => getDepartmentLevels(departments), [departments]);
+  const ceoDepartment = departments.find((department) => department.source_key === 'source-chart-ceo');
+  const ceoMembers = useMemo(
+    () => ceoDepartment
+      ? team.filter((member) => member.department_id === ceoDepartment.id && !isKeyPerson(member))
+      : [],
+    [ceoDepartment, team],
+  );
+  const ceoAssistantDepartments = useMemo(
+    () => departments.filter((department) =>
+      department.chart_position === 'ceo_assistant' && department.parent_id === ceoDepartment?.id,
+    ),
+    [ceoDepartment, departments],
+  );
+  const ceoAssistantGroups = useMemo(
+    () => {
+      const groups: [CeoAssistantPosition[], CeoAssistantPosition[]] = [
+        ceoMembers.filter((_, index) => index % 2 === 0).map((member) => ({
+          kind: 'member',
+          item: member,
+        })),
+        ceoMembers.filter((_, index) => index % 2 === 1).map((member) => ({
+          kind: 'member',
+          item: member,
+        })),
+      ];
 
-  useEffect(() => {
-    let active = true;
-    apiRequest<{ data: { departments: Department[]; team: TeamMember[] } }>('/departments')
-      .then((r) => {
-        if (!Array.isArray(r.data?.departments) || !Array.isArray(r.data?.team)) {
-          throw new TypeError('Organization chart response must include department and team arrays.');
-        }
-        if (!active) return;
-        setDepartments(sortByOrderThenId(r.data.departments));
-        setTeam(sortByOrderThenId(r.data.team));
-      })
-      .catch((cause: unknown) => {
-        if (active) setError(cause instanceof Error ? cause.message : 'دریافت ساختار سازمانی ناموفق بود.');
-      })
-      .finally(() => {
-        if (active) setLoading(false);
+      ceoAssistantDepartments.forEach((department) => {
+        const targetGroup = groups[0].length <= groups[1].length ? 0 : 1;
+        groups[targetGroup].push({ kind: 'department', item: department });
       });
 
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  const orderedDepartments = useMemo(() => sortByOrderThenId(departments), [departments]);
-  const root = orderedDepartments.find((d) => d.parent_id === null);
-  const children = orderedDepartments.filter((d) => d.parent_id === root?.id);
-  const hasImportedSourceChart = orderedDepartments.some((department) =>
-    department.source_key?.startsWith('source-chart-'),
+      return groups;
+    },
+    [ceoAssistantDepartments, ceoMembers],
   );
-  const executiveDepartment = hasImportedSourceChart
-    ? (children.find((department) => department.source_key === 'source-chart-ceo') || children[0] || null)
-    : null;
-  const siblingRootDepartments = hasImportedSourceChart && executiveDepartment
-    ? children.filter((department) => department.id !== executiveDepartment.id)
-    : [];
-  const managerDepartments = hasImportedSourceChart
-    ? orderedDepartments.filter((department) => department.parent_id === executiveDepartment?.id)
-    : orderedDepartments.filter((department) => department.id !== root?.id);
+  const ceoAssistantCount = ceoAssistantGroups[0].length + ceoAssistantGroups[1].length;
+  const chartRows = useMemo(
+    () => departmentLevels.map((items, depth) => ({ items, depth })),
+    [departmentLevels],
+  );
 
-  // Include both imported prior key people and admin-created specialists/managers with profile details.
-  const keyPeople = hasImportedSourceChart
-    ? team.filter(
-        (member) =>
-          member.source_key?.startsWith('prior-key-person-') ||
-          Boolean(member.avatar_url || member.email || member.phone || (member.experience_years ?? 0) > 0),
+  const selectedDepartment = selection?.type === 'department' ? selection.department : null;
+  const selectedMember = selection?.type === 'member' ? selection.member : null;
+  const departmentMembers = selectedDepartment
+    ? team.filter((member) => member.department_id === selectedDepartment.id)
+    : [];
+  const departmentLead = selectedDepartment
+    ? departmentMembers.find((member) => memberIsDepartmentHead(member, selectedDepartment))
+      || departmentMembers.find((member) => member.avatar_url)
+    : undefined;
+  const departmentLeadAvatar = departmentLead?.avatar_url;
+  const otherDepartmentMembers = selectedDepartment
+    ? departmentMembers.filter(
+        (member) => member.id !== departmentLead?.id && !memberIsDepartmentHead(member, selectedDepartment),
       )
     : [];
+  const selectedMemberDepartment = selectedMember
+    ? departments.find((department) => department.id === selectedMember.department_id)
+    : undefined;
 
-  const activeDept = orderedDepartments.find((d) => d.id === selectedDeptId) || root;
-  const deptMembers = selectedDeptId ? team.filter((m) => m.department_id === selectedDeptId) : team;
+  useLayoutEffect(() => {
+    const scrollElement = chartScrollRef.current;
+    if (!scrollElement) return undefined;
 
-  const visibleManagerDepartments = useMemo(() => {
-    if (!selectedDeptId) return managerDepartments;
-    const matched = managerDepartments.filter((department) =>
-      hasDescendantOrSelf(orderedDepartments, department.id, selectedDeptId),
-    );
-    return matched.length > 0 ? matched : managerDepartments;
-  }, [managerDepartments, orderedDepartments, selectedDeptId]);
+    const centerChart = () => {
+      scrollElement.scrollLeft = Math.max(0, (scrollElement.scrollWidth - scrollElement.clientWidth) / 2);
+    };
 
-  const managerGridClass = (() => {
-    if (visibleManagerDepartments.length <= 1) {
-      return 'mx-auto grid w-full max-w-md grid-cols-1 gap-4';
-    }
-    if (visibleManagerDepartments.length === 2) {
-      return 'mx-auto grid w-full max-w-3xl grid-cols-1 gap-4 sm:grid-cols-2';
-    }
-    if (visibleManagerDepartments.length === 3) {
-      return 'grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3';
-    }
-    return 'grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4';
-  })();
+    centerChart();
+    window.addEventListener('resize', centerChart);
+    return () => window.removeEventListener('resize', centerChart);
+  }, [departmentLevels]);
 
-  const renderDepartment = (
-    department: Department,
-    ancestors: ReadonlySet<number> = new Set(),
-  ): React.ReactNode => {
-    if (ancestors.has(department.id)) return null;
-    const nestedDepartments = orderedDepartments.filter((item) => item.parent_id === department.id);
-    const isSelected = selectedDeptId === department.id;
-    const nextAncestors = new Set(ancestors).add(department.id);
+  useLayoutEffect(() => {
+    const chartContent = chartContentRef.current;
+    const detailPanel = detailPanelRef.current;
+    if (!selection || !chartContent || !detailPanel) return undefined;
 
-    return (
-      <div key={department.id} className="min-w-0">
-        <button
-          type="button"
-          onClick={() => setSelectedDeptId(department.id)}
-          className={`org-chart-node flex min-h-full w-full flex-col justify-between rounded-2xl border p-4 text-start transition-all hover:-translate-y-0.5 ${
-            isSelected
-              ? 'border-(--theme-primary) bg-(--theme-primary)/10 shadow-(--theme-card-shadow)'
-              : 'border-(--theme-card-border) bg-(--theme-surface-muted) hover:border-(--theme-card-border-hover)'
-          }`}
-        >
-          <div>
-            <span className="inline-block h-1.5 w-8 rounded-full" style={{ backgroundColor: department.color }} />
-            <h3 className="mt-2 text-xs font-bold text-(--theme-text)">
-              {language === 'fa' ? department.name_fa : department.name_en}
-            </h3>
-            <p className="mt-1 text-xs font-medium text-(--theme-text-muted)">
-              {language === 'fa' ? department.head_name_fa : department.head_name_en}
-            </p>
-            <p className="text-[11px] text-(--theme-text-muted)">
-              {language === 'fa' ? department.head_title_fa : department.head_title_en}
-            </p>
-          </div>
-          <div className="mt-3 flex items-center gap-1.5 text-[11px] text-(--theme-text-muted) tabular-nums">
-            <Users className="h-3.5 w-3.5" />
-            <span>
-              {department.member_count}{' '}
-              {language === 'fa'
-                ? hasImportedSourceChart ? 'سمت' : 'نفر'
-                : hasImportedSourceChart ? 'positions' : 'members'}
-            </span>
-          </div>
-        </button>
-        {nestedDepartments.length > 0 && (
-          <div className="mt-3 space-y-3 border-s-2 border-(--theme-border) ps-3">
-            {nestedDepartments.map((nested) => renderDepartment(nested, nextAncestors))}
-          </div>
-        )}
-      </div>
+    const positionDetailPanel = () => {
+      const chartRect = chartContent.getBoundingClientRect();
+      const viewportTopInset = 88;
+      const viewportBottomInset = 16;
+      const panelMargin = 12;
+      const visibleChartTop = Math.max(chartRect.top + panelMargin, viewportTopInset);
+      const visibleChartBottom = Math.min(
+        chartRect.bottom - panelMargin,
+        window.innerHeight - viewportBottomInset,
+      );
+      const availableHeight = Math.max(0, visibleChartBottom - visibleChartTop);
+      const panelHeight = detailPanel.offsetHeight;
+
+      const viewportContentHeight = Math.max(
+        0,
+        window.innerHeight - viewportTopInset - viewportBottomInset,
+      );
+      const scrollRange = Math.max(0, chartContent.offsetHeight - viewportContentHeight);
+      const chartDocumentTop = window.scrollY + chartRect.top;
+      const chartScrollProgress = scrollRange === 0
+        ? Number(window.scrollY + viewportTopInset >= chartDocumentTop)
+        : Math.min(
+          1,
+          Math.max(0, (window.scrollY + viewportTopInset - chartDocumentTop) / scrollRange),
+        );
+      const panelTravel = Math.max(0, availableHeight - panelHeight);
+      const desiredViewportTop = visibleChartTop + chartScrollProgress * panelTravel;
+      const panelViewportTop = Math.max(
+        visibleChartTop,
+        Math.min(visibleChartBottom - panelHeight, desiredViewportTop),
+      );
+
+      detailPanel.style.top = `${panelViewportTop - chartRect.top}px`;
+    };
+
+    positionDetailPanel();
+    window.addEventListener('scroll', positionDetailPanel, { passive: true });
+    window.addEventListener('resize', positionDetailPanel);
+
+    return () => {
+      window.removeEventListener('scroll', positionDetailPanel);
+      window.removeEventListener('resize', positionDetailPanel);
+    };
+  }, [selection]);
+
+  const selectDepartment = (department: Department) => {
+    setSelection((current) =>
+      current?.type === 'department' && current.department.id === department.id
+        ? null
+        : { type: 'department', department },
     );
   };
 
-  const renderSourceMembers = (department: Department) => {
-    const members = team
-      .filter((member) =>
-        member.department_id === department.id
-        && !member.source_key?.startsWith('prior-key-person-'),
-      )
-      .sort((a, b) => (a.sort_order - b.sort_order) || (a.id - b.id));
-    if (members.length === 0) return null;
+  const selectMember = (member: TeamMember) => {
+    setSelection((current) =>
+      current?.type === 'member' && current.member.id === member.id
+        ? null
+        : { type: 'member', member },
+    );
+  };
 
-    return (
-      <ul
-        className="grid gap-2 border-t border-(--theme-border) p-3"
-        aria-label={
-          language === 'fa'
-            ? `سمت‌های ${department.name_fa}`
-            : `${department.name_en} roles`
+  const selectedMemberIsPosition = selectedMember ? isSourcePosition(selectedMember) : false;
+  const detailTitle = selectedDepartment
+    ? getDepartmentName(selectedDepartment, language)
+    : selectedMember
+      ? getMemberRole(selectedMember, language) || getMemberName(selectedMember, language)
+      : '';
+  const detailRole = selectedDepartment
+    ? getHeadTitle(selectedDepartment, language)
+    : selectedMember
+      ? selectedMemberDepartment ? getDepartmentName(selectedMemberDepartment, language) : ''
+      : '';
+  const detailPersonName = selectedDepartment
+    ? departmentLead && !memberIsDepartmentHead(departmentLead, selectedDepartment)
+      ? getMemberName(departmentLead, language)
+      : normalizePersonName(getHeadName(selectedDepartment, language)) !== normalizePersonName(detailRole)
+        && normalizePersonName(getHeadName(selectedDepartment, language)) !== normalizePersonName(detailTitle)
+        ? getHeadName(selectedDepartment, language)
+        : ''
+    : selectedMember && !selectedMemberIsPosition
+      ? getMemberName(selectedMember, language)
+      : '';
+  const detailAvatar = selectedDepartment ? departmentLeadAvatar : selectedMember?.avatar_url;
+  const renderCeoAssistants = (positions: CeoAssistantPosition[]) => (
+    <div className="org-chart-ceo-assistants">
+      {positions.map((position) => {
+        if (position.kind === 'member') {
+          return (
+            <TeamRoleCard
+              key={`member-${position.item.id}`}
+              member={position.item}
+              language={language}
+              depth={3}
+              isSelected={selection?.type === 'member' && selection.member.id === position.item.id}
+              onClick={() => selectMember(position.item)}
+            />
+          );
         }
-      >
-        {members.map((member) => (
-          <li
-            key={member.id}
-            className="min-w-0 rounded-lg border border-(--theme-border) bg-(--theme-surface) px-3 py-2"
-          >
-            <p className="break-words text-xs font-bold leading-5 text-(--theme-text)">
-              {language === 'fa' ? member.name_fa : member.name_en}
-            </p>
-            {(language === 'fa' ? member.role_fa : member.role_en) && (
-              <p className="mt-0.5 break-words text-[11px] leading-5 text-(--theme-text-muted)">
-                {language === 'fa' ? member.role_fa : member.role_en}
-              </p>
-            )}
-          </li>
-        ))}
-      </ul>
-    );
-  };
 
-  const renderSourceSummary = (department: Department, compact = false) => (
-    <div className={`min-w-0 ${compact ? 'p-4' : 'p-5 text-center'}`}>
-      <span
-        className={`inline-block h-1.5 w-8 rounded-full ${compact ? '' : 'mx-auto'}`}
-        style={{ backgroundColor: department.color }}
-      />
-      <h3 className={`mt-2 break-words font-bold text-(--theme-text) ${compact ? 'text-sm' : 'text-base'}`}>
-        {language === 'fa' ? department.name_fa : department.name_en}
-      </h3>
-      <p className="mt-1 break-words text-xs font-semibold leading-5 text-(--theme-primary-ink)">
-        {language === 'fa' ? department.head_name_fa : department.head_name_en}
-      </p>
-      <p className="break-words text-[11px] leading-5 text-(--theme-text-muted)">
-        {language === 'fa' ? department.head_title_fa : department.head_title_en}
-      </p>
-      <div className={`mt-3 flex items-center gap-1.5 text-[11px] text-(--theme-text-muted) tabular-nums ${compact ? '' : 'justify-center'}`}>
-        <Users className="h-3.5 w-3.5 shrink-0" />
-        <span>
-          {department.member_count}{' '}
-          {language === 'fa' ? 'سمت' : 'positions'}
-        </span>
-      </div>
+        const head = team.find((member) => member.id === position.item.head_member_id)
+          || team.find((member) =>
+            member.department_id === position.item.id && memberIsDepartmentHead(member, position.item),
+          );
+
+        return (
+          <AssistantDepartmentCard
+            key={`department-${position.item.id}`}
+            department={position.item}
+            language={language}
+            avatarUrl={head?.avatar_url}
+            isSelected={selection?.type === 'department' && selection.department.id === position.item.id}
+            onClick={() => selectDepartment(position.item)}
+          />
+        );
+      })}
     </div>
   );
-
-  // Recursively renders nested sub-departments inside imported source-chart mode so deeper units added in Admin stay visible.
-  const renderSourceSubDepartments = (
-    parentDepartment: Department,
-    ancestors: ReadonlySet<number>,
-  ): React.ReactNode => {
-    const nested = orderedDepartments.filter(
-      (item) => item.parent_id === parentDepartment.id && !ancestors.has(item.id),
-    );
-    if (nested.length === 0) return null;
-
-    return (
-      <div className="space-y-2 border-t border-(--theme-border) bg-(--theme-surface)/40 p-3">
-        {nested.map((sub) => {
-          const nextAncestors = new Set(ancestors).add(sub.id);
-          const isSubSelected = selectedDeptId === sub.id;
-
-          return (
-            <div
-              key={sub.id}
-              className={`overflow-hidden rounded-lg border transition-colors ${
-                isSubSelected
-                  ? 'border-(--theme-primary) bg-(--theme-primary)/5'
-                  : 'border-(--theme-border) bg-(--theme-surface-muted)'
-              }`}
-            >
-              <button
-                type="button"
-                onClick={() => setSelectedDeptId(isSubSelected ? null : sub.id)}
-                aria-pressed={isSubSelected}
-                className="block w-full text-start transition-colors hover:bg-(--theme-surface)"
-              >
-                {renderSourceSummary(sub, true)}
-              </button>
-              {renderSourceMembers(sub)}
-              {renderSourceSubDepartments(sub, nextAncestors)}
-            </div>
-          );
-        })}
-      </div>
-    );
-  };
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
       <CmsPageIntro slug="org-chart" />
 
-      {loading && (
-        <p className="mb-4 text-sm text-(--theme-text-muted)" role="status">
-          {language === 'fa' ? 'در حال بارگذاری ساختار سازمانی…' : 'Loading the organization chart…'}
-        </p>
-      )}
-      {error && (
-        <p className="mb-4 rounded-xl border border-red-500/30 bg-red-500/5 p-4 text-sm text-red-700" role="alert">
-          {error}
-        </p>
-      )}
+      <section className="rounded-2xl border border-(--theme-card-border) bg-(--theme-card-surface) p-4 shadow-(--theme-card-shadow) sm:p-8">
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-lg font-extrabold text-(--theme-text)">
+              {isPersian ? 'ساختار سازمانی' : 'Organization Chart'}
+            </h2>
+            <p className="mt-1 text-sm text-(--theme-text-muted)">
+              {isPersian ? 'برای مشاهده جزئیات هر باکس، روی آن کلیک کنید.' : 'Select a card to view its details.'}
+            </p>
+          </div>
+          <Link
+            to="/org-team"
+            className="inline-flex items-center gap-2 rounded-xl border border-(--theme-border) px-4 py-2.5 text-sm font-bold text-(--theme-primary-ink) transition-colors hover:bg-(--theme-surface-muted)"
+          >
+            {isPersian ? 'مدیران و اعضای تیم' : 'Management & Team'}
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+          </Link>
+        </div>
 
-      {hasImportedSourceChart ? (
-        <>
-          <section className="rounded-2xl border border-(--theme-card-border) bg-(--theme-card-surface) p-4 shadow-(--theme-card-shadow) sm:p-8">
-            {root ? (
-              <div className="flex flex-col items-center">
-                <article className="w-full max-w-md rounded-2xl border-2 border-(--theme-border-strong) bg-(--theme-surface-muted)">
-                  {renderSourceSummary(root)}
-                  {renderSourceMembers(root)}
-                </article>
+        {loading && (
+          <p className="py-8 text-center text-sm text-(--theme-text-muted)" role="status">
+            {isPersian ? 'در حال بارگذاری ساختار سازمانی…' : 'Loading the organization chart…'}
+          </p>
+        )}
+        {error && (
+          <p className="rounded-xl border border-red-500/30 bg-red-500/5 p-4 text-sm text-red-700" role="alert">
+            {error}
+          </p>
+        )}
+        {!loading && !error && chartRows.length === 0 && (
+          <p className="py-8 text-center text-sm text-(--theme-text-muted)" role="status">
+            {isPersian ? 'ساختار سازمانی ثبت نشده است.' : 'No organization chart is available.'}
+          </p>
+        )}
 
-                {executiveDepartment ? (
-                  <>
-                    <div className="h-7 w-px bg-(--theme-border-strong)" aria-hidden="true" />
-                    <article className="w-full max-w-md rounded-2xl border border-(--theme-card-border) bg-(--theme-surface-muted)">
-                      {renderSourceSummary(executiveDepartment)}
-                      {renderSourceMembers(executiveDepartment)}
-                    </article>
-                  </>
-                ) : (
-                  <p className="mt-4 text-sm text-red-700" role="alert">
-                    {language === 'fa' ? 'واحد مدیریت عامل در ساختار ثبت نشده است.' : 'The executive management unit is missing.'}
-                  </p>
-                )}
+        {!loading && !error && chartRows.length > 0 && (
+          <div className="org-chart-content" ref={chartContentRef}>
+            <div
+              ref={chartScrollRef}
+              className="org-chart-scroll"
+              role="region"
+              aria-label={isPersian ? 'نمودار ساختار سازمانی' : 'Organization chart'}
+              tabIndex={0}
+            >
+              <div className="org-chart-tree">
+                {chartRows.map((row, rowIndex) => (
+                  <React.Fragment key={`row-${rowIndex}`}>
+                    {rowIndex > 0 && <div className="org-chart-row-connector" aria-hidden="true" />}
+                    <div
+                      className={`org-chart-level ${rowIndex === 0 ? 'org-chart-level--root' : 'org-chart-level--children'}`}
+                      data-single={row.items.length === 1}
+                    >
+                      {row.items.map((department) => {
+                        const departmentIsCeo = department.id === ceoDepartment?.id;
+                        const departmentMembers = team.filter((member) => member.department_id === department.id);
+                        const roleMembers = departmentMembers.filter(
+                          (member) => !isKeyPerson(member)
+                            && !(departmentIsCeo && ceoMembers.some((ceoMember) => ceoMember.id === member.id)),
+                        );
+                        const lead = departmentMembers.find((member) => memberIsDepartmentHead(member, department))
+                          || roleMembers.find((member) => member.avatar_url);
+                        const departmentCard = (
+                          <DepartmentCard
+                            department={department}
+                            depth={row.depth}
+                            language={language}
+                            avatarUrl={lead?.avatar_url}
+                            isSelected={selection?.type === 'department' && selection.department.id === department.id}
+                            onClick={() => selectDepartment(department)}
+                          />
+                        );
 
-                {siblingRootDepartments.length > 0 && (
-                  <div className="mt-6 w-full">
-                    <h2 className="mb-3 text-center text-xs font-bold text-(--theme-text-muted)">
-                      {language === 'fa' ? 'سایر واحدهای مستقل زیرمجموعهٔ هیئت مدیره' : 'Direct Board Units'}
-                    </h2>
-                    <div className="mx-auto grid max-w-4xl grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                      {siblingRootDepartments.map((department) => {
-                        const isSelected = selectedDeptId === department.id;
                         return (
-                          <article
-                            key={department.id}
-                            className={`min-w-0 overflow-hidden rounded-xl border transition-colors ${
-                              isSelected
-                                ? 'border-(--theme-primary) bg-(--theme-primary)/5'
-                                : 'border-(--theme-card-border) bg-(--theme-surface-muted)'
-                            }`}
+                          <div
+                            className={`org-chart-level-item ${departmentIsCeo && ceoAssistantCount > 0 ? 'org-chart-level-item--ceo' : ''}`}
+                            key={`department-${department.id}`}
                           >
-                            <button
-                              type="button"
-                              onClick={() => setSelectedDeptId(isSelected ? null : department.id)}
-                              aria-pressed={isSelected}
-                              className="block w-full text-start transition-colors hover:bg-(--theme-surface)"
-                            >
-                              {renderSourceSummary(department, true)}
-                            </button>
-                            {renderSourceMembers(department)}
-                            {renderSourceSubDepartments(department, new Set([root.id, department.id]))}
-                          </article>
+                            {departmentIsCeo && ceoAssistantCount > 0 ? (
+                              <div className="org-chart-ceo-layout">
+                                <div className="org-chart-ceo-core">{departmentCard}</div>
+                                <div className="org-chart-ceo-assistant-row">
+                                  {renderCeoAssistants(ceoAssistantGroups[0])}
+                                  <span className="org-chart-ceo-assistant-junction" aria-hidden="true" />
+                                  {renderCeoAssistants(ceoAssistantGroups[1])}
+                                </div>
+                              </div>
+                            ) : departmentCard}
+                            {roleMembers.length > 0 && (
+                              <div className="org-chart-subunit-list">
+                                {roleMembers.map((member) => (
+                                  <TeamRoleCard
+                                    key={member.id}
+                                    member={member}
+                                    language={language}
+                                    depth={3}
+                                    isSelected={selection?.type === 'member' && selection.member.id === member.id}
+                                    onClick={() => selectMember(member)}
+                                  />
+                                ))}
+                              </div>
+                            )}
+                          </div>
                         );
                       })}
                     </div>
-                  </div>
-                )}
+                  </React.Fragment>
+                ))}
+              </div>
+            </div>
 
-                {managerDepartments.length > 0 && (
-                  <>
-                    <div className="h-7 w-px bg-(--theme-border-strong)" aria-hidden="true" />
-                    <div className="w-full">
-                      <h2 className="mb-4 text-center text-sm font-bold text-(--theme-text)">
-                        {language === 'fa' ? 'واحدهای زیرمجموعهٔ مدیریت عامل' : 'Executive management units'}
-                      </h2>
-                      <div className={managerGridClass}>
-                        {visibleManagerDepartments.map((department) => (
-                          <article
-                            key={department.id}
-                            className={`h-full min-w-0 overflow-hidden rounded-xl border transition-colors ${
-                              selectedDeptId === department.id
-                                ? 'border-(--theme-primary) bg-(--theme-primary)/5'
-                                : 'border-(--theme-card-border) bg-(--theme-surface-muted)'
-                            }`}
-                          >
-                            <button
-                              type="button"
-                              onClick={() => setSelectedDeptId(
-                                selectedDeptId === department.id ? null : department.id,
-                              )}
-                              aria-pressed={selectedDeptId === department.id}
-                              className="block w-full text-start transition-colors hover:bg-(--theme-surface)"
-                            >
-                              {renderSourceSummary(department, true)}
-                            </button>
-                            {renderSourceMembers(department)}
-                            {renderSourceSubDepartments(
-                              department,
-                              new Set([root.id, ...(executiveDepartment ? [executiveDepartment.id] : []), department.id]),
-                            )}
-                          </article>
-                        ))}
-                      </div>
-                    </div>
-                    {selectedDeptId && (
-                      <button
-                        type="button"
-                        onClick={() => setSelectedDeptId(null)}
-                        className="mt-5 rounded-lg border border-(--theme-border) px-3 py-2 text-xs font-semibold text-(--theme-primary-ink) hover:bg-(--theme-surface-muted)"
-                      >
-                        {language === 'fa' ? 'نمایش همهٔ واحدها' : 'Show all units'}
-                      </button>
+            {selection && (
+              <aside
+                ref={detailPanelRef}
+                className="org-chart-detail-panel"
+                aria-labelledby="org-chart-detail-title"
+              >
+                <header className="flex items-start justify-between gap-3 border-b border-(--theme-border) p-4">
+                  <div className="flex min-w-0 items-center gap-3">
+                    {detailAvatar ? (
+                      <img
+                        className="h-12 w-12 shrink-0 rounded-full border-2 border-(--theme-border) object-cover"
+                        src={detailAvatar}
+                        alt={detailPersonName || detailTitle}
+                      />
+                    ) : (
+                      <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-(--theme-primary)/10 text-sm font-extrabold text-(--theme-primary-ink)">
+                        {getInitials(detailPersonName || detailTitle)}
+                      </span>
                     )}
-                  </>
-                )}
-              </div>
-            ) : !loading && !error ? (
-              <p className="text-sm text-(--theme-text-muted)" role="status">
-                {language === 'fa' ? 'ساختار سازمانی ثبت نشده است.' : 'No organization chart is available.'}
-              </p>
-            ) : null}
-          </section>
-          {managerDepartments.length > 0 && (
-            <section className="mt-10">
-              <h2 className="mb-4 text-lg font-bold text-(--theme-text)">
-                {language === 'fa' ? 'مسئولان واحدهای سازمانی' : 'Organizational Unit Leads'}
-              </h2>
-              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-                {managerDepartments.map((department) => {
-                  const leadMember = team.find(
-                    (member) => member.department_id === department.id && member.avatar_url,
-                  );
-                  const name = language === 'fa' ? department.head_name_fa : department.head_name_en;
-                  const role = language === 'fa' ? department.name_fa : department.name_en;
-                  return (
-                    <ProfileCardEffect
-                      key={department.id}
-                      name={name}
-                      role={role}
-                      subtitle={language === 'fa' ? department.head_title_fa : department.head_title_en}
-                      imageUrl={leadMember?.avatar_url}
-                      accentColor={department.color}
-                      actions={
-                        <button
-                          type="button"
-                          onClick={() => setSelectedDeptId(
-                            selectedDeptId === department.id ? null : department.id,
-                          )}
-                          aria-label={language === 'fa' ? `نمایش واحد ${role}` : `Show ${role}`}
-                          className="rounded-lg bg-white/15 p-1.5 text-white hover:bg-white/30"
-                        >
-                          <Users className="h-3.5 w-3.5" />
-                        </button>
-                      }
-                    />
-                  );
-                })}
-              </div>
-            </section>
-          )}
-          {keyPeople.length > 0 && (
-            <section className="mt-10">
-              <h2 className="mb-4 text-lg font-bold text-(--theme-text)">
-                {language === 'fa' ? 'مدیران و کارشناسان کلیدی شرکت' : 'Key Managers and Specialists'}
-              </h2>
-              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-                {keyPeople.map((member) => {
-                  const hasExperience = (member.experience_years ?? 0) > 0;
-                  const bio = hasExperience
-                    ? (language === 'fa'
-                      ? `سابقه تخصصی: ${member.experience_years} سال`
-                      : `${member.experience_years} years of field experience`)
-                    : '';
-
-                  return (
-                    <SlidingProfileCardEffect
-                      key={member.id}
-                      name={language === 'fa' ? member.name_fa : member.name_en}
-                      role={language === 'fa' ? member.role_fa : member.role_en}
-                      bio={bio}
-                      imageUrl={member.avatar_url}
-                      viewLabel={language === 'fa' ? 'مشاهدهٔ سمت' : 'View Role'}
-                      meta={
-                        (member.phone || member.email) ? (
-                          <div className="flex flex-col gap-1">
-                            {member.phone && (
-                              <span className="inline-flex items-center gap-1.5 tabular-nums">
-                                <Phone className="h-3 w-3" />
-                                <span dir="ltr">{member.phone}</span>
-                              </span>
-                            )}
-                            {member.email && (
-                              <span className="inline-flex items-center gap-1.5 truncate">
-                                <Mail className="h-3 w-3" />
-                                <span>{member.email}</span>
-                              </span>
-                            )}
-                          </div>
-                        ) : undefined
-                      }
-                    />
-                  );
-                })}
-              </div>
-            </section>
-          )}
-        </>
-      ) : (
-        <>
-          <div className="rounded-2xl border border-(--theme-card-border) bg-(--theme-card-surface) p-6 shadow-(--theme-card-shadow) sm:p-8">
-            {root ? (
-              <div className="flex flex-col items-center">
-                <button
-                  type="button"
-                  onClick={() => setSelectedDeptId(selectedDeptId === root.id ? null : root.id)}
-                  style={{ borderColor: selectedDeptId === root.id ? root.color : undefined }}
-                  className="org-chart-node w-full max-w-xs rounded-2xl border-2 border-(--theme-border) bg-(--theme-surface-muted) p-4 text-center transition-all hover:border-(--theme-primary-ink)"
-                >
-                  <div className="text-xs font-bold text-(--theme-primary-ink)">
-                    {language === 'fa' ? root.name_fa : root.name_en}
-                  </div>
-                  <div className="mt-1 text-base font-extrabold text-(--theme-text)">
-                    {language === 'fa' ? root.head_name_fa : root.head_name_en}
-                  </div>
-                  <div className="text-xs text-(--theme-text-muted)">
-                    {language === 'fa' ? root.head_title_fa : root.head_title_en}
-                  </div>
-                </button>
-
-                {children.length > 0 && (
-                  <>
-                    <div className="h-8 w-px bg-(--theme-border-strong)" />
-                    {children.length > 1 && <div className="h-px w-full max-w-5xl bg-(--theme-border-strong)" />}
-                    <div
-                      className={`mt-6 grid w-full grid-cols-1 gap-4 ${
-                        children.length === 1
-                          ? 'max-w-md'
-                          : children.length === 2
-                            ? 'max-w-3xl sm:grid-cols-2'
-                            : children.length === 3
-                              ? 'sm:grid-cols-2 lg:grid-cols-3'
-                              : 'sm:grid-cols-2 lg:grid-cols-4'
-                      }`}
-                    >
-                      {children.map((department) => renderDepartment(department))}
+                    <div className="min-w-0">
+                      <h2 id="org-chart-detail-title" className="break-words text-base font-extrabold text-(--theme-text)">
+                        {detailTitle}
+                      </h2>
+                      <p className="mt-1 break-words text-xs font-semibold text-(--theme-primary-ink)">
+                        {detailRole}
+                      </p>
+                      {detailPersonName && (
+                        <p className="mt-0.5 break-words text-xs text-(--theme-text-muted)">
+                          {detailPersonName}
+                        </p>
+                      )}
                     </div>
-                  </>
-                )}
-              </div>
-            ) : !loading && !error ? (
-              <p className="text-sm text-(--theme-text-muted)" role="status">
-                {language === 'fa' ? 'ساختار سازمانی ثبت نشده است.' : 'No organization chart is available.'}
-              </p>
-            ) : null}
-          </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setSelection(null)}
+                    className="shrink-0 rounded-lg p-2 text-(--theme-text-muted) transition-colors hover:bg-(--theme-surface-muted) hover:text-(--theme-text)"
+                    aria-label={isPersian ? 'بستن جزئیات' : 'Close details'}
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </header>
 
-          {managerDepartments.length > 0 && (
-            <div className="mt-10">
-              <h2 className="mb-4 text-lg font-bold text-(--theme-text)">
-                {language === 'fa' ? 'مدیران واحدهای تخصصی' : 'Department Heads'}
-              </h2>
-              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-                {managerDepartments.map((dept) => {
-                  const leadMember = team.find((m) => m.department_id === dept.id && m.avatar_url);
-                  return (
-                    <ProfileCardEffect
-                      key={dept.id}
-                      name={language === 'fa' ? dept.head_name_fa : dept.head_name_en}
-                      role={language === 'fa' ? dept.name_fa : dept.name_en}
-                      subtitle={`${language === 'fa' ? dept.head_title_fa : dept.head_title_en} · ${dept.member_count} ${language === 'fa' ? 'نفر' : 'members'}`}
-                      imageUrl={leadMember?.avatar_url}
-                      accentColor={dept.color}
-                      actions={
-                        <button
-                          type="button"
-                          onClick={() => setSelectedDeptId(selectedDeptId === dept.id ? null : dept.id)}
-                          className="rounded-lg bg-white/15 p-1.5 text-white hover:bg-white/30"
-                          title={language === 'fa' ? 'فیلتر واحد' : 'Filter department'}
-                        >
-                          <Users className="h-3.5 w-3.5" />
-                        </button>
-                      }
-                    />
-                  );
-                })}
-              </div>
-            </div>
-          )}
-
-          <div className="mt-12">
-            <div className="mb-4 flex items-center justify-between">
-              <h2 className="text-lg font-bold text-(--theme-text)">
-                {selectedDeptId && activeDept
-                  ? `${language === 'fa' ? 'اعضای کلیدی واحد' : 'Team Members'}: ${language === 'fa' ? activeDept.name_fa : activeDept.name_en}`
-                  : (language === 'fa' ? 'مدیران و کارشناسان کلیدی شرکت' : 'Key Specialists & Engineers')}
-              </h2>
-              {selectedDeptId && (
-                <button
-                  type="button"
-                  onClick={() => setSelectedDeptId(null)}
-                  className="text-xs font-semibold text-(--theme-primary-ink) hover:underline"
-                >
-                  {language === 'fa' ? 'نمایش همه واحدها' : 'Show All'}
-                </button>
-              )}
-            </div>
-
-            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-              {deptMembers.map((member) => (
-                <SlidingProfileCardEffect
-                  key={member.id}
-                  name={language === 'fa' ? member.name_fa : member.name_en}
-                  role={language === 'fa' ? member.role_fa : member.role_en}
-                  bio={language === 'fa' ? `سابقه تخصصی: ${member.experience_years} سال در پروژه‌های سرچاهی و درون‌چاهی` : `${member.experience_years} years of oil & gas field engineering`}
-                  imageUrl={member.avatar_url}
-                  viewLabel={language === 'fa' ? 'مشاهده اطلاعات' : 'View Profile'}
-                  meta={
-                    (member.phone || member.email) ? (
-                      <div className="flex flex-col gap-1">
-                        {member.phone && (
-                          <span className="inline-flex items-center gap-1.5 tabular-nums">
-                            <Phone className="h-3 w-3" />
-                            <span dir="ltr">{member.phone}</span>
-                          </span>
-                        )}
-                        {member.email && (
-                          <span className="inline-flex items-center gap-1.5 truncate">
-                            <Mail className="h-3 w-3" />
-                            <span>{member.email}</span>
-                          </span>
-                        )}
+                <div className="space-y-4 p-4">
+                  {selectedDepartment ? (
+                    <>
+                      <div className="grid grid-cols-2 gap-2">
+                        <div className="rounded-lg bg-(--theme-surface-muted) p-3">
+                          <p className="text-[11px] text-(--theme-text-muted)">{isPersian ? 'تعداد ثبت‌شده' : 'Registered positions'}</p>
+                          <p className="mt-1 text-base font-extrabold text-(--theme-text)">{selectedDepartment.member_count}</p>
+                        </div>
+                        <div className="rounded-lg bg-(--theme-surface-muted) p-3">
+                          <p className="text-[11px] text-(--theme-text-muted)">{isPersian ? 'اعضای دارای پروفایل' : 'Team profiles'}</p>
+                          <p className="mt-1 text-base font-extrabold text-(--theme-text)">{departmentMembers.length}</p>
+                        </div>
                       </div>
-                    ) : undefined
-                  }
-                />
-              ))}
-            </div>
+
+                      <div>
+                        <h3 className="mb-2 flex items-center gap-2 text-xs font-bold text-(--theme-text)">
+                          <Users className="h-4 w-4 text-(--theme-primary-ink)" />
+                          {isPersian ? 'مدیر و اعضای این واحد' : 'Department lead and team'}
+                        </h3>
+                        <div className="space-y-2">
+                          <PersonDetail
+                            name={detailPersonName}
+                            role={getHeadTitle(selectedDepartment, language)}
+                            avatar={departmentLeadAvatar}
+                          />
+                          {otherDepartmentMembers.map((member) => (
+                            <PersonDetail
+                              key={member.id}
+                              name={isSourcePosition(member) ? '' : getMemberName(member, language)}
+                              role={getMemberRole(member, language)}
+                              avatar={member.avatar_url}
+                              phone={member.phone}
+                              email={member.email}
+                            />
+                          ))}
+                          {otherDepartmentMembers.length === 0 && (
+                            <p className="rounded-xl border border-dashed border-(--theme-border) p-3 text-xs text-(--theme-text-muted)">
+                              {isPersian ? 'برای این واحد عضو دیگری ثبت نشده است.' : 'No additional team profiles are available.'}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                    </>
+                  ) : selectedMember ? (
+                    <>
+                      <div className="grid grid-cols-2 gap-2">
+                        <div className="rounded-lg bg-(--theme-surface-muted) p-3">
+                          <p className="text-[11px] text-(--theme-text-muted)">{isPersian ? 'واحد سازمانی' : 'Department'}</p>
+                          <p className="mt-1 break-words text-sm font-bold text-(--theme-text)">
+                            {selectedMemberDepartment ? getDepartmentName(selectedMemberDepartment, language) : '—'}
+                          </p>
+                        </div>
+                        <div className="rounded-lg bg-(--theme-surface-muted) p-3">
+                          <p className="text-[11px] text-(--theme-text-muted)">{isPersian ? 'سابقه' : 'Experience'}</p>
+                          <p className="mt-1 text-sm font-bold text-(--theme-text)">
+                            {selectedMember.experience_years > 0
+                              ? `${selectedMember.experience_years} ${isPersian ? 'سال' : 'years'}`
+                              : isPersian ? 'ثبت نشده' : 'Not specified'}
+                          </p>
+                        </div>
+                      </div>
+                      <PersonDetail
+                        name={detailPersonName}
+                        role={getMemberRole(selectedMember, language)}
+                        avatar={selectedMember.avatar_url}
+                        phone={selectedMember.phone}
+                        email={selectedMember.email}
+                      />
+                      {selectedMemberIsPosition && (
+                        <p className="rounded-lg bg-(--theme-surface-muted) p-3 text-xs text-(--theme-text-muted)">
+                          {isPersian ? 'این باکس جایگاه سازمانی را نشان می‌دهد؛ نام فرد برای این سمت ثبت نشده است.' : 'This is an organizational position; no individual name is recorded.'}
+                        </p>
+                      )}
+                    </>
+                  ) : null}
+                </div>
+              </aside>
+            )}
           </div>
-        </>
-      )}
+        )}
+      </section>
     </div>
   );
 };
+
+interface PersonDetailProps {
+  name: string;
+  role: string;
+  avatar?: string | null;
+  phone?: string | null;
+  email?: string | null;
+}
+
+const PersonDetail: React.FC<PersonDetailProps> = ({ name, role, avatar, phone, email }) => (
+  <article className="flex items-center gap-3 rounded-xl border border-(--theme-border) bg-(--theme-surface) p-3">
+    {avatar ? (
+      <img className="h-11 w-11 shrink-0 rounded-full object-cover" src={avatar} alt={name || role} loading="lazy" />
+    ) : (
+      <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-(--theme-surface-muted) text-sm font-bold text-(--theme-primary-ink)">
+        {getInitials(name || role)}
+      </span>
+    )}
+    <div className="min-w-0 flex-1">
+      {name && <p className="break-words text-sm font-bold text-(--theme-text)">{name}</p>}
+      {role && <p className="mt-0.5 break-words text-xs text-(--theme-text-muted)">{role}</p>}
+      {(phone || email) && (
+        <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-(--theme-text-muted)">
+          {phone && (
+            <span className="inline-flex items-center gap-1" dir="ltr">
+              <Phone className="h-3 w-3" />{phone}
+            </span>
+          )}
+          {email && (
+            <span className="inline-flex items-center gap-1">
+              <Mail className="h-3 w-3" />{email}
+            </span>
+          )}
+        </div>
+      )}
+    </div>
+  </article>
+);

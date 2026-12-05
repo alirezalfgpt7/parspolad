@@ -61,8 +61,16 @@ it('renders the SPA shell with Laravel Vite assets', function (): void {
             ->toContain('window.__vite_plugin_react_preamble_installed__ = true')
             ->toContain('src="http://localhost:5173/resources/js/main.tsx"')
             ->toContain('<!-- SEO_HEAD_START -->');
+
+        $this->get('/org-team')
+            ->assertOk()
+            ->assertSee('<div id="root"></div>', false);
     } finally {
         unlink($hotFile);
         $vite->useHotFile(public_path('hot'));
     }
+});
+
+it('redirects the legacy /home URL to the homepage route', function (): void {
+    $this->get('/home')->assertRedirect('/');
 });

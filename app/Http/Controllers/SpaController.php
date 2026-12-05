@@ -48,6 +48,7 @@ class SpaController extends Controller
             'licenses',
             'contracts-licenses',
             'org-chart',
+            'org-team',
             'news',
             'albums',
             'contact',

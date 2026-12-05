@@ -27,7 +27,7 @@ export const PublicLayout: React.FC = () => {
   }
 
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className="public-layout flex min-h-screen flex-col">
       <div className={`public-header-shell${pathname === '/' ? ' public-header-shell--landing' : ''}`}>
         {pathname === '/' && <PublicInfoBar />}
         <PublicNavbar />

@@ -23,6 +23,7 @@ class SitemapService
             ['path' => '/contracts', 'title_fa' => 'قراردادها', 'title_en' => 'Contracts', 'updated_at' => now()],
             ['path' => '/licenses', 'title_fa' => 'گواهینامه‌ها', 'title_en' => 'Certificates', 'updated_at' => now()],
             ['path' => '/org-chart', 'title_fa' => 'ساختار سازمانی', 'title_en' => 'Organization', 'updated_at' => now()],
+            ['path' => '/org-team', 'title_fa' => 'مدیران و اعضای تیم', 'title_en' => 'Management and Team', 'updated_at' => now()],
             ['path' => '/news', 'title_fa' => 'اخبار و مقالات', 'title_en' => 'News and Articles', 'updated_at' => now()],
             ['path' => '/albums', 'title_fa' => 'آلبوم تصاویر', 'title_en' => 'Photo Albums', 'updated_at' => now()],
             ['path' => '/contact', 'title_fa' => 'تماس با ما', 'title_en' => 'Contact Us', 'updated_at' => now()],

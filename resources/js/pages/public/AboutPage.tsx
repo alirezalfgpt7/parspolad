@@ -41,6 +41,11 @@ export const AboutPage: React.FC = () => {
   const pageTypography = readCmsPageTypography(metadata.cms_typography);
   const resolvedTypography = resolveCmsPageTypography(titleSettings, pageTypography);
   const imageUrl = typeof metadata.image_url === 'string' ? metadata.image_url : '';
+  const badgeValue = metadata[`badge_${language}`];
+  const badge = typeof badgeValue === 'string'
+    ? badgeValue
+    : language === 'fa' ? 'درباره ما' : 'About Us';
+  const logoUrl = typeof metadata.logo_url === 'string' ? metadata.logo_url : '';
 
   const pillars = [
     {
@@ -107,7 +112,8 @@ export const AboutPage: React.FC = () => {
           <CmsPageHeader
             title={language === 'fa' ? page.title_fa : page.title_en}
             subtitle={language === 'fa' ? page.subtitle_fa : page.subtitle_en}
-            badge={language === 'fa' ? 'درباره ما' : 'About Us'}
+            badge={badge}
+            logoUrl={logoUrl}
             settings={titleSettings}
             typography={pageTypography}
             titleClassName="text-2xl font-extrabold sm:text-3xl"

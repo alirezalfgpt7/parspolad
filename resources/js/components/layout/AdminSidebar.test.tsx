@@ -90,7 +90,22 @@ describe('AdminSidebar', () => {
     const submenu = screen.getByRole('region', { name: 'تنظیمات وب‌سایت' });
     expect(websiteGroup.getAttribute('aria-expanded')).toBe('true');
     expect(within(submenu).getByRole('link', { name: /اسلایدر صفحه اول/ })).toBeTruthy();
-    expect(screen.queryByRole('link', { name: /اسلایدر صفحه اول/ })).toBe(submenu.querySelector('a'));
+    expect(within(submenu).getByRole('link', { name: /صفحات و مدیریت محتوای سایت/ })).toBeTruthy();
+    expect(within(submenu).getByRole('link', { name: /مقادیر فیلدهای پویا/ })).toBeTruthy();
+    expect(within(submenu).getByRole('link', { name: /ورود و خروج اکسل/ })).toBeTruthy();
+    expect(screen.queryByRole('link', { name: /صفحات و مدیریت محتوای سایت/ })).toBe(submenu.querySelector('a'));
+  });
+
+  it('places website content tools in the website group in advanced mode too', () => {
+    window.localStorage.setItem('ppa_admin_sidebar_mode', 'advanced');
+    renderSidebar();
+    const websiteGroup = screen.getByRole('button', { name: /تنظیمات وب‌سایت/ });
+
+    fireEvent.click(websiteGroup);
+
+    expect(screen.getByRole('link', { name: /صفحات و مدیریت محتوای سایت/ })).toBeTruthy();
+    expect(screen.getByRole('link', { name: /مقادیر فیلدهای پویا/ })).toBeTruthy();
+    expect(screen.getByRole('link', { name: /ورود و خروج اکسل/ })).toBeTruthy();
   });
 
   it('closes the secondary menu when the main menu body is clicked', () => {
@@ -169,9 +184,9 @@ describe('AdminSidebar', () => {
     expect(screen.getByRole('complementary').getAttribute('data-sidebar-mode')).toBe('advanced');
   });
 
-  it('provides theme settings and logout actions in the sidebar footer', () => {
+  it('provides icon-only theme settings and logout actions side by side in the sidebar footer', () => {
     const onLogout = vi.fn();
-    render(
+    const { container } = render(
       <MemoryRouter initialEntries={['/admin/projects']}>
         <AdminSidebar
           user={null}
@@ -185,9 +200,15 @@ describe('AdminSidebar', () => {
       </MemoryRouter>,
     );
 
-    fireEvent.click(screen.getByRole('button', { name: 'تنظیمات تم و سایدبار' }));
+    const settingsButton = screen.getByRole('button', { name: 'تنظیمات تم و سایدبار' });
+    const logoutButton = screen.getByRole('button', { name: 'خروج از حساب' });
+    expect(settingsButton.textContent).toBe('');
+    expect(logoutButton.textContent).toBe('');
+    expect(container.querySelector('.admin-sidebar-footer-actions')?.children).toHaveLength(2);
+
+    fireEvent.click(settingsButton);
     expect(screen.getByRole('menuitem', { name: 'تنظیمات تم' }).getAttribute('href')).toBe('/admin/themes');
-    fireEvent.click(screen.getByRole('button', { name: 'خروج از حساب' }));
+    fireEvent.click(logoutButton);
     expect(onLogout).toHaveBeenCalledOnce();
   });
 

@@ -5,6 +5,23 @@ use App\Models\MediaFile;
 
 beforeEach(fn () => $this->seed(DatabaseSeeder::class));
 
+it('allows an administrator to delete a slider and its slides', function (): void {
+    $token = $this->postJson('/api/v1/auth/login', loginPayloadWithCaptcha($this))
+        ->assertOk()
+        ->json('token');
+
+    $slider = $this->withToken($token)->getJson('/api/v1/admin/sliders')
+        ->assertOk()
+        ->json('data.0');
+
+    $this->withToken($token)->deleteJson("/api/v1/admin/sliders/{$slider['id']}")
+        ->assertOk()
+        ->assertJsonPath('ok', true);
+
+    $this->assertDatabaseMissing('sliders', ['id' => $slider['id']]);
+    $this->assertDatabaseMissing('slides', ['slider_id' => $slider['id']]);
+});
+
 it('validates slide duration and media updates without clearing existing slides', function (): void {
     $token = $this->postJson('/api/v1/auth/login', loginPayloadWithCaptcha($this))
         ->assertOk()

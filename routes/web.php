@@ -25,5 +25,7 @@ Route::get('/robots.txt', function (): Response {
     ]);
 });
 
+Route::redirect('/home', '/', 301);
+
 Route::get('/{path?}', [SpaController::class, 'show'])
     ->where('path', '^(?!api(?:/|$)|assets(?:/|$)|storage(?:/|$)|build(?:/|$)|vendor(?:/|$)|_test(?:/|$)|robots\\.txt$|sitemap\\.xml$).*$');

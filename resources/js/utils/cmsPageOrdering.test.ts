@@ -14,6 +14,7 @@ describe('orderPagesByNavigation', () => {
       { slug: 'projects' },
       { slug: 'contracts' },
       { slug: 'org-chart' },
+      { slug: 'org-team' },
       { slug: 'news' },
     ];
 
@@ -38,6 +39,7 @@ describe('orderPagesByNavigation', () => {
         is_active: true,
         children: [
           { url: '/org-chart', is_active: true },
+          { url: '/org-team', is_active: true },
           { url: '/news', is_active: true },
           { url: '/albums', is_active: true },
         ],
@@ -53,6 +55,7 @@ describe('orderPagesByNavigation', () => {
       'contracts',
       'about',
       'org-chart',
+      'org-team',
       'news',
       'albums',
       'faq',

@@ -55,11 +55,16 @@ class AdminContentController extends Controller
     public function resources(Request $request): JsonResponse
     {
         $requestedResource = $request->query('resource');
+        if ($requestedResource === 'pages') {
+            return response()->json(['data' => []]);
+        }
+
         $standaloneResources = ['products', 'machinery', 'articles', 'projects'];
         $resources = collect(AdminContentRegistry::MODELS)
-            ->filter(fn (string $modelClass, string $resource): bool => in_array($requestedResource, $standaloneResources, true)
-                ? $resource === $requestedResource
-                : ! in_array($resource, $standaloneResources, true)
+            ->filter(fn (string $modelClass, string $resource): bool => $resource !== 'pages'
+                && (in_array($requestedResource, $standaloneResources, true)
+                    ? $resource === $requestedResource
+                    : ! in_array($resource, $standaloneResources, true))
             )
             // Delegate to AdminContentPolicy::viewAny so resource-level overrides (e.g. organization.manage) stay consistent.
             ->filter(fn (string $modelClass, string $resource): bool =>
@@ -177,6 +182,19 @@ class AdminContentController extends Controller
                     ])
                     ->all();
             }
+            if ($resource === 'departments' && $field === 'head_member_id') {
+                $fieldOptions = TeamMember::query()
+                    ->with('department')
+                    ->orderBy('sort_order')
+                    ->orderBy('id')
+                    ->get()
+                    ->map(fn (TeamMember $member): array => [
+                        'value' => (string) $member->id,
+                        'label_fa' => "{$member->name_fa} — {$member->role_fa} · {$member->department?->name_fa}",
+                        'label_en' => "{$member->name_en} — {$member->role_en} · {$member->department?->name_en}",
+                    ])
+                    ->all();
+            }
             $type = match (true) {
                 ($resource === 'articles' && $field === 'article_category_id')
                     || ($resource === 'machinery' && $field === 'category_id') => 'select',
@@ -270,8 +288,21 @@ class AdminContentController extends Controller
             abort(409, 'ابتدا پروژه‌های وابسته به این دسته را منتقل یا حذف کنید.');
         }
 
-        if ($resource === 'departments' && ($item->children()->exists() || $item->members()->exists())) {
-            abort(409, 'ابتدا زیرواحدها و اعضای وابسته به این واحد را منتقل یا حذف کنید.');
+        if ($resource === 'departments' && $item->children()->exists()) {
+            abort(409, 'ابتدا زیرواحدهای وابسته به این واحد را منتقل یا حذف کنید.');
+        }
+
+        if ($resource === 'departments') {
+            DB::transaction(function () use ($item): void {
+                TeamMember::query()
+                    ->where('department_id', $item->id)
+                    ->update(['department_id' => null]);
+                $item->head_member_id = null;
+                $item->save();
+                $item->delete();
+            });
+
+            return response()->json(['ok' => true]);
         }
 
         $item->delete();

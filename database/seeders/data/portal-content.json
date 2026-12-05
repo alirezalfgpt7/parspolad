@@ -348,6 +348,19 @@
               "is_active": true
             },
             {
+              "id": 44,
+              "menu_id": 1,
+              "parent_id": 4,
+              "title_fa": "مدیران و اعضای تیم",
+              "title_en": "Management & Team",
+              "url": "/org-team",
+              "image": "/storage/org/chart-org.svg",
+              "description_fa": "معرفی مدیران واحدها و اعضای کلیدی تیم",
+              "description_en": "Meet department managers and key team members",
+              "sort_order": 3,
+              "is_active": true
+            },
+            {
               "id": 43,
               "menu_id": 1,
               "parent_id": 4,
@@ -357,7 +370,7 @@
               "image": "/storage/hero/hero-rig.jpg",
               "description_fa": "تازه‌ترین دستاوردهای مهندسی و گزارش‌های صنعت نفت",
               "description_en": "Technical Insights",
-              "sort_order": 3,
+              "sort_order": 4,
               "is_active": true
             }
           ]
@@ -1887,6 +1900,21 @@
       "meta_description": "ساختار سازمانی و اعضای کلیدی شرکت.",
       "metadata": {
         "path": "/org-chart"
+      }
+    },
+    {
+      "id": 17,
+      "slug": "org-team",
+      "title_fa": "مدیران و اعضای تیم",
+      "title_en": "Management and Team",
+      "subtitle_fa": "با مدیران واحدها و اعضای کلیدی تیم شرکت آشنا شوید.",
+      "subtitle_en": "Meet department managers and key members of the company team.",
+      "content_fa": "",
+      "content_en": "",
+      "meta_title": "مدیران و اعضای تیم | پارس پولاد آقایی",
+      "meta_description": "معرفی مدیران واحدهای سازمانی و اعضای کلیدی تیم شرکت.",
+      "metadata": {
+        "path": "/org-team"
       }
     },
     {

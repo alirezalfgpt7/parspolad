@@ -344,12 +344,14 @@ export interface Department {
   id: number;
   source_key?: string | null;
   parent_id: number | null;
+  chart_position?: 'department' | 'ceo_assistant';
   name_fa: string;
   name_en: string;
   head_name_fa: string;
   head_name_en: string;
   head_title_fa: string;
   head_title_en: string;
+  head_member_id?: number | null;
   color: string;
   member_count: number;
   sort_order: number;
@@ -358,7 +360,7 @@ export interface Department {
 export interface TeamMember {
   id: number;
   source_key?: string | null;
-  department_id: number;
+  department_id: number | null;
   name_fa: string;
   name_en: string;
   role_fa: string;
@@ -707,6 +709,20 @@ export interface AppearanceSettings {
   font_admin_heading: FontFamilyKey;
   font_navbar: FontFamilyKey;
   font_footer: FontFamilyKey;
+  font_sidebar_simple: FontFamilyKey;
+  font_sidebar_advanced: FontFamilyKey;
+  font_size_site: number;
+  font_size_site_heading: number;
+  font_size_landing: number;
+  font_size_landing_heading: number;
+  font_size_login: number;
+  font_size_login_heading: number;
+  font_size_admin: number;
+  font_size_admin_heading: number;
+  font_size_navbar: number;
+  font_size_footer: number;
+  font_size_sidebar_simple: number;
+  font_size_sidebar_advanced: number;
   base_font_size: number;
 }
 

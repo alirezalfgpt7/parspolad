@@ -71,31 +71,100 @@ describe('ContentCmsAdminPage', () => {
         page(3, 'about', 'درباره ما'),
         page(2, 'services', 'خدمات'),
         page(1, 'home', 'صفحه اصلی'),
+        page(4, 'home-spotlight', 'تولید بومی تجهیزات'),
       ],
     });
   });
 
-  it('starts on Home, follows public navigation order, and renders the content preview RTL', async () => {
+  it('keeps homepage records out of dynamic pages and follows public navigation order', async () => {
     const { container } = render(
       <MemoryRouter>
         <ContentCmsAdminPage />
       </MemoryRouter>,
     );
 
-    await screen.findByRole('button', { name: /صفحه اصلی/ });
+    const pageSelect = await screen.findByRole('combobox', { name: 'انتخاب صفحهٔ عمومی' });
+    expect(pageSelect.textContent).toContain('جست‌وجو و انتخاب صفحه...');
+    expect(screen.queryByRole('button', { name: 'ذخیره تغییرات صفحه' })).toBeNull();
+    fireEvent.click(pageSelect);
     await waitFor(() => {
-      const pageButtons = Array.from(container.querySelectorAll('.lg\\:col-span-3 > button'));
-      expect(pageButtons.map((button) => button.querySelector('span')?.textContent)).toEqual([
-        'صفحه اصلی',
+      const pageOptions = screen.getAllByRole('option').map((option) => option.textContent?.trim().split('/')[0].trim());
+      expect(pageOptions).toEqual([
         'خدمات',
         'درباره ما',
       ]);
     });
 
+    fireEvent.click(screen.getByRole('option', { name: /خدمات/ }));
     const preview = container.querySelector('.cms-rich-content[dir="rtl"]');
-    expect(preview).not.toBeNull();
-    expect(preview?.getAttribute('style')).toContain('text-align: right');
-    expect(screen.getByRole('link', { name: /مشاهدهٔ صفحهٔ عمومی/ }).getAttribute('href')).toBe('/');
+    expect(preview).toBeNull();
+    expect(screen.queryByText(/این رکورد محتوای معرفی مسیر موجود/)).toBeNull();
+    expect(screen.queryByLabelText('عنوان سربرگ معرفی (فارسی)')).toBeNull();
+    fireEvent.click(screen.getByText('ظاهر و تایپوگرافی همین صفحه'));
+    const typographyPreview = screen.getByTestId('dynamic-page-typography-preview');
+    expect(typographyPreview.querySelectorAll('.cms-rich-content[dir="rtl"]')).toHaveLength(1);
+    expect(typographyPreview.querySelectorAll('h1')).toHaveLength(1);
+    expect(typographyPreview.querySelector('.cms-rich-content[dir="rtl"]')).not.toBeNull();
+    expect(typographyPreview.className).not.toContain('grid-cols-2');
+    const previewText = typographyPreview.querySelector('.cms-rich-content[dir="rtl"]');
+    expect(previewText).not.toBeNull();
+    expect(previewText?.getAttribute('style')).toContain('text-align: right');
+    expect(screen.getByRole('link', { name: /مشاهدهٔ صفحهٔ عمومی/ }).getAttribute('href')).toBe('/services');
+    expect(screen.getByRole('button', { name: 'ذخیره تغییرات صفحه' }).parentElement?.getAttribute('dir')).toBe('ltr');
+
+    fireEvent.click(screen.getByText('محتوای صفحه', { selector: 'span' }));
+    await screen.findByRole('textbox', { name: 'محتوای صفحه' });
+    expect(screen.queryByText('از فهرست برای ساخت تیتر استفاده کنید؛ محتوای چسبانده‌شده پیش از ثبت پاک‌سازی می‌شود.')).toBeNull();
+  });
+
+  it('does not expose home or spotlight records among dynamic pages', async () => {
+    mocks.apiRequest.mockResolvedValueOnce({
+      data: [
+        page(1, 'home', 'صفحه اصلی'),
+        page(2, 'about', 'درباره ما'),
+        page(3, 'home-spotlight', 'تولید بومی تجهیزات'),
+      ],
+    });
+    render(
+      <MemoryRouter>
+        <ContentCmsAdminPage />
+      </MemoryRouter>,
+    );
+
+    const pageSelect = await screen.findByRole('combobox', { name: 'انتخاب صفحهٔ عمومی' });
+    fireEvent.click(pageSelect);
+    fireEvent.change(screen.getByPlaceholderText('جستجو ...'), { target: { value: 'about' } });
+    expect(await screen.findAllByRole('option')).toHaveLength(1);
+    fireEvent.click(screen.getByRole('option', { name: /درباره ما/ }));
+    expect(screen.queryByLabelText('تصویر اصلی صفحهٔ دربارهٔ ما')).toBeNull();
+    expect(screen.queryByLabelText('عنوان SEO (فارسی)')).toBeNull();
+    expect(screen.queryByLabelText('محتوای صفحه')).toBeNull();
+    expect(screen.getByText('تصویر و اسناد صفحهٔ دربارهٔ ما')).toBeTruthy();
+
+    fireEvent.click(pageSelect);
+    const pageOptions = screen.getAllByRole('option').map((option) => option.textContent);
+    expect(pageOptions).toHaveLength(1);
+    expect(pageOptions[0]).toContain('درباره ما');
+  });
+
+  it('starts without a selected page and allows clearing the selection', async () => {
+    render(
+      <MemoryRouter>
+        <ContentCmsAdminPage />
+      </MemoryRouter>,
+    );
+
+    const pageSelect = await screen.findByRole('combobox', { name: 'انتخاب صفحهٔ عمومی' });
+    expect(pageSelect.textContent).toContain('جست‌وجو و انتخاب صفحه...');
+    expect(screen.queryByRole('button', { name: 'ذخیره تغییرات صفحه' })).toBeNull();
+
+    fireEvent.click(pageSelect);
+    fireEvent.click(screen.getByRole('option', { name: /درباره ما/ }));
+    expect(await screen.findByRole('button', { name: 'ذخیره تغییرات صفحه' })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'پاک کردن' }));
+    expect(pageSelect.textContent).toContain('جست‌وجو و انتخاب صفحه...');
+    expect(screen.queryByRole('button', { name: 'ذخیره تغییرات صفحه' })).toBeNull();
   });
 
   it('moves populated homepage text fields beside dynamic pages and saves them as homepage settings', async () => {
@@ -113,7 +182,7 @@ describe('ContentCmsAdminPage', () => {
       </MemoryRouter>,
     );
 
-    await screen.findByRole('button', { name: /صفحه اصلی/ });
+    await screen.findByRole('combobox', { name: 'انتخاب صفحهٔ عمومی' });
     fireEvent.click(screen.getByRole('tab', { name: 'بخش‌های خانه' }));
     expect(screen.queryByTestId('homepage-content-records')).toBeNull();
     fireEvent.click(screen.getByText('تنظیمات و محتوای سکشن‌های خانه'));
@@ -173,7 +242,7 @@ describe('ContentCmsAdminPage', () => {
       </MemoryRouter>,
     );
 
-    await screen.findByRole('button', { name: /صفحه اصلی/ });
+    await screen.findByRole('combobox', { name: 'انتخاب صفحهٔ عمومی' });
     fireEvent.click(screen.getByRole('tab', { name: 'بخش‌های خانه' }));
     fireEvent.click(screen.getByText('تنظیمات و محتوای سکشن‌های خانه'));
     fireEvent.click(screen.getByRole('combobox', { name: 'انتخاب سکشن صفحهٔ خانه' }));
@@ -191,6 +260,37 @@ describe('ContentCmsAdminPage', () => {
       expect(mocks.apiRequest).toHaveBeenCalledWith('/admin/settings', expect.objectContaining({
         method: 'PUT',
       }));
+    });
+  });
+
+  it('saves homepage SEO from the Home tab and refreshes public bootstrap data', async () => {
+    mocks.apiRequest.mockResolvedValueOnce({
+      data: [
+        { ...page(1, 'home', 'صفحه اصلی'), meta_title: 'عنوان اصلی', meta_description: 'توضیح اصلی' },
+        page(4, 'home-spotlight', 'تولید بومی تجهیزات'),
+        page(2, 'about', 'درباره ما'),
+      ],
+    });
+    render(
+      <MemoryRouter>
+        <ContentCmsAdminPage />
+      </MemoryRouter>,
+    );
+
+    await screen.findByRole('combobox', { name: 'انتخاب صفحهٔ عمومی' });
+    fireEvent.click(screen.getByRole('tab', { name: 'بخش‌های خانه' }));
+    fireEvent.click(screen.getByText('سئوی صفحهٔ اصلی'));
+
+    const title = await screen.findByLabelText('عنوان SEO صفحهٔ اصلی (فارسی)');
+    fireEvent.change(title, { target: { value: 'عنوان سئوی جدید' } });
+    fireEvent.click(screen.getByRole('button', { name: 'ذخیرهٔ سئوی صفحهٔ اصلی' }));
+
+    await waitFor(() => {
+      expect(mocks.apiRequest).toHaveBeenCalledWith('/admin/pages/1', expect.objectContaining({
+        method: 'PUT',
+        body: expect.stringContaining('"meta_title":"عنوان سئوی جدید"'),
+      }));
+      expect(mocks.fetchBootstrap).toHaveBeenCalled();
     });
   });
 });

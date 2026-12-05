@@ -6,9 +6,11 @@ import { apiRequest } from '../../services/api.ts';
 import { useAppStore } from '../../store/useAppStore.ts';
 import type { ThemePreset, ThemeSettings } from '../../types/index.ts';
 import {
+  DEFAULT_APPEARANCE_SETTINGS,
   DEFAULT_LANDING_HEADER_SETTINGS,
   DEFAULT_PUBLIC_PAGE_TITLE_SETTINGS,
   DEFAULT_THEME_PALETTE,
+  FONT_CSS_MAP,
 } from '../../utils/brandingDefaults.ts';
 import { ThemeProvider } from './ThemeProvider.tsx';
 
@@ -119,6 +121,36 @@ describe('ThemeProvider & Theme Studio behavior', () => {
     expect(document.documentElement.dataset.themeScope).toBe('admin');
     expect(document.documentElement.style.getPropertyValue('--theme-primary')).toBe('#0F4C81');
     expect(document.documentElement.style.getPropertyValue('--landing-header-bg')).toBe('#123456');
+  });
+
+  it('applies independent admin and sidebar font sizes and families', () => {
+    useAppStore.setState({
+      bootstrap: {
+        theme: makeThemeSettings(),
+        appearance: {
+          ...DEFAULT_APPEARANCE_SETTINGS,
+          font_admin: 'lalezar',
+          font_sidebar_simple: 'ibm-plex-arabic',
+          font_size_admin: 17,
+          font_size_admin_heading: 23,
+          font_size_sidebar_simple: 15,
+        },
+      } as never,
+    });
+
+    render(
+      <MemoryRouter initialEntries={['/admin/themes']}>
+        <ThemeProvider>
+          <div>Admin Theme Editor</div>
+        </ThemeProvider>
+      </MemoryRouter>,
+    );
+
+    expect(document.documentElement.style.getPropertyValue('--font-active')).toBe(FONT_CSS_MAP.lalezar);
+    expect(document.documentElement.style.getPropertyValue('--font-size-base')).toBe('17px');
+    expect(document.documentElement.style.getPropertyValue('--font-size-admin-heading')).toBe('23px');
+    expect(document.documentElement.style.getPropertyValue('--font-sidebar-simple')).toBe(FONT_CSS_MAP['ibm-plex-arabic']);
+    expect(document.documentElement.style.getPropertyValue('--font-size-sidebar-simple')).toBe('15px');
   });
 
   it('previews landing header controls without changing the admin theme', async () => {

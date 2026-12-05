@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ArrowUpRight, FileText, LayoutGrid, PanelTop, Plus, Save, Sparkles, Type, Wrench, type LucideIcon } from 'lucide-react';
+import { ArrowUpRight, FileText, LayoutGrid, PanelTop, Save, Sparkles, Type, Wrench, type LucideIcon } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { apiRequest } from '../../services/api.ts';
 import { useAppStore } from '../../store/useAppStore.ts';
@@ -34,8 +34,8 @@ import { AnimatedTabsEffect } from '../../components/effects/index.ts';
 type Tab = 'pages' | 'home' | 'services' | 'banners' | 'kpis';
 
 const tabs: Array<{ key: Tab; label: string; description: string; icon: LucideIcon }> = [
-  { key: 'pages', label: 'صفحات داینامیک', description: 'عنوان و محتوای معرفی صفحات عمومی', icon: FileText },
-  { key: 'home', label: 'بخش‌های خانه', description: 'متن، ظاهر، منبع و تعداد نمایش بخش‌های خانه', icon: LayoutGrid },
+  { key: 'pages', label: 'صفحات داینامیک', description: 'محتوای مسیرهای عمومی موجود', icon: FileText },
+  { key: 'home', label: 'بخش‌های خانه', description: 'محتوا، سئو، ظاهر و منبع سکشن‌های صفحهٔ خانه', icon: LayoutGrid },
   { key: 'services', label: 'خدمات مهندسی', description: 'کارت‌های خدمات صفحهٔ اصلی و خدمات', icon: Wrench },
   { key: 'banners', label: 'بنرها و CTA', description: 'انتخاب محل نمایش بنرهای سایت', icon: PanelTop },
   { key: 'kpis', label: 'شاخص‌های آماری', description: 'مقدار، آیکون و رنگ هر شاخص', icon: Sparkles },
@@ -78,12 +78,11 @@ const publicPagePaths: Record<string, string> = {
   contracts: '/contracts',
   contact: '/contact',
   faq: '/faq',
-  'home-spotlight': '/#home-spotlight',
-  home: '/',
   legal: '/legal',
   licenses: '/licenses',
   news: '/news',
   'org-chart': '/org-chart',
+  'org-team': '/org-team',
   products: '/products',
   projects: '/projects',
   rfq: '/rfq',
@@ -96,11 +95,13 @@ export const ContentCmsAdminPage: React.FC = () => {
   const [tab, setTab] = useState<Tab>('pages');
   const [pages, setPages] = useState<PageContent[]>([]);
   const [editPage, setEditPage] = useState<PageContent | null>(null);
+  const [homePage, setHomePage] = useState<PageContent | null>(null);
   const [homeSpotlightPage, setHomeSpotlightPage] = useState<PageContent | null>(null);
   const [homeSections, setHomeSections] = useState(() => normalizeHomepageSectionsSettings(null));
   const [publicListingLimits, setPublicListingLimits] = useState(() => defaultPublicListingLimits());
   const [savingPage, setSavingPage] = useState(false);
   const [savingHomepageConfig, setSavingHomepageConfig] = useState(false);
+  const [savingHomeSeo, setSavingHomeSeo] = useState(false);
   const [homeContentSection, setHomeContentSection] = useState('');
   const [homePageConfig, setHomePageConfig] = useState<PageOverrideEntry>(() => ({
     ...DEFAULT_PAGES_CONFIG.home_spotlight,
@@ -148,14 +149,34 @@ export const ContentCmsAdminPage: React.FC = () => {
 
   const load = async () => {
     const pg = await apiRequest<{ data: PageContent[] }>('/admin/pages?per_page=100');
-    setPages(pg.data);
+    const dynamicPages = pg.data.filter((page) => page.slug !== 'home' && page.slug !== 'home-spotlight');
+    setPages(dynamicPages);
     setEditPage((current) => current
-      ? pg.data.find((page) => page.id === current.id) || current
-      : orderPagesByNavigation(pg.data, headerMenuItems)[0] || null);
-    const homePage = pg.data.find((page) => page.slug === 'home-spotlight') || null;
-    setHomeSpotlightPage(homePage);
-    setHomeSections(normalizeHomepageSectionsSettings(homePage?.metadata?.home_sections));
-    setPublicListingLimits(normalizePublicListingLimits(homePage?.metadata?.public_listing_limits));
+      ? dynamicPages.find((page) => page.id === current.id) || null
+      : null);
+    setHomePage(pg.data.find((page) => page.slug === 'home') || null);
+    const spotlightPage = pg.data.find((page) => page.slug === 'home-spotlight') || null;
+    setHomeSpotlightPage(spotlightPage);
+    setHomeSections(normalizeHomepageSectionsSettings(spotlightPage?.metadata?.home_sections));
+    setPublicListingLimits(normalizePublicListingLimits(spotlightPage?.metadata?.public_listing_limits));
+  };
+
+  const saveHomeSeo = async () => {
+    if (!homePage) return;
+    setSavingHomeSeo(true);
+    try {
+      await apiRequest(`/admin/pages/${homePage.id}`, {
+        method: 'PUT',
+        body: JSON.stringify(homePage),
+      });
+      await fetchBootstrap();
+      await load();
+      addToast('success', 'تنظیمات سئوی صفحهٔ اصلی ذخیره شد.');
+    } catch (error) {
+      addToast('error', error instanceof Error ? error.message : 'ذخیرهٔ سئوی صفحهٔ اصلی ناموفق بود.');
+    } finally {
+      setSavingHomeSeo(false);
+    }
   };
 
   const saveHomepageSectionSettings = async () => {
@@ -196,7 +217,7 @@ export const ContentCmsAdminPage: React.FC = () => {
         icon={LayoutGrid}
         eyebrow="Website content"
         title="مدیریت محتوای سایت"
-        description="از اینجا صفحات، خدمات و بخش‌های اصلی سایت را مدیریت کنید. محصولات و اخبار در صفحه‌های مستقل خودشان قرار دارند."
+        description="محتوای مسیرهای عمومی موجود و سکشن‌های صفحهٔ خانه را در بخش‌های جداگانه مدیریت کنید."
       />
 
       <AnimatedTabsEffect
@@ -211,75 +232,102 @@ export const ContentCmsAdminPage: React.FC = () => {
       />
 
       {tab === 'pages' && (
-        <div className="grid gap-6 lg:grid-cols-12">
-          <div className="space-y-2 lg:col-span-3">
-            {orderedPages.map((p) => (
-              <button
-                key={p.id}
-                type="button"
-                onClick={() => setEditPage(p)}
-                className={`block w-full rounded-xl border p-3.5 text-start text-xs font-bold transition-colors ${
-                  editPage?.id === p.id
-                    ? 'border-(--theme-primary) bg-(--theme-primary)/10 text-(--theme-primary-ink)'
-                    : 'border-(--theme-card-border) bg-(--theme-card-surface) text-(--theme-text) hover:border-(--theme-card-border-hover)'
-                }`}
-              >
-                <span className="block truncate">{p.title_fa}</span>
-                <span className="mt-1 block truncate font-mono text-[10px] font-normal text-(--theme-text-muted)" dir="ltr">/{p.slug}</span>
-              </button>
-            ))}
-            <Link
-              to="/admin/content-records?resource=pages"
-              className="flex items-center justify-center gap-2 rounded-xl border border-dashed border-(--theme-border-strong) px-3 py-2.5 text-center text-[11px] font-bold text-(--theme-text-muted) transition hover:border-(--theme-primary) hover:text-(--theme-primary-ink)"
-            >
-              <Plus className="h-4 w-4" />
-              افزودن، حذف یا مدیریت همهٔ صفحات
-            </Link>
+        <div className="space-y-4">
+          <div className="max-w-2xl">
+            <SearchableSelect
+              label="انتخاب صفحهٔ عمومی"
+              placeholder="جست‌وجو و انتخاب صفحه..."
+              value={editPage ? String(editPage.id) : ''}
+              allowClear
+              onChange={(id) => {
+                if (!id) {
+                  setEditPage(null);
+                  return;
+                }
+                const selectedPage = orderedPages.find((page) => String(page.id) === id);
+                if (selectedPage) setEditPage(selectedPage);
+              }}
+              options={orderedPages.map((page) => ({
+                value: String(page.id),
+                label: page.title_fa,
+                sublabel: `/${page.slug}`,
+              }))}
+            />
           </div>
           {editPage && (
-            <div className="space-y-4 rounded-2xl border border-(--theme-card-border) bg-(--theme-card-surface) p-5 shadow-(--theme-card-shadow) lg:col-span-9">
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-(--theme-border) bg-(--theme-surface-muted) px-3 py-2">
-                <p className="text-[11px] leading-5 text-(--theme-text-muted)">
-                  این رکورد محتوای معرفی مسیر موجود را تعیین می‌کند؛ ساخت رکورد جدید به‌تنهایی مسیر یا صفحهٔ تازه‌ای در سایت ایجاد نمی‌کند.
-                </p>
-                {publicPagePaths[editPage.slug] && (
+            <div key={editPage.id} className="space-y-4 rounded-2xl border border-(--theme-card-border) bg-(--theme-card-surface) p-5 shadow-(--theme-card-shadow)">
+              {publicPagePaths[editPage.slug] && (
+                <div className="flex justify-end">
                   <Link
                     to={publicPagePaths[editPage.slug]}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex shrink-0 items-center gap-1 text-[11px] font-bold text-(--theme-link) hover:underline"
+                    className="inline-flex items-center gap-1 text-[11px] font-bold text-(--theme-link) hover:underline"
                   >
                     مشاهدهٔ صفحهٔ عمومی <ArrowUpRight className="h-3 w-3" />
                   </Link>
-                )}
-              </div>
+                </div>
+              )}
               {!isHomeSpotlight && (
-              <div className="grid gap-3 sm:grid-cols-2">
-                <label className="space-y-1.5 text-xs font-semibold text-(--theme-text)">
-                  عنوان سربرگ معرفی (فارسی)
-                  <input value={editPage.title_fa} onChange={(e) => setEditPage({ ...editPage, title_fa: e.target.value })} className="w-full rounded-xl border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm font-bold text-(--theme-input-text) placeholder:text-(--theme-placeholder)" />
-                </label>
-                <label className="space-y-1.5 text-xs font-semibold text-(--theme-text)">
-                  Page intro title (English)
-                  <input dir="ltr" value={editPage.title_en} onChange={(e) => setEditPage({ ...editPage, title_en: e.target.value })} className="w-full rounded-xl border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm font-bold text-(--theme-input-text) placeholder:text-(--theme-placeholder)" />
-                </label>
-                <label className="space-y-1.5 text-xs font-semibold text-(--theme-text)">
-                  توضیح کوتاه سربرگ (فارسی)
-                  <input value={editPage.subtitle_fa || ''} onChange={(e) => setEditPage({ ...editPage, subtitle_fa: e.target.value })} className="w-full rounded-xl border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-xs text-(--theme-input-text) placeholder:text-(--theme-placeholder)" />
-                </label>
-                <label className="space-y-1.5 text-xs font-semibold text-(--theme-text)">
-                  Page intro subtitle (English)
-                  <input dir="ltr" value={editPage.subtitle_en || ''} onChange={(e) => setEditPage({ ...editPage, subtitle_en: e.target.value })} className="w-full rounded-xl border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-xs text-(--theme-input-text) placeholder:text-(--theme-placeholder)" />
-                </label>
-              </div>
+                <CollapsibleThemeCard
+                  title="عنوان و توضیحات سربرگ"
+                  icon={FileText}
+                  defaultOpen={false}
+                  lazyContent
+                >
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <label className="space-y-1.5 text-xs font-semibold text-(--theme-text)">
+                      عنوان سربرگ معرفی (فارسی)
+                      <input value={editPage.title_fa} onChange={(e) => setEditPage({ ...editPage, title_fa: e.target.value })} className="w-full rounded-xl border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm font-bold text-(--theme-input-text) placeholder:text-(--theme-placeholder)" />
+                    </label>
+                    <label className="space-y-1.5 text-xs font-semibold text-(--theme-text)">
+                      Page intro title (English)
+                      <input dir="ltr" value={editPage.title_en} onChange={(e) => setEditPage({ ...editPage, title_en: e.target.value })} className="w-full rounded-xl border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm font-bold text-(--theme-input-text) placeholder:text-(--theme-placeholder)" />
+                    </label>
+                    <label className="space-y-1.5 text-xs font-semibold text-(--theme-text)">
+                      توضیح کوتاه سربرگ (فارسی)
+                      <input value={editPage.subtitle_fa || ''} onChange={(e) => setEditPage({ ...editPage, subtitle_fa: e.target.value })} className="w-full rounded-xl border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-xs text-(--theme-input-text) placeholder:text-(--theme-placeholder)" />
+                    </label>
+                    <label className="space-y-1.5 text-xs font-semibold text-(--theme-text)">
+                      Page intro subtitle (English)
+                      <input dir="ltr" value={editPage.subtitle_en || ''} onChange={(e) => setEditPage({ ...editPage, subtitle_en: e.target.value })} className="w-full rounded-xl border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-xs text-(--theme-input-text) placeholder:text-(--theme-placeholder)" />
+                    </label>
+                  </div>
+                </CollapsibleThemeCard>
               )}
               {!isHomeSpotlight && (
                 <CollapsibleThemeCard
                   title="ظاهر و تایپوگرافی همین صفحه"
-                  description="رنگ، اندازه و فونت عنوان، زیرعنوان و متن را فقط برای این صفحه تنظیم کنید؛ پیش‌نمایش با تغییر فیلدها زنده به‌روز می‌شود."
                   icon={Type}
+                  defaultOpen={false}
+                  lazyContent
                 >
-                <div className="grid gap-5 xl:grid-cols-2">
+                <div className="space-y-5">
+                  <div className="space-y-2">
+                    <p className="text-xs font-bold text-(--theme-text)">پیش‌نمایش زنده</p>
+                    <div data-testid="dynamic-page-typography-preview" className="min-w-0 overflow-hidden rounded-xl border border-(--theme-border) bg-(--theme-surface-muted) p-2">
+                      <CmsPageHeader
+                        title={editPage.title_fa}
+                        subtitle={editPage.subtitle_fa}
+                        badge={getPageMetadataText('badge_fa', bootstrap?.pages_config?.[editPage.slug]?.badge_fa || '') || 'معرفی بخش'}
+                        logoUrl={getPageMetadataText('logo_url', bootstrap?.pages_config?.[editPage.slug]?.logo_url || '')}
+                        settings={titleSettings}
+                        typography={pageTypographyOverrides}
+                        titleClassName="font-extrabold"
+                        showIconOnMobile
+                        previewContent={(
+                          <div
+                            className="cms-rich-content mt-2 max-h-12 overflow-hidden text-xs leading-5"
+                            dir="rtl"
+                            style={{ ...cmsPageProseStyle(resolvedPageTypography), textAlign: 'right' }}
+                            dangerouslySetInnerHTML={{
+                              __html: sanitizeHtml(editPage.content_fa || '<p>پیش‌نمایش متن این صفحه</p>'),
+                            }}
+                          />
+                        )}
+                      />
+                    </div>
+                  </div>
                   <div className="space-y-4">
                     <div className="grid gap-3 sm:grid-cols-2">
                       <ColorPicker
@@ -383,38 +431,17 @@ export const ContentCmsAdminPage: React.FC = () => {
                       بازگشت تایپوگرافی به تنظیمات عمومی
                     </button>
                   </div>
-                  <div className="min-w-0 rounded-xl border border-(--theme-border) bg-(--theme-surface-muted) p-3 sm:p-4">
-                    <p className="mb-3 text-xs font-bold text-(--theme-text)">پیش‌نمایش زندهٔ سربرگ و متن صفحه</p>
-                    <CmsPageHeader
-                      title={editPage.title_fa}
-                      subtitle={editPage.subtitle_fa}
-                      badge={getPageMetadataText('badge_fa', bootstrap?.pages_config?.[editPage.slug]?.badge_fa || '') || 'معرفی بخش'}
-                      logoUrl={getPageMetadataText('logo_url', bootstrap?.pages_config?.[editPage.slug]?.logo_url || '')}
-                      settings={titleSettings}
-                      typography={pageTypographyOverrides}
-                      titleClassName="font-extrabold"
-                      showIconOnMobile
-                    />
-                    <div
-                      className="cms-rich-content mt-4 max-w-none text-sm leading-relaxed"
-                      dir="rtl"
-                      style={{ ...cmsPageProseStyle(resolvedPageTypography), textAlign: 'right' }}
-                      dangerouslySetInnerHTML={{
-                        __html: sanitizeHtml(editPage.content_fa || '<p>پیش‌نمایش متن این صفحه</p>'),
-                      }}
-                    />
-                  </div>
                 </div>
                 </CollapsibleThemeCard>
               )}
               {!isHomeSpotlight && (
-                <section className="space-y-3 rounded-xl border border-(--theme-border) bg-(--theme-surface-muted) p-4">
-                  <div>
-                    <h3 className="text-xs font-bold text-(--theme-text)">نشان و لوگوی سربرگ این صفحه</h3>
-                    <p className="mt-1 text-[11px] leading-5 text-(--theme-text-muted)">
-                      تنظیمات سربرگ را همراه عنوان و محتوای همین صفحه در یک بخش مدیریت کنید.
-                    </p>
-                  </div>
+                <CollapsibleThemeCard
+                  title="نشان و لوگوی سربرگ این صفحه"
+                  description="نشان و لوگوی اختصاصی سربرگ این صفحه را تنظیم کنید."
+                  icon={PanelTop}
+                  defaultOpen={false}
+                  lazyContent
+                >
                   <div className="grid gap-3 sm:grid-cols-2">
                     <label className="space-y-1.5 text-xs font-semibold text-(--theme-text)">
                       نشان صفحه (فارسی)
@@ -443,28 +470,16 @@ export const ContentCmsAdminPage: React.FC = () => {
                       />
                     </div>
                   </div>
-                </section>
-              )}
-              {isHomeSpotlight && (
-                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-500/25 bg-amber-500/5 p-3 text-[11px] leading-5 text-(--theme-text-muted)">
-                  تنظیمات متن و ظاهر سکشن‌های صفحهٔ خانه در تب «بخش‌های خانه» یکپارچه شده است.
-                  <button
-                    type="button"
-                    onClick={() => setTab('home')}
-                    className="inline-flex items-center gap-1 font-bold text-(--theme-link) hover:underline"
-                  >
-                    رفتن به بخش‌های خانه <ArrowUpRight className="h-3 w-3" />
-                  </button>
-                </div>
+                </CollapsibleThemeCard>
               )}
               {editPage.slug === 'about' && (
-                <section className="space-y-3 rounded-xl border border-(--theme-border) bg-(--theme-surface-muted) p-4">
-                  <div>
-                    <h3 className="text-xs font-bold text-(--theme-text)">تصویر و اسناد صفحهٔ دربارهٔ ما</h3>
-                    <p className="mt-1 text-[11px] leading-5 text-(--theme-text-muted)">
-                      تصویر کنار معرفی صفحه نمایش داده می‌شود؛ اسناد در صفحهٔ مستقل ماشین‌آلات و تجهیزات قرار می‌گیرند. تصویر Meta Image پایین‌تر فقط برای پیش‌نمایش شبکه‌های اجتماعی است.
-                    </p>
-                  </div>
+                <CollapsibleThemeCard
+                  title="تصویر و اسناد صفحهٔ دربارهٔ ما"
+                  description="تصویر و فایل‌های مرتبط با معرفی شرکت را مدیریت کنید."
+                  icon={PanelTop}
+                  defaultOpen={false}
+                  lazyContent
+                >
                   <MediaUrlField
                     label="تصویر اصلی صفحهٔ دربارهٔ ما"
                     value={getPageMetadataText('image_url')}
@@ -507,23 +522,30 @@ export const ContentCmsAdminPage: React.FC = () => {
                       </div>
                     ))}
                   </div>
-                </section>
+                </CollapsibleThemeCard>
               )}
-              <MediaUrlField
-                label="تصویر کاور / پیش‌نمایش صفحه (Meta Image)"
-                value={editPage.meta_image || ''}
-                onChange={(url) => setEditPage({ ...editPage, meta_image: url })}
-                folder="pages"
-                accept=".jpg,.jpeg,.png,.webp,.gif"
-                placeholder="/storage/hero/hero-banner.jpg"
-              />
-              <section className="space-y-3 rounded-xl border border-(--theme-border) bg-(--theme-surface-muted) p-4">
-                <div>
-                  <h3 className="text-xs font-bold text-(--theme-text)">تنظیمات اختیاری SEO این صفحه</h3>
-                  <p className="mt-1 text-[11px] leading-5 text-(--theme-text-muted)">
-                    در صورت خالی بودن، عنوان و زیرعنوان صفحه و تنظیمات عمومی سایت به‌صورت خودکار استفاده می‌شوند.
-                  </p>
-                </div>
+              <CollapsibleThemeCard
+                title="تصویر کاور و پیش‌نمایش شبکه‌های اجتماعی"
+                icon={PanelTop}
+                defaultOpen={false}
+                lazyContent
+              >
+                <MediaUrlField
+                  label="تصویر کاور / پیش‌نمایش صفحه (Meta Image)"
+                  value={editPage.meta_image || ''}
+                  onChange={(url) => setEditPage({ ...editPage, meta_image: url })}
+                  folder="pages"
+                  accept=".jpg,.jpeg,.png,.webp,.gif"
+                  placeholder="/storage/hero/hero-banner.jpg"
+                />
+              </CollapsibleThemeCard>
+              <CollapsibleThemeCard
+                title="تنظیمات SEO این صفحه"
+                description="در صورت خالی بودن، عنوان و زیرعنوان صفحه و تنظیمات عمومی سایت به‌صورت خودکار استفاده می‌شوند."
+                icon={Sparkles}
+                defaultOpen={false}
+                lazyContent
+              >
                 <div className="grid gap-3 sm:grid-cols-2">
                   <label className="space-y-1.5 text-xs font-semibold text-(--theme-text)">
                     عنوان SEO (فارسی)
@@ -572,34 +594,44 @@ export const ContentCmsAdminPage: React.FC = () => {
                     className="w-full rounded-xl border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text)"
                   />
                 </label>
-              </section>
+              </CollapsibleThemeCard>
               {!isHomeSpotlight && (
-                <RichTextEditor
-                  label="محتوای صفحه"
-                  value={editPage.content_fa}
-                  onChange={(html) => setEditPage({ ...editPage, content_fa: html })}
-                />
+                <CollapsibleThemeCard
+                  title="محتوای صفحه"
+                  icon={FileText}
+                  defaultOpen={false}
+                  lazyContent
+                >
+                  <RichTextEditor
+                    label="محتوای صفحه"
+                    value={editPage.content_fa}
+                    onChange={(html) => setEditPage({ ...editPage, content_fa: html })}
+                  />
+                </CollapsibleThemeCard>
               )}
-              <button
-                type="button"
-                disabled={savingPage}
-                onClick={async () => {
-                  setSavingPage(true);
-                  try {
-                    await apiRequest(`/admin/pages/${editPage.id}`, { method: 'PUT', body: JSON.stringify(editPage) });
-                    addToast('success', 'صفحه ذخیره شد.');
-                    await load();
-                  } catch (error) {
-                    addToast('error', error instanceof Error ? error.message : 'ذخیره صفحه ناموفق بود.');
-                  } finally {
-                    setSavingPage(false);
-                  }
-                }}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-(--theme-btn-bg) px-4 py-2 text-xs font-semibold text-(--theme-btn-text) transition hover:bg-(--theme-btn-hover) disabled:opacity-60"
-              >
-                <Save className="h-4 w-4" />
-                <span>{savingPage ? 'در حال ذخیره...' : 'ذخیره تغییرات صفحه'}</span>
-              </button>
+              <div dir="ltr" className="flex justify-start">
+                <button
+                  type="button"
+                  dir="rtl"
+                  disabled={savingPage}
+                  onClick={async () => {
+                    setSavingPage(true);
+                    try {
+                      await apiRequest(`/admin/pages/${editPage.id}`, { method: 'PUT', body: JSON.stringify(editPage) });
+                      addToast('success', 'صفحه ذخیره شد.');
+                      await load();
+                    } catch (error) {
+                      addToast('error', error instanceof Error ? error.message : 'ذخیره صفحه ناموفق بود.');
+                    } finally {
+                      setSavingPage(false);
+                    }
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-(--theme-btn-bg) px-4 py-2 text-xs font-semibold text-(--theme-btn-text) transition hover:bg-(--theme-btn-hover) disabled:opacity-60"
+                >
+                  <Save className="h-4 w-4" />
+                  <span>{savingPage ? 'در حال ذخیره...' : 'ذخیره تغییرات صفحه'}</span>
+                </button>
+              </div>
             </div>
           )}
         </div>
@@ -607,6 +639,88 @@ export const ContentCmsAdminPage: React.FC = () => {
 
       {tab === 'home' && (
         <section className="space-y-4">
+          <CollapsibleThemeCard
+            title="سئوی صفحهٔ اصلی"
+            description="عنوان، توضیحات و تصویر اشتراک‌گذاری صفحهٔ اصلی؛ این تنظیمات با سکشن‌های خانه جدا هستند."
+            icon={Sparkles}
+            defaultOpen={false}
+            lazyContent
+          >
+            {!homePage ? (
+              <p role="alert" className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-(--theme-text)">
+                رکورد سئوی صفحهٔ اصلی پیدا نشد.
+              </p>
+            ) : (
+              <div className="space-y-4">
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <label className="space-y-1.5 text-xs font-semibold text-(--theme-text)">
+                    عنوان SEO صفحهٔ اصلی (فارسی)
+                    <input
+                      value={homePage.meta_title || ''}
+                      onChange={(event) => setHomePage({ ...homePage, meta_title: event.target.value })}
+                      className="w-full rounded-xl border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text)"
+                    />
+                  </label>
+                  <label className="space-y-1.5 text-xs font-semibold text-(--theme-text)">
+                    Homepage SEO title (English)
+                    <input
+                      dir="ltr"
+                      value={homePage.meta_title_en || ''}
+                      onChange={(event) => setHomePage({ ...homePage, meta_title_en: event.target.value })}
+                      className="w-full rounded-xl border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text)"
+                    />
+                  </label>
+                  <label className="space-y-1.5 text-xs font-semibold text-(--theme-text)">
+                    توضیحات SEO صفحهٔ اصلی (فارسی)
+                    <textarea
+                      rows={3}
+                      value={homePage.meta_description || ''}
+                      onChange={(event) => setHomePage({ ...homePage, meta_description: event.target.value })}
+                      className="w-full rounded-xl border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text)"
+                    />
+                  </label>
+                  <label className="space-y-1.5 text-xs font-semibold text-(--theme-text)">
+                    Homepage SEO description (English)
+                    <textarea
+                      dir="ltr"
+                      rows={3}
+                      value={homePage.meta_description_en || ''}
+                      onChange={(event) => setHomePage({ ...homePage, meta_description_en: event.target.value })}
+                      className="w-full rounded-xl border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text)"
+                    />
+                  </label>
+                </div>
+                <MediaUrlField
+                  label="تصویر اشتراک‌گذاری صفحهٔ اصلی"
+                  value={homePage.meta_image || ''}
+                  onChange={(url) => setHomePage({ ...homePage, meta_image: url })}
+                  folder="pages"
+                  accept=".jpg,.jpeg,.png,.webp,.gif"
+                />
+                <label className="block space-y-1.5 text-xs font-semibold text-(--theme-text)">
+                  Canonical URL صفحهٔ اصلی (اختیاری)
+                  <input
+                    dir="ltr"
+                    value={homePage.canonical_url || ''}
+                    onChange={(event) => setHomePage({ ...homePage, canonical_url: event.target.value })}
+                    placeholder="/"
+                    className="w-full rounded-xl border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text)"
+                  />
+                </label>
+                <div className="flex justify-end">
+                  <button
+                    type="button"
+                    disabled={savingHomeSeo}
+                    onClick={() => { void saveHomeSeo(); }}
+                    className="inline-flex items-center gap-2 rounded-xl bg-(--theme-btn-bg) px-4 py-2.5 text-xs font-bold text-(--theme-btn-text) disabled:opacity-60"
+                  >
+                    <Save className="h-4 w-4" />
+                    {savingHomeSeo ? 'در حال ذخیره...' : 'ذخیرهٔ سئوی صفحهٔ اصلی'}
+                  </button>
+                </div>
+              </div>
+            )}
+          </CollapsibleThemeCard>
           <CollapsibleThemeCard
             title="تنظیمات و محتوای سکشن‌های خانه"
             description="برای هر سکشن متن، ظاهر، وضعیت نمایش، منبع و تعداد رکوردها را تنظیم کنید."

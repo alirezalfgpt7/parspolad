@@ -41,8 +41,12 @@ it('provides fillable-field metadata and CRUD for generic CMS resources', functi
 
     expect(collect($resources)->pluck('key'))
         ->not->toContain('articles', 'machinery', 'products');
+    expect(collect($resources)->pluck('key'))->not->toContain('pages');
     expect(collect($resources)->pluck('key'))
         ->toContain('article-categories', 'machinery-categories');
+    $this->withToken($token)->getJson('/api/v1/admin/content-resources?resource=pages')
+        ->assertOk()
+        ->assertJsonCount(0, 'data');
     $this->withToken($token)->getJson('/api/v1/admin/content-resources?resource=articles')
         ->assertOk()
         ->assertJsonPath('data.0.key', 'articles');

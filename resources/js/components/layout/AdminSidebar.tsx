@@ -80,10 +80,7 @@ export const adminNavGroups: AdminNavGroup[] = [
       { to: '/admin/articles', label_fa: 'اخبار و مقالات', label_en: 'News & Articles', icon: Newspaper },
       { to: '/admin/faqs', label_fa: 'سوالات متداول', label_en: 'FAQs', icon: HelpCircle },
       { to: '/admin/albums', label_fa: 'آلبوم تصاویر', label_en: 'Photo Albums', icon: Images },
-      { to: '/admin/content', label_fa: 'صفحات و مدیریت محتوای سایت', label_en: 'Pages & Site Content', icon: FileText },
-      { to: '/admin/content-records', label_fa: 'مقادیر فیلدهای پویا', label_en: 'Dynamic Field Values', icon: Files },
       { to: '/admin/organization', label_fa: 'ساختار سازمانی و شرکا', label_en: 'Org & Partners', icon: Building2 },
-      { to: '/admin/data-transfer', label_fa: 'ورود و خروج اکسل', label_en: 'Excel Data Transfer', icon: ArrowLeftRight },
     ],
   },
   {
@@ -92,6 +89,9 @@ export const adminNavGroups: AdminNavGroup[] = [
     label_en: 'Website configuration',
     icon: Palette,
     items: [
+      { to: '/admin/content', label_fa: 'صفحات و مدیریت محتوای سایت', label_en: 'Pages & Site Content', icon: FileText },
+      { to: '/admin/content-records', label_fa: 'مقادیر فیلدهای پویا', label_en: 'Dynamic Field Values', icon: Files },
+      { to: '/admin/data-transfer', label_fa: 'ورود و خروج اکسل', label_en: 'Excel Data Transfer', icon: ArrowLeftRight },
       { to: '/admin/slider', label_fa: 'اسلایدر صفحه اول', label_en: 'Hero Slider', icon: Sliders },
       { to: '/admin/menus', label_fa: 'منو و مگامنو', label_en: 'Menus & Mega Menu', icon: Layers },
       { to: '/admin/themes', label_fa: 'تم و رنگ‌بندی صفحات', label_en: 'Themes & Colors', icon: Palette },
@@ -646,14 +646,13 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
               type="button"
               onClick={() => setSidebarSettingsOpen((open) => !open)}
               className="admin-sidebar-footer-action"
-              title={mini ? (language === 'fa' ? 'تنظیمات تم و سایدبار' : 'Theme and sidebar settings') : undefined}
+              title={language === 'fa' ? 'تنظیمات تم و سایدبار' : 'Theme and sidebar settings'}
               aria-label={language === 'fa' ? 'تنظیمات تم و سایدبار' : 'Theme and sidebar settings'}
               aria-haspopup="menu"
               aria-expanded={sidebarSettingsOpen}
               aria-controls="admin-sidebar-settings"
             >
               <Settings className="h-4 w-4 shrink-0" />
-              {!mini && <span>{language === 'fa' ? 'تنظیمات تم و سایدبار' : 'Theme & sidebar'}</span>}
             </button>
             {sidebarSettingsOpen && (
               <div className="admin-sidebar-settings-popover">
@@ -703,11 +702,10 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
             type="button"
             onClick={onLogout}
             className="admin-sidebar-footer-action admin-sidebar-logout"
-            title={mini ? (language === 'fa' ? 'خروج از حساب' : 'Sign out') : undefined}
+            title={language === 'fa' ? 'خروج از حساب' : 'Sign out'}
             aria-label={language === 'fa' ? 'خروج از حساب' : 'Sign out'}
           >
             <LogOut className="h-4 w-4 shrink-0" />
-            {!mini && <span>{language === 'fa' ? 'خروج از حساب' : 'Sign out'}</span>}
           </button>
         </div>
       </div>

@@ -2,8 +2,9 @@
 
 namespace App\Http\Requests\AdminContent;
 
-use App\Models\Department;
 use App\Models\ContentCategory;
+use App\Models\Department;
+use App\Models\TeamMember;
 use App\Support\AdminContentRegistry;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -116,6 +117,75 @@ abstract class AdminContentRecordRequest extends FormRequest
         // Apply organization-specific hierarchy, boundary, and format constraints.
         if ($resource === 'departments') {
             $rules['parent_id'][] = Rule::exists('departments', 'id')->whereNull('deleted_at');
+            $rules['parent_id'][] = function (string $attribute, mixed $value, \Closure $fail): void {
+                $currentDepartment = $this->route('id')
+                    ? Department::query()->find($this->route('id'))
+                    : null;
+                $chartPosition = $this->input('chart_position', $currentDepartment?->chart_position ?? 'department');
+
+                if ($value === null || $value === '') {
+                    if ($chartPosition === 'ceo_assistant') {
+                        $fail('جایگاه دستیار باید مستقیماً زیرمجموعهٔ مدیریت عامل باشد.');
+                    }
+
+                    return;
+                }
+
+                if (Department::query()->whereKey($value)->where('chart_position', 'ceo_assistant')->exists()) {
+                    $fail('جایگاه دستیار مدیرعامل نمی‌تواند واحد بالادستی باشد.');
+                }
+
+                if ($chartPosition === 'ceo_assistant') {
+                    $ceoId = Department::query()
+                        ->where('source_key', 'source-chart-ceo')
+                        ->value('id');
+
+                    if ($ceoId === null || (int) $value !== (int) $ceoId) {
+                        $fail('جایگاه دستیار باید مستقیماً زیرمجموعهٔ مدیریت عامل باشد.');
+                    }
+                }
+            };
+            $rules['chart_position'][] = Rule::in(['department', 'ceo_assistant']);
+            $rules['chart_position'][] = function (string $attribute, mixed $value, \Closure $fail): void {
+                if ($value !== 'ceo_assistant') {
+                    return;
+                }
+
+                $ceoId = Department::query()
+                    ->where('source_key', 'source-chart-ceo')
+                    ->value('id');
+                $currentDepartment = $this->route('id')
+                    ? Department::query()->find($this->route('id'))
+                    : null;
+                $parentId = $this->input('parent_id', $currentDepartment?->parent_id);
+
+                if ($ceoId === null || (int) $parentId !== (int) $ceoId) {
+                    $fail('جایگاه دستیار باید مستقیماً زیرمجموعهٔ مدیریت عامل باشد.');
+                }
+
+                if (
+                    $currentDepartment !== null
+                    && $currentDepartment->children()->exists()
+                ) {
+                    $fail('واحد دارای زیرمجموعه را نمی‌توان به جایگاه دستیار تبدیل کرد.');
+                }
+            };
+            $rules['head_member_id'][] = function (string $attribute, mixed $value, \Closure $fail): void {
+                if ($value === null || $value === '') {
+                    return;
+                }
+
+                $departmentId = $this->route('id');
+                if (
+                    $departmentId === null
+                    || ! TeamMember::query()
+                        ->whereKey($value)
+                        ->where('department_id', (int) $departmentId)
+                        ->exists()
+                ) {
+                    $fail('مدیر باید از اعضای همان واحد سازمانی انتخاب شود.');
+                }
+            };
             $rules['color'][] = 'regex:/^#[0-9a-fA-F]{6}$/';
             $rules['member_count'][] = 'min:0';
             $rules['sort_order'][] = 'min:0';

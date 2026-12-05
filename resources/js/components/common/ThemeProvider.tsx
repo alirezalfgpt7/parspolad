@@ -291,6 +291,20 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         : location.pathname === '/login' || location.pathname === '/register'
           ? appearance.font_login_heading
           : appearance.font_site_heading;
+    const activeBodySize = isLanding
+      ? appearance.font_size_landing
+      : location.pathname.startsWith('/admin')
+        ? appearance.font_size_admin
+        : location.pathname === '/login' || location.pathname === '/register'
+          ? appearance.font_size_login
+          : appearance.font_size_site;
+    const activeHeadingSize = isLanding
+      ? appearance.font_size_landing_heading
+      : location.pathname.startsWith('/admin')
+        ? appearance.font_size_admin_heading
+        : location.pathname === '/login' || location.pathname === '/register'
+          ? appearance.font_size_login_heading
+          : appearance.font_size_site_heading;
 
     root.style.setProperty('--font-active', FONT_CSS_MAP[activeBodyKey] || FONT_CSS_MAP.vazirmatn);
     root.style.setProperty('--font-heading', FONT_CSS_MAP[activeHeadingKey] || FONT_CSS_MAP.vazirmatn);
@@ -300,8 +314,19 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     root.style.setProperty('--font-login-heading', FONT_CSS_MAP[appearance.font_login_heading] || FONT_CSS_MAP.vazirmatn);
     root.style.setProperty('--font-admin', FONT_CSS_MAP[appearance.font_admin] || FONT_CSS_MAP.vazirmatn);
     root.style.setProperty('--font-admin-heading', FONT_CSS_MAP[appearance.font_admin_heading] || FONT_CSS_MAP.vazirmatn);
-    const clampedSize = Math.min(20, Math.max(13, Number(appearance.base_font_size) || 16));
-    root.style.setProperty('--font-size-base', `${clampedSize}px`);
+    root.style.setProperty('--font-sidebar-simple', FONT_CSS_MAP[appearance.font_sidebar_simple] || FONT_CSS_MAP.vazirmatn);
+    root.style.setProperty('--font-sidebar-advanced', FONT_CSS_MAP[appearance.font_sidebar_advanced] || FONT_CSS_MAP.vazirmatn);
+    const resolveFontSize = (value: number, fallback: number, max = 48) => (
+      `${Math.min(max, Math.max(10, Number(value) || fallback))}px`
+    );
+    root.style.setProperty('--font-size-base', resolveFontSize(activeBodySize, appearance.base_font_size));
+    root.style.setProperty('--font-size-heading', resolveFontSize(activeHeadingSize, 24));
+    root.style.setProperty('--font-size-admin-heading', resolveFontSize(appearance.font_size_admin_heading, 20));
+    root.style.setProperty('--font-size-login-heading', resolveFontSize(appearance.font_size_login_heading, 24));
+    root.style.setProperty('--font-size-navbar', resolveFontSize(appearance.font_size_navbar, 14, 24));
+    root.style.setProperty('--font-size-footer', resolveFontSize(appearance.font_size_footer, 13, 24));
+    root.style.setProperty('--font-size-sidebar-simple', resolveFontSize(appearance.font_size_sidebar_simple, 13, 24));
+    root.style.setProperty('--font-size-sidebar-advanced', resolveFontSize(appearance.font_size_sidebar_advanced, 13, 24));
   }, [
     bootstrap,
     candidateTheme,

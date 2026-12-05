@@ -232,9 +232,6 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
           />
         )}
       </div>
-      <p className="text-[10px] leading-5 text-(--theme-text-muted)">
-        از فهرست برای ساخت تیتر استفاده کنید؛ محتوای چسبانده‌شده پیش از ثبت پاک‌سازی می‌شود.
-      </p>
     </div>
   );
 };

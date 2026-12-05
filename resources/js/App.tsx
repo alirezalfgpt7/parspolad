@@ -34,6 +34,7 @@ const MachineryAdminPage = lazy(() => import('./pages/admin/MachineryAdminPage.t
 const ArticlesAdminPage = lazy(() => import('./pages/admin/ArticlesAdminPage.tsx').then((module) => ({ default: module.ArticlesAdminPage })));
 const NewsPage = lazy(() => import('./pages/public/NewsPage.tsx').then((module) => ({ default: module.NewsPage })));
 const OrgChartPage = lazy(() => import('./pages/public/OrgChartPage.tsx').then((module) => ({ default: module.OrgChartPage })));
+const OrgTeamPage = lazy(() => import('./pages/public/OrgTeamPage.tsx').then((module) => ({ default: module.OrgTeamPage })));
 const ProductsPage = lazy(() => import('./pages/public/ProductsPage.tsx').then((module) => ({ default: module.ProductsPage })));
 const ProductDetailPage = lazy(() => import('./pages/public/ProductDetailPage.tsx').then((module) => ({ default: module.ProductDetailPage })));
 const ProjectDetailPage = lazy(() => import('./pages/public/ProjectDetailPage.tsx').then((module) => ({ default: module.ProjectDetailPage })));
@@ -116,6 +117,7 @@ export default function App() {
           <Routes>
             <Route element={<PublicLayout />}>
               <Route path="/" element={<HomePage />} />
+              <Route path="/home" element={<Navigate to="/" replace />} />
               <Route path="/about" element={<AboutPage />} />
               <Route path="/machinery" element={<MachineryPage />} />
               <Route path="/services" element={<ServicesPage />} />
@@ -127,6 +129,7 @@ export default function App() {
               <Route path="/licenses" element={<LicensesPage />} />
               <Route path="/contracts-licenses" element={<Navigate to="/contracts" replace />} />
               <Route path="/org-chart" element={<OrgChartPage />} />
+              <Route path="/org-team" element={<OrgTeamPage />} />
               <Route path="/news" element={<NewsPage />} />
               <Route path="/news/:slug" element={<NewsPage />} />
               <Route path="/albums" element={<PhotoAlbumsPage />} />

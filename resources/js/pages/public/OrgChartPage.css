@@ -1,0 +1,332 @@
+.org-chart-content {
+  position: relative;
+  min-width: 0;
+}
+
+.org-chart-scroll {
+  overflow-x: auto;
+  min-width: 0;
+  direction: ltr;
+  padding: 1rem 0.25rem 1.25rem;
+  scrollbar-color: color-mix(in srgb, var(--theme-primary) 38%, transparent) transparent;
+}
+
+.org-chart-tree {
+  --org-chart-connector-color: color-mix(in srgb, var(--theme-primary) 65%, var(--theme-border-strong));
+  --org-chart-node-width: clamp(10rem, 14vw, 12rem);
+  --org-chart-node-half: clamp(5rem, 7vw, 6rem);
+  --org-chart-node-height: 5rem;
+  display: flex;
+  width: max-content;
+  min-width: 100%;
+  flex-direction: column;
+  align-items: center;
+  direction: rtl;
+}
+
+.org-chart-level {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  gap: 0.75rem;
+  padding: 1.5rem 0.75rem 0;
+}
+
+.org-chart-level--root {
+  padding-top: 0;
+}
+
+.org-chart-level--children::before {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: calc(0.75rem + var(--org-chart-node-half));
+  height: 2px;
+  background: var(--org-chart-connector-color);
+  content: "";
+}
+
+.org-chart-level--children[data-single="true"]::before {
+  inset-inline-start: 50%;
+  inset-inline-end: auto;
+  width: 2px;
+}
+
+.org-chart-level-item {
+  position: relative;
+  flex: 0 0 var(--org-chart-node-width);
+  width: var(--org-chart-node-width);
+}
+
+.org-chart-level-item--ceo {
+  flex-basis: calc(var(--org-chart-node-width) * 3 + 1.5rem);
+  width: calc(var(--org-chart-node-width) * 3 + 1.5rem);
+}
+
+.org-chart-ceo-layout {
+  position: relative;
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.5rem;
+}
+
+.org-chart-ceo-core {
+  width: var(--org-chart-node-width);
+}
+
+.org-chart-ceo-assistant-row {
+  position: relative;
+  display: grid;
+  width: 100%;
+  grid-template-columns: repeat(3, var(--org-chart-node-width));
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.org-chart-ceo-assistant-row::before {
+  position: absolute;
+  inset-inline: var(--org-chart-node-half);
+  top: 50%;
+  height: 2px;
+  background: var(--org-chart-connector-color);
+  content: "";
+}
+
+.org-chart-ceo-assistant-row::after {
+  position: absolute;
+  inset-inline-start: calc(50% - 1px);
+  top: -1.5rem;
+  bottom: 0;
+  width: 2px;
+  background: var(--org-chart-connector-color);
+  content: "";
+}
+
+.org-chart-ceo-assistant-junction {
+  grid-column: 2;
+  grid-row: 1;
+  min-height: var(--org-chart-node-height);
+}
+
+.org-chart-ceo-assistants {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+.org-chart-level--children .org-chart-level-item::before {
+  position: absolute;
+  inset-block-start: -1.5rem;
+  inset-inline-start: calc(50% - 1px);
+  width: 2px;
+  height: 1.5rem;
+  background: var(--org-chart-connector-color);
+  content: "";
+}
+
+.org-chart-row-connector {
+  width: 2px;
+  height: calc(1.5rem + 2px);
+  flex: 0 0 calc(1.5rem + 2px);
+  margin-block: -1px;
+  background: var(--org-chart-connector-color);
+}
+
+.org-chart-subunit-list {
+  position: relative;
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  padding-top: 1rem;
+}
+
+.org-chart-subunit-list::before {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: calc(50% - 1px);
+  width: 2px;
+  background: var(--org-chart-connector-color);
+  content: "";
+}
+
+.org-chart-person-card {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  height: var(--org-chart-node-height);
+  min-height: var(--org-chart-node-height);
+  width: 100%;
+  align-items: center;
+  gap: 0.45rem;
+  overflow: hidden;
+  border: 1px solid rgb(255 255 255 / 28%);
+  border-radius: 0.7rem;
+  padding: 0.3rem;
+  box-shadow: 0 8px 18px rgb(15 23 42 / 18%), inset 0 1px rgb(255 255 255 / 20%);
+  text-align: start;
+  transition: transform 180ms ease, box-shadow 180ms ease, filter 180ms ease;
+}
+
+.org-chart-role-card {
+  justify-content: flex-start;
+  padding: 0.3rem;
+  text-align: start;
+}
+
+.org-chart-role-title {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 0.72rem;
+  font-weight: 800;
+  line-height: 1.45;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.org-chart-person-card[data-selected="true"] {
+  outline: 2px solid rgb(255 255 255 / 90%);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--theme-primary) 45%, transparent), 0 8px 18px rgb(15 23 42 / 20%);
+}
+
+.org-chart-person-card:focus-visible {
+  outline: 3px solid var(--theme-primary);
+  outline-offset: 3px;
+}
+
+.org-chart-person-card:hover {
+  z-index: 1;
+  transform: translateY(-2px);
+  box-shadow: 0 12px 24px rgb(15 23 42 / 22%), inset 0 1px rgb(255 255 255 / 24%);
+  filter: saturate(1.08);
+}
+
+.org-chart-person-card[data-depth="0"] {
+  background: linear-gradient(135deg, #f8c531, #e6a900);
+  color: #172033;
+}
+
+.org-chart-person-card[data-depth="1"] {
+  background: linear-gradient(135deg, #7ab84d, #4f9638);
+  color: #fff;
+}
+
+.org-chart-person-card[data-depth="2"] {
+  background: linear-gradient(135deg, #5684d2, #315fae);
+  color: #fff;
+}
+
+.org-chart-person-card[data-depth="3"] {
+  background: linear-gradient(135deg, #f38a42, #e5661b);
+  color: #fff;
+}
+
+.org-chart-person-avatar {
+  display: grid;
+  width: 2.25rem;
+  height: 2.25rem;
+  flex: 0 0 2.25rem;
+  place-items: center;
+  overflow: hidden;
+  border: 2px solid rgb(255 255 255 / 85%);
+  border-radius: 9999px;
+  background: rgb(255 255 255 / 24%);
+  color: inherit;
+  font-size: 0.9rem;
+  font-weight: 800;
+  object-fit: cover;
+}
+
+.org-chart-person-copy {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.org-chart-person-unit {
+  overflow: hidden;
+  color: inherit;
+  font-size: 0.52rem;
+  font-weight: 700;
+  opacity: 0.82;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.org-chart-person-role {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 0.62rem;
+  font-weight: 800;
+  line-height: 1.4;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.org-chart-person-name {
+  display: -webkit-box;
+  overflow: hidden;
+  border-radius: 0.35rem;
+  background: rgb(255 255 255 / 90%);
+  padding: 0.15rem 0.25rem;
+  color: #172033;
+  font-size: 0.58rem;
+  font-weight: 700;
+  line-height: 1.3;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.org-chart-detail-panel {
+  position: absolute;
+  z-index: 10;
+  inset-block-start: 0.75rem;
+  inset-inline-start: 0.75rem;
+  width: min(20rem, calc(100% - 1.5rem));
+  min-width: 0;
+  align-self: start;
+  overflow: visible;
+  border: 1px solid var(--theme-card-border);
+  border-radius: 1rem;
+  background: var(--theme-card-surface);
+  box-shadow: var(--theme-card-shadow);
+  backdrop-filter: blur(12px);
+  animation: org-chart-detail-enter 180ms ease-out both;
+}
+
+@keyframes org-chart-detail-enter {
+  from {
+    opacity: 0;
+    transform: translateX(0.5rem);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .org-chart-person-card,
+  .org-chart-detail-panel {
+    transition: none;
+    animation: none;
+  }
+}
+
+@media (max-width: 40rem) {
+  .org-chart-detail-panel {
+    inset-block-start: 0.5rem;
+    inset-inline-start: 0.5rem;
+    width: min(18rem, calc(100% - 1rem));
+  }
+}

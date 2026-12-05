@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, useLocation } from 'react-router-dom';
 import { ChevronDown, ChevronLeft, Globe, LayoutDashboard, LogOut, Search, UserRound, X } from 'lucide-react';
@@ -26,6 +26,25 @@ export const PublicNavbar: React.FC = () => {
   const [expandedMobileMenuId, setExpandedMobileMenuId] = useState<number | null>(null);
   const [mobileSearch, setMobileSearch] = useState('');
   const [scrolled, setScrolled] = useState(false);
+  const megaMenuCloseTimer = useRef<number | null>(null);
+
+  const cancelMegaMenuClose = () => {
+    if (megaMenuCloseTimer.current !== null) {
+      window.clearTimeout(megaMenuCloseTimer.current);
+      megaMenuCloseTimer.current = null;
+    }
+  };
+
+  const scheduleMegaMenuClose = () => {
+    cancelMegaMenuClose();
+    megaMenuCloseTimer.current = window.setTimeout(() => {
+      setActiveMegaId(null);
+      setActiveMegaChildId(null);
+      megaMenuCloseTimer.current = null;
+    }, 160);
+  };
+
+  useEffect(() => () => cancelMegaMenuClose(), []);
 
   useEffect(() => {
     const updateScrolledState = () => {
@@ -128,10 +147,7 @@ export const PublicNavbar: React.FC = () => {
   return (
     <>
     <header
-      onMouseLeave={() => {
-        setActiveMegaId(null);
-        setActiveMegaChildId(null);
-      }}
+      onMouseLeave={scheduleMegaMenuClose}
       style={{ color: 'var(--theme-header-text)' }}
       data-scrolled={scrolled}
       className={`public-navbar ${pathname === '/' ? 'public-navbar--landing' : ''} transition-[background-color,box-shadow,backdrop-filter] duration-300 ${
@@ -181,6 +197,7 @@ export const PublicNavbar: React.FC = () => {
               <div
                 key={item.id}
                 onMouseEnter={() => {
+                  cancelMegaMenuClose();
                   setActiveMegaId(hasChildren ? item.id : null);
                   setActiveMegaChildId(null);
                 }}
@@ -189,6 +206,7 @@ export const PublicNavbar: React.FC = () => {
                 <EffectNavLink
                   to={item.url}
                   onFocus={() => {
+                    cancelMegaMenuClose();
                     setActiveMegaId(hasChildren ? item.id : null);
                     setActiveMegaChildId(null);
                   }}
@@ -261,12 +279,13 @@ export const PublicNavbar: React.FC = () => {
             backdropFilter: 'saturate(170%) blur(16px)',
             WebkitBackdropFilter: 'saturate(170%) blur(16px)',
           }}
-          className="theme-popover effect-dropdown-enter absolute left-1/2 top-full z-50 hidden w-[calc(100%-2rem)] max-w-5xl -translate-x-1/2 overflow-hidden rounded-b-2xl border-x border-y border-(--theme-header-border) text-(--theme-text) shadow-xl lg:block"
+          onMouseEnter={cancelMegaMenuClose}
+          className="theme-popover effect-dropdown-enter absolute left-1/2 top-full z-50 hidden w-[calc(100%-2rem)] max-w-3xl -translate-x-1/2 overflow-hidden rounded-b-2xl border-x border-y border-(--theme-header-border) text-(--theme-text) shadow-xl lg:block"
         >
-          <div className="mx-auto grid max-w-5xl gap-3 px-3 py-3 sm:px-4 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)] lg:gap-4">
+          <div className="mx-auto grid max-w-3xl gap-3 px-3 py-3 sm:px-4 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] lg:gap-4">
             <nav
               aria-label={language === 'fa' ? `زیرمنوهای ${activeMegaItem.title_fa}` : `${activeMegaItem.title_en} submenu`}
-              className="grid max-h-52 content-center gap-0.5 overflow-y-auto overscroll-contain pe-1"
+              className="grid max-h-60 content-center justify-items-start gap-0.5 overflow-y-auto overscroll-contain pe-1"
             >
               {activeMegaItem.children.map((child, index) => {
                   const isPreviewed = activeMegaChild?.id === child.id;
@@ -274,11 +293,14 @@ export const PublicNavbar: React.FC = () => {
                   <Link
                     key={child.id}
                     to={child.url}
-                    onClick={() => setActiveMegaId(null)}
+                    onClick={() => {
+                      cancelMegaMenuClose();
+                      setActiveMegaId(null);
+                    }}
                     onMouseEnter={() => setActiveMegaChildId(child.id)}
                     onFocus={() => setActiveMegaChildId(child.id)}
                     aria-current={pathname === child.url ? 'page' : undefined}
-                    className={`effect-dropdown-item group flex min-h-9 items-center gap-2 rounded-lg px-2.5 py-1.5 transition-colors ${
+                    className={`effect-dropdown-item group flex min-h-9 w-fit max-w-full items-center gap-2 rounded-lg px-2.5 py-1.5 transition-colors ${
                       isPreviewed
                         ? 'bg-(--theme-surface-muted) text-(--theme-primary-ink)'
                         : 'text-(--theme-text) hover:bg-(--theme-surface-muted) hover:text-(--theme-primary-ink)'
@@ -290,7 +312,7 @@ export const PublicNavbar: React.FC = () => {
                     }`}>
                       {String(index + 1).padStart(2, '0')}
                     </span>
-                    <span className="min-w-0 flex-1 truncate text-xs font-semibold">
+                    <span className="min-w-0 truncate text-xs font-semibold">
                       {language === 'fa' ? child.title_fa : child.title_en}
                     </span>
                     <ChevronLeft className={`relative z-10 h-3.5 w-3.5 shrink-0 transition-opacity ${isPreviewed ? 'opacity-100' : 'opacity-45'}`} aria-hidden="true" />

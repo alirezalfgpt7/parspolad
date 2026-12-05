@@ -63,7 +63,9 @@ const SYSTEM_PAGE_CARDS: Array<{ key: string; label: string; hasBadge?: boolean;
   { key: 'error_500', label: 'صفحه خطای ۵۰۰ (سرور)', hasCta: true },
 ];
 
-const LOGO_FIELDS: Array<{ key: LogoPlacement; label: string; hint: string }> = [
+type LogoEditorKey = LogoPlacement | 'default_image';
+
+const LOGO_FIELDS: Array<{ key: LogoEditorKey; label: string; hint: string }> = [
   { key: 'navbar', label: 'لوگوی نوبار بالایی (Navbar)', hint: 'نمایش در هدر تمام صفحات عمومی (پشتیبانی از PNG/GIF/MP4)' },
   { key: 'footer', label: 'لوگوی فوتر سایت (Footer)', hint: 'نمایش در ستون معرفی فوتر پایین سایت' },
   { key: 'admin_sidebar', label: 'لوگوی سایدبار پنل مدیریت', hint: 'فقط آرم بالای سایدبار را تغییر می‌دهد؛ تنظیم پیش‌بارگذاری مستقل است.' },
@@ -73,19 +75,30 @@ const LOGO_FIELDS: Array<{ key: LogoPlacement; label: string; hint: string }> = 
   { key: 'about', label: 'آرم متحرک صفحه «درباره ما»', hint: 'نمایش در هدر صفحه درباره ما (مثلاً logo-3d.mp4)' },
   { key: 'favicon', label: 'آیکون تب مرورگر (Favicon)', hint: 'PNG یا GIF کوچک برای تب مرورگر' },
   { key: 'seo_share', label: 'تصویر اشتراک‌گذاری (SEO / OpenGraph)', hint: 'تصویر پیش‌فرض در تلگرام، لینکدین و موتورهای جستجو (PNG/JPG)' },
+  { key: 'default_image', label: 'تصویر پیش‌فرض محتوای بدون تصویر', hint: 'این تصویر جایگزین محتوای فاقد تصویر در تمام صفحات عمومی و مدیریتی است.' },
 ];
 
-const FONT_SLOTS: Array<{ key: keyof Omit<AppearanceSettings, 'base_font_size'>; label: string }> = [
-  { key: 'font_site', label: 'فونت متن کل سایت (Pages Body)' },
-  { key: 'font_site_heading', label: 'فونت تیترها در کل سایت (Headings)' },
-  { key: 'font_landing', label: 'فونت متن صفحه اصلی (Landing)' },
-  { key: 'font_landing_heading', label: 'فونت تیتر صفحه اصلی (Landing H1/H2)' },
-  { key: 'font_login', label: 'فونت صفحات ورود و ثبت‌نام (Login/Register)' },
-  { key: 'font_login_heading', label: 'فونت تیتر صفحه ورود (Login Heading)' },
-  { key: 'font_admin', label: 'فونت متن پنل مدیریت (Admin Body)' },
-  { key: 'font_admin_heading', label: 'فونت تیترهای پنل مدیریت (Admin Headings)' },
-  { key: 'font_navbar', label: 'فونت نوبار بالایی (Navbar)' },
-  { key: 'font_footer', label: 'فونت فوتر پایینی (Footer)' },
+type FontSettingKey = Exclude<keyof AppearanceSettings, `font_size_${string}` | 'base_font_size'>;
+type FontSizeSettingKey = Extract<keyof AppearanceSettings, `font_size_${string}`>;
+
+const FONT_SLOTS: Array<{
+  key: FontSettingKey;
+  sizeKey: FontSizeSettingKey;
+  label: string;
+  description: string;
+}> = [
+  { key: 'font_site', sizeKey: 'font_size_site', label: 'متن صفحات عمومی', description: 'متن اصلی صفحات داخلی سایت' },
+  { key: 'font_site_heading', sizeKey: 'font_size_site_heading', label: 'تیترهای صفحات عمومی', description: 'عنوان‌ها و تیترهای صفحات داخلی' },
+  { key: 'font_landing', sizeKey: 'font_size_landing', label: 'متن صفحهٔ خانه', description: 'متن سکشن‌های صفحهٔ اصلی' },
+  { key: 'font_landing_heading', sizeKey: 'font_size_landing_heading', label: 'تیترهای صفحهٔ خانه', description: 'تیترهای سکشن‌های صفحهٔ اصلی' },
+  { key: 'font_login', sizeKey: 'font_size_login', label: 'متن ورود و ثبت‌نام', description: 'متن فرم‌ها و صفحات احراز هویت' },
+  { key: 'font_login_heading', sizeKey: 'font_size_login_heading', label: 'تیترهای ورود و ثبت‌نام', description: 'عنوان‌های صفحات احراز هویت' },
+  { key: 'font_admin', sizeKey: 'font_size_admin', label: 'متن پنل مدیریت', description: 'متن اصلی صفحه‌های مدیریتی' },
+  { key: 'font_admin_heading', sizeKey: 'font_size_admin_heading', label: 'تیترهای پنل مدیریت', description: 'عنوان‌ها و تیترهای پنل' },
+  { key: 'font_navbar', sizeKey: 'font_size_navbar', label: 'نوبار بالایی سایت', description: 'متن منوی اصلی و سربرگ' },
+  { key: 'font_footer', sizeKey: 'font_size_footer', label: 'فوتر سایت', description: 'متن بخش پایینی صفحات عمومی' },
+  { key: 'font_sidebar_simple', sizeKey: 'font_size_sidebar_simple', label: 'سایدبار سادهٔ پنل', description: 'حالت منوی گروهی و زیرمنوی کناری' },
+  { key: 'font_sidebar_advanced', sizeKey: 'font_size_sidebar_advanced', label: 'سایدبار پیشرفتهٔ پنل', description: 'حالت منوی بازشوندهٔ پنل مدیریت' },
 ];
 
 const TextField: React.FC<{
@@ -120,8 +133,9 @@ export const LoginAppearanceAdminPage: React.FC = () => {
   const [preloaderCfg, setPreloaderCfg] = useState<PreloaderSettings>({ ...DEFAULT_PRELOADER_SETTINGS });
 
   const [previewFlip, setPreviewFlip] = useState<'login' | 'register'>('login');
-  const [selectedLogoKey, setSelectedLogoKey] = useState<LogoPlacement>('navbar');
-  const [selectedSystemPageKey, setSelectedSystemPageKey] = useState(SYSTEM_PAGE_CARDS[0].key);
+  const [selectedLogoKey, setSelectedLogoKey] = useState<LogoEditorKey | ''>('');
+  const [selectedSystemPageKey, setSelectedSystemPageKey] = useState('');
+  const [selectedFontSlot, setSelectedFontSlot] = useState<FontSettingKey | ''>('');
 
   useEffect(() => {
     let active = true;
@@ -583,35 +597,40 @@ export const LoginAppearanceAdminPage: React.FC = () => {
       {tab === 'fonts' && (
         <div className="space-y-6">
           <section className="rounded-2xl border border-(--theme-card-border) bg-(--theme-card-surface) p-5 shadow-(--theme-card-shadow)">
-            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <div className="mb-4 flex flex-wrap items-center gap-3">
               <div className="flex items-center gap-2">
                 <Type className="h-5 w-5 text-(--theme-primary-ink)" />
                 <div>
-                  <h2 className="text-base font-extrabold text-(--theme-text)">مدیریت فونت آفلاین کل بخش‌های برنامه</h2>
-                  <p className="text-xs text-(--theme-text-muted)">تمام ۶ خانواده فونت به‌صورت داخلی (بدون CDN) در سیستم بارگذاری شده‌اند.</p>
+                  <h2 className="text-base font-extrabold text-(--theme-text)">تنظیم فونت و اندازهٔ بخش‌های برنامه</h2>
+                  <p className="text-xs text-(--theme-text-muted)">بخش موردنظر را انتخاب کنید؛ هر تنظیم جداگانه ذخیره و در همان بخش اعمال می‌شود.</p>
                 </div>
               </div>
-              <label className="flex items-center gap-3 rounded-xl border border-(--theme-border) bg-(--theme-surface-muted) px-3 py-2 text-xs font-bold text-(--theme-text)">
-                <span>اندازه پایه متن: {appearanceCfg.base_font_size}px</span>
-                <input
-                  type="range"
-                  min={13}
-                  max={20}
-                  value={appearanceCfg.base_font_size}
-                  onChange={(e) => setAppearanceCfg({ ...appearanceCfg, base_font_size: Number(e.target.value) })}
-                  className="accent-(--theme-primary)"
-                />
-              </label>
             </div>
 
-            <div className="grid gap-4 md:grid-cols-2">
-              {FONT_SLOTS.map((slot) => {
-                const currentKey = appearanceCfg[slot.key];
-                const fontMeta = BUNDLED_FONTS.find((f) => f.key === currentKey) || BUNDLED_FONTS[0];
-                return (
-                  <div key={slot.key} className="rounded-xl border border-(--theme-border) bg-(--theme-surface-muted) p-3.5">
+            <SearchableSelect
+              label="انتخاب بخش برای تنظیم"
+              value={selectedFontSlot}
+              onChange={(value) => setSelectedFontSlot(value as FontSettingKey | '')}
+              options={FONT_SLOTS.map((slot) => ({
+                value: slot.key,
+                label: slot.label,
+                sublabel: slot.description,
+              }))}
+              placeholder="بدون انتخاب"
+              allowClear
+              compact
+              className="max-w-2xl"
+            />
+
+            {FONT_SLOTS.filter((slot) => slot.key === selectedFontSlot).map((slot) => {
+              const currentKey = appearanceCfg[slot.key];
+              const fontMeta = BUNDLED_FONTS.find((font) => font.key === currentKey) || BUNDLED_FONTS[0];
+              const fontSize = appearanceCfg[slot.sizeKey];
+              return (
+                <div key={slot.key} className="mt-4 space-y-4 rounded-xl border border-(--theme-border) bg-(--theme-surface-muted) p-4">
+                  <div className="grid gap-4 lg:grid-cols-2">
                     <SearchableSelect
-                      label={slot.label}
+                      label={`خانوادهٔ فونت · ${slot.label}`}
                       value={currentKey}
                       onChange={(value) => setAppearanceCfg({ ...appearanceCfg, [slot.key]: value as FontFamilyKey })}
                       options={BUNDLED_FONTS.map((font) => ({
@@ -621,16 +640,39 @@ export const LoginAppearanceAdminPage: React.FC = () => {
                       }))}
                       compact
                     />
-                    <p
-                      className="mt-2.5 rounded-lg border border-(--theme-border) bg-(--theme-surface) px-3 py-2 text-sm text-(--theme-text)"
-                      style={{ fontFamily: FONT_CSS_MAP[fontMeta.key] }}
-                    >
-                      {fontMeta.sample} — ۱۲۳۴۵۶۷۸۹۰
-                    </p>
+                    <label className="block space-y-2">
+                      <span className="flex items-center justify-between text-[11px] font-semibold text-(--theme-text-muted)">
+                        <span>اندازهٔ متن</span>
+                        <output className="font-bold text-(--theme-text)">{fontSize}px</output>
+                      </span>
+                      <input
+                        type="range"
+                        min={10}
+                        max={48}
+                        step={1}
+                        value={fontSize}
+                        aria-label={`اندازهٔ فونت · ${slot.label}`}
+                        onChange={(event) => setAppearanceCfg({
+                          ...appearanceCfg,
+                          [slot.sizeKey]: Number(event.target.value),
+                        })}
+                        className="w-full accent-(--theme-primary)"
+                      />
+                      <span className="flex justify-between text-[10px] text-(--theme-text-muted)">
+                        <span>۱۰px</span>
+                        <span>۴۸px</span>
+                      </span>
+                    </label>
                   </div>
-                );
-              })}
-            </div>
+                  <p
+                    className="rounded-lg border border-(--theme-border) bg-(--theme-surface) px-3 py-3 text-(--theme-text)"
+                    style={{ fontFamily: FONT_CSS_MAP[fontMeta.key], fontSize: `${fontSize}px` }}
+                  >
+                    {fontMeta.sample} — ۱۲۳۴۵۶۷۸۹۰
+                  </p>
+                </div>
+              );
+            })}
           </section>
 
         </div>
@@ -639,28 +681,42 @@ export const LoginAppearanceAdminPage: React.FC = () => {
       {/* TAB 3: BRAND LOGOS & ANIMATED FILES */}
       {tab === 'logos' && (
         <section className="space-y-4 rounded-2xl border border-(--theme-card-border) bg-(--theme-card-surface) p-5 shadow-(--theme-card-shadow)">
-          <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3.5 text-xs leading-relaxed text-amber-900 dark:text-amber-200">
-            <strong>پشتیبانی کامل از آرم و فایل‌های متحرک:</strong> برای هر بخش از سایت (نوبار، فوتر، سایدبار پنل، لاگین، ثبت‌نام، پیش‌بارگذاری، صفحه درباره ما و فاوآیکون) می‌توانید تصویر ثابت (PNG/JPG/WEBP) یا فایل متحرک (GIF، MP4، WEBM) را انتخاب کنید. لوگوی پیش‌بارگذاری و سایدبار تنظیم‌های جداگانه دارند؛ برای استفاده از یک لوگو در هر دو بخش، از دکمهٔ «استفاده از این لوگو در سایدبار هم» استفاده کنید.
-          </div>
-
           <SearchableSelect
             label="انتخاب نوع لوگو یا فایل متحرک برای ویرایش"
             value={selectedLogoKey}
-            onChange={(value) => setSelectedLogoKey(value as LogoPlacement)}
+            onChange={(value) => setSelectedLogoKey(value as LogoEditorKey | '')}
             options={LOGO_FIELDS.map((field) => ({ value: field.key, label: field.label }))}
+            placeholder="بدون انتخاب"
+            allowClear
             compact
             className="max-w-xl"
           />
           {LOGO_FIELDS.filter((field) => field.key === selectedLogoKey).map((field) => (
             <div key={field.key} className="space-y-2 rounded-xl border border-(--theme-border) bg-(--theme-surface-muted) p-4">
-              <MediaUrlField
-                label={field.label}
-                value={logosCfg[field.key]}
-                onChange={(url) => setLogosCfg({ ...logosCfg, [field.key]: url })}
-                folder="logos"
-                showAnimatedPresets
-                hint={field.hint}
-              />
+              {field.key === 'default_image' ? (
+                <MediaUrlField
+                  label={field.label}
+                  value={siteSettings?.media?.default_image_url || DEFAULT_SITE_IMAGE_URL}
+                  onChange={(url) => {
+                    setSiteSettings((current) => current ? {
+                      ...current,
+                      media: { ...current.media, default_image_url: url },
+                    } : current);
+                  }}
+                  folder="default-images"
+                  placeholder={DEFAULT_SITE_IMAGE_URL}
+                  hint={field.hint}
+                />
+              ) : (
+                <MediaUrlField
+                  label={field.label}
+                  value={logosCfg[field.key]}
+                  onChange={(url) => setLogosCfg({ ...logosCfg, [field.key]: url })}
+                  folder="logos"
+                  showAnimatedPresets
+                  hint={field.hint}
+                />
+              )}
               {field.key === 'preloader' && logosCfg.preloader && logosCfg.preloader !== logosCfg.admin_sidebar && (
                 <button
                   type="button"
@@ -673,22 +729,6 @@ export const LoginAppearanceAdminPage: React.FC = () => {
             </div>
           ))}
 
-          <div className="grid gap-3 rounded-xl border border-(--theme-border) bg-(--theme-surface-muted) p-4 sm:grid-cols-2">
-            <MediaUrlField
-              label="تصویر پیش‌فرض محتوای بدون تصویر"
-              value={siteSettings?.media?.default_image_url || DEFAULT_SITE_IMAGE_URL}
-              onChange={(url) => {
-                if (!siteSettings) return;
-                setSiteSettings({
-                  ...siteSettings,
-                  media: { ...siteSettings.media, default_image_url: url },
-                });
-              }}
-              folder="default-images"
-              placeholder={DEFAULT_SITE_IMAGE_URL}
-              hint="این تصویر جایگزین محتوای فاقد تصویر در تمام صفحات عمومی و مدیریتی است."
-            />
-          </div>
           <div className="flex justify-end">
             <button
               type="button"
@@ -715,6 +755,8 @@ export const LoginAppearanceAdminPage: React.FC = () => {
                 value={selectedSystemPageKey}
                 onChange={setSelectedSystemPageKey}
                 options={SYSTEM_PAGE_CARDS.map((card) => ({ value: card.key, label: card.label }))}
+                placeholder="بدون انتخاب"
+                allowClear
                 compact
                 className="max-w-xl"
               />

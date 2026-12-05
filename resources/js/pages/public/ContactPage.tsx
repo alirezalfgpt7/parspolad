@@ -175,8 +175,7 @@ export const ContactPage: React.FC = () => {
   const [captchaRefreshToken, setCaptchaRefreshToken] = useState(0);
   const [messageType, setMessageType] = useState<'contact' | 'ticket'>('contact');
   const [trackingNumber, setTrackingNumber] = useState('');
-  const [mapVisible, setMapVisible] = useState(false);
-  const [mapStatus, setMapStatus] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');
+  const [mapStatus, setMapStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   const [mapRetryCount, setMapRetryCount] = useState(0);
   const mapRef = useRef<HTMLDivElement>(null);
 
@@ -198,7 +197,7 @@ export const ContactPage: React.FC = () => {
   };
 
   useEffect(() => {
-    if (!mapVisible || !mapRef.current) return undefined;
+    if (!mapRef.current) return undefined;
 
     let cancelled = false;
     let map: import('leaflet').Map | null = null;
@@ -260,7 +259,7 @@ export const ContactPage: React.FC = () => {
       cancelled = true;
       map?.remove();
     };
-  }, [bootstrap, language, mapRetryCount, mapVisible]);
+  }, [bootstrap, language, mapRetryCount]);
 
   const onSubmit = async (data: ContactFormValues) => {
     try {
@@ -403,25 +402,20 @@ export const ContactPage: React.FC = () => {
                     <p className="mt-3 text-sm font-bold text-(--theme-text)">
                       {mapStatus === 'loading'
                         ? 'در حال بارگیری نقشه...'
-                        : mapStatus === 'error'
-                          ? 'بارگیری نقشه ناموفق بود.'
-                          : 'نقشه به‌صورت خودکار بارگیری نمی‌شود.'}
+                        : 'بارگیری نقشه ناموفق بود.'}
                     </p>
                     <p className="mt-2 text-xs leading-6 text-(--theme-text-muted)">
                       {mapStatus === 'error'
                         ? 'اتصال به سرویس نقشه برقرار نشد؛ می‌توانید دوباره تلاش کنید.'
-                        : 'برای حفظ حریم خصوصی، نقشه و کاشی‌های آن فقط با درخواست شما از OpenStreetMap بارگیری می‌شوند.'}
+                        : 'موقعیت کارخانه و دفتر مرکزی روی نقشه نمایش داده می‌شود.'}
                     </p>
-                    {mapStatus !== 'loading' && (
+                    {mapStatus === 'error' && (
                       <button
                         type="button"
-                        onClick={() => {
-                          setMapVisible(true);
-                          setMapRetryCount((count) => count + 1);
-                        }}
+                        onClick={() => setMapRetryCount((count) => count + 1)}
                         className="mt-4 rounded-xl bg-(--theme-btn-bg) px-4 py-2.5 text-xs font-bold text-(--theme-btn-text) transition hover:bg-(--theme-btn-hover)"
                       >
-                        {mapStatus === 'error' ? 'تلاش دوباره' : 'بارگیری نقشه'}
+                        تلاش دوباره
                       </button>
                     )}
                   </div>

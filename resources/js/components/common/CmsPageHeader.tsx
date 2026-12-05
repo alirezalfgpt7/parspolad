@@ -20,6 +20,7 @@ interface CmsPageHeaderProps {
   typography?: CmsPageTypographyOverrides;
   titleClassName?: string;
   showIconOnMobile?: boolean;
+  previewContent?: React.ReactNode;
 }
 
 export const CmsPageHeader: React.FC<CmsPageHeaderProps> = ({
@@ -31,6 +32,7 @@ export const CmsPageHeader: React.FC<CmsPageHeaderProps> = ({
   typography = {},
   titleClassName = 'text-3xl font-extrabold',
   showIconOnMobile = false,
+  previewContent,
 }) => {
   const resolvedTypography = resolveCmsPageTypography(settings, typography);
   const brandBoxStyle = {
@@ -43,7 +45,8 @@ export const CmsPageHeader: React.FC<CmsPageHeaderProps> = ({
   };
   const hasVisibleText = (settings.show_badge && Boolean(badge))
     || settings.show_title
-    || (settings.show_subtitle && Boolean(subtitle));
+    || (settings.show_subtitle && Boolean(subtitle))
+    || Boolean(previewContent);
   const verticalOffset = settings.content_alignment === 'center'
     ? (settings.padding_bottom - settings.padding_top) / 2
     : 0;
@@ -133,6 +136,7 @@ export const CmsPageHeader: React.FC<CmsPageHeaderProps> = ({
                     {subtitle}
                   </p>
                 )}
+                {previewContent}
               </div>
             )}
           </div>

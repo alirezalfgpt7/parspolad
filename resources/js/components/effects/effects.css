@@ -2143,15 +2143,14 @@
 
 .admin-sidebar-footer-action {
   display: flex;
-  width: 100%;
-  min-height: 2.65rem;
+  width: 2.5rem;
+  min-height: 2.5rem;
   align-items: center;
-  gap: 0.7rem;
+  justify-content: center;
   border-radius: 0.8rem;
-  padding-inline: 0.75rem;
+  padding: 0;
   color: var(--theme-admin-sidebar-muted);
   font-size: 0.72rem;
-  text-align: start;
   transition:
     background-color 180ms ease,
     color 180ms ease,
@@ -2170,18 +2169,24 @@
 }
 
 .admin-sidebar--mini .admin-sidebar-footer-action {
-  justify-content: center;
-  padding-inline: 0;
+  width: 1.6rem;
+  min-height: 2.35rem;
 }
 
 .admin-sidebar-footer-actions {
   display: flex;
-  flex-direction: column;
-  gap: 0.2rem;
+  flex-direction: row;
+  justify-content: center;
+  gap: 0.5rem;
 }
 
 .admin-sidebar-settings-anchor {
   position: relative;
+  flex: 0 0 auto;
+}
+
+.admin-sidebar--mini .admin-sidebar-footer-actions {
+  gap: 0.18rem;
 }
 
 .admin-sidebar-settings-popover {

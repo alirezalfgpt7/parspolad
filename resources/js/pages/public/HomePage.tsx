@@ -20,6 +20,7 @@ export const HomePage: React.FC = () => {
   const { bootstrap, previewPagesConfig, language } = useAppStore();
   const [homeContent, setHomeContent] = useState<HomepageSectionData | null>(null);
   const { page: spotlight } = useCmsPage('home-spotlight');
+  const homePage = bootstrap?.pages.find((page) => page.slug === 'home');
 
   useEffect(() => {
     let active = true;
@@ -126,6 +127,13 @@ export const HomePage: React.FC = () => {
     ? rawSectionVisibility as Record<string, unknown>
     : {};
   const isSectionVisible = (key: string) => sectionVisibility[key] !== false;
+  const homeSeoTitle = language === 'fa'
+    ? homePage?.meta_title || homePage?.title_fa || bootstrap?.seo?.site_title || ''
+    : homePage?.meta_title_en || homePage?.title_en || bootstrap?.seo?.site_title_en || bootstrap?.seo?.site_title || '';
+  const homeSeoDescription = language === 'fa'
+    ? homePage?.meta_description || homePage?.subtitle_fa || bootstrap?.seo?.meta_description
+    : homePage?.meta_description_en || homePage?.meta_description || homePage?.subtitle_en
+      || homePage?.subtitle_fa || bootstrap?.seo?.meta_description_en || bootstrap?.seo?.meta_description;
   const renderBannersAt = (placement: string) => {
     const placedBanners = bannersForHomepagePlacement(banners, placement);
     return isSectionVisible('banners') && placedBanners.length > 0
@@ -170,14 +178,10 @@ export const HomePage: React.FC = () => {
   return (
     <div className="home-page-content">
       <SeoHead
-        title={(language === 'fa' ? bootstrap?.seo?.site_title : bootstrap?.seo?.site_title_en)
-          || bootstrap?.seo?.site_title
-          || ''}
-        description={
-          language === 'fa'
-            ? bootstrap?.seo?.meta_description
-            : bootstrap?.seo?.meta_description_en
-        }
+        title={homeSeoTitle}
+        description={homeSeoDescription}
+        image={homePage?.meta_image || undefined}
+        canonicalUrl={homePage?.canonical_url || undefined}
         language={language}
       />
 

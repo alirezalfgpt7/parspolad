@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useAppStore } from '../../store/useAppStore.ts';
-import { DEFAULT_PRELOADER_SETTINGS } from '../../utils/brandingDefaults.ts';
+import { DEFAULT_PRELOADER_SETTINGS, DEFAULT_SITE_IMAGE_URL } from '../../utils/brandingDefaults.ts';
 import { LoginAppearanceAdminPage } from './LoginAppearanceAdminPage.tsx';
 
 const mocks = vi.hoisted(() => ({
@@ -59,6 +59,38 @@ describe('LoginAppearanceAdminPage', () => {
     });
   });
 
+  it('saves the selected sidebar font and its independent size', async () => {
+    render(<LoginAppearanceAdminPage />);
+
+    fireEvent.click(await screen.findByRole('tab', { name: 'فونت کل بخش‌ها' }));
+    const sectionPicker = screen.getByRole('combobox', { name: 'انتخاب بخش برای تنظیم' });
+    expect(sectionPicker.textContent).toContain('بدون انتخاب');
+    expect(screen.queryByRole('slider', { name: 'اندازهٔ فونت · سایدبار سادهٔ پنل' })).toBeNull();
+
+    fireEvent.click(sectionPicker);
+    fireEvent.click(screen.getByRole('option', { name: /سایدبار سادهٔ پنل/ }));
+    fireEvent.change(screen.getByRole('slider', { name: 'اندازهٔ فونت · سایدبار سادهٔ پنل' }), {
+      target: { value: '17' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'پاک کردن' }));
+    expect(screen.queryByRole('slider', { name: 'اندازهٔ فونت · سایدبار سادهٔ پنل' })).toBeNull();
+    fireEvent.click(sectionPicker);
+    fireEvent.click(screen.getByRole('option', { name: /سایدبار سادهٔ پنل/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'ذخیره و انتشار «فونت‌ها»' }));
+
+    await waitFor(() => {
+      const request = mocks.apiRequest.mock.calls.find(([path, options]) => (
+        path === '/admin/settings' && options?.method === 'PUT'
+      ));
+      expect(request).toBeDefined();
+      const payload = JSON.parse((request?.[1] as RequestInit).body as string) as {
+        appearance: { font_sidebar_simple: string; font_size_sidebar_simple: number };
+      };
+      expect(payload.appearance.font_sidebar_simple).toBe('vazirmatn');
+      expect(payload.appearance.font_size_sidebar_simple).toBe(17);
+    });
+  });
+
   it('starts the three login appearance cards collapsed and removes the large sidebar-logo preview', async () => {
     const { container } = render(<LoginAppearanceAdminPage />);
     await screen.findByText('متون صفحه ورود و احراز هویت دوعاملی (FA / EN)');
@@ -72,6 +104,14 @@ describe('LoginAppearanceAdminPage', () => {
     }
 
     fireEvent.click(screen.getByRole('tab', { name: 'لوگوها و فایل‌های متحرک' }));
+    const logoPicker = screen.getByRole('combobox', { name: 'انتخاب نوع لوگو یا فایل متحرک برای ویرایش' });
+    expect(logoPicker.textContent).toContain('بدون انتخاب');
+    expect(screen.queryByDisplayValue(DEFAULT_SITE_IMAGE_URL)).toBeNull();
+    fireEvent.click(logoPicker);
+    fireEvent.click(screen.getByRole('option', { name: 'تصویر پیش‌فرض محتوای بدون تصویر' }));
+    expect(screen.getByDisplayValue(DEFAULT_SITE_IMAGE_URL)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'پاک کردن' }));
+    expect(screen.queryByDisplayValue(DEFAULT_SITE_IMAGE_URL)).toBeNull();
     expect(container.querySelector('[aria-label="پیش‌نمایش لوگوی سایدبار"]')).toBeNull();
   });
 
@@ -80,6 +120,8 @@ describe('LoginAppearanceAdminPage', () => {
 
     fireEvent.click(await screen.findByRole('tab', { name: 'صفحات سیستمی' }));
     const pageSelector = screen.getByRole('combobox', { name: 'انتخاب صفحه برای ویرایش' });
+    expect(pageSelector.textContent).toContain('بدون انتخاب');
+    expect(screen.queryByLabelText('تیتر (فارسی)')).toBeNull();
     expect(screen.queryByRole('option', { name: 'بخش اسپات‌لایت صفحه اصلی' })).toBeNull();
     expect(screen.queryByLabelText('برچسب محصولات (فارسی)')).toBeNull();
 
@@ -88,6 +130,8 @@ describe('LoginAppearanceAdminPage', () => {
 
     expect(screen.getByLabelText('تیتر (فارسی)')).toBeTruthy();
     expect(screen.queryByLabelText('برچسب محصولات (فارسی)')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'پاک کردن' }));
+    expect(screen.queryByLabelText('تیتر (فارسی)')).toBeNull();
   });
 
   it('preserves homepage settings when resetting the system-page tab', async () => {

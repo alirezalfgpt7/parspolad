@@ -83,6 +83,7 @@ it('migrates the database cache and safely seeds portal content more than once',
     $this->assertDatabaseHas('departments', [
         'source_key' => 'source-chart-board',
         'name_fa' => 'هیئت مدیره',
+        'head_title_fa' => 'هیئت مدیره',
         'parent_id' => null,
     ]);
     $this->assertDatabaseHas('departments', [
@@ -90,20 +91,29 @@ it('migrates the database cache and safely seeds portal content more than once',
         'parent_id' => $ceoDepartmentId,
     ]);
     $this->assertDatabaseHas('departments', [
+        'source_key' => 'source-chart-liner-operations',
+        'name_fa' => 'عملیات رانش لاینر هنگر',
+        'head_title_fa' => 'مدیر عملیات رانش لاینر هنگر',
+    ]);
+    $this->assertDatabaseHas('departments', [
         'source_key' => 'source-chart-ceo',
         'head_name_fa' => 'مهندس پرویز آقایی',
+        'head_title_fa' => 'مدیر عامل',
     ]);
     $this->assertDatabaseHas('departments', [
         'source_key' => 'source-chart-production',
         'head_name_fa' => 'مهندس حمید موسوی',
+        'head_title_fa' => 'مدیر تولید',
     ]);
     $this->assertDatabaseHas('departments', [
         'source_key' => 'source-chart-engineering',
         'head_name_fa' => 'دکتر رضا کریمی',
+        'head_title_fa' => 'مدیر خدمات مهندسی',
     ]);
     $this->assertDatabaseHas('departments', [
         'source_key' => 'source-chart-quality',
         'head_name_fa' => 'مهندس مریم حسینی',
+        'head_title_fa' => 'مدیر کیفیت',
     ]);
     $this->assertDatabaseHas('departments', [
         'source_key' => 'source-chart-commercial',
@@ -218,6 +228,32 @@ it('updates prior role placeholders with known names while preserving manually e
         'source_key' => 'source-chart-finance',
         'head_name_fa' => 'مدیر مالی تکمیل‌شده',
         'head_title_fa' => 'عنوان اصلاح‌شده توسط مدیر',
+    ]);
+});
+
+it('updates only unchanged organization chart titles to the official source titles', function (): void {
+    $this->seed(DatabaseSeeder::class);
+
+    Department::query()->where('source_key', 'source-chart-production')->update([
+        'head_title_fa' => 'مدیر کارخانه شهرک صنعتی ۳',
+        'head_title_en' => 'Plant Director, Industrial Zone 3',
+    ]);
+    Department::query()->where('source_key', 'source-chart-quality')->update([
+        'head_title_fa' => 'عنوان بازنویسی‌شده توسط مدیر',
+        'head_title_en' => 'Admin-edited title',
+    ]);
+
+    $this->seed(SourceDocumentsSeeder::class);
+
+    $this->assertDatabaseHas('departments', [
+        'source_key' => 'source-chart-production',
+        'head_title_fa' => 'مدیر تولید',
+        'head_title_en' => 'Production Manager',
+    ]);
+    $this->assertDatabaseHas('departments', [
+        'source_key' => 'source-chart-quality',
+        'head_title_fa' => 'عنوان بازنویسی‌شده توسط مدیر',
+        'head_title_en' => 'Admin-edited title',
     ]);
 });
 

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ChevronDown, Clock3, GripVertical, Image, PanelTop, Plus, Save, SlidersHorizontal, Trash2, Type } from 'lucide-react';
+import { ChevronDown, Clock3, GripVertical, Image, PanelTop, Pencil, Plus, Save, SlidersHorizontal, Trash2, Type } from 'lucide-react';
 import { z } from 'zod';
 import { apiRequest, mediaUrl } from '../../services/api.ts';
 import { useAppStore } from '../../store/useAppStore.ts';
@@ -42,12 +42,33 @@ const CTA_DESTINATIONS = [
   { value: '/contracts', label: 'قراردادها' },
   { value: '/licenses', label: 'گواهینامه‌ها' },
   { value: '/org-chart', label: 'ساختار سازمانی' },
+  { value: '/org-team', label: 'مدیران و اعضای تیم' },
   { value: '/news', label: 'اخبار و مقالات' },
   { value: '/contact', label: 'تماس با ما' },
   { value: '/rfq', label: 'درخواست همکاری' },
   { value: '/faq', label: 'سوالات متداول' },
   { value: '/legal', label: 'قوانین' },
   { value: '/sitemap', label: 'نقشه سایت' },
+] as const;
+
+const SLIDER_PAGE_DESTINATIONS = [
+  { value: 'home', label: 'صفحهٔ اصلی · /' },
+  { value: 'about', label: 'دربارهٔ ما · /about' },
+  { value: 'machinery', label: 'ماشین‌آلات · /machinery' },
+  { value: 'services', label: 'خدمات · /services' },
+  { value: 'products', label: 'محصولات · /products' },
+  { value: 'projects', label: 'پروژه‌ها · /projects' },
+  { value: 'contracts', label: 'قراردادها · /contracts' },
+  { value: 'licenses', label: 'گواهینامه‌ها · /licenses' },
+  { value: 'org-chart', label: 'ساختار سازمانی · /org-chart' },
+  { value: 'org-team', label: 'مدیران و اعضای تیم · /org-team' },
+  { value: 'news', label: 'اخبار و مقالات · /news' },
+  { value: 'albums', label: 'آلبوم‌ها · /albums' },
+  { value: 'contact', label: 'تماس با ما · /contact' },
+  { value: 'rfq', label: 'درخواست همکاری · /rfq' },
+  { value: 'faq', label: 'سوالات متداول · /faq' },
+  { value: 'legal', label: 'قوانین · /legal' },
+  { value: 'sitemap', label: 'نقشهٔ سایت · /sitemap' },
 ] as const;
 
 const OVERLAY_PRESETS = [
@@ -166,6 +187,8 @@ export const SliderAdminPage: React.FC = () => {
   const [selectedSliderId, setSelectedSliderId] = useState<number | null>(null);
   const [creatingSlider, setCreatingSlider] = useState(false);
   const [newSlider, setNewSlider] = useState({ key: '', title_fa: '', title_en: '', page_slug: '' });
+  const [sliderDeleteTarget, setSliderDeleteTarget] = useState<Slider | null>(null);
+  const [deletingSlider, setDeletingSlider] = useState(false);
   const [slides, setSlides] = useState<Slide[]>([]);
   const [editing, setEditing] = useState<Slide | null>(null);
   const [slideFormTab, setSlideFormTab] = useState('content');
@@ -192,6 +215,10 @@ export const SliderAdminPage: React.FC = () => {
 
   const createSlider = async (event: React.FormEvent) => {
     event.preventDefault();
+    if (!newSlider.page_slug) {
+      addToast('error', 'صفحهٔ مقصد اسلایدر را انتخاب کنید.');
+      return;
+    }
     try {
       const response = await apiRequest<{ data: Slider }>('/admin/sliders', {
         method: 'POST',
@@ -205,6 +232,32 @@ export const SliderAdminPage: React.FC = () => {
       addToast('success', 'اسلایدر صفحه جدید ایجاد شد.');
     } catch (error) {
       addToast('error', error instanceof Error ? error.message : 'ایجاد اسلایدر ناموفق بود.');
+    }
+  };
+
+  const confirmDeleteSlider = async () => {
+    if (!sliderDeleteTarget) return;
+    setDeletingSlider(true);
+    try {
+      await apiRequest(`/admin/sliders/${sliderDeleteTarget.id}`, { method: 'DELETE' });
+      const remainingSliders = sliders.filter((item) => item.id !== sliderDeleteTarget.id);
+      setSliders(remainingSliders);
+      if (selectedSliderId === sliderDeleteTarget.id) {
+        setSelectedSliderId(remainingSliders[0]?.id ?? null);
+      }
+      setSliderDeleteTarget(null);
+      addToast('success', 'اسلایدر و اسلایدهای آن حذف شدند.');
+      try {
+        await fetchBootstrap();
+      } catch (error) {
+        addToast('error', error instanceof Error
+          ? `اسلایدر حذف شد، اما تازه‌سازی محتوای سایت ناموفق بود: ${error.message}`
+          : 'اسلایدر حذف شد، اما تازه‌سازی محتوای سایت ناموفق بود.');
+      }
+    } catch (error) {
+      addToast('error', error instanceof Error ? error.message : 'حذف اسلایدر ناموفق بود.');
+    } finally {
+      setDeletingSlider(false);
     }
   };
 
@@ -383,22 +436,37 @@ export const SliderAdminPage: React.FC = () => {
         ]}
       />
 
-      {sliderSection === 'slides' && sliders.length > 1 && (
+      {sliderSection === 'slides' && slider && (
         <div className="flex flex-col gap-2 rounded-2xl border border-(--theme-card-border) bg-(--theme-card-surface) p-4 shadow-(--theme-card-shadow) sm:flex-row sm:items-center sm:justify-between">
           <div>
             <label htmlFor="active-slider" className="block text-sm font-bold text-(--theme-text)">اسلایدر صفحه</label>
-            <p className="mt-1 text-xs text-(--theme-text-muted)">صفحه‌ای را که می‌خواهید ویرایش کنید انتخاب کنید.</p>
+            <p className="mt-1 text-xs text-(--theme-text-muted)">
+              {sliders.length > 1 ? 'صفحه‌ای را که می‌خواهید ویرایش کنید انتخاب کنید.' : `${slider.title_fa} · /${slider.page_slug}`}
+            </p>
           </div>
-          <SearchableSelect
-            ariaLabel="انتخاب اسلایدر"
-            value={String(selectedSliderId ?? '')}
-            onChange={(value) => setSelectedSliderId(Number(value) || null)}
-            options={sliders.map((item) => ({
-              value: String(item.id),
-              label: `${item.title_fa} · /${item.page_slug}`,
-            }))}
-            className="w-full sm:max-w-md"
-          />
+          <div className="flex w-full items-center gap-2 sm:w-auto">
+            {sliders.length > 1 && (
+              <SearchableSelect
+                ariaLabel="انتخاب اسلایدر"
+                value={String(selectedSliderId ?? '')}
+                onChange={(value) => setSelectedSliderId(Number(value) || null)}
+                options={sliders.map((item) => ({
+                  value: String(item.id),
+                  label: `${item.title_fa} · /${item.page_slug}`,
+                }))}
+                className="w-full sm:max-w-md"
+              />
+            )}
+            <button
+              type="button"
+              onClick={() => setSliderDeleteTarget(slider)}
+              className="inline-flex h-10.5 w-10.5 shrink-0 items-center justify-center rounded-xl border border-red-200 text-red-600 transition hover:bg-red-50 dark:border-red-900 dark:hover:bg-red-950/40"
+              aria-label="حذف اسلایدر انتخاب‌شده"
+              title="حذف اسلایدر انتخاب‌شده"
+            >
+              <Trash2 className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </div>
         </div>
       )}
 
@@ -434,7 +502,19 @@ export const SliderAdminPage: React.FC = () => {
           <input required value={newSlider.title_fa} onChange={(event) => setNewSlider({ ...newSlider, title_fa: event.target.value })} placeholder="عنوان فارسی" className="rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none focus:border-(--theme-primary)" />
           <input required value={newSlider.title_en} onChange={(event) => setNewSlider({ ...newSlider, title_en: event.target.value })} placeholder="عنوان انگلیسی" className="rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none focus:border-(--theme-primary)" />
           <input required pattern="[a-z0-9_-]+" value={newSlider.key} onChange={(event) => setNewSlider({ ...newSlider, key: event.target.value })} placeholder="کلید یکتا (مثلاً services)" dir="ltr" className="rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none focus:border-(--theme-primary)" />
-          <input required pattern="[a-z0-9-]+" value={newSlider.page_slug} onChange={(event) => setNewSlider({ ...newSlider, page_slug: event.target.value })} placeholder="مسیر صفحه (مثلاً services)" dir="ltr" className="rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none focus:border-(--theme-primary)" />
+          <div>
+            <SearchableSelect
+              label="صفحهٔ مقصد اسلایدر"
+              ariaLabel="صفحهٔ مقصد اسلایدر"
+              value={newSlider.page_slug}
+              onChange={(page_slug) => setNewSlider({ ...newSlider, page_slug })}
+              options={SLIDER_PAGE_DESTINATIONS.map((destination) => ({
+                value: destination.value,
+                label: destination.label,
+              }))}
+              placeholder="صفحه را انتخاب کنید"
+            />
+          </div>
           <button type="submit" className="rounded-lg bg-(--theme-btn-bg) px-4 py-2 text-xs font-semibold text-(--theme-btn-text) hover:bg-(--theme-btn-hover) sm:col-span-2">ایجاد اسلایدر</button>
         </form>
       )}
@@ -491,9 +571,11 @@ export const SliderAdminPage: React.FC = () => {
                   setSlideFormTab('content');
                   setEditing(normalizeSlideForEditor(slide));
                 }}
-                className="rounded-lg border border-(--theme-border) bg-(--theme-surface) px-3 py-1.5 text-xs font-semibold text-(--theme-text) hover:bg-(--theme-surface-muted)"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-(--theme-border) bg-(--theme-surface) text-(--theme-text) transition hover:bg-(--theme-surface-muted)"
+                aria-label="ویرایش افکت و محتوا"
+                title="ویرایش افکت و محتوا"
               >
-                ویرایش افکت و محتوا
+                <Pencil className="h-4 w-4" aria-hidden="true" />
               </button>
               <button
                 type="button"
@@ -853,6 +935,17 @@ export const SliderAdminPage: React.FC = () => {
         onConfirm={confirmDeleteSlide}
         message="حذف این اسلاید از صفحه اول را تأیید می‌کنید؟"
         loading={deleting}
+      />
+      <ConfirmDialog
+        open={sliderDeleteTarget !== null}
+        onClose={() => {
+          if (!deletingSlider) setSliderDeleteTarget(null);
+        }}
+        onConfirm={confirmDeleteSlider}
+        title="حذف اسلایدر صفحه"
+        message={`حذف اسلایدر «${sliderDeleteTarget?.title_fa ?? ''}» و تمام اسلایدهای آن را تأیید می‌کنید؟`}
+        confirmLabel="بله، اسلایدر حذف شود"
+        loading={deletingSlider}
       />
     </div>
   );

@@ -32,6 +32,7 @@ describe('PublicNavbar', () => {
   afterEach(() => {
     cleanup();
     vi.clearAllMocks();
+    vi.useRealTimers();
   });
 
   it('expands matching parent menus while searching mobile navigation', () => {
@@ -74,5 +75,57 @@ describe('PublicNavbar', () => {
 
     expect(screen.getByRole('button', { name: /محصولات/ }).getAttribute('aria-expanded')).toBe('true');
     expect(screen.getByRole('link', { name: 'مشخصات فنی' }).getAttribute('href')).toBe('/products/specifications');
+  });
+
+  it('keeps submenu items compact and lets the pointer move from the navbar into the menu', () => {
+    vi.useFakeTimers();
+    mocks.bootstrap = {
+      menus: [{
+        key: 'header',
+        items: [{
+          id: 11,
+          menu_id: 1,
+          parent_id: null,
+          title_fa: 'پروژه‌ها',
+          title_en: 'Projects',
+          url: '/projects',
+          sort_order: 1,
+          is_active: true,
+          children: [{
+            id: 12,
+            menu_id: 1,
+            parent_id: 11,
+            title_fa: 'پروژه‌های سرچاهی',
+            title_en: 'Wellhead projects',
+            url: '/projects/wellhead',
+            sort_order: 1,
+            is_active: true,
+          }],
+        }],
+      }],
+    };
+
+    const { container } = render(
+      <MemoryRouter>
+        <PublicNavbar />
+      </MemoryRouter>,
+    );
+    const parentLink = screen.getByRole('link', { name: /پروژه‌ها/ });
+    fireEvent.mouseEnter(parentLink.parentElement!);
+
+    const submenu = screen.getByRole('navigation', { name: 'زیرمنوهای پروژه‌ها' });
+    const submenuLink = screen.getByRole('link', { name: /پروژه‌های سرچاهی/ });
+    const header = container.querySelector('.public-navbar');
+    const panel = submenu.parentElement?.parentElement;
+    if (!header || !panel) throw new Error('Mega menu did not render inside the public navbar.');
+    expect(panel?.className).toContain('max-w-3xl');
+    expect(submenuLink.className).toContain('w-fit');
+    expect(submenuLink.querySelector('.min-w-0')?.className).not.toContain('flex-1');
+
+    fireEvent.mouseLeave(header);
+    fireEvent.mouseEnter(panel);
+    vi.advanceTimersByTime(200);
+
+    expect(screen.getByRole('link', { name: /پروژه‌های سرچاهی/ })).toBeTruthy();
   });
 });
