@@ -107,7 +107,7 @@ export const AdminTopbar: React.FC<AdminTopbarProps> = ({
         <button
           type="button"
           onClick={onToggleMobileSidebar}
-          className="admin-topbar-control rounded-lg p-2 lg:hidden"
+          className="admin-topbar-control inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg p-0 lg:hidden"
           aria-label={language === 'fa' ? 'منو' : 'Menu'}
           aria-expanded={mobileSidebarOpen}
           aria-controls="admin-sidebar"

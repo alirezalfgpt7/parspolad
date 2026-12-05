@@ -1,7 +1,8 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiRequest } from '../../services/api.ts';
+import { useAppStore } from '../../store/useAppStore.ts';
 import { DashboardPage } from './DashboardPage.tsx';
 
 vi.mock('../../services/api.ts', () => ({
@@ -10,6 +11,8 @@ vi.mock('../../services/api.ts', () => ({
 
 describe('DashboardPage', () => {
   beforeEach(() => {
+    cleanup();
+    useAppStore.setState({ language: 'fa' });
     localStorage.removeItem('ppa:admin-dashboard-widgets');
     vi.mocked(apiRequest).mockImplementation((path) => {
       if (path === '/admin/dashboard') {
@@ -31,10 +34,47 @@ describe('DashboardPage', () => {
             new_messages_count: 2,
             users_count: 4,
           },
-          charts: { byCategory: [], byStatus: [] },
+          charts: {
+            byCategory: [{
+              name: 'دسته نفتی',
+              name_fa: 'دسته نفتی',
+              name_en: 'Oilfield',
+              color: '#123456',
+              count: 2,
+            }],
+            byStatus: [{
+              name: 'تکمیل‌شده',
+              name_fa: 'تکمیل‌شده',
+              name_en: 'Completed',
+              color: '#123456',
+              count: 1,
+            }],
+          },
           recent_messages: [],
-          recent_logs: [],
-          notifications: [],
+          recent_logs: [{
+            id: 1,
+            user_name: 'مدیر',
+            user_name_en: 'Admin',
+            user_email: 'admin@example.test',
+            action: 'created Project: کار',
+            action_key: 'created',
+            subject_type: 'App\\Models\\Project',
+            subject_label: 'کار',
+            subject_label_en: 'Job',
+            ip_address: '',
+            created_at: '2026-12-01T10:00:00Z',
+          }],
+          notifications: [{
+            id: 1,
+            user_id: null,
+            title_fa: 'اعلان تازه',
+            title_en: 'New notification',
+            body_fa: 'متن اعلان',
+            body_en: 'Notification details',
+            channel: 'in_app',
+            is_read: false,
+            created_at: '2026-12-01T10:00:00Z',
+          }],
         });
       }
 
@@ -66,5 +106,30 @@ describe('DashboardPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'انجام شد' }));
 
     expect(screen.queryByText('لاگ‌های اخیر سیستم')).toBeNull();
+  });
+
+  it('localizes dashboard widgets, charts, activity, and analytics controls in English', async () => {
+    useAppStore.setState({ language: 'en' });
+    render(
+      <MemoryRouter>
+        <DashboardPage />
+      </MemoryRouter>,
+    );
+
+    await screen.findByText('Administration dashboard');
+    expect(screen.getByText('Projects')).toBeTruthy();
+    expect(screen.getByText('Oilfield')).toBeTruthy();
+    expect(screen.getByText('2 projects')).toBeTruthy();
+    expect(screen.getByText('Completed')).toBeTruthy();
+    expect(screen.getByText('Recent system activity')).toBeTruthy();
+    expect(screen.getByText('Created Project: Job')).toBeTruthy();
+    expect(screen.getByText('New notification')).toBeTruthy();
+    expect(screen.getByText('Notification details')).toBeTruthy();
+    expect(screen.getByLabelText('From date').getAttribute('type')).toBe('date');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Dashboard widgets' }));
+    expect(screen.getByRole('dialog', { name: 'Customize dashboard widgets' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Close' })).toBeTruthy();
+    expect(screen.getByText('Page view analytics')).toBeTruthy();
   });
 });

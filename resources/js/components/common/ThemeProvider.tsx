@@ -327,6 +327,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     root.style.setProperty('--font-size-footer', resolveFontSize(appearance.font_size_footer, 13, 24));
     root.style.setProperty('--font-size-sidebar-simple', resolveFontSize(appearance.font_size_sidebar_simple, 13, 24));
     root.style.setProperty('--font-size-sidebar-advanced', resolveFontSize(appearance.font_size_sidebar_advanced, 13, 24));
+    root.style.setProperty('--font-size-card-title', resolveFontSize(appearance.font_size_card_title, 16));
   }, [
     bootstrap,
     candidateTheme,

@@ -1,6 +1,6 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ThemeAdminPage } from '../../pages/admin/ThemeAdminPage.tsx';
 import { apiRequest } from '../../services/api.ts';
 import { useAppStore } from '../../store/useAppStore.ts';
@@ -43,6 +43,10 @@ function makeThemeSettings(defaultMode: 'light' | 'dark' = 'light'): ThemeSettin
 }
 
 describe('ThemeProvider & Theme Studio behavior', () => {
+  afterEach(() => {
+    cleanup();
+  });
+
   beforeEach(() => {
     localStorage.clear();
     document.documentElement.className = '';
@@ -151,6 +155,25 @@ describe('ThemeProvider & Theme Studio behavior', () => {
     expect(document.documentElement.style.getPropertyValue('--font-size-admin-heading')).toBe('23px');
     expect(document.documentElement.style.getPropertyValue('--font-sidebar-simple')).toBe(FONT_CSS_MAP['ibm-plex-arabic']);
     expect(document.documentElement.style.getPropertyValue('--font-size-sidebar-simple')).toBe('15px');
+  });
+
+  it('applies the independent public card-title size', () => {
+    useAppStore.setState({
+      bootstrap: {
+        theme: makeThemeSettings(),
+        appearance: { ...DEFAULT_APPEARANCE_SETTINGS, font_size_card_title: 19 },
+      } as never,
+    });
+
+    render(
+      <MemoryRouter initialEntries={['/']}>
+        <ThemeProvider>
+          <div>Themed Content</div>
+        </ThemeProvider>
+      </MemoryRouter>,
+    );
+
+    expect(document.documentElement.style.getPropertyValue('--font-size-card-title')).toBe('19px');
   });
 
   it('previews landing header controls without changing the admin theme', async () => {

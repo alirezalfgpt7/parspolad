@@ -133,6 +133,13 @@ it('searches administrative projects by category and returns a lean paginated ro
 
 it('returns live project status totals without contract value on the dashboard', function (): void {
     Project::factory()->count(2)->create(['status' => ProjectStatusEnum::IN_PROGRESS->value]);
+    $category = ProjectCategory::query()->create([
+        'slug' => 'dashboard-bilingual-category',
+        'name_fa' => 'دسته داشبورد',
+        'name_en' => 'Dashboard category',
+        'icon' => 'Layers',
+        'color' => '#123456',
+    ]);
 
     $token = $this->postJson('/api/v1/auth/login', loginPayloadWithCaptcha($this))
         ->assertOk()
@@ -143,11 +150,16 @@ it('returns live project status totals without contract value on the dashboard',
 
     foreach (ProjectStatusEnum::cases() as $index => $status) {
         $response->assertJsonPath("charts.byStatus.{$index}.name", $status->labelFa())
+            ->assertJsonPath("charts.byStatus.{$index}.name_en", $status->labelEn())
             ->assertJsonPath(
                 "charts.byStatus.{$index}.count",
                 Project::query()->where('status', $status->value)->count(),
             );
     }
+    $response->assertJsonFragment([
+        'name_fa' => $category->name_fa,
+        'name_en' => $category->name_en,
+    ]);
 
     foreach ([
         'products_count' => Product::class,

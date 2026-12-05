@@ -297,6 +297,17 @@
   color: var(--info-bar-icon-color, var(--theme-header-ink));
 }
 
+.public-footer-social {
+  border: 1px solid var(--theme-footer-border);
+  background-color: var(--theme-footer-surface);
+  color: var(--info-bar-icon-color, var(--theme-footer-text));
+}
+
+.public-footer-social:hover,
+.public-footer-social:focus-visible {
+  color: var(--info-bar-icon-hover-color, var(--theme-footer-accent));
+}
+
 .public-info-bar .public-info-social:hover,
 .public-info-bar .public-info-social:focus-visible {
   background-color: color-mix(in srgb, var(--theme-primary) 84%, black);
@@ -405,7 +416,7 @@ textarea::placeholder {
 }
 
 /* Exclude non-action UI cards, scope tabs, circular toggles & icon controls from pill override */
-:root[data-button-shape] button:not(.theme-preset-card):not(.theme-scope-tab):not(.theme-style-option):not(.theme-shape-option):not(.theme-effect-option):not(.effect-navbar-control):not(.effect-mobile-menu-backdrop):not(.effect-mobile-menu-close):not(.effect-mobile-menu-link):not(.admin-sidebar-collapse-straddle):not(.admin-sidebar-collapse):not(.admin-sidebar-group-toggle):not(.admin-sidebar-footer-action):not(.home-quick-nav-tab):not(.theme-card-btn):not(.org-chart-node):not([class*="rounded-full"]),
+:root[data-button-shape] button:not(.theme-preset-card):not(.theme-scope-tab):not(.theme-style-option):not(.theme-shape-option):not(.theme-effect-option):not(.effect-navbar-control):not(.effect-mobile-menu-backdrop):not(.effect-mobile-menu-close):not(.effect-mobile-menu-link):not(.admin-sidebar-collapse-straddle):not(.admin-sidebar-collapse):not(.admin-sidebar-group-toggle):not(.admin-sidebar-footer-action):not(.admin-topbar-control):not(.home-quick-nav-tab):not(.theme-card-btn):not(.org-chart-node):not([class*="rounded-full"]),
 :root[data-button-shape] .theme-action,
 :root[data-button-shape] a[class*="bg-(--theme-primary)"],
 :root[data-button-shape] a[class*="bg-(--theme-btn-bg)"] {
@@ -586,16 +597,20 @@ textarea::placeholder {
     margin-inline-end: 0;
   }
 
-  .admin-shell .admin-topbar {
+  .admin-shell[data-sidebar-dock="default"] .admin-topbar,
+  .admin-shell[data-sidebar-dock="opposite"] .admin-topbar {
+    width: 100%;
+    max-width: none;
     margin-inline: 0;
+    border-radius: 0;
+    border-start-start-radius: 0;
+    border-start-end-radius: 0;
+    border-end-start-radius: 0;
+    border-end-end-radius: 0;
   }
 
   .admin-shell[data-sidebar-dock="opposite"] .admin-sidebar {
     margin-inline-end: 0;
-  }
-
-  .admin-shell .admin-topbar {
-    border-radius: 0;
   }
 }
 
@@ -696,18 +711,21 @@ footer {
   font-family: var(--font-login-heading, var(--font-login, "Vazirmatn", sans-serif));
 }
 
-.public-layout h1,
-.public-layout h2,
-.public-layout h3 {
+:where(.public-layout h1, .public-layout h2, .public-layout h3) {
   font-size: calc(var(--font-size-heading, 24px) * 1);
 }
 
-.public-layout h1 {
+:where(.public-layout h1) {
   font-size: calc(var(--font-size-heading, 24px) * 1.35);
 }
 
-.public-layout h3 {
+:where(.public-layout h3) {
   font-size: calc(var(--font-size-heading, 24px) * 0.75);
+}
+
+.public-layout .flip-card-face h2,
+.public-layout .flip-card-face h3 {
+  font-size: var(--font-size-card-title, 16px);
 }
 
 .admin-shell h1,

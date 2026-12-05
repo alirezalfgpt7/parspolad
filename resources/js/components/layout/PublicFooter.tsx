@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Globe, Mail, MapPin, Phone, Search, UserCheck } from 'lucide-react';
 import { useAppStore } from '../../store/useAppStore.ts';
 import { BrandLogo } from '../common/BrandLogo.tsx';
+import { PublicSocialLinks } from '../common/PublicSocialLinks.tsx';
 import { PWAInstallButton } from '../common/PWAInstallButton.tsx';
 import { ThemeModeToggle, WaveHeroEffect } from '../effects/index.ts';
 
@@ -32,6 +33,7 @@ export const PublicFooter: React.FC = () => {
         />
       </div>
       <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <PublicSocialLinks variant="footer" className="mb-6 md:hidden" />
         <div className="grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-4">
           <div className="space-y-4">
             <div className="flex items-center gap-3">

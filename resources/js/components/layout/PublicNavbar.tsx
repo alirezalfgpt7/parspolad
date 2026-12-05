@@ -175,14 +175,14 @@ export const PublicNavbar: React.FC = () => {
           <Link
             to="/"
             dir={language === 'fa' ? 'rtl' : 'ltr'}
-            className="flex min-w-0 items-center gap-2.5 text-lg font-extrabold tracking-tight"
+            className="flex min-w-0 flex-1 items-center gap-2.5 text-lg font-extrabold tracking-tight"
           >
             <BrandLogo
               placement="about"
               alt={companyName ?? ''}
               className="h-9 w-9 shrink-0 rounded-lg"
             />
-            <span className="max-w-[34vw] truncate text-xs sm:max-w-[42vw] sm:text-sm lg:max-w-none lg:text-lg">
+            <span className="min-w-0 flex-1 break-words whitespace-normal text-xs leading-tight sm:flex-none sm:max-w-[42vw] sm:truncate sm:text-sm lg:max-w-none lg:text-lg">
               {companyName}
             </span>
           </Link>

@@ -20,3 +20,4 @@ vendor/
 /storage/*.key
 /storage/app/private/legacy-database.json
 /منابع سایت
+.env1

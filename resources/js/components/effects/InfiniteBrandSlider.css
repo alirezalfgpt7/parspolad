@@ -34,8 +34,10 @@
   width: 100%;
 }
 
-.effect-brand-strip:hover .effect-brand-track {
-  animation-play-state: paused;
+@media (hover: hover) {
+  .effect-brand-strip:hover .effect-brand-track {
+    animation-play-state: paused;
+  }
 }
 
 .effect-brand-slide {
@@ -92,6 +94,28 @@
 
 @media (prefers-reduced-motion: reduce) {
   .effect-brand-track[data-loop="true"] {
-    animation: effect-brand-infinite-scroll 26s linear infinite !important;
+    animation: none;
+  }
+}
+
+@media (max-width: 767px) {
+  .effect-brand-strip {
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    mask-image: none;
+  }
+
+  .effect-brand-strip::-webkit-scrollbar {
+    display: none;
+  }
+
+  .effect-brand-track[data-loop="true"] {
+    animation: none;
+  }
+
+  .effect-brand-slide {
+    scroll-snap-align: center;
   }
 }

@@ -209,6 +209,7 @@ const AlbumGallery: React.FC<{
         portal
         className="photo-album-mode-select-control"
         buttonClassName="photo-album-mode-select-trigger"
+        buttonStyle={{ color: 'var(--theme-text)' }}
       />
     </div>
   );

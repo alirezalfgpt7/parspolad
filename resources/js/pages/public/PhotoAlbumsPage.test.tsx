@@ -119,6 +119,8 @@ describe('PhotoAlbumsPage', () => {
     const dialog = await screen.findByRole('dialog', { name: 'نمایش تمام‌صفحهٔ آلبوم' });
     const modeSelect = within(dialog).getByRole('combobox', { name: 'حالت نمایش آلبوم' });
     expect(dialog.classList.contains('photo-album-fullscreen')).toBe(true);
+    expect(modeSelect.style.color).toBe('var(--theme-text)');
+    expect(modeSelect.style.backgroundColor).toContain('color-mix');
     expect(within(dialog).getByText('عملیات میدانی')).toBeTruthy();
     expect(dialog.querySelector('.photo-album-gallery--grid')).toBeTruthy();
     expect(dialog.querySelector('.photo-album-gallery--grid')?.getAttribute('style')).toContain('--album-columns: 10');

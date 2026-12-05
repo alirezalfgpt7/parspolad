@@ -318,6 +318,8 @@ class AdminContentController extends Controller
             ->get()
             ->map(fn (ProjectCategory $category): array => [
                 'name' => $category->name_fa,
+                'name_fa' => $category->name_fa,
+                'name_en' => $category->name_en,
                 'color' => $category->color,
                 'count' => $category->projects_count,
             ]);
@@ -328,6 +330,8 @@ class AdminContentController extends Controller
         $byStatus = collect(ProjectStatusEnum::cases())
             ->map(fn (ProjectStatusEnum $status): array => [
                 'name' => $status->labelFa(),
+                'name_fa' => $status->labelFa(),
+                'name_en' => $status->labelEn(),
                 'color' => match ($status) {
                     ProjectStatusEnum::COMPLETED => '#16A34A',
                     ProjectStatusEnum::IN_PROGRESS => '#2563EB',
@@ -340,14 +344,22 @@ class AdminContentController extends Controller
         $recentMessages = $request->user()->can('messages.view')
             ? ContactMessage::query()->latest()->limit(5)->get()
             : collect();
-        $recentLogs = Activity::query()->latest()->limit(8)->get()->map(fn (Activity $activity): array => [
-            'user_name' => $activity->causer?->name ?? 'سامانه',
-            'action' => $activity->description,
-            'subject_type' => $activity->subject_type,
-            'subject_label' => $activity->subject?->title_fa ?? $activity->subject?->name ?? '',
-            'ip_address' => $activity->properties['ip_address'] ?? '',
-            'created_at' => $activity->created_at,
-        ]);
+        $recentLogs = Activity::query()->latest()->limit(8)->get()->map(function (Activity $activity): array {
+            $userName = $activity->causer?->name;
+            $subject = $activity->subject;
+
+            return [
+                'user_name' => $userName ?? 'سامانه',
+                'user_name_en' => $userName ?? 'System',
+                'action' => $activity->description,
+                'action_key' => $activity->properties['action'] ?? null,
+                'subject_type' => $activity->subject_type,
+                'subject_label' => $subject?->title_fa ?? $subject?->name_fa ?? $subject?->name ?? '',
+                'subject_label_en' => $subject?->title_en ?? $subject?->name_en ?? $subject?->name ?? '',
+                'ip_address' => $activity->properties['ip_address'] ?? '',
+                'created_at' => $activity->created_at,
+            ];
+        });
 
         return response()->json([
             'stats' => [

@@ -18,4 +18,14 @@ enum ProjectStatusEnum: string
             self::CONTRACTED => 'منعقدشده',
         };
     }
+
+    public function labelEn(): string
+    {
+        return match ($this) {
+            self::COMPLETED => 'Completed',
+            self::IN_PROGRESS => 'In progress',
+            self::PLANNED => 'Planned',
+            self::CONTRACTED => 'Contracted',
+        };
+    }
 }

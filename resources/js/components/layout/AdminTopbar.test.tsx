@@ -53,6 +53,15 @@ describe('AdminTopbar', () => {
     expect(setLanguage).toHaveBeenCalledWith('en');
   });
 
+  it('centers the animated sidebar toggle in its mobile control', () => {
+    renderTopbar();
+
+    const menuButton = screen.getByRole('button', { name: 'منو' });
+    expect(menuButton.className).toContain('inline-flex');
+    expect(menuButton.className).toContain('items-center');
+    expect(menuButton.className).toContain('justify-center');
+  });
+
   it('closes the mobile action dropdown on Escape and delegates logout', () => {
     const { onLogout } = renderTopbar();
     fireEvent.click(screen.getByRole('button', { name: 'ابزارهای پنل' }));

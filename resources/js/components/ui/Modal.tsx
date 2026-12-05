@@ -8,6 +8,7 @@ interface ModalProps {
   open: boolean;
   onClose: () => void;
   title: string;
+  closeLabel?: string;
   children: React.ReactNode;
   size?: 'sm' | 'md' | 'lg' | 'xl';
   fixedHeight?: boolean;
@@ -18,6 +19,7 @@ export const Modal: React.FC<ModalProps> = ({
   open,
   onClose,
   title,
+  closeLabel = 'بستن',
   children,
   size = 'lg',
   fixedHeight = false,
@@ -74,7 +76,7 @@ export const Modal: React.FC<ModalProps> = ({
               'rounded-lg text-(--theme-text-muted) transition-colors hover:bg-(--theme-surface-muted) hover:text-(--theme-text)',
               fixedHeight ? 'p-1' : 'p-1.5',
             )}
-            aria-label="بستن"
+            aria-label={closeLabel}
           >
             <X className={fixedHeight ? 'h-4 w-4' : 'h-5 w-5'} />
           </button>

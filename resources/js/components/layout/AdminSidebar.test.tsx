@@ -139,6 +139,31 @@ describe('AdminSidebar', () => {
     expect(screen.getByRole('region', { name: 'تنظیمات وب‌سایت' })).toBeTruthy();
   });
 
+  it.each(['simple', 'advanced'] as const)('keeps mobile menu entries reachable in %s mode', (mode) => {
+    if (mode === 'advanced') window.localStorage.setItem('ppa_admin_sidebar_mode', mode);
+
+    render(
+      <MemoryRouter initialEntries={['/admin/projects']}>
+        <AdminSidebar
+          user={null}
+          language="fa"
+          mini={false}
+          mobileOpen
+          onToggleMini={vi.fn()}
+          onCloseMobile={vi.fn()}
+          onLogout={vi.fn()}
+        />
+      </MemoryRouter>,
+    );
+
+    const sidebar = screen.getByRole('complementary');
+    expect(sidebar.getAttribute('data-sidebar-mode')).toBe(mode);
+    expect(sidebar.getAttribute('data-mobile-open')).toBe('true');
+
+    fireEvent.click(screen.getByRole('button', { name: /تنظیمات وب‌سایت/ }));
+    expect(screen.getByRole('link', { name: /صفحات و مدیریت محتوای سایت/ })).toBeTruthy();
+  });
+
   it('keeps submenu labels visible when the simple sidebar is collapsed', () => {
     render(
       <MemoryRouter initialEntries={['/admin/projects']}>

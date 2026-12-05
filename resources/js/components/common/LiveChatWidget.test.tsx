@@ -48,6 +48,17 @@ describe('LiveChatWidget FAQs', () => {
     expect(document.body.style.overflow).toBe('');
   });
 
+  it('uses a compact visitor form layout for small screens', () => {
+    render(<LiveChatWidget />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'باز کردن پشتیبانی آنلاین' }));
+
+    const form = document.querySelector('form');
+    expect(form?.className).toContain('space-y-2.5');
+    expect(form?.className).toContain('p-3');
+    expect(screen.getByLabelText('نام شما *').className).toContain('py-2');
+  });
+
   it('rotates the same launcher between the chat icon and close icon', () => {
     render(<LiveChatWidget />);
 

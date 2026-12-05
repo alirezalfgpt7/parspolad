@@ -91,6 +91,31 @@ describe('LoginAppearanceAdminPage', () => {
     });
   });
 
+  it('saves an independent card-title size without changing other font settings', async () => {
+    render(<LoginAppearanceAdminPage />);
+
+    fireEvent.click(await screen.findByRole('tab', { name: 'فونت کل بخش‌ها' }));
+    const sectionPicker = screen.getByRole('combobox', { name: 'انتخاب بخش برای تنظیم' });
+    fireEvent.click(sectionPicker);
+    fireEvent.click(screen.getByRole('option', { name: /عنوان کارت‌ها/ }));
+    fireEvent.change(screen.getByRole('slider', { name: 'اندازهٔ فونت · عنوان کارت‌ها' }), {
+      target: { value: '19' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'ذخیره و انتشار «فونت‌ها»' }));
+
+    await waitFor(() => {
+      const request = mocks.apiRequest.mock.calls.find(([path, options]) => (
+        path === '/admin/settings' && options?.method === 'PUT'
+      ));
+      expect(request).toBeDefined();
+      const payload = JSON.parse((request?.[1] as RequestInit).body as string) as {
+        appearance: { font_size_card_title: number; font_size_site_heading: number };
+      };
+      expect(payload.appearance.font_size_card_title).toBe(19);
+      expect(payload.appearance.font_size_site_heading).toBe(24);
+    });
+  });
+
   it('starts the three login appearance cards collapsed and removes the large sidebar-logo preview', async () => {
     const { container } = render(<LoginAppearanceAdminPage />);
     await screen.findByText('متون صفحه ورود و احراز هویت دوعاملی (FA / EN)');

@@ -80,25 +80,28 @@ const LOGO_FIELDS: Array<{ key: LogoEditorKey; label: string; hint: string }> = 
 
 type FontSettingKey = Exclude<keyof AppearanceSettings, `font_size_${string}` | 'base_font_size'>;
 type FontSizeSettingKey = Extract<keyof AppearanceSettings, `font_size_${string}`>;
+type FontSlotId = FontSettingKey | 'card_title';
 
 const FONT_SLOTS: Array<{
-  key: FontSettingKey;
+  id: FontSlotId;
+  key?: FontSettingKey;
   sizeKey: FontSizeSettingKey;
   label: string;
   description: string;
 }> = [
-  { key: 'font_site', sizeKey: 'font_size_site', label: 'متن صفحات عمومی', description: 'متن اصلی صفحات داخلی سایت' },
-  { key: 'font_site_heading', sizeKey: 'font_size_site_heading', label: 'تیترهای صفحات عمومی', description: 'عنوان‌ها و تیترهای صفحات داخلی' },
-  { key: 'font_landing', sizeKey: 'font_size_landing', label: 'متن صفحهٔ خانه', description: 'متن سکشن‌های صفحهٔ اصلی' },
-  { key: 'font_landing_heading', sizeKey: 'font_size_landing_heading', label: 'تیترهای صفحهٔ خانه', description: 'تیترهای سکشن‌های صفحهٔ اصلی' },
-  { key: 'font_login', sizeKey: 'font_size_login', label: 'متن ورود و ثبت‌نام', description: 'متن فرم‌ها و صفحات احراز هویت' },
-  { key: 'font_login_heading', sizeKey: 'font_size_login_heading', label: 'تیترهای ورود و ثبت‌نام', description: 'عنوان‌های صفحات احراز هویت' },
-  { key: 'font_admin', sizeKey: 'font_size_admin', label: 'متن پنل مدیریت', description: 'متن اصلی صفحه‌های مدیریتی' },
-  { key: 'font_admin_heading', sizeKey: 'font_size_admin_heading', label: 'تیترهای پنل مدیریت', description: 'عنوان‌ها و تیترهای پنل' },
-  { key: 'font_navbar', sizeKey: 'font_size_navbar', label: 'نوبار بالایی سایت', description: 'متن منوی اصلی و سربرگ' },
-  { key: 'font_footer', sizeKey: 'font_size_footer', label: 'فوتر سایت', description: 'متن بخش پایینی صفحات عمومی' },
-  { key: 'font_sidebar_simple', sizeKey: 'font_size_sidebar_simple', label: 'سایدبار سادهٔ پنل', description: 'حالت منوی گروهی و زیرمنوی کناری' },
-  { key: 'font_sidebar_advanced', sizeKey: 'font_size_sidebar_advanced', label: 'سایدبار پیشرفتهٔ پنل', description: 'حالت منوی بازشوندهٔ پنل مدیریت' },
+  { id: 'font_site', key: 'font_site', sizeKey: 'font_size_site', label: 'متن صفحات عمومی', description: 'متن اصلی صفحات داخلی سایت' },
+  { id: 'font_site_heading', key: 'font_site_heading', sizeKey: 'font_size_site_heading', label: 'تیترهای صفحات عمومی', description: 'عنوان‌ها و تیترهای صفحات داخلی' },
+  { id: 'font_landing', key: 'font_landing', sizeKey: 'font_size_landing', label: 'متن صفحهٔ خانه', description: 'متن سکشن‌های صفحهٔ اصلی' },
+  { id: 'font_landing_heading', key: 'font_landing_heading', sizeKey: 'font_size_landing_heading', label: 'تیترهای صفحهٔ خانه', description: 'تیترهای سکشن‌های صفحهٔ اصلی' },
+  { id: 'font_login', key: 'font_login', sizeKey: 'font_size_login', label: 'متن ورود و ثبت‌نام', description: 'متن فرم‌ها و صفحات احراز هویت' },
+  { id: 'font_login_heading', key: 'font_login_heading', sizeKey: 'font_size_login_heading', label: 'تیترهای ورود و ثبت‌نام', description: 'عنوان‌های صفحات احراز هویت' },
+  { id: 'font_admin', key: 'font_admin', sizeKey: 'font_size_admin', label: 'متن پنل مدیریت', description: 'متن اصلی صفحه‌های مدیریتی' },
+  { id: 'font_admin_heading', key: 'font_admin_heading', sizeKey: 'font_size_admin_heading', label: 'تیترهای پنل مدیریت', description: 'عنوان‌ها و تیترهای پنل' },
+  { id: 'font_navbar', key: 'font_navbar', sizeKey: 'font_size_navbar', label: 'نوبار بالایی سایت', description: 'متن منوی اصلی و سربرگ' },
+  { id: 'font_footer', key: 'font_footer', sizeKey: 'font_size_footer', label: 'فوتر سایت', description: 'متن بخش پایینی صفحات عمومی' },
+  { id: 'font_sidebar_simple', key: 'font_sidebar_simple', sizeKey: 'font_size_sidebar_simple', label: 'سایدبار سادهٔ پنل', description: 'حالت منوی گروهی و زیرمنوی کناری' },
+  { id: 'font_sidebar_advanced', key: 'font_sidebar_advanced', sizeKey: 'font_size_sidebar_advanced', label: 'سایدبار پیشرفتهٔ پنل', description: 'حالت منوی بازشوندهٔ پنل مدیریت' },
+  { id: 'card_title', sizeKey: 'font_size_card_title', label: 'عنوان کارت‌ها', description: 'اندازهٔ عنوان کارت‌های چرخشی محصولات، پروژه‌ها، خدمات و مقالات' },
 ];
 
 const TextField: React.FC<{
@@ -135,7 +138,7 @@ export const LoginAppearanceAdminPage: React.FC = () => {
   const [previewFlip, setPreviewFlip] = useState<'login' | 'register'>('login');
   const [selectedLogoKey, setSelectedLogoKey] = useState<LogoEditorKey | ''>('');
   const [selectedSystemPageKey, setSelectedSystemPageKey] = useState('');
-  const [selectedFontSlot, setSelectedFontSlot] = useState<FontSettingKey | ''>('');
+  const [selectedFontSlot, setSelectedFontSlot] = useState<FontSlotId | ''>('');
 
   useEffect(() => {
     let active = true;
@@ -610,9 +613,9 @@ export const LoginAppearanceAdminPage: React.FC = () => {
             <SearchableSelect
               label="انتخاب بخش برای تنظیم"
               value={selectedFontSlot}
-              onChange={(value) => setSelectedFontSlot(value as FontSettingKey | '')}
+              onChange={(value) => setSelectedFontSlot(value as FontSlotId | '')}
               options={FONT_SLOTS.map((slot) => ({
-                value: slot.key,
+                value: slot.id,
                 label: slot.label,
                 sublabel: slot.description,
               }))}
@@ -622,24 +625,30 @@ export const LoginAppearanceAdminPage: React.FC = () => {
               className="max-w-2xl"
             />
 
-            {FONT_SLOTS.filter((slot) => slot.key === selectedFontSlot).map((slot) => {
-              const currentKey = appearanceCfg[slot.key];
-              const fontMeta = BUNDLED_FONTS.find((font) => font.key === currentKey) || BUNDLED_FONTS[0];
+            {FONT_SLOTS.filter((slot) => slot.id === selectedFontSlot).map((slot) => {
+              const fontKey = slot.key;
+              const fontMeta = fontKey
+                ? BUNDLED_FONTS.find((font) => font.key === appearanceCfg[fontKey]) || BUNDLED_FONTS[0]
+                : null;
               const fontSize = appearanceCfg[slot.sizeKey];
               return (
-                <div key={slot.key} className="mt-4 space-y-4 rounded-xl border border-(--theme-border) bg-(--theme-surface-muted) p-4">
+                <div key={slot.id} className="mt-4 space-y-4 rounded-xl border border-(--theme-border) bg-(--theme-surface-muted) p-4">
                   <div className="grid gap-4 lg:grid-cols-2">
-                    <SearchableSelect
-                      label={`خانوادهٔ فونت · ${slot.label}`}
-                      value={currentKey}
-                      onChange={(value) => setAppearanceCfg({ ...appearanceCfg, [slot.key]: value as FontFamilyKey })}
-                      options={BUNDLED_FONTS.map((font) => ({
-                        value: font.key,
-                        label: font.label_fa,
-                        style: { fontFamily: FONT_CSS_MAP[font.key] },
-                      }))}
-                      compact
-                    />
+                    {fontKey && (
+                      <SearchableSelect
+                        label={`خانوادهٔ فونت · ${slot.label}`}
+                        value={appearanceCfg[fontKey]}
+                        onChange={(value) => {
+                          setAppearanceCfg({ ...appearanceCfg, [fontKey]: value as FontFamilyKey });
+                        }}
+                        options={BUNDLED_FONTS.map((font) => ({
+                          value: font.key,
+                          label: font.label_fa,
+                          style: { fontFamily: FONT_CSS_MAP[font.key] },
+                        }))}
+                        compact
+                      />
+                    )}
                     <label className="block space-y-2">
                       <span className="flex items-center justify-between text-[11px] font-semibold text-(--theme-text-muted)">
                         <span>اندازهٔ متن</span>
@@ -666,9 +675,12 @@ export const LoginAppearanceAdminPage: React.FC = () => {
                   </div>
                   <p
                     className="rounded-lg border border-(--theme-border) bg-(--theme-surface) px-3 py-3 text-(--theme-text)"
-                    style={{ fontFamily: FONT_CSS_MAP[fontMeta.key], fontSize: `${fontSize}px` }}
+                    style={{
+                      fontFamily: fontMeta ? FONT_CSS_MAP[fontMeta.key] : 'var(--font-heading)',
+                      fontSize: `${fontSize}px`,
+                    }}
                   >
-                    {fontMeta.sample} — ۱۲۳۴۵۶۷۸۹۰
+                    {fontMeta?.sample || 'عنوان کارت‌ها'} — ۱۲۳۴۵۶۷۸۹۰
                   </p>
                 </div>
               );

@@ -31,6 +31,7 @@ export const HomePartnersSection: React.FC<HomePartnersSectionProps> = ({ partne
 
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <InfiniteBrandSlider
+            ariaLabel={language === 'fa' ? 'لوگوی کارفرمایان و شرکای تجاری' : 'Client and partner logos'}
             items={partners.map((partner) => ({
               id: partner.id,
               name: language === 'fa' ? partner.name_fa : partner.name_en,

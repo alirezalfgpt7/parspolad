@@ -232,6 +232,7 @@ export const DEFAULT_APPEARANCE_SETTINGS: AppearanceSettings = {
   font_size_footer: 13,
   font_size_sidebar_simple: 13,
   font_size_sidebar_advanced: 13,
+  font_size_card_title: 16,
   base_font_size: 16,
 };
 

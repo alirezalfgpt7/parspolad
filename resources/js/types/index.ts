@@ -575,10 +575,13 @@ export interface PhotoAlbum {
 export interface ActivityLog {
   id: number;
   user_name: string;
+  user_name_en?: string;
   user_email: string;
   action: string;
+  action_key?: string | null;
   subject_type: string;
   subject_label: string;
+  subject_label_en?: string;
   ip_address: string;
   created_at: string;
 }
@@ -723,6 +726,7 @@ export interface AppearanceSettings {
   font_size_footer: number;
   font_size_sidebar_simple: number;
   font_size_sidebar_advanced: number;
+  font_size_card_title: number;
   base_font_size: number;
 }
 

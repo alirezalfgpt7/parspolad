@@ -27,6 +27,7 @@ interface SearchableSelectProps {
   portal?: boolean;
   onMouseDown?: React.MouseEventHandler<HTMLButtonElement>;
   buttonClassName?: string;
+  buttonStyle?: React.CSSProperties;
   startAdornment?: React.ReactNode;
 }
 
@@ -47,6 +48,7 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
   portal = false,
   onMouseDown,
   buttonClassName,
+  buttonStyle,
   startAdornment,
 }) => {
   const [open, setOpen] = useState(false);
@@ -246,7 +248,10 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
         disabled={disabled}
         onMouseDown={onMouseDown}
         onClick={() => setOpen((o) => !o)}
-        style={{ backgroundColor: 'color-mix(in srgb, var(--theme-surface-muted) 60%, var(--theme-border-strong))' }}
+        style={{
+          backgroundColor: 'color-mix(in srgb, var(--theme-surface-muted) 60%, var(--theme-border-strong))',
+          ...buttonStyle,
+        }}
         className={cn(
           'flex min-w-0 w-full items-center justify-between gap-2 rounded-lg border border-(--theme-input-border) bg-(--theme-surface-muted) text-start text-(--theme-input-text) transition-colors hover:border-(--theme-border-strong) focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--theme-primary)',
           compact ? 'min-h-9 px-2.5 py-1.5 text-xs' : 'min-h-10.5 px-3 py-2 text-sm',
@@ -256,7 +261,7 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
       >
         <span className="flex min-w-0 flex-1 items-center gap-2">
           {startAdornment}
-          <span className={cn('min-w-0 flex-1 truncate', !selected && 'text-(--theme-placeholder)')}>
+          <span className={cn('min-w-0 flex-1 truncate', !selected && 'text-(--theme-text-muted)')}>
             <span style={selected?.style}>{selected ? selected.label : placeholder}</span>
           </span>
         </span>

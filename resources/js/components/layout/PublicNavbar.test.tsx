@@ -77,6 +77,24 @@ describe('PublicNavbar', () => {
     expect(screen.getByRole('link', { name: 'مشخصات فنی' }).getAttribute('href')).toBe('/products/specifications');
   });
 
+  it('keeps the full company name available in the mobile navbar', () => {
+    const companyName = 'شرکت پارس پولاد آقایی';
+    mocks.bootstrap = { company: { name_fa: companyName } };
+
+    const { container } = render(
+      <MemoryRouter>
+        <PublicNavbar />
+      </MemoryRouter>,
+    );
+
+    const brandLink = container.querySelector('.public-navbar a[href="/"]');
+    const name = brandLink?.querySelector('span:last-child');
+    expect(name?.textContent).toBe(companyName);
+    expect(name?.className).toContain('whitespace-normal');
+    expect(name?.classList.contains('truncate')).toBe(false);
+    expect(brandLink?.className).toContain('flex-1');
+  });
+
   it('keeps submenu items compact and lets the pointer move from the navbar into the menu', () => {
     vi.useFakeTimers();
     mocks.bootstrap = {

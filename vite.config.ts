@@ -29,6 +29,7 @@ export default defineConfig({
         description: 'طراحی، ساخت، تأمین و اجرای تجهیزات سرچاهی و درون‌چاهی صنعت نفت، گاز و پتروشیمی',
         theme_color: '#B91C1C',
         background_color: '#F8FAFC',
+        display_override: ['fullscreen', 'standalone'],
         display: 'standalone',
         dir: 'rtl',
         lang: 'fa',

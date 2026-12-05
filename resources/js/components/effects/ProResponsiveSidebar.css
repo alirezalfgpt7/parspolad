@@ -85,4 +85,12 @@
     inset-inline-start: auto;
     inset-inline-end: 0.75rem;
   }
+
+  .admin-sidebar[data-mobile-open="true"] .admin-sidebar-nav {
+    flex: 1 1 0;
+    min-height: 0;
+    overflow-y: scroll;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-y: contain;
+  }
 }

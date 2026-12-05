@@ -2,6 +2,7 @@ import { cleanup, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { PublicInfoBar } from './PublicInfoBar.tsx';
+import { PublicSocialLinks } from '../common/PublicSocialLinks.tsx';
 import { useAppStore } from '../../store/useAppStore.ts';
 
 describe('PublicInfoBar icon colors', () => {
@@ -65,5 +66,54 @@ describe('PublicInfoBar icon colors', () => {
     const phoneLink = screen.getByRole('link', { name: 'تماس با 06112345678' });
     expect(phoneLink.style.getPropertyValue('--info-bar-icon-color')).toBe('#16A34A');
     expect(phoneLink.style.getPropertyValue('--info-bar-icon-hover-color')).toBe('#15803D');
+  });
+
+  it('keeps the clock and display controls visible on mobile and aligns them by language direction', () => {
+    const { container, rerender } = render(
+      <MemoryRouter>
+        <PublicInfoBar />
+      </MemoryRouter>,
+    );
+
+    const infoBar = container.querySelector('.public-info-bar');
+    expect(infoBar?.getAttribute('dir')).toBe('rtl');
+    expect(infoBar?.classList.contains('hidden')).toBe(false);
+    expect(container.querySelector('.public-info-contact')?.classList.contains('hidden')).toBe(true);
+    expect(screen.getByLabelText('تغییر تم روشن و تیره')).toBeTruthy();
+    expect(screen.getByLabelText('Switch to English')).toBeTruthy();
+    expect(screen.getByLabelText(/ساعت/)).toBeTruthy();
+
+    useAppStore.setState({ language: 'en' });
+    rerender(
+      <MemoryRouter>
+        <PublicInfoBar />
+      </MemoryRouter>,
+    );
+    expect(container.querySelector('.public-info-bar')?.getAttribute('dir')).toBe('ltr');
+  });
+
+  it('reuses active configured social links in the footer with footer theme colors', () => {
+    render(<PublicSocialLinks variant="footer" className="mobile-social-links" />);
+
+    const themeLink = screen.getByRole('link', { name: 'Theme network' });
+    expect(themeLink.classList.contains('public-footer-social')).toBe(true);
+    expect(themeLink.style.getPropertyValue('--info-bar-icon-color')).toBe('var(--theme-footer-text)');
+    expect(themeLink.style.getPropertyValue('--info-bar-icon-hover-color')).toBe('var(--theme-footer-accent)');
+
+    const customLink = screen.getByRole('link', { name: 'Custom network' });
+    expect(customLink.style.getPropertyValue('--info-bar-icon-color')).toBe('#2563EB');
+    expect(screen.getByRole('navigation', { name: 'شبکه‌های اجتماعی' }).classList.contains('mobile-social-links')).toBe(true);
+  });
+
+  it('respects the existing setting that disables the information bar and its social links', () => {
+    useAppStore.setState({
+      bootstrap: {
+        company: {},
+        site: { info_bar_enabled: false, social_links: [{ id: 1, name: 'Hidden', url: 'https://social.example.test', icon: 'Instagram', is_active: true }] },
+      } as never,
+    });
+
+    const { container } = render(<PublicSocialLinks variant="footer" />);
+    expect(container.querySelector('nav')).toBeNull();
   });
 });

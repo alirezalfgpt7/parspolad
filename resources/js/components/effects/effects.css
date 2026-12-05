@@ -2278,7 +2278,9 @@
     inset-inline-start: 0.75rem;
     z-index: 40;
     width: min(18rem, calc(100vw - 3rem));
-    height: auto;
+    height: calc(100dvh - 5rem);
+    min-height: 0;
+    max-height: calc(100dvh - 5rem);
     margin: 0;
   }
 
@@ -2300,6 +2302,12 @@
     visibility: visible;
   }
 
+  .admin-sidebar[data-mobile-open="true"] > .admin-sidebar-header,
+  .admin-sidebar[data-mobile-open="true"] > .admin-sidebar-search,
+  .admin-sidebar[data-mobile-open="true"] > .admin-sidebar-footer {
+    flex: 0 0 auto;
+  }
+
   .admin-sidebar:dir(rtl)[data-mobile-open="false"] {
     transform: translateX(110%);
   }
@@ -2313,7 +2321,11 @@
     top: 0;
     z-index: 5;
     width: auto;
-    max-height: none;
+    min-height: 0;
+    max-height: 100%;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    -webkit-overflow-scrolling: touch;
     border-radius: inherit;
   }
 

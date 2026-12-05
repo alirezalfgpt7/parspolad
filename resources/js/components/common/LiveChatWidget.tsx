@@ -293,11 +293,11 @@ export const LiveChatWidget: React.FC = () => {
           className="theme-solid-surface flex h-[min(34rem,calc(100dvh-7rem))] w-88 max-w-[calc(100vw-2.5rem)] flex-col overflow-hidden overscroll-contain rounded-3xl border border-(--theme-border) bg-(--theme-surface) text-(--theme-text) shadow-2xl"
         >
           <header
-            className="flex items-center border-b border-(--theme-border) px-4 py-3"
+            className="flex items-center border-b border-(--theme-border) px-3 py-2.5 sm:px-4 sm:py-3"
             style={{ backgroundColor: 'color-mix(in srgb, var(--theme-primary) 7%, var(--theme-surface))' }}
           >
             <div className="flex items-center gap-3">
-              <span className="relative grid h-10 w-10 place-items-center rounded-xl bg-(--theme-primary) text-(--theme-primary-foreground)">
+              <span className="relative grid h-9 w-9 place-items-center rounded-xl bg-(--theme-primary) text-(--theme-primary-foreground) sm:h-10 sm:w-10">
                 <Headset className="h-5 w-5" />
                 <span className="absolute -bottom-0.5 -inset-e-0.5 h-3 w-3 rounded-full border-2 border-(--theme-surface) bg-emerald-500" />
               </span>
@@ -316,9 +316,9 @@ export const LiveChatWidget: React.FC = () => {
             <section aria-label={isPersian ? 'پرسش‌های متداول گفتگوی زنده' : 'Live chat FAQs'} className="shrink-0 border-b border-(--theme-border)">
               {faqs.length > 0 ? (
                 <details className="group">
-                  <summary className="flex min-h-14 cursor-pointer list-none items-center gap-2.5 bg-(--theme-primary)/5 px-4 py-2 text-xs text-(--theme-text) marker:hidden">
-                    <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-(--theme-primary)/10 text-(--theme-primary-ink)">
-                      <CircleHelp className="h-5 w-5" aria-hidden="true" />
+                  <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 bg-(--theme-primary)/5 px-3 py-2 text-xs text-(--theme-text) marker:hidden sm:min-h-14 sm:gap-2.5 sm:px-4">
+                    <span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-(--theme-primary)/10 text-(--theme-primary-ink) sm:h-9 sm:w-9">
+                      <CircleHelp className="h-4 w-4 sm:h-5 sm:w-5" aria-hidden="true" />
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="block font-extrabold">{isPersian ? 'سوالات متداول' : 'Frequently asked questions'}</span>
@@ -353,14 +353,14 @@ export const LiveChatWidget: React.FC = () => {
           )}
 
           {!session ? (
-            <form onSubmit={startConversation} className="live-chat-scrollbar-hidden min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain p-5">
-              <div className="rounded-2xl rounded-es-sm bg-(--theme-surface-muted) p-4 text-sm leading-7 text-(--theme-text)">
+            <form onSubmit={startConversation} className="live-chat-scrollbar-hidden min-h-0 flex-1 space-y-2.5 overflow-y-auto overscroll-contain p-3 sm:space-y-4 sm:p-5">
+              <div className="rounded-2xl rounded-es-sm bg-(--theme-surface-muted) p-2.5 text-xs leading-5 text-(--theme-text) sm:p-4 sm:text-sm sm:leading-7">
                 {isPersian
                   ? 'سلام! به پشتیبانی آنلاین پارس پولاد خوش آمدید. برای ارتباط با کارشناسان، گفتگوی خود را آغاز کنید.'
                   : 'Hello! Welcome to Pars Poolad online support. Start a conversation to reach our team.'}
               </div>
-              <div className="space-y-3">
-                <label htmlFor="live-chat-name" className="block text-xs font-medium text-(--theme-text-muted)">
+              <div className="space-y-2 sm:space-y-3">
+                <label htmlFor="live-chat-name" className="block text-[11px] font-medium text-(--theme-text-muted) sm:text-xs">
                   {isPersian ? 'نام شما *' : 'Your name *'}
                 </label>
                 <input
@@ -370,9 +370,9 @@ export const LiveChatWidget: React.FC = () => {
                   required
                   maxLength={120}
                   autoComplete="name"
-                  className="w-full rounded-xl border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2.5 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) focus:border-(--theme-primary) focus:outline-none"
+                  className="w-full rounded-xl border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) focus:border-(--theme-primary) focus:outline-none sm:py-2.5"
                 />
-                <label htmlFor="live-chat-email" className="block text-xs font-medium text-(--theme-text-muted)">
+                <label htmlFor="live-chat-email" className="block text-[11px] font-medium text-(--theme-text-muted) sm:text-xs">
                   {isPersian ? 'ایمیل (یا شماره تلفن) *' : 'Email (or phone) *'}
                 </label>
                 <input
@@ -384,9 +384,9 @@ export const LiveChatWidget: React.FC = () => {
                   maxLength={254}
                   autoComplete="email"
                   dir="ltr"
-                  className="w-full rounded-xl border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2.5 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) focus:border-(--theme-primary) focus:outline-none"
+                  className="w-full rounded-xl border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) focus:border-(--theme-primary) focus:outline-none sm:py-2.5"
                 />
-                <label htmlFor="live-chat-phone" className="block text-xs font-medium text-(--theme-text-muted)">
+                <label htmlFor="live-chat-phone" className="block text-[11px] font-medium text-(--theme-text-muted) sm:text-xs">
                   {isPersian ? 'شماره تلفن' : 'Phone number'}
                 </label>
                 <input
@@ -398,13 +398,13 @@ export const LiveChatWidget: React.FC = () => {
                   maxLength={32}
                   autoComplete="tel"
                   dir="ltr"
-                  className="w-full rounded-xl border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2.5 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) focus:border-(--theme-primary) focus:outline-none"
+                  className="w-full rounded-xl border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) focus:border-(--theme-primary) focus:outline-none sm:py-2.5"
                 />
-                <p className="text-[11px] text-(--theme-text-muted)">
+                <p className="text-[10px] leading-4 text-(--theme-text-muted) sm:text-[11px]">
                   {isPersian ? 'برای شروع گفتگو نام و یکی از راه‌های تماس لازم است.' : 'Your name and one contact method are required.'}
                 </p>
                 {error && <p role="alert" className="text-xs text-red-500">{error}</p>}
-                <button type="submit" disabled={starting} className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-(--theme-primary) px-4 py-3 text-sm font-semibold text-(--theme-primary-foreground) transition hover:bg-(--theme-primary-hover) disabled:opacity-60">
+                <button type="submit" disabled={starting} className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-(--theme-primary) px-4 py-2.5 text-sm font-semibold text-(--theme-primary-foreground) transition hover:bg-(--theme-primary-hover) disabled:opacity-60 sm:py-3">
                   <MessageCircle className="h-4 w-4" />
                   {starting
                     ? (isPersian ? 'در حال اتصال...' : 'Connecting...')

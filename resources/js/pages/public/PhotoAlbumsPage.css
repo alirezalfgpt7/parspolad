@@ -281,7 +281,7 @@
   place-items: center;
   border: 1px solid rgba(255, 255, 255, 0.18);
   border-radius: 0.9rem;
-  color: white;
+  color: var(--theme-text);
   background: rgba(255, 255, 255, 0.1);
   transition: color 160ms ease, border-color 160ms ease, background-color 160ms ease, transform 160ms ease;
 }
@@ -314,7 +314,7 @@
   min-height: 2.5rem;
   border: 0;
   outline: 0;
-  color: white;
+  color: var(--theme-text);
   background: transparent;
   font: inherit;
   font-size: 0.8rem;
@@ -574,7 +574,7 @@
 }
 
 .photo-album-fullscreen .photo-album-mode-select-trigger {
-  color: white;
+  color: var(--theme-text);
 }
 
 .photo-album-icon-button--fullscreen {

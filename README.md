@@ -47,11 +47,11 @@ composer run dev
 
 ---
 
-## استقرار روی یک هاست (Laravel 13+ / PHP 8.5+)
+## استقرار روی یک هاست (Laravel 13+ / PHP 8.4.1+)
 
 فرانت‌اند React و API لاراول در یک برنامه و روی یک دامنه اجرا می‌شوند؛ Vite فقط برای build لازم است و در زمان اجرا به Node.js یا سرور جداگانهٔ فرانت‌اند نیازی نیست. ریشهٔ پروژه را خارج از web root نگه دارید و Document Root دامنه را روی پوشهٔ `public/` تنظیم کنید. فایل `public/.htaccess` و `public/index.php` از قبل front controller استاندارد Laravel هستند؛ آن‌ها را به ریشهٔ پروژه منتقل نکنید و Document Root را روی ریشهٔ repository نگذارید، چون `.env`، `vendor/` و کد برنامه نباید از وب قابل دریافت باشند.
 
-هاست باید PHP 8.5+، MySQL و extension `pdo_mysql` را داشته باشد. سایر نیازمندی‌های PHP در `composer.json` کنترل می‌شوند. روی ماشین build/هاست، وابستگی‌ها و دارایی‌های فرانت‌اند را بسازید:
+هاست باید PHP 8.4.1+، MySQL و extension `pdo_mysql` را داشته باشد. سایر نیازمندی‌های PHP در `composer.json` کنترل می‌شوند. روی ماشین build/هاست، وابستگی‌ها و دارایی‌های فرانت‌اند را بسازید:
 
 ```bash
 composer install --no-dev --optimize-autoloader
@@ -62,6 +62,53 @@ npm run build
 خروجی `public/build/` و فایل‌های PWA ساخته‌شده در `public/` را همراه برنامه منتشر کنید. در `.env` هاست، `APP_ENV=production`، `APP_DEBUG=false`، `APP_URL` و `FRONTEND_URL` را روی دامنهٔ نهایی (با HTTPS) و تنظیمات MySQL را روی دیتابیس هاست بگذارید. فایل `.env` یا `APP_KEY` موجود را بازنویسی نکنید؛ اگر اطلاعات تنظیمات رمزگذاری‌شده در دیتابیس هستند، همان `APP_KEY` لوکال برای خواندن آن‌ها لازم است. مجوز نوشتن `storage/` و `bootstrap/cache/` را برای کاربر PHP فراهم و لینک فایل‌های عمومی را با `php artisan storage:link` ایجاد کنید.
 
 فایل‌های رسانه‌ای داخل دیتابیس ذخیره نمی‌شوند؛ پوشه‌های `storage/app/public/` و `storage/app/private/` و فایل‌های عمومی‌ای را که دیتابیس به آن‌ها ارجاع می‌دهد نیز جداگانه و با همان مسیرها به هاست منتقل کنید. بکاپ دیتابیس بدون این فایل‌ها تصاویر، ویدیوها و اسناد را بازیابی نمی‌کند.
+
+### چیدمان هاست اشتراکی این پروژه بدون اجرای فرمان
+
+در هاستی که امکان اجرای فرمان‌های PHP/Composer را ندارید، پوشهٔ فرانت‌اند را در Document Root ساب‌دامین و کل برنامهٔ Laravel را بیرون از آن نگه دارید. برای ساب‌دامین فعلی:
+
+```text
+فرانت‌اند و Document Root:
+/home/uiomtpge/parspouladaghaei.bamfried.ir
+
+ریشهٔ بک‌اند Laravel:
+/home/uiomtpge/parspouladaghaei_backend
+```
+
+محتویات بستهٔ `frontend/` را در مسیر فرانت‌اند و محتویات `backend/` را در مسیر بک‌اند کپی کنید. فایل `backend/.env1` را در ریشهٔ بک‌اند به `.env` تغییر نام دهید؛ اگر `.env` از قبل تنظیم شده، آن را بازنویسی نکنید. `APP_KEY` باید همان کلید دیتابیسی باشد که از لوکال منتقل شده است. هاست باید PHP 8.4.1 یا بالاتر داشته باشد.
+
+فایل‌های اصلی لوکال را برای این چیدمان تغییر ندهید؛ فقط نسخه‌های داخل بستهٔ انتقال مخصوص هاست هستند. در نسخهٔ هاست، `frontend/index.php` باید مسیر بک‌اند را صریحاً مشخص کند:
+
+```php
+<?php
+
+use Illuminate\Http\Request;
+
+define('LARAVEL_START', microtime(true));
+
+$backendPath = '/home/uiomtpge/parspouladaghaei_backend';
+
+if (file_exists($maintenance = $backendPath . '/storage/framework/maintenance.php')) {
+    require $maintenance;
+}
+
+require $backendPath . '/vendor/autoload.php';
+
+(require_once $backendPath . '/bootstrap/app.php')
+    ->handleRequest(Request::capture());
+```
+
+در نسخهٔ هاستِ `backend/bootstrap/app.php`، زنجیرهٔ تنظیمات موجود را حفظ کنید؛ فقط `return` ابتدای زنجیره را به `$app =` تغییر دهید و پس از `->create();` این دو خط را اضافه کنید تا Laravel فایل manifest و دارایی‌های فرانت را از Document Root بخواند:
+
+```php
+$app->usePublicPath('/home/uiomtpge/parspouladaghaei.bamfried.ir');
+
+return $app;
+```
+
+فایل `public/.htaccess` استاندارد Laravel را در Document Root فرانت نگه دارید؛ درخواست‌های سایت و API را به `index.php` می‌فرستد و نیازی به تغییر مسیر بک‌اند در آن نیست. اگر مسیرهای هاست تغییر کردند، مقدارهای `$backendPath` و `usePublicPath` را نیز با مسیرهای واقعی هماهنگ کنید. این تنظیمات مختص بستهٔ هاست هستند و نباید روی فایل‌های لوکال اعمال شوند.
+
+برای هر انتشار فرانت‌اند، پوشهٔ `frontend/build/`، فایل‌های `frontend/sw.js` و `frontend/workbox-*.js` و آیکون‌های ریشهٔ `frontend/pwa-*.png` و `frontend/apple-touch-icon.png` را از یک خروجی واحد جایگزین کنید؛ آپلود پوشهٔ `build` به‌تنهایی کافی نیست، چون Service Worker قبلی می‌تواند نسخهٔ قدیمی رابط را از cache نشان دهد. آیکون‌های نصب از نشان شرکت ساخته شده‌اند. اپ نصب‌شده در مرورگرهای پشتیبان با حالت تمام‌صفحه اجرا می‌شود و در بقیهٔ مرورگرها به حالت مستقل برمی‌گردد. برای تنظیم اندازهٔ عنوان کارت‌ها، در پنل به «ظاهر، لوگو و صفحات ورود» ← «فونت‌ها» ← «عنوان کارت‌ها» بروید؛ این مقدار جدا از اندازهٔ تیترهای صفحات ذخیره می‌شود.
 
 ### دیتابیس فعلی و baseline مایگریشن
 
