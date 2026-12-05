@@ -66,12 +66,33 @@ it('provides fillable-field metadata and CRUD for generic CMS resources', functi
     expect($publishedAtField)->not->toBeNull();
     expect($publishedAtField['type'])->toBe('jalali-date');
 
-    $this->withToken($token)->getJson('/api/v1/admin/content-schema/banners')
+    $bannerSchema = $this->withToken($token)->getJson('/api/v1/admin/content-schema/banners')
         ->assertOk()
-        ->assertJsonPath('data.fields.8.type', 'select')
-        ->assertJsonPath('data.fields.8.options.0.value', 'landing_mid')
-        ->assertJsonPath('data.fields.8.options.1.value', 'projects_top')
-        ->assertJsonPath('data.fields.8.options.2.value', 'services_bottom');
+        ->json('data.fields');
+    $placementOptions = collect($bannerSchema)->firstWhere('name', 'placement')['options'];
+
+    expect(collect($placementOptions)->pluck('value')->all())->toContain(
+        'landing_mid',
+        'home_before_performance',
+        'home_after_performance',
+        'home_after_capabilities',
+        'home_after_products',
+        'home_after_spotlight',
+        'home_after_projects',
+        'home_after_partners',
+        'home_after_news',
+        'projects_top',
+        'services_bottom',
+    );
+    $bannerFieldsByName = collect($bannerSchema)->keyBy('name');
+
+    expect($bannerFieldsByName->get('height_preset')['type'])->toBe('select')
+        ->and(collect($bannerFieldsByName->get('height_preset')['options'])->pluck('value')->all())
+        ->toEqual(['micro', 'short', 'compact', 'standard', 'tall', 'hero'])
+        ->and($bannerFieldsByName->get('margin_top_preset')['type'])->toBe('select')
+        ->and(collect($bannerFieldsByName->get('margin_top_preset')['options'])->pluck('value')->all())
+        ->toEqual(['none', 'tight', 'standard', 'wide'])
+        ->and($bannerFieldsByName->get('margin_bottom_preset')['type'])->toBe('select');
 
     $this->withToken($token)->getJson('/api/v1/admin/content-schema/product-categories')
         ->assertOk()

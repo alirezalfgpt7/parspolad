@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { apiRequest } from '../../services/api.ts';
 import { useAppStore } from '../../store/useAppStore.ts';
+import { bannersForHomepagePlacement } from '../../utils/homepageSections.ts';
 import type { HomepageSectionData } from '../../utils/homepageSections.ts';
 import { SeoHead } from '../../components/common/SeoHead.tsx';
 import { DEFAULT_PAGES_CONFIG } from '../../utils/brandingDefaults.ts';
@@ -120,6 +121,17 @@ export const HomePage: React.FC = () => {
   const spotlightBackgroundOpacity = Number.isFinite(configuredBackgroundOpacity)
     ? Math.min(100, Math.max(0, configuredBackgroundOpacity)) / 100
     : 0.35;
+  const rawSectionVisibility = spotlight?.metadata?.home_section_visibility;
+  const sectionVisibility = typeof rawSectionVisibility === 'object' && rawSectionVisibility !== null
+    ? rawSectionVisibility as Record<string, unknown>
+    : {};
+  const isSectionVisible = (key: string) => sectionVisibility[key] !== false;
+  const renderBannersAt = (placement: string) => {
+    const placedBanners = bannersForHomepagePlacement(banners, placement);
+    return isSectionVisible('banners') && placedBanners.length > 0
+      ? <HomeBannersSection banners={placedBanners} language={language} />
+      : null;
+  };
   const productsEyebrow =
     (language === 'fa' ? spotlightOverride.products_eyebrow_fa : spotlightOverride.products_eyebrow_en) ||
     (language === 'fa' ? 'محصولات اصلی' : 'CORE EQUIPMENT');
@@ -135,6 +147,22 @@ export const HomePage: React.FC = () => {
   const productsOverlayOpacity = Number.isFinite(Number(spotlightOverride.products_overlay_opacity))
     ? Math.min(100, Math.max(0, Number(spotlightOverride.products_overlay_opacity))) / 100
     : 0;
+  const capabilitiesBackgroundUrl = spotlightOverride.capabilities_background_url || '';
+  const capabilitiesBackgroundColor = /^#[\da-f]{6}$/i.test(spotlightOverride.capabilities_background_color || '')
+    ? spotlightOverride.capabilities_background_color as string
+    : '#071522';
+  const capabilitiesAccentColor = /^#[\da-f]{6}$/i.test(spotlightOverride.capabilities_accent_color || '')
+    ? spotlightOverride.capabilities_accent_color as string
+    : '#22d3ee';
+  const capabilitiesOverlayOpacity = Number.isFinite(Number(spotlightOverride.capabilities_overlay_opacity))
+    ? Math.min(100, Math.max(0, Number(spotlightOverride.capabilities_overlay_opacity))) / 100
+    : 0.72;
+  const productsAllLabel =
+    (language === 'fa' ? spotlightOverride.products_all_fa : spotlightOverride.products_all_en) ||
+    (language === 'fa' ? 'مشاهده همه محصولات' : 'View all products');
+  const productsDetailsLabel =
+    (language === 'fa' ? spotlightOverride.products_details_fa : spotlightOverride.products_details_en) ||
+    (language === 'fa' ? 'مشاهده جزئیات محصول' : 'View product details');
   const companyTitle =
     (language === 'fa' ? bootstrap?.company?.name_fa : bootstrap?.company?.name_en) ||
     (language === 'fa' ? 'پارس پولاد آقایی' : 'PARS POOLAD AGHAEE');
@@ -153,26 +181,46 @@ export const HomePage: React.FC = () => {
         language={language}
       />
 
-      <HomePerformanceSection
-        kpis={kpis}
-        language={language}
-        text={performanceText}
-        backgroundUrl={performanceBackgroundUrl}
-        backgroundColor={performanceBackgroundColor}
-        overlayColor={performanceOverlayColor}
-        overlayOpacity={performanceOverlayOpacity}
-      />
-      <HomeCapabilitiesSection services={services} language={language} text={homeText} />
-      <HomeProductsSection
-        products={products}
-        language={language}
-        eyebrow={productsEyebrow}
-        title={productsTitle}
-        backgroundUrl={productsBackgroundUrl}
-        backgroundColor={productsBackgroundColor}
-        overlayOpacity={productsOverlayOpacity}
-      />
-      {spotlight && (
+      {renderBannersAt('home_before_performance')}
+      {isSectionVisible('performance') && (
+        <HomePerformanceSection
+          kpis={kpis}
+          language={language}
+          text={performanceText}
+          backgroundUrl={performanceBackgroundUrl}
+          backgroundColor={performanceBackgroundColor}
+          overlayColor={performanceOverlayColor}
+          overlayOpacity={performanceOverlayOpacity}
+        />
+      )}
+      {renderBannersAt('home_after_performance')}
+      {isSectionVisible('capabilities') && (
+        <HomeCapabilitiesSection
+          services={services}
+          language={language}
+          text={homeText}
+          backgroundUrl={capabilitiesBackgroundUrl}
+          backgroundColor={capabilitiesBackgroundColor}
+          accentColor={capabilitiesAccentColor}
+          overlayOpacity={capabilitiesOverlayOpacity}
+        />
+      )}
+      {renderBannersAt('home_after_capabilities')}
+      {isSectionVisible('products') && (
+        <HomeProductsSection
+          products={products}
+          language={language}
+          eyebrow={productsEyebrow}
+          title={productsTitle}
+          allLabel={productsAllLabel}
+          detailsLabel={productsDetailsLabel}
+          backgroundUrl={productsBackgroundUrl}
+          backgroundColor={productsBackgroundColor}
+          overlayOpacity={productsOverlayOpacity}
+        />
+      )}
+      {renderBannersAt('home_after_products')}
+      {spotlight && isSectionVisible('spotlight') && (
         <HomeSpotlightSection
           page={spotlight}
           language={language}
@@ -193,14 +241,19 @@ export const HomePage: React.FC = () => {
           backgroundOpacity={spotlightBackgroundOpacity}
         />
       )}
-      {featuredProjects.length > 0 && (
+      {renderBannersAt('home_after_spotlight')}
+      {isSectionVisible('projects') && featuredProjects.length > 0 && (
         <HomeProjectsSection projects={featuredProjects} language={language} text={homeText} />
       )}
-      <HomePartnersSection partners={partners} language={language} text={homeText} />
-      {articles.length > 0 && (
+      {renderBannersAt('home_after_projects')}
+      {isSectionVisible('partners') && (
+        <HomePartnersSection partners={partners} language={language} text={homeText} />
+      )}
+      {renderBannersAt('home_after_partners')}
+      {isSectionVisible('news') && articles.length > 0 && (
         <HomeNewsSection articles={articles} language={language} text={homeText} />
       )}
-      <HomeBannersSection banners={banners} language={language} />
+      {renderBannersAt('home_after_news')}
     </div>
   );
 };

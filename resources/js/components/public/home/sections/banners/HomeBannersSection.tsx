@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import type { Banner, Language } from '../../../../../types/index.ts';
 import { ZeroBrokenImage } from '../../../../ui/ZeroBrokenImage.tsx';
+import './section.css';
 
 interface HomeBannersSectionProps {
   banners: Banner[];
@@ -13,14 +14,21 @@ export const HomeBannersSection: React.FC<HomeBannersSectionProps> = ({ banners,
   const ArrowIcon = language === 'fa' ? ArrowLeft : ArrowRight;
 
   return banners.map((banner) => (
-    <section key={banner.id} className="home-page-snap-section mx-auto mb-16 max-w-7xl px-4 sm:px-6 lg:px-8">
-      <div className="relative overflow-hidden rounded-2xl bg-slate-900 px-6 py-12 text-white sm:px-12">
+    <section
+      key={banner.id}
+      dir={language === 'fa' ? 'rtl' : 'ltr'}
+      data-margin-top-preset={banner.margin_top_preset || 'standard'}
+      data-margin-bottom-preset={banner.margin_bottom_preset || 'standard'}
+      className="home-banner-section home-page-snap-section"
+    >
+      <div className="home-banner-card" data-height-preset={banner.height_preset || 'standard'}>
         <ZeroBrokenImage
           src={banner.image_url}
           alt={banner.title_fa}
-          className="absolute inset-0 h-full w-full object-cover opacity-25"
+          className="home-banner-image"
         />
-        <div className="relative z-10 flex flex-col items-start justify-between gap-6 lg:flex-row lg:items-center">
+        <div className="home-banner-overlay" aria-hidden="true" />
+        <div className="home-banner-content">
           <div className="max-w-2xl">
             <h2 className="text-2xl font-extrabold sm:text-3xl" style={{ textWrap: 'balance' }}>
               {language === 'fa' ? banner.title_fa : banner.title_en}
@@ -32,7 +40,7 @@ export const HomeBannersSection: React.FC<HomeBannersSectionProps> = ({ banners,
           <Link
             to={banner.cta_link}
             style={{ backgroundColor: 'var(--theme-btn-bg)', color: 'var(--theme-btn-text)' }}
-            className="inline-flex items-center gap-2 rounded-lg px-6 py-3 text-sm font-semibold shadow-lg transition-transform hover:-translate-y-0.5 whitespace-nowrap shrink-0"
+            className="inline-flex min-h-12 shrink-0 items-center gap-2 rounded-lg px-6 py-3 text-sm font-semibold shadow-lg transition-transform hover:-translate-y-0.5 whitespace-nowrap"
           >
             <span>{language === 'fa' ? banner.cta_text_fa : banner.cta_text_en}</span>
             <ArrowIcon className="h-4 w-4" />

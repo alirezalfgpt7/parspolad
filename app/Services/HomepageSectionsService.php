@@ -124,10 +124,11 @@ class HomepageSectionsService
     {
         $query = Banner::query()
             ->where('is_active', true)
-            ->where('placement', 'landing_mid')
+            ->whereIn('placement', Banner::HOMEPAGE_PLACEMENTS)
             ->select([
                 'id', 'title_fa', 'title_en', 'subtitle_fa', 'subtitle_en',
-                'image_url', 'cta_text_fa', 'cta_text_en', 'cta_link', 'placement', 'is_active',
+                'image_url', 'cta_text_fa', 'cta_text_en', 'cta_link', 'placement',
+                'height_preset', 'margin_top_preset', 'margin_bottom_preset', 'is_active',
             ]);
 
         return $this->selectRecords($query, $settings, ['id', 'asc']);

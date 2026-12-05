@@ -392,7 +392,9 @@ export const PublicNavbar: React.FC = () => {
             ) : filteredMobileItems.map((item) => {
               const label = language === 'fa' ? item.title_fa : item.title_en;
               const hasChildren = Boolean(item.children?.length);
-              const expanded = expandedMobileMenuId === item.id;
+              const expanded = mobileSearch.trim()
+                ? hasChildren
+                : expandedMobileMenuId === item.id;
 
               return (
                 <div key={item.id} className="effect-mobile-menu-item">

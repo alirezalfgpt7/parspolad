@@ -1,6 +1,28 @@
 import type { Article, Banner, KPI, Partner, Product, Project, Service } from '../types/index.ts';
 
 export type HomepageSectionKey = 'projects' | 'articles' | 'services' | 'products' | 'partners' | 'kpis' | 'banners';
+export const HOMEPAGE_BANNER_PLACEMENTS = [
+  'landing_mid',
+  'home',
+  'home_before_performance',
+  'home_after_performance',
+  'home_after_capabilities',
+  'home_after_products',
+  'home_after_spotlight',
+  'home_after_projects',
+  'home_after_partners',
+  'home_after_news',
+] as const;
+
+export const homepageContentSectionMap: Record<string, HomepageSectionKey | undefined> = {
+  performance: 'kpis',
+  capabilities: 'services',
+  products: 'products',
+  projects: 'projects',
+  partners: 'partners',
+  news: 'articles',
+  banners: 'banners',
+};
 
 export interface HomepageSelectedItem {
   id: number;
@@ -62,6 +84,12 @@ export interface HomepageSectionData {
   kpis: KPI[];
   banners: Banner[];
 }
+
+export const bannersForHomepagePlacement = (banners: Banner[], placement: string): Banner[] =>
+  banners.filter((banner) =>
+    banner.placement === placement ||
+    (placement === 'home_after_spotlight' && ['landing_mid', 'home'].includes(banner.placement)),
+  );
 
 const sectionDefaults: Record<HomepageSectionKey, { mode: string; limit: number; modes: string[]; max: number }> = {
   projects: { mode: 'latest', limit: 6, modes: ['latest', 'oldest', 'featured', 'selected'], max: 12 },

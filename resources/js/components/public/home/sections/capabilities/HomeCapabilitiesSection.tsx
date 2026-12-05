@@ -5,15 +5,28 @@ import type { Language } from '../../../../../types/index.ts';
 import type { HomepageSectionData } from '../../../../../utils/homepageSections.ts';
 import { usePrefersReducedMotion } from '../../../../../hooks/usePrefersReducedMotion.ts';
 import { Reveal } from '../../../../effects/index.ts';
+import { ZeroBrokenImage } from '../../../../ui/ZeroBrokenImage.tsx';
 import './section.css';
 
 interface HomeCapabilitiesSectionProps {
   services: HomepageSectionData['services'];
   language: Language;
   text: (key: string) => string;
+  backgroundUrl: string;
+  backgroundColor: string;
+  accentColor: string;
+  overlayOpacity: number;
 }
 
-export const HomeCapabilitiesSection: React.FC<HomeCapabilitiesSectionProps> = ({ services, language, text }) => {
+export const HomeCapabilitiesSection: React.FC<HomeCapabilitiesSectionProps> = ({
+  services,
+  language,
+  text,
+  backgroundUrl,
+  backgroundColor,
+  accentColor,
+  overlayOpacity,
+}) => {
   const shouldReduceMotion = usePrefersReducedMotion();
   const capabilityStages = [
     {
@@ -41,22 +54,14 @@ export const HomeCapabilitiesSection: React.FC<HomeCapabilitiesSectionProps> = (
       icon: <Wrench className="h-5 w-5" />,
     },
   ];
-  const capabilityServices = [...services]
-    .sort((a, b) => {
-      const stageRank = (slug: string, sortOrder: number) => {
-        const index = capabilityStages.findIndex((stage) => stage.slug === slug);
-        return index === -1 ? capabilityStages.length + sortOrder : index;
-      };
-      return stageRank(a.slug, a.sort_order) - stageRank(b.slug, b.sort_order);
-    })
-    .slice(0, 4);
+  const capabilityServices = services.slice(0, 4);
   const ArrowIcon = language === 'fa' ? ArrowLeft : ArrowRight;
 
   if (!capabilityServices.length) return null;
 
   return (
-    <section id="home-capabilities" className="home-page-snap-section mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
-      <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
+    <section id="home-capabilities" className="home-page-snap-section mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
+      <div className="mb-9 flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-xs font-semibold text-(--theme-primary-ink)">{text('capabilities_eyebrow')}</p>
           <h2 className="mt-1.5 text-2xl font-extrabold tracking-tight text-(--theme-text) sm:text-3xl" style={{ textWrap: 'balance' }}>
@@ -72,7 +77,23 @@ export const HomeCapabilitiesSection: React.FC<HomeCapabilitiesSectionProps> = (
         </Link>
       </div>
 
-      <div className="home-capability-panel home-engineering-road">
+      <div
+        className="home-capability-panel home-engineering-road"
+        style={{
+          '--home-capabilities-background': backgroundColor,
+          '--home-capabilities-accent': accentColor,
+          '--home-capabilities-overlay-opacity': overlayOpacity,
+        } as React.CSSProperties}
+      >
+        {backgroundUrl && (
+          <ZeroBrokenImage
+            src={backgroundUrl}
+            alt=""
+            aria-hidden="true"
+            className="home-capabilities-background"
+          />
+        )}
+        {backgroundUrl && <div className="home-capabilities-overlay" aria-hidden="true" />}
         <div className="home-oilfield-bg" aria-hidden="true">
           <svg viewBox="0 0 1000 500" preserveAspectRatio="xMidYMid slice">
             <g fill="none" stroke="currentColor" strokeWidth="1.5">
@@ -95,13 +116,13 @@ export const HomeCapabilitiesSection: React.FC<HomeCapabilitiesSectionProps> = (
         <div className="home-road-header">
           <div className="home-road-status" dir="ltr">
             <span className="home-road-status-dot" />
-            WELLHEAD ENGINEERING JOURNEY
+            {text('capabilities_status') || 'WELLHEAD ENGINEERING JOURNEY'}
           </div>
           <div className="home-road-legend" dir="ltr">
-            <span>DESIGN</span>
-            <span>BUILD</span>
-            <span>TEST</span>
-            <span>DEPLOY</span>
+            <span>{text('capability_stage_design') || 'DESIGN'}</span>
+            <span>{text('capability_stage_build') || 'BUILD'}</span>
+            <span>{text('capability_stage_test') || 'TEST'}</span>
+            <span>{text('capability_stage_deploy') || 'DEPLOY'}</span>
           </div>
         </div>
 
@@ -131,13 +152,16 @@ export const HomeCapabilitiesSection: React.FC<HomeCapabilitiesSectionProps> = (
             <path className="home-road-main" d="M1120 90 C1030 90 990 150 900 135 S740 45 620 85 S450 155 340 105 S180 40 80 120" stroke="url(#roadMainGradient)" strokeWidth="18" />
             <path d="M1120 90 C1030 90 990 150 900 135 S740 45 620 85 S450 155 340 105 S180 40 80 120" stroke="#10253b" strokeWidth="12" />
             <path className="home-road-dashes" d="M1120 90 C1030 90 990 150 900 135 S740 45 620 85 S450 155 340 105 S180 40 80 120" stroke="#dbeafe" strokeWidth="1.5" strokeDasharray="8 12" />
-            <path className="home-road-connectors" d="M1050 90 V200 M750 80 V200 M450 105 V200 M150 115 V200" />
+            <path
+              className="home-road-connectors"
+              d="M1050 111.5 V189 M750 91.5 V189 M450 140.1 V189 M150 84.7 V189"
+            />
             <circle cx="1120" cy="90" r="8" className="home-road-endpoint" />
             <circle cx="80" cy="120" r="8" className="home-road-endpoint home-road-endpoint-finish" />
           </svg>
 
           <li className="home-road-start">
-            <span className="home-road-start-label">{language === 'fa' ? 'شروع مسیر' : 'START'}</span>
+            <span className="home-road-start-label">{text('capability_start') || (language === 'fa' ? 'شروع مسیر' : 'START')}</span>
           </li>
 
           {capabilityServices.map((service, index) => {
@@ -153,7 +177,8 @@ export const HomeCapabilitiesSection: React.FC<HomeCapabilitiesSectionProps> = (
                   <article className="home-road-card">
                     <div className="home-road-card-top">
                       <span className="home-road-stage-label">
-                        {language === 'fa' ? stage?.label_fa || `مرحله ${index + 1}` : stage?.label_en || `Stage ${index + 1}`}
+                        {text(['capability_stage_design', 'capability_stage_build', 'capability_stage_test', 'capability_stage_deploy'][stageIndex < 0 ? index : stageIndex]) ||
+                          (language === 'fa' ? stage?.label_fa || `مرحله ${index + 1}` : stage?.label_en || `Stage ${index + 1}`)}
                       </span>
                       <span dir="ltr" className="home-road-number">
                         {String(index + 1).padStart(2, '0')} / {String(capabilityServices.length).padStart(2, '0')}
@@ -177,7 +202,7 @@ export const HomeCapabilitiesSection: React.FC<HomeCapabilitiesSectionProps> = (
           })}
 
           <li className="home-road-finish">
-            <span className="home-road-finish-label">{language === 'fa' ? 'پایان مسیر' : 'FINISH'}</span>
+            <span className="home-road-finish-label">{text('capability_finish') || (language === 'fa' ? 'پایان مسیر' : 'FINISH')}</span>
           </li>
         </ol>
       </div>

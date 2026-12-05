@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowLeftRight, Bell, Globe, Home, LayoutDashboard, LogOut, Moon, Sun, UserCircle } from 'lucide-react';
+import { ArrowLeftRight, Bell, Globe, Home, LayoutDashboard, LogOut, Moon, MoreHorizontal, Sun, UserCircle } from 'lucide-react';
 import type { ColorMode, Language, User } from '../../types/index.ts';
 import { useAppStore } from '../../store/useAppStore.ts';
 import { ZeroBrokenImage } from '../ui/ZeroBrokenImage.tsx';
@@ -53,7 +53,9 @@ export const AdminTopbar: React.FC<AdminTopbarProps> = ({
   const previewMode = useAppStore((state) => state.previewMode);
   const effectiveColorMode = previewMode || colorMode;
   const [userMenuOpen, setUserMenuOpen] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const userMenuRef = useRef<HTMLDivElement>(null);
+  const mobileMenuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!userMenuOpen) return;
@@ -75,11 +77,31 @@ export const AdminTopbar: React.FC<AdminTopbarProps> = ({
     };
   }, [userMenuOpen]);
 
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+
+    const handlePointerDown = (event: PointerEvent) => {
+      if (event.target instanceof Node && !mobileMenuRef.current?.contains(event.target)) {
+        setMobileMenuOpen(false);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setMobileMenuOpen(false);
+    };
+
+    document.addEventListener('pointerdown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [mobileMenuOpen]);
+
   const roleLabel = getRoleLabel(user?.role, language);
 
   return (
     <header
-      className="admin-topbar relative z-40 isolate flex h-16 shrink-0 items-center justify-between gap-4 border-b px-4 sm:px-6"
+      className="admin-topbar relative z-50 isolate flex h-16 shrink-0 items-center justify-between gap-4 border-b px-4 sm:px-6"
     >
       <div className="flex min-w-0 items-center gap-3">
         <button
@@ -92,7 +114,7 @@ export const AdminTopbar: React.FC<AdminTopbarProps> = ({
         >
           <AnimatedHamburger open={mobileSidebarOpen} />
         </button>
-        <div className="admin-topbar-muted flex items-center gap-2 truncate text-xs">
+        <div className="admin-topbar-muted flex min-w-0 items-center gap-2 truncate text-xs">
           <span>پارس پولاد</span>
           <span>/</span>
           <span className="truncate font-semibold" style={{ color: 'var(--theme-admin-topbar-text)' }}>
@@ -101,7 +123,7 @@ export const AdminTopbar: React.FC<AdminTopbarProps> = ({
         </div>
       </div>
 
-      <div className="flex shrink-0 items-center gap-2">
+      <div className="hidden shrink-0 items-center gap-2 lg:flex">
         <PersianClockBadge className="hidden sm:inline-flex" />
         <Link
           to="/admin"
@@ -206,6 +228,99 @@ export const AdminTopbar: React.FC<AdminTopbarProps> = ({
             </div>
           )}
         </div>
+      </div>
+      <div className="relative shrink-0 lg:hidden" ref={mobileMenuRef}>
+        <button
+          type="button"
+          onClick={() => setMobileMenuOpen((open) => !open)}
+          className="admin-topbar-control rounded-lg p-2"
+          aria-label={language === 'fa' ? 'ابزارهای پنل' : 'Panel actions'}
+          aria-haspopup="menu"
+          aria-expanded={mobileMenuOpen}
+          aria-controls="admin-mobile-actions"
+        >
+          <MoreHorizontal className="h-5 w-5" />
+        </button>
+        {mobileMenuOpen && (
+          <div
+            id="admin-mobile-actions"
+            role="menu"
+            className="theme-popover absolute inset-e-0 top-full z-50 mt-2 w-56 rounded-xl border border-(--theme-border) bg-(--theme-surface) p-1.5 text-(--theme-text) shadow-xl"
+          >
+            <Link
+              to="/admin"
+              role="menuitem"
+              onClick={() => setMobileMenuOpen(false)}
+              className="flex min-h-11 items-center gap-2 rounded-lg px-3 py-2 text-sm transition hover:bg-(--theme-surface-muted)"
+            >
+              <LayoutDashboard className="h-4 w-4" />
+              {language === 'fa' ? 'داشبورد مدیریت' : 'Admin dashboard'}
+            </Link>
+            <Link
+              to="/"
+              role="menuitem"
+              onClick={() => setMobileMenuOpen(false)}
+              className="flex min-h-11 items-center gap-2 rounded-lg px-3 py-2 text-sm transition hover:bg-(--theme-surface-muted)"
+            >
+              <Home className="h-4 w-4" />
+              {language === 'fa' ? 'رفتن به وب‌سایت' : 'Go to website'}
+            </Link>
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setMobileMenuOpen(false);
+                toggleColorMode();
+              }}
+              className="flex min-h-11 w-full items-center gap-2 rounded-lg px-3 py-2 text-start text-sm transition hover:bg-(--theme-surface-muted)"
+            >
+              {effectiveColorMode === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+              {language === 'fa' ? 'تغییر تم روشن و تیره' : 'Toggle color mode'}
+            </button>
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setMobileMenuOpen(false);
+                setLanguage(language === 'fa' ? 'en' : 'fa');
+              }}
+              className="flex min-h-11 w-full items-center gap-2 rounded-lg px-3 py-2 text-start text-sm transition hover:bg-(--theme-surface-muted)"
+            >
+              <Globe className="h-4 w-4" />
+              {language === 'fa' ? 'تغییر زبان (EN)' : 'Change language (FA)'}
+            </button>
+            <Link
+              to="/admin/notifications"
+              role="menuitem"
+              onClick={() => setMobileMenuOpen(false)}
+              className="flex min-h-11 items-center gap-2 rounded-lg px-3 py-2 text-sm transition hover:bg-(--theme-surface-muted)"
+            >
+              <Bell className="h-4 w-4" />
+              {language === 'fa' ? 'اعلان‌ها' : 'Notifications'}
+            </Link>
+            <Link
+              to="/admin/profile"
+              role="menuitem"
+              onClick={() => setMobileMenuOpen(false)}
+              className="flex min-h-11 items-center gap-2 rounded-lg px-3 py-2 text-sm transition hover:bg-(--theme-surface-muted)"
+            >
+              <UserCircle className="h-4 w-4" />
+              {language === 'fa' ? 'پروفایل' : 'Profile'}
+            </Link>
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setMobileMenuOpen(false);
+                onLogout();
+              }}
+              className="flex min-h-11 w-full items-center gap-2 rounded-lg px-3 py-2 text-start text-sm text-red-600 transition hover:bg-red-500/10 dark:text-red-400"
+            >
+              <LogOut className="h-4 w-4" />
+              {language === 'fa' ? 'خروج از حساب' : 'Sign out'}
+            </button>
+          </div>
+        )}
       </div>
     </header>
   );

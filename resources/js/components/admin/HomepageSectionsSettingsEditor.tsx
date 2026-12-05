@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { ArrowDown, ArrowUp, Search } from 'lucide-react';
 import { apiRequest } from '../../services/api.ts';
-import { publicListingDefinitions } from '../../utils/homepageSections.ts';
+import { HOMEPAGE_BANNER_PLACEMENTS, publicListingDefinitions } from '../../utils/homepageSections.ts';
 import type {
   HomepageSectionKey,
   HomepageSectionSetting,
@@ -15,8 +15,11 @@ import { SearchableSelect } from '../ui/SearchableSelect.tsx';
 interface HomepageSectionsSettingsEditorProps {
   settings: HomepageSectionsSettings;
   onChange: (settings: HomepageSectionsSettings) => void;
+  selectedHomeSection: HomepageSectionKey | '';
   publicListingLimits: PublicListingLimits;
   onPublicListingLimitsChange: (limits: PublicListingLimits) => void;
+  showSectionSettings: boolean;
+  showPublicListingLimits: boolean;
 }
 
 interface SectionDefinition {
@@ -93,7 +96,7 @@ const sectionDefinitions: SectionDefinition[] = [
   },
   {
     key: 'banners',
-    label: 'بنرهای میانی صفحهٔ خانه',
+    label: 'بنرها و CTA صفحهٔ خانه',
     resource: 'banners',
     modes: [
       { value: 'ordered', label: 'ترتیب ثبت‌شده' },
@@ -131,6 +134,8 @@ const HomepageRecordPicker: React.FC<HomepageRecordPickerProps> = ({
 
   useEffect(() => {
     let active = true;
+    setLoading(true);
+    setError('');
     const timer = window.setTimeout(() => {
       const params = new URLSearchParams({ per_page: '20' });
       let path: string;
@@ -143,15 +148,17 @@ const HomepageRecordPicker: React.FC<HomepageRecordPickerProps> = ({
         path = `/admin/${resource}?${params.toString()}`;
       }
 
-      setLoading(true);
-      setError('');
       apiRequest<{ data: Array<Record<string, unknown>> }>(path)
         .then((response) => {
           if (!Array.isArray(response.data)) {
             throw new TypeError('Homepage section picker response must include a data array.');
           }
           const records = response.data
-            .filter((record) => resource !== 'banners' || (record.placement === 'landing_mid' && record.is_active === true))
+            .filter((record) => resource !== 'banners' || (
+              typeof record.placement === 'string' &&
+              HOMEPAGE_BANNER_PLACEMENTS.some((placement) => placement === record.placement) &&
+              record.is_active === true
+            ))
             .filter((record) => resource !== 'partners' || record.is_active === true)
             .flatMap((record): HomepageSelectedItem[] => {
               const id = Number(record.id);
@@ -272,30 +279,21 @@ const HomepageRecordPicker: React.FC<HomepageRecordPickerProps> = ({
 export const HomepageSectionsSettingsEditor: React.FC<HomepageSectionsSettingsEditorProps> = ({
   settings,
   onChange,
+  selectedHomeSection,
   publicListingLimits,
   onPublicListingLimitsChange,
+  showSectionSettings,
+  showPublicListingLimits,
 }) => {
-  const [selection, setSelection] = useState('');
-  const options = [
-    ...sectionDefinitions.map((definition) => ({
-      value: `home:${definition.key}`,
-      label: definition.label,
-      sublabel: 'بخش صفحهٔ خانه',
-    })),
-    ...publicListingDefinitions.map((definition) => ({
-      value: `page:${definition.key}`,
-      label: definition.label,
-      sublabel: 'صفحهٔ عمومی',
-    })),
-  ];
-  const [selectionType, selectionKey] = selection.split(':');
-  const selectedSection = selectionType === 'home'
-    ? sectionDefinitions.find((definition) => definition.key === selectionKey)
-    : undefined;
+  const [selectedListingKey, setSelectedListingKey] = useState('');
+  const selectedSection = sectionDefinitions.find((definition) => definition.key === selectedHomeSection);
   const selectedSetting = selectedSection ? settings[selectedSection.key] : undefined;
-  const selectedListing = selectionType === 'page'
-    ? publicListingDefinitions.find((definition) => definition.key === selectionKey)
-    : undefined;
+  const selectedListing = publicListingDefinitions.find((definition) => definition.key === selectedListingKey);
+  const listingOptions = publicListingDefinitions.map((definition) => ({
+    value: definition.key,
+    label: definition.label,
+    sublabel: 'صفحهٔ عمومی',
+  }));
 
   const updateSection = (key: HomepageSectionKey, patch: Partial<HomepageSectionSetting>) => {
     onChange({ ...settings, [key]: { ...settings[key], ...patch } });
@@ -311,107 +309,111 @@ export const HomepageSectionsSettingsEditor: React.FC<HomepageSectionsSettingsEd
 
   return (
     <section className="space-y-4 rounded-2xl border border-(--theme-card-border) bg-(--theme-card-surface) p-4 shadow-(--theme-card-shadow)">
-      <header>
-        <h3 className="text-sm font-extrabold text-(--theme-text)">منبع و تعداد نمایش</h3>
-        <p className="mt-1 text-xs leading-5 text-(--theme-text-muted)">
-          بخش یا صفحهٔ عمومی را جست‌وجو و انتخاب کنید؛ تنظیمات همان مورد در کنار فهرست باز می‌شود.
-        </p>
-      </header>
-
-      <div className="grid items-start gap-4 lg:grid-cols-[minmax(15rem,0.8fr)_minmax(0,1.5fr)]">
-        <div className="space-y-2">
-          <SearchableSelect
-            options={options}
-            value={selection}
-            onChange={setSelection}
-            label="انتخاب بخش یا صفحه"
-            placeholder="انتخاب کنید..."
-          />
-          <p className="text-[11px] leading-5 text-(--theme-text-muted)">
-            در بخش صفحهٔ خانه می‌توانید منبع، ترتیب و وضعیت نمایش را تنظیم کنید. برای صفحات داخلی، تعداد ردیف هر صفحه قابل تغییر است.
-          </p>
-        </div>
-
-        {selectedSection && selectedSetting ? (
-          <article className="space-y-3 rounded-xl border border-(--theme-border) bg-(--theme-surface-muted) p-4">
-            <div className="flex flex-wrap items-center justify-between gap-3">
+      {showSectionSettings && (
+        <div className="space-y-4">
+          <header>
+            <h3 className="text-sm font-extrabold text-(--theme-text)">تنظیم نمایش و انتساب محتوا</h3>
+            <p className="mt-1 text-xs leading-5 text-(--theme-text-muted)">
+              این فهرست به سکشن انتخاب‌شده در پنل بالا متصل است. با انتخاب هر مورد، روش نمایش به «انتخاب دستی» تغییر می‌کند.
+            </p>
+          </header>
+          {selectedSection && selectedSetting ? (
+            <article className="space-y-3 rounded-xl border border-(--theme-border) bg-(--theme-surface-muted) p-4">
               <h4 className="text-xs font-bold text-(--theme-text)">{selectedSection.label}</h4>
-              <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-semibold text-(--theme-text)">
-                <input
-                  type="checkbox"
-                  checked={selectedSetting.enabled}
-                  onChange={(event) => updateSection(selectedSection.key, { enabled: event.target.checked })}
-                  className="h-4 w-4 accent-(--theme-primary)"
+              <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_8rem]">
+                <SearchableSelect
+                  label="روش انتخاب منبع"
+                  value={selectedSetting.mode}
+                  onChange={(mode) => updateSection(selectedSection.key, { mode })}
+                  options={selectedSection.modes}
+                  compact
                 />
-                نمایش این بخش در صفحهٔ خانه
-              </label>
-            </div>
-            <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_8rem]">
-              <SearchableSelect
-                label="روش انتخاب منبع"
-                value={selectedSetting.mode}
-                onChange={(mode) => updateSection(selectedSection.key, { mode })}
-                options={selectedSection.modes}
-                compact
-              />
-              <label className="space-y-1 text-[11px] font-semibold text-(--theme-text-muted)">
-                تعداد نمایش
-                <input
-                  type="number"
-                  min="0"
-                  max={selectedSection.max}
-                  value={selectedSetting.limit}
-                  onChange={(event) => {
-                    const count = Number(event.target.value);
-                    updateSection(selectedSection.key, {
-                      limit: Number.isFinite(count)
-                        ? Math.min(selectedSection.max, Math.max(0, Math.floor(count)))
-                        : 0,
-                    });
-                  }}
-                  className="h-10 w-full rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 text-sm text-(--theme-input-text)"
-                />
-              </label>
-            </div>
-            {selectedSetting.mode === 'selected' && (
+                <label className="space-y-1 text-[11px] font-semibold text-(--theme-text-muted)">
+                  تعداد نمایش
+                  <input
+                    type="number"
+                    min="0"
+                    max={selectedSection.max}
+                    value={selectedSetting.limit}
+                    onChange={(event) => {
+                      const count = Number(event.target.value);
+                      updateSection(selectedSection.key, {
+                        limit: Number.isFinite(count)
+                          ? Math.min(selectedSection.max, Math.max(0, Math.floor(count)))
+                          : 0,
+                      });
+                    }}
+                    className="h-10 w-full rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 text-sm text-(--theme-input-text)"
+                  />
+                </label>
+              </div>
               <HomepageRecordPicker
+                key={selectedSection.key}
                 resource={selectedSection.resource}
                 sectionLabel={selectedSection.label}
                 selectedItems={selectedSetting.selected_items}
-                onChange={(selected_items) => updateSection(selectedSection.key, { selected_items })}
+                onChange={(selected_items) => updateSection(selectedSection.key, {
+                  mode: 'selected',
+                  selected_items,
+                })}
               />
-            )}
-          </article>
-        ) : selectedListing ? (
-          <article className="space-y-3 rounded-xl border border-(--theme-border) bg-(--theme-surface-muted) p-4">
-            <div>
-              <h4 className="text-xs font-bold text-(--theme-text)">{selectedListing.label}</h4>
-              <p className="mt-1 text-[11px] text-(--theme-text-muted)">
-                تعداد رکوردهای هر صفحه در فهرست عمومی.
+            </article>
+          ) : (
+            <p className="rounded-xl border border-dashed border-(--theme-border) p-4 text-xs leading-5 text-(--theme-text-muted)">
+              ابتدا سکشن موردنظر را در تنظیمات بالایی انتخاب کنید.
+            </p>
+          )}
+        </div>
+      )}
+
+      {showPublicListingLimits && (
+        <div className="space-y-4">
+          <header>
+            <h3 className="text-sm font-extrabold text-(--theme-text)">تعداد نمایش صفحات عمومی</h3>
+            <p className="mt-1 text-xs leading-5 text-(--theme-text-muted)">
+              تعداد رکوردهای هر صفحهٔ عمومی را جدا از محتوای سکشن‌های خانه تنظیم کنید.
+            </p>
+          </header>
+          <div className="grid items-start gap-4 lg:grid-cols-[minmax(15rem,0.8fr)_minmax(0,1.5fr)]">
+            <SearchableSelect
+              options={listingOptions}
+              value={selectedListingKey}
+              onChange={setSelectedListingKey}
+              label="انتخاب صفحهٔ عمومی"
+              placeholder="انتخاب صفحه..."
+            />
+            {selectedListing ? (
+              <article className="space-y-3 rounded-xl border border-(--theme-border) bg-(--theme-surface-muted) p-4">
+                <div>
+                  <h4 className="text-xs font-bold text-(--theme-text)">{selectedListing.label}</h4>
+                  <p className="mt-1 text-[11px] text-(--theme-text-muted)">
+                    تعداد رکوردهای هر صفحه در فهرست عمومی.
+                  </p>
+                </div>
+                <label className="block max-w-48 space-y-1 text-[11px] font-semibold text-(--theme-text-muted)">
+                  تعداد نمایش در هر صفحه
+                  <input
+                    type="number"
+                    min="1"
+                    max={selectedListing.maxLimit}
+                    value={publicListingLimits[selectedListing.key]}
+                    onChange={(event) => updatePublicListingLimit(
+                      selectedListing.key,
+                      event.target.value,
+                      selectedListing.maxLimit,
+                    )}
+                    className="h-10 w-full rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 text-sm text-(--theme-input-text)"
+                  />
+                </label>
+              </article>
+            ) : (
+              <p className="rounded-xl border border-dashed border-(--theme-border) p-4 text-xs leading-5 text-(--theme-text-muted)">
+                برای تنظیم تعداد نمایش، یک صفحهٔ عمومی انتخاب کنید.
               </p>
-            </div>
-            <label className="block max-w-48 space-y-1 text-[11px] font-semibold text-(--theme-text-muted)">
-              تعداد نمایش در هر صفحه
-              <input
-                type="number"
-                min="1"
-                max={selectedListing.maxLimit}
-                value={publicListingLimits[selectedListing.key]}
-                onChange={(event) => updatePublicListingLimit(
-                  selectedListing.key,
-                  event.target.value,
-                  selectedListing.maxLimit,
-                )}
-                className="h-10 w-full rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 text-sm text-(--theme-input-text)"
-              />
-            </label>
-          </article>
-        ) : (
-          <p className="rounded-xl border border-dashed border-(--theme-border) p-4 text-xs leading-5 text-(--theme-text-muted)">
-            پس از انتخاب یک بخش یا صفحه، تنظیمات آن در این قسمت نمایش داده می‌شود.
-          </p>
-        )}
-      </div>
+            )}
+          </div>
+        </div>
+      )}
     </section>
   );
 };

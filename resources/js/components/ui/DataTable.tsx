@@ -110,14 +110,14 @@ export function DataTable<T>({
   const storageKey = `ppa:table-columns:${columnVisibilityKey || tableLabel || hideableColumnSignature}`;
   const [hiddenColumnKeys, setHiddenColumnKeys] = useState<string[]>(() => readHiddenColumnKeys(storageKey));
   useEffect(() => {
-    if (typeof window !== 'undefined') {
+    if (typeof window !== 'undefined' && !onVisibleColumnKeysChange) {
       const currentColumns = new Set(hideableColumnSignature.split('|').filter(Boolean));
       window.localStorage.setItem(
         storageKey,
         JSON.stringify(hiddenColumnKeys.filter((key) => currentColumns.has(key))),
       );
     }
-  }, [hiddenColumnKeys, hideableColumnSignature, storageKey]);
+  }, [hiddenColumnKeys, hideableColumnSignature, onVisibleColumnKeysChange, storageKey]);
   const isRemote = Boolean(onPageChange);
   const query = onSearchChange ? (searchValue ?? '') : uncontrolledSearch;
   const activeSortBy = onSortChange ? sortBy ?? null : uncontrolledSortBy;
@@ -278,7 +278,7 @@ export function DataTable<T>({
           ) : rows.map((row, index) => (
             <tr
               key={rowKey ? rowKey(row) : index}
-              className="transition-colors duration-150 hover:bg-(--theme-surface-muted)/70"
+              className="cursor-pointer transition-colors duration-150 hover:bg-(--theme-primary)/10"
             >
               {displayedColumns.map((column) => (
                 <td key={column.key} className={`px-4 py-3.5 text-${column.align || 'start'} ${column.className || ''}`}>

@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Camera, FileCheck2, FileText, Film, FolderOpen, Image as ImageIcon, Upload } from 'lucide-react';
+import { Camera, Check, FileCheck2, FileText, Film, FolderOpen, Image as ImageIcon, Upload } from 'lucide-react';
 import { apiMultipartRequest, apiRequest, fileToBase64, mediaUrl } from '../../services/api.ts';
 import { useAppStore } from '../../store/useAppStore.ts';
 import type { MediaFile } from '../../types/index.ts';
@@ -47,8 +47,11 @@ type MediaLibraryFilter = 'all' | 'images' | 'videos';
 
 const initialMediaLibraryFilter = (accept: string): MediaLibraryFilter => {
   const types = accept.split(',').map((item) => item.trim().toLowerCase());
-  if (types.includes('image/*') || types.some((type) => IMAGE_FILE_EXTENSIONS.has(type))) return 'images';
-  if (types.includes('video/*') || types.some((type) => VIDEO_FILE_EXTENSIONS.has(type))) return 'videos';
+  const supportsImages = types.includes('image/*') || types.some((type) => IMAGE_FILE_EXTENSIONS.has(type));
+  const supportsVideos = types.includes('video/*') || types.some((type) => VIDEO_FILE_EXTENSIONS.has(type));
+  if (supportsImages && supportsVideos) return 'all';
+  if (supportsImages) return 'images';
+  if (supportsVideos) return 'videos';
   return 'all';
 };
 
@@ -74,6 +77,7 @@ export const FileUploader: React.FC<FileUploaderProps> = ({
   const [libraryLoading, setLibraryLoading] = useState(false);
   const [mediaItems, setMediaItems] = useState<MediaFile[]>([]);
   const [selectedMedia, setSelectedMedia] = useState<MediaFile | null>(null);
+  const [pendingLibraryMedia, setPendingLibraryMedia] = useState<MediaFile | null>(null);
   const [libraryPage, setLibraryPage] = useState(1);
   const [libraryLastPage, setLibraryLastPage] = useState(1);
   const [libraryFilter, setLibraryFilter] = useState<MediaLibraryFilter>(() => initialMediaLibraryFilter(accept));
@@ -138,12 +142,14 @@ export const FileUploader: React.FC<FileUploaderProps> = ({
   };
 
   const openLibrary = () => {
+    setPendingLibraryMedia(null);
     setLibraryOpen(true);
     void loadLibraryPage(1);
   };
 
-  const selectLibraryMedia = async (media: MediaFile) => {
-    let selectedMedia = media;
+  const confirmLibrarySelection = async () => {
+    if (!pendingLibraryMedia) return;
+    let media = pendingLibraryMedia;
     if (media.requires_auth !== targetRequiresAuth) {
       setLibraryLoading(true);
       try {
@@ -151,7 +157,7 @@ export const FileUploader: React.FC<FileUploaderProps> = ({
           method: 'PUT',
           body: JSON.stringify({ requires_auth: targetRequiresAuth }),
         });
-        selectedMedia = {
+        media = {
           ...media,
           ...response.data,
           requires_auth: targetRequiresAuth,
@@ -166,19 +172,31 @@ export const FileUploader: React.FC<FileUploaderProps> = ({
       }
     }
 
-    const isVideo = selectedMedia.mime_type.startsWith('video/') || isVideoMediaUrl(selectedMedia.url);
-    const isImage = selectedMedia.mime_type.startsWith('image/') || isImagePreview(selectedMedia.url);
+    const isVideo = media.mime_type.startsWith('video/') || isVideoMediaUrl(media.url);
+    const isImage = media.mime_type.startsWith('image/') || isImagePreview(media.url);
     const selectedUrl = isVideo
-      ? selectedMedia.preview_url || selectedMedia.url
+      ? media.preview_url || media.url
       : isImage
-        ? selectedMedia.preview_url || selectedMedia.url
-        : selectedMedia.url;
-    onUploaded(isVideo && !isVideoMediaUrl(selectedUrl) ? `${selectedUrl}#video` : selectedUrl, selectedMedia);
-    setSelectedMedia(selectedMedia);
-    setUploadedName(selectedMedia.name);
+        ? media.preview_url || media.url
+        : media.url;
+    onUploaded(isVideo && !isVideoMediaUrl(selectedUrl) ? `${selectedUrl}#video` : selectedUrl, media);
+    setSelectedMedia(media);
+    setUploadedName(media.name);
     clearLocalPreview();
+    setPendingLibraryMedia(null);
     setLibraryOpen(false);
   };
+
+  const confirmLibraryButton = (
+    <button
+      type="button"
+      disabled={!pendingLibraryMedia || libraryLoading}
+      onClick={() => void confirmLibrarySelection()}
+      className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-lg bg-(--theme-btn-bg) px-4 py-2 text-xs font-bold text-(--theme-btn-text) transition hover:bg-(--theme-btn-hover) disabled:cursor-not-allowed disabled:opacity-50"
+    >
+      استفاده از فایل انتخاب‌شده
+    </button>
+  );
 
   const libraryDialog = showLibraryButton && (
     <Modal
@@ -188,6 +206,10 @@ export const FileUploader: React.FC<FileUploaderProps> = ({
       size="lg"
     >
       <div className="space-y-4">
+        <p className="rounded-lg border border-(--theme-primary)/20 bg-(--theme-surface-muted) px-3 py-2 text-xs leading-6 text-(--theme-text-muted)">
+          دکمهٔ «انتخاب این فایل» را زیر پیش‌نمایش بزنید؛ سپس با دکمهٔ تأیید بالا یا پایین، فایل را در این بخش قرار دهید.
+        </p>
+        <div className="flex justify-end">{confirmLibraryButton}</div>
         {(publicOnly || requiresAuth) && (
           <p className="rounded-lg bg-(--theme-surface-muted) px-3 py-2 text-xs leading-5 text-(--theme-text-muted)">
             پس از انتخاب، دسترسی رسانه مطابق نوع این بخش تنظیم می‌شود.
@@ -244,12 +266,13 @@ export const FileUploader: React.FC<FileUploaderProps> = ({
                 {mediaItems.filter(matchesAccept).map((item) => {
                   const filename = getMediaFilenameParts(item.name, item.extension).filename;
                   return (
-                    <button
+                    <div
                       key={item.id}
-                      type="button"
-                      aria-label={filename}
-                      onClick={() => void selectLibraryMedia(item)}
-                      className="group overflow-hidden rounded-xl border border-(--theme-border) bg-(--theme-surface-muted) p-2 text-start transition hover:border-(--theme-primary)"
+                      className={`overflow-hidden rounded-xl border bg-(--theme-surface-muted) p-2 text-start transition ${
+                        pendingLibraryMedia?.id === item.id
+                          ? 'border-(--theme-primary) ring-2 ring-(--theme-primary)/25'
+                          : 'border-(--theme-border)'
+                      }`}
                     >
                       <div className="flex h-24 w-full items-center justify-center overflow-hidden rounded-lg bg-(--theme-surface)">
                         {item.mime_type.startsWith('image/') || item.mime_type.startsWith('video/') ? (
@@ -261,7 +284,21 @@ export const FileUploader: React.FC<FileUploaderProps> = ({
                       <div className="mt-1.5 truncate text-[11px] font-semibold text-(--theme-text)">
                         {filename}
                       </div>
-                    </button>
+                      <button
+                        type="button"
+                        aria-label={`انتخاب فایل ${filename}`}
+                        aria-pressed={pendingLibraryMedia?.id === item.id}
+                        onClick={() => setPendingLibraryMedia(item)}
+                        className={`mt-2 inline-flex min-h-9 w-full items-center justify-center gap-1 rounded-lg border px-2 py-1 text-[10px] font-bold transition ${
+                          pendingLibraryMedia?.id === item.id
+                            ? 'border-(--theme-primary) bg-(--theme-primary)/10 text-(--theme-primary-ink)'
+                            : 'border-(--theme-border) bg-(--theme-surface) text-(--theme-text) hover:border-(--theme-primary)'
+                        }`}
+                      >
+                        {pendingLibraryMedia?.id === item.id && <Check className="h-3 w-3" aria-hidden="true" />}
+                        {pendingLibraryMedia?.id === item.id ? 'انتخاب‌شده' : 'انتخاب این فایل'}
+                      </button>
+                    </div>
                   );
                 })}
               </div>
@@ -271,6 +308,28 @@ export const FileUploader: React.FC<FileUploaderProps> = ({
               lastPage={libraryLastPage}
               onChange={(page) => void loadLibraryPage(page, libraryFilter)}
             />
+            <div className="flex flex-col gap-3 rounded-xl border border-(--theme-border) bg-(--theme-surface-muted) p-3 sm:flex-row sm:items-center sm:justify-between">
+              {pendingLibraryMedia ? (
+                <div className="flex min-w-0 items-center gap-3">
+                  <div className="flex h-14 w-20 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-(--theme-border) bg-(--theme-surface)">
+                    {pendingLibraryMedia.mime_type.startsWith('image/') || pendingLibraryMedia.mime_type.startsWith('video/') ? (
+                      <MediaLibraryPreview item={pendingLibraryMedia} />
+                    ) : (
+                      <FileText className="h-6 w-6 text-(--theme-text-muted)" aria-hidden="true" />
+                    )}
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-[10px] font-semibold text-(--theme-text-muted)">فایل انتخاب‌شده</p>
+                    <p className="truncate text-xs font-bold text-(--theme-text)" title={pendingLibraryMedia.name}>
+                      {pendingLibraryMedia.name}
+                    </p>
+                  </div>
+                </div>
+              ) : (
+                <p className="text-xs text-(--theme-text-muted)">هنوز فایلی انتخاب نشده است.</p>
+              )}
+              {confirmLibraryButton}
+            </div>
           </>
         )}
       </div>

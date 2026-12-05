@@ -78,6 +78,11 @@ const emptyValue = (field: ContentField, index: number): unknown => {
   if (field.type === 'boolean') return field.name === 'is_active';
   if (field.type === 'json') return ['metadata', 'specs', 'specs_en'].includes(field.name) ? '{}' : '[]';
   if (field.type === 'number') return field.name === 'sort_order' ? index + 1 : 0;
+  if (field.name === 'height_preset') {
+    return field.options?.find((option) => option.value === 'compact')?.value
+      ?? field.options?.[0]?.value
+      ?? '';
+  }
   if (field.type === 'select') return field.options?.[0]?.value ?? '';
   return '';
 };
@@ -122,7 +127,7 @@ const getContentFormTab = (field: ContentField): ContentFormTab => {
     || field.type === 'date'
     || field.type === 'datetime'
     || field.type === 'jalali-date'
-    || /(slug|sort_order|status|category|author|icon|color|published|active)/i.test(field.name)
+    || /(slug|sort_order|status|category|author|icon|color|published|active|placement|height|margin)/i.test(field.name)
   ) return 'settings';
   return 'details';
 };
@@ -147,6 +152,24 @@ const getDefaultColumns = (fields: ContentField[], resource: string): string[] =
     ...otherFields.slice(0, 3).map((field) => field.name),
   ]
     .filter((name): name is string => Boolean(name));
+};
+
+const getColumnVisibilityStorageKey = (resource: string) => `ppa:content-record-columns:${resource}`;
+
+const readStoredVisibleColumns = (resource: string): string[] | null => {
+  if (typeof window === 'undefined') return null;
+  const saved = window.localStorage.getItem(getColumnVisibilityStorageKey(resource));
+  if (!saved) return null;
+
+  try {
+    const parsed: unknown = JSON.parse(saved);
+    return Array.isArray(parsed)
+      ? parsed.filter((key): key is string => typeof key === 'string')
+      : null;
+  } catch (error) {
+    if (error instanceof SyntaxError) return null;
+    throw error;
+  }
 };
 
 interface ContentRecordsAdminPageProps {
@@ -276,7 +299,10 @@ export const ContentRecordsAdminPage: React.FC<ContentRecordsAdminPageProps> = (
       .then(({ data }) => {
         if (!active) return;
         setFields(data.fields);
+        const savedColumns = readStoredVisibleColumns(resource);
         setVisibleColumns((current) => {
+          const validSaved = savedColumns?.filter((name) => data.fields.some((field) => field.name === name)) ?? [];
+          if (validSaved.length > 0) return validSaved;
           const valid = current.filter((name) => data.fields.some((field) => field.name === name));
           return valid.length > 0 ? valid : getDefaultColumns(data.fields, resource);
         });
@@ -295,6 +321,14 @@ export const ContentRecordsAdminPage: React.FC<ContentRecordsAdminPageProps> = (
       active = false;
     };
   }, [resource, addToast]);
+
+  useEffect(() => {
+    if (!resource || fields.length === 0 || visibleColumns.length === 0) return;
+    const validColumns = visibleColumns.filter((name) => fields.some((field) => field.name === name));
+    if (validColumns.length > 0) {
+      window.localStorage.setItem(getColumnVisibilityStorageKey(resource), JSON.stringify(validColumns));
+    }
+  }, [fields, resource, visibleColumns]);
 
   useEffect(() => {
     if (!resource) return;
@@ -508,6 +542,15 @@ export const ContentRecordsAdminPage: React.FC<ContentRecordsAdminPageProps> = (
     if (resource !== 'banners' || !record) return selectedResource?.public_path ?? null;
     const paths: Record<string, string> = {
       landing_mid: '/#home-spotlight',
+      home: '/#home-spotlight',
+      home_before_performance: '/#home-performance',
+      home_after_performance: '/#home-performance',
+      home_after_capabilities: '/#home-capabilities',
+      home_after_products: '/#home-products',
+      home_after_spotlight: '/#home-spotlight',
+      home_after_projects: '/#home-projects',
+      home_after_partners: '/#home-partners',
+      home_after_news: '/#home-news',
       projects_top: '/projects#projects-list',
       services_bottom: '/services#services-list',
     };
@@ -689,6 +732,7 @@ export const ContentRecordsAdminPage: React.FC<ContentRecordsAdminPageProps> = (
             columns={recordColumns}
             visibleColumnKeys={visibleColumns}
             onVisibleColumnKeysChange={setVisibleColumns}
+            columnVisibilityKey={`content-records-${resource}`}
             rowKey={(record) => record.id}
             tableLabel={selectedResource?.label_fa}
             pageSize={perPage}

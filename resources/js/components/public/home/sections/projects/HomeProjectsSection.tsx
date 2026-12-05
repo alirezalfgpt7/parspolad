@@ -26,7 +26,7 @@ export const HomeProjectsSection: React.FC<HomeProjectsSectionProps> = ({ projec
         language={language}
       />
       <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-        {projects.slice(0, 6).map((project, index) => (
+        {projects.map((project, index) => (
           <Reveal key={project.id} delay={reducedMotion ? 0 : index * 0.045} className="h-full">
             <div className="flip-card-container group/flip h-full">
               <div className="flip-card h-full">
@@ -49,7 +49,9 @@ export const HomeProjectsSection: React.FC<HomeProjectsSectionProps> = ({ projec
                         <span aria-hidden="true">·</span>
                         <span>{project.year}</span>
                         <span aria-hidden="true">·</span>
-                        <span>{project.status === 'completed' ? text('project_completed') : text('project_in_progress')}</span>
+                        <span>{project.status === 'completed'
+                          ? text('project_completed') || (language === 'fa' ? 'تکمیل‌شده' : 'Completed')
+                          : text('project_in_progress') || (language === 'fa' ? 'در حال اجرا' : 'In progress')}</span>
                       </div>
                       <h3 className="mt-2 text-base font-bold leading-snug text-(--theme-text) group-hover/flip:text-(--theme-primary-ink)">
                         {language === 'fa' ? project.title_fa : project.title_en}
@@ -81,16 +83,16 @@ export const HomeProjectsSection: React.FC<HomeProjectsSectionProps> = ({ projec
                     </p>
                     <dl className="mt-4 space-y-2 border-t border-(--theme-border) pt-3 text-xs">
                       <div className="flex justify-between gap-3">
-                        <dt className="text-(--theme-text-muted)">{language === 'fa' ? 'کارفرما' : 'Client'}</dt>
+                        <dt className="text-(--theme-text-muted)">{text('project_client') || (language === 'fa' ? 'کارفرما' : 'Client')}</dt>
                         <dd className="truncate font-semibold text-(--theme-text)">{language === 'fa' ? project.client_name_fa : project.client_name_en}</dd>
                       </div>
                       <div className="flex justify-between gap-3">
-                        <dt className="text-(--theme-text-muted)">{language === 'fa' ? 'شماره قرارداد' : 'Contract'}</dt>
+                        <dt className="text-(--theme-text-muted)">{text('project_contract') || (language === 'fa' ? 'شماره قرارداد' : 'Contract')}</dt>
                         <dd className="font-mono font-semibold text-(--theme-text)">{project.contract_number}</dd>
                       </div>
                     </dl>
                     <span className="mt-auto pt-4 text-xs font-bold text-(--theme-primary-ink)">
-                      {language === 'fa' ? 'مشاهدهٔ جزئیات پروژه' : 'View project details'}
+                      {text('project_details') || (language === 'fa' ? 'مشاهدهٔ جزئیات پروژه' : 'View project details')}
                     </span>
                   </div>
                 </Link>

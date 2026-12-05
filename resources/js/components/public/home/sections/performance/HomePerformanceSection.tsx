@@ -64,63 +64,48 @@ export const HomePerformanceSection: React.FC<HomePerformanceSectionProps> = ({
         >
           <defs>
             <linearGradient id="industrialSteel" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0" stopColor="#64748b" />
-              <stop offset=".5" stopColor="#1e293b" />
-              <stop offset="1" stopColor="#0f172a" />
+              <stop offset="0" stopColor="#94a3b8" />
+              <stop offset=".52" stopColor="#64748b" />
+              <stop offset="1" stopColor="#334155" />
             </linearGradient>
-            <linearGradient id="industrialRed" x1="0" y1="0" x2="1" y2="0">
-              <stop offset="0" stopColor="#991b1b" />
-              <stop offset=".5" stopColor="#ef4444" />
-              <stop offset="1" stopColor="#991b1b" />
+            <linearGradient id="industrialTrace" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0" stopColor="#38bdf8" stopOpacity="0" />
+              <stop offset=".48" stopColor="#38bdf8" />
+              <stop offset=".78" stopColor="#f87171" />
+              <stop offset="1" stopColor="#ef4444" stopOpacity="0" />
             </linearGradient>
           </defs>
 
-          <g fill="none" stroke="url(#industrialSteel)" strokeWidth="3" opacity=".55">
-            <path d="M90 450 L190 80 L290 450 Z" />
-            <path d="M115 350 H265 M130 290 H250 M145 230 H235 M160 170 H220" />
-            <path d="M90 450 L265 350 L115 350 L250 290 L130 290 L235 230 L145 230 L220 170 L160 170 L190 80" />
-            <path d="M290 450 L115 350 L265 290 L130 230 L235 170 L160 80" />
-            <path d="M190 80 V40 M165 40 H215 M175 25 H205" />
+          <g fill="none" stroke="url(#industrialSteel)" strokeWidth="2" opacity=".36">
+            <path d="M68 486 158 142 248 486Z" />
+            <path d="M91 414h134M106 354h104M122 294h72M137 234h42M150 182h16" />
+            <path d="M68 486 L225 414 H91 L225 354 H106 L210 294 H122 L194 234 H137 L179 182 L158 142" />
+            <path d="M248 486 L91 414 L225 354 L106 294 L210 234 L122 174 L184 122" />
+            <path d="M158 142V90m-21 0h42m-31-16h20" />
           </g>
 
-          <g fill="none" stroke="#64748b" strokeWidth="3" opacity=".5">
-            <path d="M400 450 V280 H470 V450 M430 280 V210 H490 V280" />
-            <path d="M460 450 V330 H530 V450 M480 330 V260 H510 V330" />
-            <path d="M550 450 V200 H610 V450 M570 200 V130 H590 V200" />
-            <path d="M650 450 V310 H720 V450 M680 310 V230 H700 V310" />
-            <path d="M780 450 V270 H840 V450 M800 270 V180 H820 V270" />
-            <path d="M900 450 V300 H980 V450 M930 300 V220 H950 V300" />
-            <path d="M1040 450 V250 H1100 V450 M1060 250 V140 H1080 V250" />
-            <path d="M1180 450 V320 H1260 V450 M1200 320 V250 H1240 V320" />
-            <path d="M360 370 H1280 M390 400 H1250 M430 430 H1230" />
+          <g fill="none" stroke="url(#industrialSteel)" strokeWidth="2" opacity=".3">
+            <path d="M330 488V366h72v122m16 0V318h72v170m-58-170v-58h44v58" />
+            <path d="M506 488V398h82v90m18 0V286h76v202m-58-202V220h40v66" />
+            <path d="M706 488V354h82v134m16 0V318h88v170m-66-170v-80h44v80" />
+            <path d="M920 488V378h76v110m20 0V270h82v218m-62-218v-72h42v72" />
+            <path d="M1128 488V350h94v138m22 0V396h86v92m-66-92v-70h46v70" />
+            <path d="M350 366h32v-26h34m127 58h32v-28h47m144-16h34v-34h47m141 28h36v-28h35" />
+            <path d="M330 488h1000M362 464h940M420 438h820" />
+            <path d="M460 318h24m190-32h24m202 32h24m190-48h24" />
           </g>
 
-          <g fill="none" stroke="url(#industrialRed)" strokeWidth="6" opacity=".85">
-            <path d="M0 470 H180 Q220 470 220 430 V400 H400 V440 H640 V400 H820 V460 H1040 V420 H1440" />
-            <path d="M0 495 H300 V460 H550 V485 H950 V455 H1300 V485 H1440" />
+          <g fill="none" stroke="url(#industrialTrace)" strokeWidth="3" opacity=".58">
+            <path d="M0 462h230q24 0 24-24v-20h192v34h185v-22h168v30h224v-28h417" />
+            <path d="M0 493c250-34 430-14 630 0s442 12 810-22" strokeWidth="1.5" />
           </g>
 
-          <g stroke="#94a3b8" strokeWidth="4" fill="none" opacity=".6">
-            <path d="M1300 450 L1350 150 L1400 450 Z" />
-            <path d="M1320 330 H1380 M1330 270 H1370 M1340 210 H1360" />
-            <path d="M1300 450 L1380 330 L1320 330 L1370 270 L1330 270 L1360 210" />
+          <g fill="#7dd3fc" opacity=".62">
+            <circle cx="254" cy="418" r="3" />
+            <circle cx="612" cy="452" r="3" />
+            <circle cx="799" cy="430" r="3" />
+            <circle cx="1023" cy="452" r="3" />
           </g>
-          <path
-            d="M1350 145 C1325 120 1345 90 1365 70 C1360 105 1395 110 1370 145 Z"
-            fill="#ef4444"
-            opacity=".7"
-          />
-          <path
-            d="M1358 145 C1350 120 1367 108 1368 95 C1382 118 1375 135 1358 145 Z"
-            fill="#fbbf24"
-          />
-          <path
-            d="M0 510 Q350 450 650 500 T1440 470"
-            fill="none"
-            stroke="#dc2626"
-            strokeWidth="2"
-            opacity=".65"
-          />
         </svg>
       </div>
 

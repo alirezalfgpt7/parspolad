@@ -10,6 +10,19 @@ class Banner extends Model
 {
     use HasFactory, SoftDeletes;
 
+    public const HOMEPAGE_PLACEMENTS = [
+        'landing_mid',
+        'home',
+        'home_before_performance',
+        'home_after_performance',
+        'home_after_capabilities',
+        'home_after_products',
+        'home_after_spotlight',
+        'home_after_projects',
+        'home_after_partners',
+        'home_after_news',
+    ];
+
     protected $fillable = [
         'title_fa',
         'title_en',
@@ -20,6 +33,9 @@ class Banner extends Model
         'cta_link',
         'image_url',
         'placement',
+        'height_preset',
+        'margin_top_preset',
+        'margin_bottom_preset',
         'is_active',
     ];
 

@@ -428,7 +428,10 @@ export interface Banner {
   cta_text_en: string;
   cta_link: string;
   image_url: string;
-  placement: 'landing_mid' | 'projects_top' | 'services_bottom';
+  placement: string;
+  height_preset?: 'micro' | 'short' | 'compact' | 'standard' | 'tall' | 'hero';
+  margin_top_preset?: 'none' | 'tight' | 'standard' | 'wide';
+  margin_bottom_preset?: 'none' | 'tight' | 'standard' | 'wide';
   is_active: boolean;
 }
 
@@ -746,6 +749,14 @@ export interface PageOverrideEntry {
   projects_title_en?: string;
   projects_all_fa?: string;
   projects_all_en?: string;
+  products_all_fa?: string;
+  products_all_en?: string;
+  products_details_fa?: string;
+  products_details_en?: string;
+  capabilities_background_color?: string;
+  capabilities_accent_color?: string;
+  capabilities_background_url?: string;
+  capabilities_overlay_opacity?: number;
   products_background_url?: string;
   products_background_color?: string;
   products_overlay_opacity?: number;

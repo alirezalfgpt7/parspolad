@@ -718,6 +718,14 @@ footer {
   background: var(--theme-primary);
 }
 
+html:has(.home-page-content) {
+  scrollbar-width: none;
+}
+
+html:has(.home-page-content)::-webkit-scrollbar {
+  display: none;
+}
+
 .admin-sidebar-scroll {
   scrollbar-width: none;
 }

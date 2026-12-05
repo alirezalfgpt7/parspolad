@@ -58,7 +58,7 @@ export const HomeNewsSection: React.FC<HomeNewsSectionProps> = ({ articles, lang
                   className="mt-4 inline-flex items-center gap-2 self-start rounded-lg px-4 py-2 text-sm font-semibold shadow-lg"
                   style={{ backgroundColor: 'var(--theme-btn-bg)', color: 'var(--theme-btn-text)' }}
                 >
-                  {language === 'fa' ? 'خواندن مقاله' : 'Read article'}
+                  {text('article_read') || (language === 'fa' ? 'خواندن مقاله' : 'Read article')}
                   <ArrowIcon className="h-4 w-4" aria-hidden="true" />
                 </span>
               </div>

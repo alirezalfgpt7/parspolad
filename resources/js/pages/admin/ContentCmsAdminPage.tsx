@@ -16,6 +16,7 @@ import { HomepageSectionsSettingsEditor } from '../../components/admin/HomepageS
 import { HomepageContentSettingsEditor } from '../../components/admin/HomepageContentSettingsEditor.tsx';
 import {
   defaultPublicListingLimits,
+  homepageContentSectionMap,
   normalizeHomepageSectionsSettings,
   normalizePublicListingLimits,
 } from '../../utils/homepageSections.ts';
@@ -100,6 +101,7 @@ export const ContentCmsAdminPage: React.FC = () => {
   const [publicListingLimits, setPublicListingLimits] = useState(() => defaultPublicListingLimits());
   const [savingPage, setSavingPage] = useState(false);
   const [savingHomepageConfig, setSavingHomepageConfig] = useState(false);
+  const [homeContentSection, setHomeContentSection] = useState('');
   const [homePageConfig, setHomePageConfig] = useState<PageOverrideEntry>(() => ({
     ...DEFAULT_PAGES_CONFIG.home_spotlight,
   }));
@@ -154,6 +156,32 @@ export const ContentCmsAdminPage: React.FC = () => {
     setHomeSpotlightPage(homePage);
     setHomeSections(normalizeHomepageSectionsSettings(homePage?.metadata?.home_sections));
     setPublicListingLimits(normalizePublicListingLimits(homePage?.metadata?.public_listing_limits));
+  };
+
+  const saveHomepageSectionSettings = async () => {
+    if (!homeSpotlightPage) return;
+    setSavingPage(true);
+    try {
+      const updatedPage: PageContent = {
+        ...homeSpotlightPage,
+        metadata: {
+          ...(homeSpotlightPage.metadata || {}),
+          home_sections: homeSections,
+          public_listing_limits: publicListingLimits,
+        },
+      };
+      await apiRequest(`/admin/pages/${homeSpotlightPage.id}`, {
+        method: 'PUT',
+        body: JSON.stringify(updatedPage),
+      });
+      setHomeSpotlightPage(updatedPage);
+      addToast('success', 'انتساب و تنظیمات سکشن‌های خانه ذخیره شد.');
+      await load();
+    } catch (error) {
+      addToast('error', error instanceof Error ? error.message : 'ذخیرهٔ انتساب سکشن‌ها ناموفق بود.');
+    } finally {
+      setSavingPage(false);
+    }
   };
 
   useEffect(() => {
@@ -225,6 +253,7 @@ export const ContentCmsAdminPage: React.FC = () => {
                   </Link>
                 )}
               </div>
+              {!isHomeSpotlight && (
               <div className="grid gap-3 sm:grid-cols-2">
                 <label className="space-y-1.5 text-xs font-semibold text-(--theme-text)">
                   عنوان سربرگ معرفی (فارسی)
@@ -243,6 +272,7 @@ export const ContentCmsAdminPage: React.FC = () => {
                   <input dir="ltr" value={editPage.subtitle_en || ''} onChange={(e) => setEditPage({ ...editPage, subtitle_en: e.target.value })} className="w-full rounded-xl border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-xs text-(--theme-input-text) placeholder:text-(--theme-placeholder)" />
                 </label>
               </div>
+              )}
               {!isHomeSpotlight && (
                 <CollapsibleThemeCard
                   title="ظاهر و تایپوگرافی همین صفحه"
@@ -543,86 +573,6 @@ export const ContentCmsAdminPage: React.FC = () => {
                   />
                 </label>
               </section>
-              {isHomeSpotlight && (
-                <div className="space-y-4 rounded-xl border border-(--theme-border) p-4">
-                  <h3 className="text-sm font-bold text-(--theme-text)">محتوای بخش ویژه صفحه اصلی</h3>
-                  <div className="grid gap-3 lg:grid-cols-2">
-                    <MediaUrlField
-                      label="تصویر اسلاید اول"
-                      value={getPageMetadataText('image_url')}
-                      onChange={(url) => updatePageMetadata('image_url', url)}
-                      folder="pages"
-                      accept=".jpg,.jpeg,.png,.webp,.gif"
-                      placeholder="/storage/hero/home-spotlight-1.jpg"
-                    />
-                    <MediaUrlField
-                      label="تصویر اسلاید دوم"
-                      value={getPageMetadataText('secondary_image_url')}
-                      onChange={(url) => updatePageMetadata('secondary_image_url', url)}
-                      folder="pages"
-                      accept=".jpg,.jpeg,.png,.webp,.gif"
-                      placeholder="/storage/hero/home-spotlight-2.jpg"
-                    />
-                  </div>
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    {([
-                      ['primary_link', 'پیوند دکمه اصلی'],
-                      ['primary_label_fa', 'متن دکمه اصلی (فارسی)'],
-                      ['primary_label_en', 'متن دکمه اصلی (انگلیسی)'],
-                      ['secondary_link', 'پیوند دکمه دوم'],
-                      ['secondary_label_fa', 'متن دکمه دوم (فارسی)'],
-                      ['secondary_label_en', 'متن دکمه دوم (انگلیسی)'],
-                    ] as const).map(([key, label]) => (
-                      <label key={key} className="block space-y-1">
-                        <span className="text-[11px] font-semibold text-(--theme-text-muted)">{label}</span>
-                        <input
-                          type="text"
-                          dir={key.endsWith('_en') || key.endsWith('_link') ? 'ltr' : 'rtl'}
-                          value={getPageMetadataText(key)}
-                          onChange={(event) => updatePageMetadata(key, event.target.value)}
-                          className="w-full rounded-xl border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-xs text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none focus:border-(--theme-primary)"
-                        />
-                      </label>
-                    ))}
-                  </div>
-                  <MediaUrlField
-                    label="تصویر پس‌زمینه بخش معرفی"
-                    value={getPageMetadataText('section_background_url')}
-                    onChange={(url) => updatePageMetadata('section_background_url', url)}
-                    folder="pages"
-                    accept=".jpg,.jpeg,.png,.webp"
-                    placeholder="/storage/hero/home-spotlight-background.jpg"
-                    hint="در صورت خالی بودن، رنگ پس‌زمینه انتخاب‌شده نمایش داده می‌شود."
-                  />
-                  <label className="block space-y-1 rounded-xl border border-(--theme-border) bg-(--theme-surface-muted) p-3">
-                    <span className="flex items-center justify-between text-[11px] font-semibold text-(--theme-text)">
-                      <span>تیرگی روی تصویر پس‌زمینه</span>
-                      <span>{getPageMetadataText('section_background_overlay_opacity') || '35'}%</span>
-                    </span>
-                    <input
-                      type="range"
-                      min="0"
-                      max="100"
-                      step="1"
-                      value={getPageMetadataText('section_background_overlay_opacity') || '35'}
-                      onChange={(event) => updatePageMetadata('section_background_overlay_opacity', event.target.value)}
-                      className="w-full accent-(--theme-primary)"
-                    />
-                  </label>
-                  <div className="grid gap-4 lg:grid-cols-2">
-                    <RichTextEditor
-                      label="توضیحات بخش (فارسی)"
-                      value={editPage.content_fa}
-                      onChange={(html) => setEditPage({ ...editPage, content_fa: html })}
-                    />
-                    <RichTextEditor
-                      label="Section description (English)"
-                      value={editPage.content_en}
-                      onChange={(html) => setEditPage({ ...editPage, content_en: html })}
-                    />
-                  </div>
-                </div>
-              )}
               {!isHomeSpotlight && (
                 <RichTextEditor
                   label="محتوای صفحه"
@@ -657,97 +607,136 @@ export const ContentCmsAdminPage: React.FC = () => {
 
       {tab === 'home' && (
         <section className="space-y-4">
-          <div className="space-y-3 rounded-2xl border border-(--theme-border) bg-(--theme-surface-muted) p-4">
-            <HomepageContentSettingsEditor
-              settings={homePageConfig}
-              onChange={(patch) => setHomePageConfig((current) => ({ ...current, ...patch }))}
-            />
-            <div className="flex justify-end">
-              <button
-                type="button"
-                disabled={savingHomepageConfig}
-                onClick={() => {
-                  setHomePageConfig({ ...DEFAULT_PAGES_CONFIG.home_spotlight });
-                  addToast('info', 'بخش‌های خانه به مقادیر پیش‌فرض برگشت؛ برای ثبت، ذخیره را بزنید.');
-                }}
-                className="me-2 rounded-xl border border-(--theme-border) px-4 py-2.5 text-xs font-semibold text-(--theme-text-muted) disabled:opacity-60"
-              >
-                بازگردانی پیش‌فرض‌ها
-              </button>
-              <button
-                type="button"
-                disabled={savingHomepageConfig}
-                onClick={async () => {
-                  setSavingHomepageConfig(true);
-                  try {
-                    await apiRequest('/admin/settings', {
-                      method: 'PUT',
-                      body: JSON.stringify({ pages_config: { home_spotlight: homePageConfig } }),
-                    });
-                    await fetchBootstrap();
-                    addToast('success', 'تنظیمات متن و ظاهر بخش‌های خانه ذخیره شد.');
-                  } catch (error) {
-                    addToast('error', error instanceof Error ? error.message : 'ذخیرهٔ تنظیمات بخش‌های خانه ناموفق بود.');
-                  } finally {
-                    setSavingHomepageConfig(false);
-                  }
-                }}
-                className="inline-flex items-center gap-2 rounded-xl bg-(--theme-btn-bg) px-4 py-2.5 text-xs font-bold text-(--theme-btn-text) disabled:opacity-60"
-              >
-                <Save className="h-4 w-4" />
-                {savingHomepageConfig ? 'در حال ذخیره...' : 'ذخیرهٔ متن و ظاهر بخش‌های خانه'}
-              </button>
-            </div>
-          </div>
+          <CollapsibleThemeCard
+            title="تنظیمات و محتوای سکشن‌های خانه"
+            description="برای هر سکشن متن، ظاهر، وضعیت نمایش، منبع و تعداد رکوردها را تنظیم کنید."
+            defaultOpen={false}
+            lazyContent
+          >
+            {!homeSpotlightPage ? (
+              <p className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-(--theme-text)">
+                صفحهٔ «تولید بومی تجهیزات حیاتی نفت و گاز» پیدا نشد؛ ابتدا رکورد صفحهٔ خانه را در بخش صفحات ایجاد یا بازیابی کنید.
+              </p>
+            ) : (
+              <>
+                <div className="space-y-3 rounded-2xl border border-(--theme-border) bg-(--theme-surface-muted) p-4">
+                  <HomepageContentSettingsEditor
+                    settings={homePageConfig}
+                    onChange={(patch) => setHomePageConfig((current) => ({ ...current, ...patch }))}
+                    homeSections={homeSections}
+                    onHomeSectionsChange={setHomeSections}
+                    spotlightPage={homeSpotlightPage}
+                    onSpotlightPageChange={setHomeSpotlightPage}
+                    selectedSection={homeContentSection}
+                    onSectionSelected={setHomeContentSection}
+                  />
+                  <div className="flex justify-end">
+                    <button
+                      type="button"
+                      disabled={savingHomepageConfig}
+                      onClick={() => {
+                        setHomePageConfig({ ...DEFAULT_PAGES_CONFIG.home_spotlight });
+                        addToast('info', 'تنظیمات ظاهری خانه به مقادیر پیش‌فرض برگشت؛ برای ثبت، ذخیره را بزنید.');
+                      }}
+                      className="me-2 rounded-xl border border-(--theme-border) px-4 py-2.5 text-xs font-semibold text-(--theme-text-muted) disabled:opacity-60"
+                    >
+                      بازگردانی پیش‌فرض‌ها
+                    </button>
+                    <button
+                      type="button"
+                      disabled={savingHomepageConfig}
+                      onClick={async () => {
+                        if (!homeSpotlightPage) return;
+                        setSavingHomepageConfig(true);
+                        setSavingPage(true);
+                        try {
+                          await apiRequest(`/admin/pages/${homeSpotlightPage.id}`, {
+                            method: 'PUT',
+                            body: JSON.stringify(homeSpotlightPage),
+                          });
+                          await apiRequest('/admin/settings', {
+                            method: 'PUT',
+                            body: JSON.stringify({ pages_config: { home_spotlight: homePageConfig } }),
+                          });
+                          await load();
+                          await fetchBootstrap();
+                          addToast('success', 'تنظیمات متن و ظاهر بخش‌های خانه ذخیره شد.');
+                        } catch (error) {
+                          addToast('error', error instanceof Error ? error.message : 'ذخیرهٔ تنظیمات بخش‌های خانه ناموفق بود.');
+                        } finally {
+                          setSavingHomepageConfig(false);
+                          setSavingPage(false);
+                        }
+                      }}
+                      className="inline-flex items-center gap-2 rounded-xl bg-(--theme-btn-bg) px-4 py-2.5 text-xs font-bold text-(--theme-btn-text) disabled:opacity-60"
+                    >
+                      <Save className="h-4 w-4" />
+                      {savingHomepageConfig ? 'در حال ذخیره...' : 'ذخیرهٔ متن و ظاهر سکشن‌ها'}
+                    </button>
+                  </div>
+                </div>
+                <HomepageSectionsSettingsEditor
+                  settings={homeSections}
+                  onChange={setHomeSections}
+                  selectedHomeSection=""
+                  publicListingLimits={publicListingLimits}
+                  onPublicListingLimitsChange={setPublicListingLimits}
+                  showSectionSettings={false}
+                  showPublicListingLimits
+                />
+                <div className="flex justify-end">
+                  <button
+                    type="button"
+                    disabled={savingPage || !homeSpotlightPage}
+                    onClick={() => { void saveHomepageSectionSettings(); }}
+                    className="inline-flex items-center gap-2 rounded-xl bg-(--theme-btn-bg) px-4 py-2.5 text-xs font-bold text-(--theme-btn-text) disabled:opacity-60"
+                  >
+                    <Save className="h-4 w-4" />
+                    {savingPage ? 'در حال ذخیره...' : 'ذخیرهٔ تنظیمات بخش‌های خانه'}
+                  </button>
+                </div>
+              </>
+            )}
+          </CollapsibleThemeCard>
 
-          {!homeSpotlightPage ? (
-            <p className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-(--theme-text)">
-              صفحهٔ «تولید بومی تجهیزات حیاتی نفت و گاز» پیدا نشد؛ ابتدا رکورد صفحهٔ خانه را در بخش صفحات ایجاد یا بازیابی کنید.
-            </p>
-          ) : (
-            <>
+          <CollapsibleThemeCard
+            title="انتساب محتوا به سکشن‌های خانه"
+            description="سکشن انتخاب‌شده در پنل بالا، تنظیمات و فهرست موارد قابل‌انتساب را در این بخش تعیین می‌کند."
+            defaultOpen={false}
+            lazyContent
+          >
+            {!homeContentSection ? (
+              <p className="rounded-xl border border-dashed border-(--theme-border) p-4 text-sm text-(--theme-text-muted)">
+                برای تنظیم نمایش یا انتخاب دستی محتوا، ابتدا یک سکشن را در پنل بالایی انتخاب کنید.
+              </p>
+            ) : !homepageContentSectionMap[homeContentSection] ? (
+              <p className="rounded-xl border border-(--theme-border) bg-(--theme-surface-muted) p-4 text-sm leading-6 text-(--theme-text-muted)">
+                بخش معرفی از فیلدهای محتوایی پنل بالایی مدیریت می‌شود و رکوردهای لیستی برای انتساب ندارد.
+              </p>
+            ) : null}
+            {homepageContentSectionMap[homeContentSection] && (
               <HomepageSectionsSettingsEditor
                 settings={homeSections}
                 onChange={setHomeSections}
+                selectedHomeSection={homepageContentSectionMap[homeContentSection]}
                 publicListingLimits={publicListingLimits}
                 onPublicListingLimitsChange={setPublicListingLimits}
+                showSectionSettings
+                showPublicListingLimits={false}
               />
-              <div className="flex justify-end">
-                <button
-                  type="button"
-                  disabled={savingPage}
-                  onClick={async () => {
-                    setSavingPage(true);
-                    try {
-                      const updatedPage: PageContent = {
-                        ...homeSpotlightPage,
-                        metadata: {
-                          ...(homeSpotlightPage.metadata || {}),
-                          home_sections: homeSections,
-                          public_listing_limits: publicListingLimits,
-                        },
-                      };
-                      await apiRequest(`/admin/pages/${homeSpotlightPage.id}`, {
-                        method: 'PUT',
-                        body: JSON.stringify(updatedPage),
-                      });
-                      setHomeSpotlightPage(updatedPage);
-                      addToast('success', 'تنظیمات منبع و تعداد نمایش ذخیره شد.');
-                      await load();
-                    } catch (error) {
-                      addToast('error', error instanceof Error ? error.message : 'ذخیرهٔ تنظیمات بخش‌های صفحهٔ خانه ناموفق بود.');
-                    } finally {
-                      setSavingPage(false);
-                    }
-                  }}
-                  className="inline-flex items-center gap-2 rounded-xl bg-(--theme-btn-bg) px-4 py-2.5 text-xs font-bold text-(--theme-btn-text) disabled:opacity-60"
-                >
-                  <Save className="h-4 w-4" />
-                  {savingPage ? 'در حال ذخیره...' : 'ذخیرهٔ منبع و تعداد نمایش'}
-                </button>
-              </div>
-            </>
-          )}
+            )}
+            <div className="flex justify-end">
+              <button
+                type="button"
+                disabled={savingPage || !homeSpotlightPage}
+                onClick={() => { void saveHomepageSectionSettings(); }}
+                className="inline-flex items-center gap-2 rounded-xl bg-(--theme-btn-bg) px-4 py-2.5 text-xs font-bold text-(--theme-btn-text) disabled:opacity-60"
+              >
+                <Save className="h-4 w-4" />
+                {savingPage ? 'در حال ذخیره...' : 'ذخیرهٔ انتساب و تنظیمات سکشن‌ها'}
+              </button>
+            </div>
+          </CollapsibleThemeCard>
         </section>
       )}
 

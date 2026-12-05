@@ -13,6 +13,8 @@ interface HomeProductsSectionProps {
   language: Language;
   eyebrow: string;
   title: string;
+  allLabel: string;
+  detailsLabel: string;
   backgroundUrl: string;
   backgroundColor: string;
   overlayOpacity: number;
@@ -23,6 +25,8 @@ export const HomeProductsSection: React.FC<HomeProductsSectionProps> = ({
   language,
   eyebrow,
   title,
+  allLabel,
+  detailsLabel,
   backgroundUrl,
   backgroundColor,
   overlayOpacity,
@@ -50,7 +54,7 @@ export const HomeProductsSection: React.FC<HomeProductsSectionProps> = ({
       )}
       {backgroundUrl && <div className="home-product-chain-overlay" aria-hidden="true" />}
       <div className="home-product-chain-grid" aria-hidden="true" />
-      <div className="home-product-chain-content mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-20 lg:px-8">
+      <div className="home-product-chain-content mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8 lg:py-12">
         <Reveal>
           <header className="home-product-chain-heading">
             <div>
@@ -69,7 +73,7 @@ export const HomeProductsSection: React.FC<HomeProductsSectionProps> = ({
               })()}
             </div>
             <Link to="/products" className="home-product-chain-all-link">
-              <span>{language === 'fa' ? 'مشاهده همه محصولات' : 'View all products'}</span>
+              <span>{allLabel}</span>
               <ArrowIcon className="h-4 w-4" aria-hidden="true" />
             </Link>
           </header>
@@ -96,7 +100,7 @@ export const HomeProductsSection: React.FC<HomeProductsSectionProps> = ({
                 </h3>
                 <p>{language === 'fa' ? product.summary_fa : product.summary_en}</p>
                 <Link to={`/products/${product.slug}`} className="home-product-chain-link">
-                  <span>{language === 'fa' ? 'مشاهده جزئیات محصول' : 'View product details'}</span>
+                  <span>{detailsLabel}</span>
                   <ArrowIcon className="h-4 w-4" />
                 </Link>
               </article>

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAppStore } from '../../store/useAppStore.ts';
 import { AdminSidebar, adminNavItems } from './AdminSidebar.tsx';
@@ -7,7 +7,14 @@ import { PageTransition } from '../effects/PageTransition.tsx';
 
 export const AdminLayout: React.FC = () => {
   const { user, logout, language, setLanguage, colorMode, toggleColorMode } = useAppStore();
-  const [mini, setMini] = useState(false);
+  const [mini, setMini] = useState(() => {
+    try {
+      return localStorage.getItem('ppa_admin_sidebar_mini') === 'true';
+    } catch (error) {
+      console.warn('Could not read admin sidebar collapsed state:', error);
+      return false;
+    }
+  });
   const [mobileOpen, setMobileOpen] = useState(false);
   const [dockOpposite, setDockOpposite] = useState<boolean>(() => {
     try {
@@ -18,6 +25,14 @@ export const AdminLayout: React.FC = () => {
   });
   const location = useLocation();
   const navigate = useNavigate();
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('ppa_admin_sidebar_mini', String(mini));
+    } catch (error) {
+      console.warn('Could not save admin sidebar collapsed state:', error);
+    }
+  }, [mini]);
 
   const currentItem = adminNavItems.find((item) => item.to === location.pathname) || adminNavItems[0];
 
@@ -56,10 +71,12 @@ export const AdminLayout: React.FC = () => {
       <AdminSidebar
         user={user}
         language={language}
-        mini={mini}
+        mini={mini && !mobileOpen}
         mobileOpen={mobileOpen}
         onToggleMini={() => setMini((current) => !current)}
         onCloseMobile={() => setMobileOpen(false)}
+        onLogout={handleLogout}
+        dockOpposite={dockOpposite}
       />
 
       {/* Main Content Area */}

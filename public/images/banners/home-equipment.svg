@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 560" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1440" y2="560" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#111827"/>
+      <stop offset=".52" stop-color="#142d37"/>
+      <stop offset="1" stop-color="#183d35"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0" cy="0" r="1" gradientTransform="matrix(0 310 -460 0 1100 130)" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#34d399" stop-opacity=".34"/>
+      <stop offset="1" stop-color="#34d399" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="metal" x1="800" y1="160" x2="1260" y2="450" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#d1fae5" stop-opacity=".72"/>
+      <stop offset="1" stop-color="#34d399" stop-opacity=".18"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#bg)" d="M0 0h1440v560H0z"/>
+  <path fill="url(#glow)" d="M0 0h1440v560H0z"/>
+  <g stroke="url(#metal)" stroke-width="3">
+    <path d="M840 450V240h60v-70h95v70h60v210m45 0V310h68v-80h88v80h64v140"/>
+    <path d="M820 450h620M875 240h150m-115-70h80m-32 0V105m-35 22h70M1100 310h220m-170-80h100"/>
+    <path d="M930 450V315h75v135m180 0V370h95v80"/>
+  </g>
+  <g stroke="#a7f3d0" stroke-opacity=".24">
+    <path d="M720 500h720M760 520h680M760 480h680"/>
+    <path d="M760 90h620M800 110h540M800 130h480"/>
+    <path d="m760 450 90-70 86 44 105-120 120 48 110-96 120 36"/>
+  </g>
+  <g fill="#6ee7b7">
+    <circle cx="850" cy="380" r="5"/><circle cx="936" cy="424" r="5"/><circle cx="1041" cy="304" r="5"/><circle cx="1161" cy="352" r="5"/><circle cx="1271" cy="256" r="5"/>
+  </g>
+  <g stroke="#fbbf24" stroke-opacity=".65" stroke-width="2">
+    <circle cx="1240" cy="145" r="28"/><circle cx="1240" cy="145" r="12"/>
+    <path d="M1240 105v14m0 52v14m40-40h-14m-52 0h-14m68-28-10 10m-36 36-10 10m56 0-10-10m-36-36-10-10"/>
+  </g>
+</svg>

@@ -6,37 +6,36 @@ import {
 } from '../../utils/homepageSections.ts';
 import { HomepageSectionsSettingsEditor } from './HomepageSectionsSettingsEditor.tsx';
 
+const mocks = vi.hoisted(() => ({
+  apiRequest: vi.fn(),
+}));
+
+vi.mock('../../services/api.ts', () => ({
+  apiRequest: mocks.apiRequest,
+}));
+
 describe('HomepageSectionsSettingsEditor', () => {
-  afterEach(cleanup);
+  afterEach(() => {
+    cleanup();
+    vi.clearAllMocks();
+  });
 
   it('searches public pages and edits their per-page display count', () => {
-    const onChange = vi.fn();
     const onPublicListingLimitsChange = vi.fn();
-    const { container } = render(
+    render(
       <HomepageSectionsSettingsEditor
         settings={defaultHomepageSectionsSettings()}
-        onChange={onChange}
+        onChange={vi.fn()}
+        selectedHomeSection=""
         publicListingLimits={defaultPublicListingLimits()}
         onPublicListingLimitsChange={onPublicListingLimitsChange}
+        showSectionSettings={false}
+        showPublicListingLimits
       />,
     );
 
     expect(screen.queryByRole('checkbox', { name: 'نمایش این بخش در صفحهٔ خانه' })).toBeNull();
-    fireEvent.click(screen.getByRole('combobox', { name: 'انتخاب بخش یا صفحه' }));
-    expect(container.querySelector('.theme-popover ul li button')?.textContent).toContain('شاخص‌های عملکرد');
-    fireEvent.click(screen.getByRole('option', { name: /شاخص‌های عملکرد/ }));
-    fireEvent.click(screen.getByRole('combobox', { name: 'انتخاب بخش یا صفحه' }));
-    fireEvent.click(screen.getByRole('option', { name: /زنجیرهٔ محصولات/ }));
-
-    const enabled = screen.getByRole('checkbox', { name: 'نمایش این بخش در صفحهٔ خانه' });
-    expect(enabled).toHaveProperty('checked', true);
-    fireEvent.click(enabled);
-    expect(onChange).toHaveBeenCalledWith({
-      ...defaultHomepageSectionsSettings(),
-      products: { ...defaultHomepageSectionsSettings().products, enabled: false },
-    });
-
-    fireEvent.click(screen.getByRole('combobox', { name: 'انتخاب بخش یا صفحه' }));
+    fireEvent.click(screen.getByRole('combobox', { name: 'انتخاب صفحهٔ عمومی' }));
     fireEvent.change(screen.getByPlaceholderText('جستجو ...'), {
       target: { value: 'صفحهٔ محصولات' },
     });
@@ -52,21 +51,23 @@ describe('HomepageSectionsSettingsEditor', () => {
     });
   });
 
-  it('lists and edits the homepage track-record section', () => {
+  it('uses the externally selected homepage section without a second section picker', () => {
     const onChange = vi.fn();
     render(
       <HomepageSectionsSettingsEditor
         settings={defaultHomepageSectionsSettings()}
         onChange={onChange}
+        selectedHomeSection="projects"
         publicListingLimits={defaultPublicListingLimits()}
         onPublicListingLimitsChange={vi.fn()}
+        showSectionSettings
+        showPublicListingLimits={false}
       />,
     );
 
-    fireEvent.click(screen.getByRole('combobox', { name: 'انتخاب بخش یا صفحه' }));
-    fireEvent.click(screen.getByRole('option', { name: /کارنامهٔ اجرایی/ }));
-
-    expect(screen.getByRole('checkbox', { name: 'نمایش این بخش در صفحهٔ خانه' })).toHaveProperty('checked', true);
+    expect(screen.queryByRole('combobox', { name: 'انتخاب بخش یا صفحه' })).toBeNull();
+    expect(screen.getByText('کارنامهٔ اجرایی')).toBeTruthy();
+    expect(screen.queryByRole('checkbox', { name: 'نمایش این بخش در صفحهٔ خانه' })).toBeNull();
     const limit = screen.getByRole('spinbutton', { name: 'تعداد نمایش' });
     expect(limit).toHaveProperty('value', '6');
     fireEvent.change(limit, { target: { value: '4' } });
@@ -75,5 +76,67 @@ describe('HomepageSectionsSettingsEditor', () => {
       ...defaultHomepageSectionsSettings(),
       projects: { ...defaultHomepageSectionsSettings().projects, limit: 4 },
     });
+  });
+
+  it('loads selectable products for the selected homepage section', async () => {
+    const onChange = vi.fn();
+    mocks.apiRequest.mockResolvedValue({
+      data: [{ id: 12, name_fa: 'پمپ انتقال' }],
+    });
+    const initialSettings = defaultHomepageSectionsSettings();
+    render(
+      <HomepageSectionsSettingsEditor
+        settings={initialSettings}
+        onChange={onChange}
+        selectedHomeSection="products"
+        publicListingLimits={defaultPublicListingLimits()}
+        onPublicListingLimitsChange={vi.fn()}
+        showSectionSettings
+        showPublicListingLimits={false}
+      />,
+    );
+
+    const productOption = await screen.findByRole('checkbox', { name: 'پمپ انتقال' });
+    expect(mocks.apiRequest).toHaveBeenCalledWith('/admin/products?per_page=20&page=1');
+    fireEvent.click(productOption);
+    expect(onChange).toHaveBeenLastCalledWith({
+      ...initialSettings,
+      products: {
+        ...initialSettings.products,
+        mode: 'selected',
+        selected_items: [{ id: 12, label: 'پمپ انتقال' }],
+      },
+    });
+  });
+
+  it('offers active banners assigned to any homepage slot, excluding other page placements', async () => {
+    const onChange = vi.fn();
+    mocks.apiRequest.mockResolvedValue({
+      data: [
+        { id: 21, title_fa: 'عملکرد', placement: 'home_after_performance', is_active: true },
+        { id: 22, title_fa: 'شرکا', placement: 'home_after_partners', is_active: true },
+        { id: 23, title_fa: 'پروژه‌ها', placement: 'projects_top', is_active: true },
+        { id: 24, title_fa: 'غیرفعال', placement: 'home_after_news', is_active: false },
+      ],
+    });
+    render(
+      <HomepageSectionsSettingsEditor
+        settings={defaultHomepageSectionsSettings()}
+        onChange={onChange}
+        selectedHomeSection="banners"
+        publicListingLimits={defaultPublicListingLimits()}
+        onPublicListingLimitsChange={vi.fn()}
+        showSectionSettings
+        showPublicListingLimits={false}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('combobox', { name: 'روش انتخاب منبع' }));
+    fireEvent.click(screen.getByRole('option', { name: 'انتخاب دستی' }));
+
+    expect(await screen.findByRole('checkbox', { name: 'عملکرد' })).toBeTruthy();
+    expect(screen.getByRole('checkbox', { name: 'شرکا' })).toBeTruthy();
+    expect(screen.queryByRole('checkbox', { name: 'پروژه‌ها' })).toBeNull();
+    expect(screen.queryByRole('checkbox', { name: 'غیرفعال' })).toBeNull();
   });
 });

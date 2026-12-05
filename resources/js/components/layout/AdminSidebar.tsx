@@ -18,6 +18,7 @@ import {
   Images,
   Layers,
   LayoutDashboard,
+  LogOut,
   MessageSquare,
   MessagesSquare,
   Newspaper,
@@ -134,32 +135,66 @@ interface AdminSidebarProps {
   mobileOpen: boolean;
   onToggleMini: () => void;
   onCloseMobile: () => void;
+  onLogout: () => void;
+  dockOpposite?: boolean;
 }
 
+export type AdminSidebarMode = 'simple' | 'advanced';
+
+const SIDEBAR_MODE_STORAGE_KEY = 'ppa_admin_sidebar_mode';
 const SIDEBAR_GROUPS_STORAGE_KEY = 'ppa_admin_sidebar_groups';
+const SIDEBAR_SIMPLE_GROUP_STORAGE_KEY = 'ppa_admin_sidebar_simple_group';
 const SIDEBAR_SCROLL_STORAGE_KEY = 'ppa_admin_sidebar_scroll';
 
-const defaultOpenGroups = (): Record<string, boolean> =>
-  Object.fromEntries(adminNavGroups.map((group) => [group.id, true]));
-
-const readOpenGroups = (): Record<string, boolean> => {
+const readSidebarMode = (): AdminSidebarMode => {
   try {
-    const saved = window.localStorage.getItem(SIDEBAR_GROUPS_STORAGE_KEY);
-    if (!saved) return defaultOpenGroups();
+    const saved = window.localStorage.getItem(SIDEBAR_MODE_STORAGE_KEY);
+    return saved === 'advanced' ? 'advanced' : 'simple';
+  } catch (error) {
+    console.warn('Could not read admin sidebar mode:', error);
+    return 'simple';
+  }
+};
+
+const readSimpleGroup = (): string | null => {
+  try {
+    const saved = window.localStorage.getItem(SIDEBAR_SIMPLE_GROUP_STORAGE_KEY);
+    return adminNavGroups.some((group) => group.id === saved) ? saved : null;
+  } catch (error) {
+    console.warn('Could not read the selected admin sidebar group:', error);
+    return null;
+  }
+};
+
+const defaultOpenGroups = (mode: AdminSidebarMode, pathname: string): Record<string, boolean> =>
+  Object.fromEntries(adminNavGroups.map((group) => [
+    group.id,
+    mode === 'advanced' || group.items.some((item) => item.to === pathname),
+  ]));
+
+const readOpenGroups = (mode: AdminSidebarMode, pathname: string): Record<string, boolean> => {
+  try {
+    const saved = window.localStorage.getItem(`${SIDEBAR_GROUPS_STORAGE_KEY}_${mode}`)
+      || (mode === 'advanced' ? window.localStorage.getItem(SIDEBAR_GROUPS_STORAGE_KEY) : null);
+    if (!saved) return defaultOpenGroups(mode, pathname);
 
     const parsed: unknown = JSON.parse(saved);
     if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
-      return defaultOpenGroups();
+      return defaultOpenGroups(mode, pathname);
     }
 
     const values = parsed as Record<string, unknown>;
+    const defaults = defaultOpenGroups(mode, pathname);
     return Object.fromEntries(adminNavGroups.map((group) => {
       const isOpen = values[group.id];
-      return [group.id, typeof isOpen === 'boolean' ? isOpen : true];
+      return [
+        group.id,
+        typeof isOpen === 'boolean' ? isOpen : defaults[group.id],
+      ];
     }));
   } catch (error) {
     console.warn('Could not read admin sidebar group preferences:', error);
-    return defaultOpenGroups();
+    return defaultOpenGroups(mode, pathname);
   }
 };
 
@@ -170,6 +205,8 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
   mobileOpen,
   onToggleMini,
   onCloseMobile,
+  onLogout,
+  dockOpposite = false,
 }) => {
   const location = useLocation();
   const company = useAppStore((state) => state.bootstrap?.company);
@@ -180,10 +217,22 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
     group.items.some((item) => item.to === location.pathname)
   );
   const previousPath = useRef(location.pathname);
+  const sidebarRef = useRef<HTMLElement>(null);
   const sidebarNavRef = useRef<HTMLElement>(null);
+  const sidebarSettingsRef = useRef<HTMLDivElement>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const searchInputRef = useRef<HTMLInputElement>(null);
-  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>(readOpenGroups);
+  const [sidebarMode, setSidebarMode] = useState<AdminSidebarMode>(readSidebarMode);
+  const [sidebarSettingsOpen, setSidebarSettingsOpen] = useState(false);
+  const [simpleOpenGroup, setSimpleOpenGroup] = useState<string | null>(
+    () => activeGroup?.id ?? readSimpleGroup(),
+  );
+  const [renderedSimpleGroupId, setRenderedSimpleGroupId] = useState<string | null>(
+    () => activeGroup?.id ?? readSimpleGroup(),
+  );
+  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>(
+    () => readOpenGroups(sidebarMode, location.pathname),
+  );
   const sidebarScrollStorageKey = `${SIDEBAR_SCROLL_STORAGE_KEY}_${user?.id ?? 'guest'}`;
 
   useEffect(() => {
@@ -214,19 +263,119 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
     previousPath.current = location.pathname;
     if (activeGroup) {
       setOpenGroups((groups) => ({ ...groups, [activeGroup.id]: true }));
+      setSimpleOpenGroup(activeGroup.id);
+      setRenderedSimpleGroupId(activeGroup.id);
     }
   }, [activeGroup, location.pathname]);
 
   useEffect(() => {
+    if (mobileOpen) setSimpleOpenGroup(null);
+  }, [mobileOpen]);
+
+  useEffect(() => {
     try {
-      window.localStorage.setItem(SIDEBAR_GROUPS_STORAGE_KEY, JSON.stringify(openGroups));
+      window.localStorage.setItem(SIDEBAR_MODE_STORAGE_KEY, sidebarMode);
+    } catch (error) {
+      console.warn('Could not save admin sidebar mode:', error);
+    }
+  }, [sidebarMode]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(`${SIDEBAR_GROUPS_STORAGE_KEY}_${sidebarMode}`, JSON.stringify(openGroups));
     } catch (error) {
       console.warn('Could not save admin sidebar group preferences:', error);
     }
-  }, [openGroups]);
+  }, [openGroups, sidebarMode]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(
+        SIDEBAR_SIMPLE_GROUP_STORAGE_KEY,
+        simpleOpenGroup || 'closed',
+      );
+    } catch (error) {
+      console.warn('Could not save the selected admin sidebar group:', error);
+    }
+  }, [simpleOpenGroup]);
+
+  useEffect(() => {
+    if (!sidebarSettingsOpen) return;
+
+    const handlePointerDown = (event: PointerEvent) => {
+      if (event.target instanceof Node && !sidebarSettingsRef.current?.contains(event.target)) {
+        setSidebarSettingsOpen(false);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setSidebarSettingsOpen(false);
+    };
+
+    document.addEventListener('pointerdown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [sidebarSettingsOpen]);
+
+  useEffect(() => {
+    if (sidebarMode !== 'simple' || !simpleOpenGroup) return;
+
+    const handlePointerDown = (event: PointerEvent) => {
+      if (event.target instanceof Node && !sidebarRef.current?.contains(event.target)) {
+        setSimpleOpenGroup(null);
+        setSearchQuery('');
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setSimpleOpenGroup(null);
+        setSearchQuery('');
+      }
+    };
+
+    document.addEventListener('pointerdown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [sidebarMode, simpleOpenGroup]);
 
   const toggleGroup = (groupId: string) => {
     setOpenGroups((groups) => ({ ...groups, [groupId]: !groups[groupId] }));
+  };
+
+  const changeSidebarMode = (mode: AdminSidebarMode) => {
+    setSidebarMode(mode);
+    setOpenGroups(readOpenGroups(mode, location.pathname));
+    setSimpleOpenGroup(activeGroup?.id ?? null);
+    setRenderedSimpleGroupId(activeGroup?.id ?? null);
+    setSidebarSettingsOpen(false);
+  };
+
+  const toggleSimpleGroup = (groupId: string) => {
+    if (simpleOpenGroup === groupId && !query) {
+      setSimpleOpenGroup(null);
+      return;
+    }
+    setRenderedSimpleGroupId(groupId);
+    setSimpleOpenGroup(groupId);
+  };
+
+  const closeSimpleSubmenu = () => {
+    setSimpleOpenGroup(null);
+    setSearchQuery('');
+  };
+
+  const handleMainNavClick = (event: React.MouseEvent<HTMLElement>) => {
+    if (sidebarMode !== 'simple' || !activeSimpleGroup) return;
+    if (
+      event.target instanceof Element
+      && event.target.closest('button, a, input')
+    ) return;
+    closeSimpleSubmenu();
   };
 
   const handleMiniSearchExpand = () => {
@@ -238,17 +387,31 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
 
   const query = searchQuery.trim().toLocaleLowerCase();
   const visibleGroups = adminNavGroups
-    .map((group) => ({
-      ...group,
-      items: group.items.filter((item) => {
-        if (item.requiredPermission && !user?.permissions.includes(item.requiredPermission)) return false;
-        const label = language === 'fa' ? item.label_fa : item.label_en;
-        return !query || label.toLocaleLowerCase().includes(query);
-      }),
-    }))
+    .map((group) => {
+      const groupLabel = language === 'fa' ? group.label_fa : group.label_en;
+      const groupMatches = Boolean(query) && groupLabel.toLocaleLowerCase().includes(query);
+      return {
+        ...group,
+        items: group.items.filter((item) => {
+          if (item.requiredPermission && !user?.permissions.includes(item.requiredPermission)) return false;
+          const label = language === 'fa' ? item.label_fa : item.label_en;
+          return !query || groupMatches || label.toLocaleLowerCase().includes(query);
+        }),
+      };
+    })
     .filter((group) => group.items.length > 0);
+  const simpleVisibleGroup = visibleGroups.find((group) => group.id === simpleOpenGroup)
+    || (query ? visibleGroups[0] : undefined);
+  const activeSimpleGroup = sidebarMode === 'simple' ? simpleVisibleGroup : undefined;
+  const renderedSimpleGroup = activeSimpleGroup
+    || visibleGroups.find((group) => group.id === renderedSimpleGroupId);
+  const submenuOpensRight = (language === 'en') !== dockOpposite;
 
-  const renderNavItem = (item: AdminNavItem, index: number) => {
+  useEffect(() => {
+    if (activeSimpleGroup) setRenderedSimpleGroupId(activeSimpleGroup.id);
+  }, [activeSimpleGroup?.id]);
+
+  const renderNavItem = (item: AdminNavItem, index: number, showLabel = false) => {
     const Icon = item.icon;
     const active = location.pathname === item.to;
     const label = language === 'fa' ? item.label_fa : item.label_en;
@@ -262,8 +425,8 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
         <Link
           to={item.to}
           onClick={onCloseMobile}
-          title={mini ? label : undefined}
-          aria-label={mini ? label : undefined}
+          title={mini && !showLabel ? label : undefined}
+          aria-label={mini && !showLabel ? label : undefined}
           aria-current={active ? 'page' : undefined}
           className={cn('admin-sidebar-link admin-sidebar-dot-link', active && 'is-active')}
         >
@@ -271,7 +434,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
           <span className="admin-sidebar-icon">
             <Icon className="h-4 w-4" strokeWidth={1.8} />
           </span>
-          {!mini && <span className="admin-sidebar-copy">{label}</span>}
+          {(!mini || showLabel) && <span className="admin-sidebar-copy">{label}</span>}
         </Link>
       </li>
     );
@@ -279,9 +442,12 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
 
   return (
     <aside
+      ref={sidebarRef}
       id="admin-sidebar"
       dir={language === 'fa' ? 'rtl' : 'ltr'}
       data-mobile-open={mobileOpen}
+      data-sidebar-mode={sidebarMode}
+      data-simple-submenu-open={Boolean(activeSimpleGroup)}
       className={cn('admin-sidebar', mini ? 'admin-sidebar--mini' : 'admin-sidebar--wide')}
     >
       <button
@@ -370,11 +536,36 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
 
       <nav
         ref={sidebarNavRef}
+        onClick={handleMainNavClick}
         onScroll={saveSidebarScroll}
         className="admin-sidebar-scroll admin-sidebar-nav"
         aria-label={language === 'fa' ? 'منوی مدیریت' : 'Admin navigation'}
       >
-        {visibleGroups.length > 0 ? visibleGroups.map((group) => {
+        {visibleGroups.length > 0 ? sidebarMode === 'simple' ? visibleGroups.map((group) => {
+          const GroupIcon = group.icon;
+          const isOpen = activeSimpleGroup?.id === group.id;
+          const groupLabel = language === 'fa' ? group.label_fa : group.label_en;
+
+          return (
+            <div key={group.id} className="admin-sidebar-section">
+              <button
+                type="button"
+                onClick={() => toggleSimpleGroup(group.id)}
+                aria-expanded={isOpen}
+                aria-controls={isOpen ? 'admin-sidebar-submenu' : undefined}
+                title={mini ? groupLabel : undefined}
+                aria-label={mini ? groupLabel : undefined}
+                className={cn('admin-sidebar-group-toggle admin-sidebar-simple-group-toggle', isOpen && 'is-active')}
+              >
+                <GroupIcon className="h-4 w-4 shrink-0" strokeWidth={1.8} />
+                {!mini && <span className="min-w-0 flex-1 truncate">{groupLabel}</span>}
+                {!mini && (submenuOpensRight
+                  ? <ChevronRight className="h-4 w-4 shrink-0" />
+                  : <ChevronLeft className="h-4 w-4 shrink-0" />)}
+              </button>
+            </div>
+          );
+        }) : visibleGroups.map((group) => {
           const GroupIcon = group.icon;
           const isOpen = mini || Boolean(query) || Boolean(openGroups[group.id]);
           const groupLabel = language === 'fa' ? group.label_fa : group.label_en;
@@ -397,7 +588,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
               )}
               <div className="effect-sidebar-items" data-open={isOpen}>
                 <ul className={cn('admin-sidebar-list', !mini && 'admin-sidebar-sublist')}>
-                  {group.items.map(renderNavItem)}
+                  {group.items.map((item, index) => renderNavItem(item, index))}
                 </ul>
               </div>
             </section>
@@ -409,6 +600,117 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
         )}
       </nav>
 
+      {sidebarMode === 'simple' && renderedSimpleGroup && (
+        <div
+          id="admin-sidebar-submenu"
+          role="region"
+          aria-label={language === 'fa' ? renderedSimpleGroup.label_fa : renderedSimpleGroup.label_en}
+          aria-hidden={!activeSimpleGroup}
+          inert={!activeSimpleGroup}
+          data-open={Boolean(activeSimpleGroup)}
+          onTransitionEnd={(event) => {
+            if (
+              event.target === event.currentTarget
+              && event.propertyName === 'transform'
+              && !activeSimpleGroup
+            ) {
+              setRenderedSimpleGroupId(null);
+            }
+          }}
+          className="admin-sidebar-submenu-flyout"
+        >
+          <div className="admin-sidebar-submenu-header">
+            <button
+              type="button"
+              onClick={closeSimpleSubmenu}
+              className="admin-sidebar-submenu-back"
+              aria-label={language === 'fa' ? 'بازگشت به گروه‌های اصلی' : 'Back to main groups'}
+            >
+              {language === 'fa' ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
+              <span>{language === 'fa' ? 'گروه‌های اصلی' : 'Main groups'}</span>
+            </button>
+            <h2 className="admin-sidebar-submenu-title">
+              {language === 'fa' ? renderedSimpleGroup.label_fa : renderedSimpleGroup.label_en}
+            </h2>
+          </div>
+          <ul className="admin-sidebar-list admin-sidebar-submenu-list">
+            {renderedSimpleGroup.items.map((item, index) => renderNavItem(item, index, true))}
+          </ul>
+        </div>
+      )}
+
+      <div className="admin-sidebar-footer">
+        <div className="admin-sidebar-footer-actions">
+          <div className="admin-sidebar-settings-anchor" ref={sidebarSettingsRef}>
+            <button
+              type="button"
+              onClick={() => setSidebarSettingsOpen((open) => !open)}
+              className="admin-sidebar-footer-action"
+              title={mini ? (language === 'fa' ? 'تنظیمات تم و سایدبار' : 'Theme and sidebar settings') : undefined}
+              aria-label={language === 'fa' ? 'تنظیمات تم و سایدبار' : 'Theme and sidebar settings'}
+              aria-haspopup="menu"
+              aria-expanded={sidebarSettingsOpen}
+              aria-controls="admin-sidebar-settings"
+            >
+              <Settings className="h-4 w-4 shrink-0" />
+              {!mini && <span>{language === 'fa' ? 'تنظیمات تم و سایدبار' : 'Theme & sidebar'}</span>}
+            </button>
+            {sidebarSettingsOpen && (
+              <div className="admin-sidebar-settings-popover">
+                <p className="admin-sidebar-settings-title">
+                  {language === 'fa' ? 'حالت نمایش سایدبار' : 'Sidebar display mode'}
+                </p>
+                <div
+                  id="admin-sidebar-settings"
+                  role="menu"
+                  aria-label={language === 'fa' ? 'تنظیمات سایدبار' : 'Sidebar settings'}
+                >
+                  <button
+                    type="button"
+                    role="menuitemradio"
+                    aria-checked={sidebarMode === 'simple'}
+                    onClick={() => changeSidebarMode('simple')}
+                    className="admin-sidebar-settings-option"
+                  >
+                    {language === 'fa' ? 'سایدبار ساده' : 'Simple sidebar'}
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitemradio"
+                    aria-checked={sidebarMode === 'advanced'}
+                    onClick={() => changeSidebarMode('advanced')}
+                    className="admin-sidebar-settings-option"
+                  >
+                    {language === 'fa' ? 'سایدبار پیشرفته' : 'Advanced sidebar'}
+                  </button>
+                  <Link
+                    to="/admin/themes"
+                    role="menuitem"
+                    onClick={() => {
+                      setSidebarSettingsOpen(false);
+                      onCloseMobile();
+                    }}
+                    className="admin-sidebar-settings-option admin-sidebar-theme-link"
+                  >
+                    <Settings className="h-4 w-4" />
+                    {language === 'fa' ? 'تنظیمات تم' : 'Theme settings'}
+                  </Link>
+                </div>
+              </div>
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={onLogout}
+            className="admin-sidebar-footer-action admin-sidebar-logout"
+            title={mini ? (language === 'fa' ? 'خروج از حساب' : 'Sign out') : undefined}
+            aria-label={language === 'fa' ? 'خروج از حساب' : 'Sign out'}
+          >
+            <LogOut className="h-4 w-4 shrink-0" />
+            {!mini && <span>{language === 'fa' ? 'خروج از حساب' : 'Sign out'}</span>}
+          </button>
+        </div>
+      </div>
     </aside>
   );
 };

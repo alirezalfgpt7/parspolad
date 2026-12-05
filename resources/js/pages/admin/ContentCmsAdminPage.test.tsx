@@ -27,6 +27,10 @@ vi.mock('../../store/useAppStore.ts', () => ({
   },
 }));
 
+vi.mock('./ContentRecordsAdminPage.tsx', () => ({
+  ContentRecordsAdminPage: () => <div data-testid="homepage-content-records" />,
+}));
+
 const page = (id: number, slug: string, title_fa: string) => ({
   id,
   slug,
@@ -95,6 +99,14 @@ describe('ContentCmsAdminPage', () => {
   });
 
   it('moves populated homepage text fields beside dynamic pages and saves them as homepage settings', async () => {
+    mocks.apiRequest.mockResolvedValueOnce({
+      data: [
+        page(3, 'about', 'درباره ما'),
+        page(2, 'services', 'خدمات'),
+        page(1, 'home', 'صفحه اصلی'),
+        page(4, 'home-spotlight', 'تولید بومی تجهیزات'),
+      ],
+    });
     const { container } = render(
       <MemoryRouter>
         <ContentCmsAdminPage />
@@ -103,6 +115,8 @@ describe('ContentCmsAdminPage', () => {
 
     await screen.findByRole('button', { name: /صفحه اصلی/ });
     fireEvent.click(screen.getByRole('tab', { name: 'بخش‌های خانه' }));
+    expect(screen.queryByTestId('homepage-content-records')).toBeNull();
+    fireEvent.click(screen.getByText('تنظیمات و محتوای سکشن‌های خانه'));
     expect(screen.queryByText(/مقادیر فعلی صفحهٔ خانه از تنظیمات ذخیره‌شده بارگذاری شده‌اند/)).toBeNull();
     expect(screen.queryByLabelText('عنوان سکشن محصولات (فارسی)')).toBeNull();
     fireEvent.click(screen.getByRole('combobox', { name: 'انتخاب سکشن صفحهٔ خانه' }));
@@ -111,11 +125,21 @@ describe('ContentCmsAdminPage', () => {
         .map((button) => button.textContent?.trim()),
     ).toEqual([
       'شاخص‌های عملکردابتدای صفحهٔ خانه',
+      'توانمندی‌های مهندسی و تولیدیپس از شاخص‌های عملکرد',
       'زنجیرهٔ محصولات و تجهیزاتپس از خدمات مهندسی',
       'بخش معرفی صفحهٔ خانهپس از محصولات',
       'کارنامهٔ اجراییپس از بخش معرفی',
+      'کارفرمایان و شرکاپس از کارنامهٔ اجرایی',
+      'اخبار و مقالاتپس از شرکای راهبردی',
+      'بنرها و CTA صفحهٔ خانهمدیریت متن، تصویر و جایگاه در بخش بنرها و CTA',
     ]);
     fireEvent.click(screen.getByRole('option', { name: /زنجیرهٔ محصولات و تجهیزات/ }));
+    fireEvent.click(screen.getByText('انتساب محتوا به سکشن‌های خانه'));
+    expect(screen.queryByRole('combobox', { name: 'انتخاب بخش یا صفحه' })).toBeNull();
+    expect(screen.getByText('تنظیم نمایش و انتساب محتوا')).toBeTruthy();
+    fireEvent.click(screen.getByRole('combobox', { name: 'روش انتخاب منبع' }));
+    fireEvent.click(screen.getByRole('option', { name: 'انتخاب دستی' }));
+    expect(await screen.findByRole('checkbox', { name: 'درباره ما' })).toBeTruthy();
 
     const title = await screen.findByLabelText('عنوان سکشن محصولات (فارسی)') as HTMLInputElement;
     expect(title.value).toBe('زنجیرهٔ تجهیزات ویژه');
@@ -123,7 +147,7 @@ describe('ContentCmsAdminPage', () => {
       .toBe('Special equipment chain');
 
     fireEvent.change(title, { target: { value: 'عنوان به‌روزشده' } });
-    fireEvent.click(screen.getByRole('button', { name: 'ذخیرهٔ متن و ظاهر بخش‌های خانه' }));
+    fireEvent.click(screen.getByRole('button', { name: 'ذخیرهٔ متن و ظاهر سکشن‌ها' }));
 
     await waitFor(() => {
       expect(mocks.apiRequest).toHaveBeenCalledWith('/admin/settings', expect.objectContaining({
@@ -131,6 +155,42 @@ describe('ContentCmsAdminPage', () => {
         body: expect.stringContaining('"products_title_fa":"عنوان به‌روزشده"'),
       }));
       expect(mocks.fetchBootstrap).toHaveBeenCalled();
+    });
+  });
+
+  it('saves metadata-backed partner descriptions with the homepage content settings', async () => {
+    mocks.apiRequest.mockResolvedValueOnce({
+      data: [
+        page(3, 'about', 'درباره ما'),
+        page(2, 'services', 'خدمات'),
+        page(1, 'home', 'صفحه اصلی'),
+        page(4, 'home-spotlight', 'تولید بومی تجهیزات'),
+      ],
+    });
+    render(
+      <MemoryRouter>
+        <ContentCmsAdminPage />
+      </MemoryRouter>,
+    );
+
+    await screen.findByRole('button', { name: /صفحه اصلی/ });
+    fireEvent.click(screen.getByRole('tab', { name: 'بخش‌های خانه' }));
+    fireEvent.click(screen.getByText('تنظیمات و محتوای سکشن‌های خانه'));
+    fireEvent.click(screen.getByRole('combobox', { name: 'انتخاب سکشن صفحهٔ خانه' }));
+    fireEvent.click(screen.getByRole('option', { name: /کارفرمایان و شرکا/ }));
+
+    const description = await screen.findByRole('textbox', { name: 'متن توضیحی (فارسی)' });
+    fireEvent.change(description, { target: { value: 'متن جدید برای معرفی همکاری با کارفرمایان.' } });
+    fireEvent.click(screen.getByRole('button', { name: 'ذخیرهٔ متن و ظاهر سکشن‌ها' }));
+
+    await waitFor(() => {
+      expect(mocks.apiRequest).toHaveBeenCalledWith('/admin/pages/4', expect.objectContaining({
+        method: 'PUT',
+        body: expect.stringContaining('"partners_description_fa":"متن جدید برای معرفی همکاری با کارفرمایان."'),
+      }));
+      expect(mocks.apiRequest).toHaveBeenCalledWith('/admin/settings', expect.objectContaining({
+        method: 'PUT',
+      }));
     });
   });
 });

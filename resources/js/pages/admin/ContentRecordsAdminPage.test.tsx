@@ -1,6 +1,6 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiRequest } from '../../services/api.ts';
 import { DEFAULT_SITE_IMAGE_URL } from '../../utils/brandingDefaults.ts';
 import { ContentRecordsAdminPage } from './ContentRecordsAdminPage.tsx';
@@ -19,8 +19,63 @@ vi.mock('../../services/api.ts', () => ({
           data: [{ key: 'machinery', label_fa: 'ماشین‌آلات', label_en: 'Machinery', description_fa: '', usage_fa: '', public_path: '/machinery', related_admin_path: null, count: 1 }],
         });
       }
+      if (path.includes('resource=banners')) {
+        return Promise.resolve({
+          data: [{ key: 'banners', label_fa: 'بنرها', label_en: 'Banners', description_fa: '', usage_fa: '', public_path: '/', related_admin_path: null, count: 1 }],
+        });
+      }
       return Promise.resolve({
         data: [{ key: 'articles', label_fa: 'اخبار و مقالات', label_en: 'Articles', description_fa: '', usage_fa: '', public_path: '/news', related_admin_path: '/admin/content-records?resource=article-categories', count: 1 }],
+      });
+    }
+    if (path === '/admin/content-schema/banners') {
+      return Promise.resolve({
+        data: {
+          fields: [
+            { name: 'title_fa', label_fa: 'عنوان', label_en: 'Title', type: 'string', required: true, unique: false },
+            { name: 'image_url', label_fa: 'تصویر', label_en: 'Image', type: 'string', required: false, unique: false },
+            {
+              name: 'placement',
+              label_fa: 'محل نمایش',
+              label_en: 'Placement',
+              type: 'select',
+              required: true,
+              unique: false,
+              options: [{ value: 'home_after_products', label_fa: 'خانه · پس از محصولات', label_en: 'Home · After products' }],
+            },
+            {
+              name: 'height_preset',
+              label_fa: 'ارتفاع بنر',
+              label_en: 'Banner height',
+              type: 'select',
+              required: true,
+              unique: false,
+              options: [
+                { value: 'micro', label_fa: 'بسیار کوتاه', label_en: 'Very short' },
+                { value: 'short', label_fa: 'کوتاه', label_en: 'Short' },
+                { value: 'compact', label_fa: 'فشرده', label_en: 'Compact' },
+              ],
+            },
+            {
+              name: 'margin_top_preset',
+              label_fa: 'فاصله از بخش بالایی',
+              label_en: 'Space above',
+              type: 'select',
+              required: true,
+              unique: false,
+              options: [{ value: 'standard', label_fa: 'استاندارد', label_en: 'Standard' }],
+            },
+            {
+              name: 'margin_bottom_preset',
+              label_fa: 'فاصله تا بخش پایینی',
+              label_en: 'Space below',
+              type: 'select',
+              required: true,
+              unique: false,
+              options: [{ value: 'standard', label_fa: 'استاندارد', label_en: 'Standard' }],
+            },
+          ],
+        },
       });
     }
     if (path === '/admin/content-schema/machinery') {
@@ -36,6 +91,12 @@ vi.mock('../../services/api.ts', () => ({
     if (path.startsWith('/admin/machinery?')) {
       return Promise.resolve({
         data: [{ id: 21, title_fa: 'ماشین‌آلات بدون تصویر', image_url: null }],
+        meta: { current_page: 1, last_page: 1, per_page: 10, total: 1 },
+      });
+    }
+    if (path.startsWith('/admin/banners?')) {
+      return Promise.resolve({
+        data: [{ id: 31, title_fa: 'بنر آزمایشی', image_url: '/images/banner.jpg', placement: 'home_after_products', height_preset: 'compact' }],
         meta: { current_page: 1, last_page: 1, per_page: 10, total: 1 },
       });
     }
@@ -73,8 +134,11 @@ vi.mock('../../store/useAppStore.ts', () => ({
 }));
 
 describe('ContentRecordsAdminPage', () => {
+  afterEach(cleanup);
+
   beforeEach(() => {
     vi.clearAllMocks();
+    window.localStorage.clear();
   });
 
   it('saves an unchanged numeric article category from the edit form', async () => {
@@ -123,5 +187,55 @@ describe('ContentRecordsAdminPage', () => {
 
     const images = await screen.findAllByRole('img', { name: 'ماشین‌آلات بدون تصویر' });
     expect(images[0].getAttribute('src')).toBe(DEFAULT_SITE_IMAGE_URL);
+  });
+
+  it('places banner placement, height, and spacing controls in the settings tab', async () => {
+    render(
+      <MemoryRouter>
+        <ContentRecordsAdminPage initialResource="banners" lockedResource />
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(await screen.findByRole('button', { name: 'افزودن رکورد' }));
+
+    const placementSelect = screen.getByRole('combobox', { name: 'محل نمایش' });
+    const heightSelect = screen.getByRole('combobox', { name: 'ارتفاع بنر' });
+    expect(placementSelect.closest('fieldset')?.hasAttribute('disabled')).toBe(true);
+    expect(heightSelect.closest('fieldset')?.hasAttribute('disabled')).toBe(true);
+
+    fireEvent.click(screen.getByRole('tab', { name: 'تنظیمات' }));
+
+    expect(placementSelect.closest('fieldset')?.hasAttribute('disabled')).toBe(false);
+    expect(heightSelect.textContent).toContain('فشرده · Compact');
+    expect(screen.getByRole('combobox', { name: 'فاصله از بخش بالایی' }).closest('fieldset')?.hasAttribute('disabled')).toBe(false);
+    expect(screen.getByRole('combobox', { name: 'فاصله تا بخش پایینی' }).closest('fieldset')?.hasAttribute('disabled')).toBe(false);
+  });
+
+  it('remembers content table column visibility after remounting', async () => {
+    const firstRender = render(
+      <MemoryRouter>
+        <ContentRecordsAdminPage initialResource="articles" lockedResource />
+      </MemoryRouter>,
+    );
+
+    await screen.findByRole('columnheader', { name: /دسته‌بندی مقاله/ });
+    fireEvent.click(screen.getByText('ستون‌ها'));
+    fireEvent.click(screen.getByRole('checkbox', { name: /دسته‌بندی مقاله/ }));
+
+    expect(screen.queryByRole('columnheader', { name: /دسته‌بندی مقاله/ })).toBeNull();
+    expect(JSON.parse(window.localStorage.getItem('ppa:content-record-columns:articles') ?? '[]'))
+      .not.toContain('article_category_id');
+
+    firstRender.unmount();
+    render(
+      <MemoryRouter>
+        <ContentRecordsAdminPage initialResource="articles" lockedResource />
+      </MemoryRouter>,
+    );
+
+    await screen.findByRole('columnheader', { name: /تصویر/ });
+    fireEvent.click(screen.getByText('ستون‌ها'));
+    expect(screen.getByRole('checkbox', { name: /دسته‌بندی مقاله/ })).toHaveProperty('checked', false);
+    expect(screen.queryByRole('columnheader', { name: /دسته‌بندی مقاله/ })).toBeNull();
   });
 });

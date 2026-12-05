@@ -246,11 +246,15 @@ describe('FileUploader', () => {
     expect(screen.queryByRole('button', { name: /image\.png/ })).toBeNull();
     fireEvent.click(fileButton);
 
+    expect(onUploaded).not.toHaveBeenCalled();
+    expect(screen.getByText('فایل انتخاب‌شده')).toBeTruthy();
+    fireEvent.click(screen.getAllByRole('button', { name: 'استفاده از فایل انتخاب‌شده' })[0]);
+
     expect(onUploaded).toHaveBeenCalledWith(libraryMedia.url, libraryMedia);
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
-  it('filters the library by supported image and video types instead of the mixed first page', async () => {
+  it('shows images and WebM files together by default for fields accepting both', async () => {
     const libraryImage = {
       id: 75,
       name: 'equipment.webp',
@@ -278,8 +282,7 @@ describe('FileUploader', () => {
     };
     const onUploaded = vi.fn();
     mocks.apiRequest
-      .mockResolvedValueOnce({ data: [libraryImage], meta: { last_page: 1 } })
-      .mockResolvedValueOnce({ data: [libraryVideo], meta: { last_page: 1 } });
+      .mockResolvedValueOnce({ data: [libraryImage, libraryVideo], meta: { last_page: 1 } });
 
     const ControlledUploader = () => {
       const [value, setValue] = useState('');
@@ -297,22 +300,94 @@ describe('FileUploader', () => {
     const { container } = render(<ControlledUploader />);
     fireEvent.click(screen.getByRole('button', { name: 'انتخاب از کتابخانه رسانه' }));
     expect(await screen.findByRole('button', { name: /equipment\.webp/ })).toBeTruthy();
-    expect(mocks.apiRequest).toHaveBeenNthCalledWith(
-      1,
-      '/admin/media?page=1&per_page=40&type=images',
-    );
-
-    fireEvent.click(screen.getByRole('combobox', { name: 'نوع فایل‌های کتابخانه' }));
-    fireEvent.click(screen.getByRole('option', { name: 'ویدئوها' }));
     const videoButton = await screen.findByRole('button', { name: /animation\.webm/ });
     expect(mocks.apiRequest).toHaveBeenNthCalledWith(
-      2,
-      '/admin/media?page=1&per_page=40&type=videos',
+      1,
+      '/admin/media?page=1&per_page=40&type=all',
     );
+    expect(screen.getAllByRole('button', { name: 'استفاده از فایل انتخاب‌شده' }).every((button) => (
+      (button as HTMLButtonElement).disabled
+    ))).toBe(true);
+
     fireEvent.click(videoButton);
+    expect(videoButton.getAttribute('aria-pressed')).toBe('true');
+    expect(onUploaded).not.toHaveBeenCalled();
+    expect(screen.getAllByRole('button', { name: 'استفاده از فایل انتخاب‌شده' }).every((button) => (
+      !(button as HTMLButtonElement).disabled
+    ))).toBe(true);
+    fireEvent.click(screen.getAllByRole('button', { name: 'استفاده از فایل انتخاب‌شده' })[0]);
 
     expect(onUploaded).toHaveBeenCalledWith('/api/v1/media/76/preview#video', libraryVideo);
     expect(container.querySelector('video')?.getAttribute('poster')).toBe('/api/v1/media/76/thumbnail');
+  });
+
+  it('confirms a private WebM for a public video field and shows its selected preview', async () => {
+    const privateVideo = {
+      id: 91,
+      name: 'wellhead-test.webm',
+      url: '/api/v1/media/91/download',
+      preview_url: '/api/v1/media/91/preview',
+      thumbnail_url: '/api/v1/media/91/thumbnail',
+      mime_type: 'video/webm',
+      extension: 'webm',
+      size_bytes: 4096,
+      folder: 'hero',
+      requires_auth: true,
+      created_at: '2026-01-01T00:00:00Z',
+    };
+    const publicVideo = {
+      ...privateVideo,
+      url: '/storage/hero/wellhead-test.webm',
+      requires_auth: false,
+    };
+    const onUploaded = vi.fn();
+    mocks.apiRequest
+      .mockResolvedValueOnce({ data: [privateVideo], meta: { last_page: 1 } })
+      .mockResolvedValueOnce({ data: publicVideo });
+
+    const ControlledUploader = () => {
+      const [value, setValue] = useState('');
+      return (
+        <FileUploader
+          accept=".jpg,.jpeg,.png,.webp,.gif,.mp4,.webm"
+          currentUrl={value}
+          onUploaded={(url, media) => {
+            onUploaded(url, media);
+            setValue(url);
+          }}
+          publicOnly
+        />
+      );
+    };
+    const { container } = render(<ControlledUploader />);
+    fireEvent.click(screen.getByRole('button', { name: 'انتخاب از کتابخانه رسانه' }));
+
+    const videoSelection = await screen.findByRole('button', { name: /wellhead-test\.webm/ });
+    expect(mocks.apiRequest).toHaveBeenNthCalledWith(
+      1,
+      '/admin/media?page=1&per_page=40&type=all',
+    );
+    fireEvent.click(videoSelection);
+    expect(videoSelection.getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getAllByRole('button', { name: 'استفاده از فایل انتخاب‌شده' }).every((button) => (
+      !(button as HTMLButtonElement).disabled
+    ))).toBe(true);
+
+    fireEvent.click(screen.getAllByRole('button', { name: 'استفاده از فایل انتخاب‌شده' })[0]);
+
+    await waitFor(() => {
+      expect(mocks.apiRequest).toHaveBeenNthCalledWith(
+        2,
+        '/admin/media/91',
+        { method: 'PUT', body: JSON.stringify({ requires_auth: false }) },
+      );
+      expect(onUploaded).toHaveBeenCalledWith(
+        publicVideo.url,
+        expect.objectContaining({ id: 91, requires_auth: false }),
+      );
+    });
+    expect(container.querySelector('video[src="/storage/hero/wellhead-test.webm"]')).not.toBeNull();
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 
   it('includes private library media and updates its visibility for a public section', async () => {
@@ -340,7 +415,9 @@ describe('FileUploader', () => {
     const fileButton = await screen.findByRole('button', { name: /equipment\.webp/ });
     expect(mocks.apiRequest).toHaveBeenCalledWith('/admin/media?page=1&per_page=40&type=images');
     fireEvent.click(fileButton);
+    expect(onUploaded).not.toHaveBeenCalled();
 
+    fireEvent.click(screen.getAllByRole('button', { name: 'استفاده از فایل انتخاب‌شده' })[0]);
     await waitFor(() => expect(mocks.apiRequest).toHaveBeenNthCalledWith(
       2,
       '/admin/media/82',
@@ -374,6 +451,8 @@ describe('FileUploader', () => {
     render(<FileUploader accept=".png" onUploaded={onUploaded} requiresAuth />);
     fireEvent.click(screen.getByRole('button', { name: 'انتخاب از کتابخانه رسانه' }));
     fireEvent.click(await screen.findByRole('button', { name: /internal-image\.png/ }));
+    expect(onUploaded).not.toHaveBeenCalled();
+    fireEvent.click(screen.getAllByRole('button', { name: 'استفاده از فایل انتخاب‌شده' })[0]);
 
     await waitFor(() => expect(mocks.apiRequest).toHaveBeenNthCalledWith(
       2,
@@ -425,7 +504,10 @@ describe('FileUploader', () => {
     const fileButton = await screen.findByRole('button', { name: /equipment\.png/ });
     mocks.apiBlob.mockClear();
     fireEvent.click(fileButton);
+    expect(onUploaded).not.toHaveBeenCalled();
 
+    mocks.apiBlob.mockClear();
+    fireEvent.click(screen.getAllByRole('button', { name: 'استفاده از فایل انتخاب‌شده' })[0]);
     await waitFor(() => {
       expect(mocks.apiBlob).toHaveBeenCalledWith('/admin/media/74/thumbnail');
     });

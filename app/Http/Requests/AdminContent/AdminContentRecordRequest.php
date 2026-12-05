@@ -89,6 +89,12 @@ abstract class AdminContentRecordRequest extends FormRequest
             if ($resource === 'articles' && $field === 'image_fit') {
                 $fieldRules[] = Rule::in(['cover', 'fit', 'stretch', 'center']);
             }
+            if ($resource === 'banners' && $field === 'height_preset') {
+                $fieldRules[] = Rule::in(['micro', 'short', 'compact', 'standard', 'tall', 'hero']);
+            }
+            if ($resource === 'banners' && in_array($field, ['margin_top_preset', 'margin_bottom_preset'], true)) {
+                $fieldRules[] = Rule::in(['none', 'tight', 'standard', 'wide']);
+            }
 
             if (in_array($field, $uniqueFields, true)) {
                 $unique = Rule::unique($model->getTable(), $field);

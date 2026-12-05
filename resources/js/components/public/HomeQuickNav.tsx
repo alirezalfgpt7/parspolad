@@ -77,24 +77,31 @@ export const HomeQuickNav: React.FC = () => {
   };
 
   useEffect(() => {
-    const sections = items
-      .map((item) => document.getElementById(item.id))
-      .filter((section): section is HTMLElement => Boolean(section));
+    const updateActiveSection = () => {
+      const sections = items
+        .map((item) => document.getElementById(item.id))
+        .filter((section): section is HTMLElement => Boolean(section));
+      if (!sections.length) return;
 
-    if (!sections.length) return;
+      const headerHeight = document
+        .querySelector<HTMLElement>('.public-header-shell')
+        ?.getBoundingClientRect().height ?? 0;
+      const activationLine = headerHeight + window.innerHeight * 0.3;
+      const activeSection = [...sections]
+        .reverse()
+        .find((section) => section.getBoundingClientRect().top <= activationLine)
+        ?? sections[0];
 
-    const observer = new IntersectionObserver((entries) => {
-      const visible = entries
-        .filter((entry) => entry.isIntersecting)
-        .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
-      if (visible?.target.id) setActiveId(visible.target.id);
-    }, {
-      rootMargin: '-25% 0px -55% 0px',
-      threshold: [0.05, 0.15, 0.3, 0.5],
-    });
+      setActiveId((current) => current === activeSection.id ? current : activeSection.id);
+    };
 
-    sections.forEach((section) => observer.observe(section));
-    return () => observer.disconnect();
+    updateActiveSection();
+    window.addEventListener('scroll', updateActiveSection, { passive: true });
+    window.addEventListener('resize', updateActiveSection);
+    return () => {
+      window.removeEventListener('scroll', updateActiveSection);
+      window.removeEventListener('resize', updateActiveSection);
+    };
   }, []);
 
   useLayoutEffect(() => {

@@ -21,6 +21,9 @@ class BannerFactory extends Factory
             'cta_link' => '/projects',
             'image_url' => '/images/qc_testing_lab_1794834723950.jpg',
             'placement' => 'home',
+            'height_preset' => 'standard',
+            'margin_top_preset' => 'standard',
+            'margin_bottom_preset' => 'standard',
             'is_active' => true,
         ];
     }

@@ -38,6 +38,8 @@ describe('MediaUrlField', () => {
     fireEvent.click(screen.getByRole('button', { name: 'انتخاب از کتابخانه رسانه' }));
     fireEvent.click(await screen.findByRole('button', { name: /Rotating_red_glass_logo_9f2c7c41\.mp4/ }));
 
+    expect(onChange).not.toHaveBeenCalled();
+    fireEvent.click(screen.getAllByRole('button', { name: 'استفاده از فایل انتخاب‌شده' })[0]);
     expect(onChange).toHaveBeenCalledWith('/api/v1/media/56/preview#video');
   });
 
@@ -47,6 +49,6 @@ describe('MediaUrlField', () => {
     render(<MediaUrlField label="رسانه اسلاید" value="" onChange={vi.fn()} publicOnly />);
     fireEvent.click(screen.getByRole('button', { name: 'انتخاب از کتابخانه رسانه' }));
 
-    expect(apiRequestMock).toHaveBeenCalledWith('/admin/media?page=1&per_page=40&type=images');
+    expect(apiRequestMock).toHaveBeenCalledWith('/admin/media?page=1&per_page=40&type=all');
   });
 });
