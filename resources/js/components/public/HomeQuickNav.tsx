@@ -100,9 +100,9 @@ const getMobileQuickNavIcon = (item: MobileQuickNavItem): string => {
   return LUCIDE_ICON_REGISTRY[item.icon] ? item.icon : recommendedIcon || 'Compass';
 };
 
-const WAVE_VIEW_HEIGHT = 92;
-const WAVE_CAPSULE_TOP = 20;
-const WAVE_CAPSULE_BOTTOM = 82;
+const WAVE_VIEW_HEIGHT = 96;
+const WAVE_CAPSULE_TOP = 22;
+const WAVE_CAPSULE_BOTTOM = 86;
 
 const buildNeonWavePath = (width: number, crestCenterX: number): string => {
   const safeWidth = Math.max(260, width);
@@ -203,12 +203,10 @@ export const HomeQuickNav: React.FC = () => {
   const measureTargetCrestX = useCallback((width: number) => {
     const bar = waveBarRef.current;
     const activeEl = slotRefs.current[activeCrestKey];
-    if (bar && activeEl) {
-      const barRect = bar.getBoundingClientRect();
-      const elRect = activeEl.getBoundingClientRect();
-      if (barRect.width > 0 && elRect.width > 0) {
-        return (elRect.left - barRect.left) + elRect.width / 2;
-      }
+    if (activeEl && activeEl.offsetWidth > 0) {
+      const parent = activeEl.offsetParent as HTMLElement | null;
+      const parentLeft = parent && bar && parent !== bar ? parent.offsetLeft : 0;
+      return parentLeft + activeEl.offsetLeft + activeEl.offsetWidth / 2;
     }
     return computeFallbackCrestX(width);
   }, [activeCrestKey, computeFallbackCrestX]);
@@ -296,8 +294,7 @@ export const HomeQuickNav: React.FC = () => {
     if (!bar) return;
 
     const measure = () => {
-      const measured = Math.round(bar.getBoundingClientRect().width);
-      const nextWidth = measured > 0 ? measured : 380;
+      const nextWidth = Math.max(260, bar.clientWidth || 380);
       setBarWidth(nextWidth);
       const measuredTarget = measureTargetCrestX(nextWidth);
       setTargetCrestX(measuredTarget);
@@ -315,7 +312,12 @@ export const HomeQuickNav: React.FC = () => {
   }, [measureTargetCrestX, mobileBarOpen, mobileItems.length]);
 
   useLayoutEffect(() => {
-    const nextTarget = measureTargetCrestX(barWidth);
+    const bar = waveBarRef.current;
+    const nextWidth = Math.max(260, bar?.clientWidth || barWidth);
+    if (nextWidth !== barWidth) {
+      setBarWidth(nextWidth);
+    }
+    const nextTarget = measureTargetCrestX(nextWidth);
     setTargetCrestX(nextTarget);
   }, [activeCrestKey, barWidth, isFa, measureTargetCrestX, mobileBarOpen]);
 
@@ -468,8 +470,9 @@ export const HomeQuickNav: React.FC = () => {
     scrollToSection(section);
   };
 
-  const wavePath = buildNeonWavePath(barWidth, animatedCrestX);
-  const crestPercent = Math.min(92, Math.max(8, (animatedCrestX / Math.max(1, barWidth)) * 100));
+  const safeBarWidth = Math.max(260, barWidth);
+  const wavePath = buildNeonWavePath(safeBarWidth, animatedCrestX);
+  const crestPercent = Math.min(92, Math.max(8, (animatedCrestX / safeBarWidth) * 100));
 
   const renderMobileLink = (item: MobileQuickNavItem) => {
     const active = isMobileHrefActive(item.href);
@@ -586,7 +589,7 @@ export const HomeQuickNav: React.FC = () => {
             >
               <svg
                 className="home-mobile-quick-nav-svg"
-                viewBox={`0 0 ${barWidth} ${WAVE_VIEW_HEIGHT}`}
+                viewBox={`0 0 ${safeBarWidth} ${WAVE_VIEW_HEIGHT}`}
                 preserveAspectRatio="none"
                 aria-hidden="true"
               >

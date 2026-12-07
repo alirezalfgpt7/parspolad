@@ -754,7 +754,7 @@ body {
 
   .public-layout:has(.home-mobile-quick-nav-shell[data-expanded="true"]) .public-live-chat-widget,
   .public-layout:has(.home-mobile-quick-nav-shell[data-expanded="true"]) .effect-scroll-top {
-    transform: translateY(-5.4rem);
+    transform: translateY(-5.65rem);
   }
 
   .public-layout footer {
