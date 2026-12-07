@@ -1,4 +1,4 @@
-import React, { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import {
   Boxes,
   BriefcaseBusiness,
@@ -107,35 +107,43 @@ const getMobileQuickNavIcon = (item: (typeof DEFAULT_MOBILE_QUICK_NAV)[number]):
   return LUCIDE_ICON_REGISTRY[item.icon] ? item.icon : recommendedIcon || 'Compass';
 };
 
-const WAVE_VIEW_HEIGHT = 90;
-const WAVE_CAPSULE_TOP = 18;
+const WAVE_VIEW_HEIGHT = 92;
+const WAVE_CAPSULE_TOP = 20;
 const WAVE_CAPSULE_BOTTOM = 82;
 
-const buildNeonWavePath = (width: number): string => {
+const buildNeonWavePath = (width: number, crestCenterX: number): string => {
   const safeWidth = Math.max(260, width);
   const pad = 6;
   const top = WAVE_CAPSULE_TOP;
   const bottom = WAVE_CAPSULE_BOTTOM;
   const radius = (bottom - top) / 2;
-  const cx = safeWidth / 2;
   const peakY = 4;
-  const half = Math.min(68, Math.max(46, safeWidth * 0.175));
-  const c1 = half * 0.52;
-  const c2 = half * 0.36;
-  const leftX = Math.min(cx - half - 4, pad + radius);
-  const rightX = Math.max(cx + half + 4, safeWidth - pad - radius);
+  const leftFlatMin = pad + radius;
+  const rightFlatMax = safeWidth - pad - radius;
+  const cx = Math.min(Math.max(crestCenterX, leftFlatMin + 12), rightFlatMax - 12);
+
+  const idealHalf = Math.min(62, Math.max(44, safeWidth * 0.165));
+  const halfLeft = Math.min(idealHalf, Math.max(18, cx - leftFlatMin));
+  const halfRight = Math.min(idealHalf, Math.max(18, rightFlatMax - cx));
+  const leftStart = cx - halfLeft;
+  const rightEnd = cx + halfRight;
+
+  const c1L = halfLeft * 0.54;
+  const c2L = halfLeft * 0.34;
+  const c1R = halfRight * 0.54;
+  const c2R = halfRight * 0.34;
 
   return [
-    `M ${leftX} ${top}`,
-    `L ${cx - half} ${top}`,
-    `C ${cx - c1} ${top}, ${cx - c2} ${peakY}, ${cx} ${peakY}`,
-    `C ${cx + c2} ${peakY}, ${cx + c1} ${top}, ${cx + half} ${top}`,
-    `L ${rightX} ${top}`,
-    `A ${radius} ${radius} 0 0 1 ${rightX} ${bottom}`,
-    `L ${leftX} ${bottom}`,
-    `A ${radius} ${radius} 0 0 1 ${leftX} ${top}`,
+    `M ${leftFlatMin} ${top}`,
+    leftStart > leftFlatMin ? `L ${leftStart} ${top}` : '',
+    `C ${leftStart + c1L} ${top}, ${cx - c2L} ${peakY}, ${cx} ${peakY}`,
+    `C ${cx + c2R} ${peakY}, ${rightEnd - c1R} ${top}, ${rightEnd} ${top}`,
+    rightEnd < rightFlatMax ? `L ${rightFlatMax} ${top}` : '',
+    `A ${radius} ${radius} 0 0 1 ${rightFlatMax} ${bottom}`,
+    `L ${leftFlatMin} ${bottom}`,
+    `A ${radius} ${radius} 0 0 1 ${leftFlatMin} ${top}`,
     'Z',
-  ].join(' ');
+  ].filter(Boolean).join(' ');
 };
 
 export const HomeQuickNav: React.FC = () => {
@@ -148,6 +156,7 @@ export const HomeQuickNav: React.FC = () => {
   const [barWidth, setBarWidth] = useState(380);
   const mobileNavRef = useRef<HTMLDivElement>(null);
   const waveBarRef = useRef<HTMLDivElement>(null);
+  const slotRefs = useRef<Record<string, HTMLElement | null>>({});
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
   const clipId = `neon-wave-clip-${uid}`;
   const strokeGradId = `neon-wave-stroke-${uid}`;
@@ -164,14 +173,54 @@ export const HomeQuickNav: React.FC = () => {
   const hasOverflowItems = mobileItems.length > 5;
   const barPrimaryItems = hasOverflowItems ? mobileItems.slice(0, 4) : mobileItems;
   const overflowItems = hasOverflowItems ? mobileItems.slice(4) : [];
-  const crestItemIndex = !hasOverflowItems ? Math.floor(barPrimaryItems.length / 2) : -1;
 
-  const isMobileHrefActive = (href: string) => {
+  const isMobileHrefActive = useCallback((href: string) => {
     if (href === '/') return currentPath === '/';
     return href.startsWith('/') && currentPath.startsWith(href);
-  };
+  }, [currentPath]);
 
   const hasActiveOverflow = overflowItems.some((item) => isMobileHrefActive(item.href));
+  const activePrimaryItem = barPrimaryItems.find((item) => isMobileHrefActive(item.href));
+  const fallbackCrestKey = hasOverflowItems
+    ? '__more__'
+    : barPrimaryItems[Math.floor(barPrimaryItems.length / 2)]?.id ?? '';
+  const activeCrestKey = moreMenuOpen
+    ? '__more__'
+    : hasActiveOverflow
+      ? '__more__'
+      : activePrimaryItem?.id ?? fallbackCrestKey;
+
+  const computeFallbackCrestX = useCallback((width: number) => {
+    const slotCount = hasOverflowItems ? 5 : Math.max(1, barPrimaryItems.length);
+    const orderedKeys = hasOverflowItems
+      ? [barPrimaryItems[0]?.id, barPrimaryItems[1]?.id, '__more__', barPrimaryItems[2]?.id, barPrimaryItems[3]?.id]
+      : barPrimaryItems.map((item) => item.id);
+    const logicalIdx = Math.max(0, orderedKeys.indexOf(activeCrestKey));
+    const visualIdx = isFa ? (slotCount - 1 - logicalIdx) : logicalIdx;
+    const horizontalPad = 20;
+    const innerW = Math.max(120, width - horizontalPad * 2);
+    const colW = innerW / slotCount;
+    return horizontalPad + colW * (visualIdx + 0.5);
+  }, [activeCrestKey, barPrimaryItems, hasOverflowItems, isFa]);
+
+  const measureTargetCrestX = useCallback((width: number) => {
+    const bar = waveBarRef.current;
+    const activeEl = slotRefs.current[activeCrestKey];
+    if (bar && activeEl) {
+      const barRect = bar.getBoundingClientRect();
+      const elRect = activeEl.getBoundingClientRect();
+      if (barRect.width > 0 && elRect.width > 0) {
+        return (elRect.left - barRect.left) + elRect.width / 2;
+      }
+    }
+    return computeFallbackCrestX(width);
+  }, [activeCrestKey, computeFallbackCrestX]);
+
+  const [targetCrestX, setTargetCrestX] = useState(() => computeFallbackCrestX(380));
+  const [animatedCrestX, setAnimatedCrestX] = useState(() => computeFallbackCrestX(380));
+  const crestPosRef = useRef(animatedCrestX);
+  const crestVelRef = useRef(0);
+  const hasMountedCrestRef = useRef(false);
 
   const navigateMobile = (event: React.MouseEvent<HTMLAnchorElement>, href: string) => {
     event.preventDefault();
@@ -210,7 +259,10 @@ export const HomeQuickNav: React.FC = () => {
 
     const measure = () => {
       const measured = Math.round(bar.getBoundingClientRect().width);
-      if (measured > 0) setBarWidth(measured);
+      const nextWidth = measured > 0 ? measured : 380;
+      setBarWidth(nextWidth);
+      const measuredTarget = measureTargetCrestX(nextWidth);
+      setTargetCrestX(measuredTarget);
     };
     measure();
 
@@ -222,7 +274,61 @@ export const HomeQuickNav: React.FC = () => {
     const observer = new ResizeObserver(measure);
     observer.observe(bar);
     return () => observer.disconnect();
-  }, [mobileItems.length]);
+  }, [measureTargetCrestX, mobileItems.length]);
+
+  useLayoutEffect(() => {
+    const nextTarget = measureTargetCrestX(barWidth);
+    setTargetCrestX(nextTarget);
+  }, [activeCrestKey, barWidth, isFa, measureTargetCrestX]);
+
+  useEffect(() => {
+    if (!hasMountedCrestRef.current) {
+      hasMountedCrestRef.current = true;
+      crestPosRef.current = targetCrestX;
+      crestVelRef.current = 0;
+      setAnimatedCrestX(targetCrestX);
+      return;
+    }
+
+    const prefersReducedMotion = typeof window.matchMedia === 'function'
+      && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReducedMotion) {
+      crestPosRef.current = targetCrestX;
+      crestVelRef.current = 0;
+      setAnimatedCrestX(targetCrestX);
+      return;
+    }
+
+    let rafId = 0;
+    let lastTime = performance.now();
+    const stiffness = 260;
+    const damping = 24;
+
+    const tick = (now: number) => {
+      const dt = Math.min(0.032, Math.max(0.001, (now - lastTime) / 1000));
+      lastTime = now;
+      const pos = crestPosRef.current;
+      const vel = crestVelRef.current;
+      const force = (targetCrestX - pos) * stiffness;
+      const nextVel = (vel + force * dt) * Math.exp(-damping * dt);
+      const nextPos = pos + nextVel * dt;
+
+      crestPosRef.current = nextPos;
+      crestVelRef.current = nextVel;
+      setAnimatedCrestX(nextPos);
+
+      if (Math.abs(targetCrestX - nextPos) > 0.35 || Math.abs(nextVel) > 0.5) {
+        rafId = window.requestAnimationFrame(tick);
+      } else {
+        crestPosRef.current = targetCrestX;
+        crestVelRef.current = 0;
+        setAnimatedCrestX(targetCrestX);
+      }
+    };
+
+    rafId = window.requestAnimationFrame(tick);
+    return () => window.cancelAnimationFrame(rafId);
+  }, [targetCrestX]);
 
   useEffect(() => {
     if (!moreMenuOpen) return;
@@ -320,20 +426,25 @@ export const HomeQuickNav: React.FC = () => {
     scrollToSection(section);
   };
 
-  const wavePath = buildNeonWavePath(barWidth);
+  const wavePath = buildNeonWavePath(barWidth, animatedCrestX);
+  const crestPercent = Math.min(92, Math.max(8, (animatedCrestX / Math.max(1, barWidth)) * 100));
 
-  const renderMobileLink = (item: (typeof DEFAULT_MOBILE_QUICK_NAV)[number], isCrest = false) => {
+  const renderMobileLink = (item: (typeof DEFAULT_MOBILE_QUICK_NAV)[number]) => {
     const active = isMobileHrefActive(item.href);
+    const isRaised = activeCrestKey === item.id;
     const label = isFa ? item.label_fa : item.label_en;
     const iconName = getMobileQuickNavIcon(item);
 
     return (
       <a
         key={item.id}
+        ref={(el) => {
+          slotRefs.current[item.id] = el;
+        }}
         href={item.href}
         className="home-mobile-quick-nav-item"
         data-active={active}
-        data-crest={isCrest}
+        data-crest={isRaised}
         aria-current={active ? 'page' : undefined}
         aria-label={label}
         onClick={(event) => navigateMobile(event, item.href)}
@@ -410,16 +521,23 @@ export const HomeQuickNav: React.FC = () => {
                 <clipPath id={clipId} clipPathUnits="userSpaceOnUse">
                   <path d={wavePath} />
                 </clipPath>
-                <linearGradient id={strokeGradId} x1="0%" y1="0%" x2="100%" y2="0%">
+                <linearGradient
+                  id={strokeGradId}
+                  gradientUnits="userSpaceOnUse"
+                  x1={animatedCrestX - 96}
+                  y1="0"
+                  x2={animatedCrestX + 96}
+                  y2="0"
+                >
                   <stop offset="0%" stopColor="var(--quick-nav-wave-edge)" />
-                  <stop offset="32%" stopColor="var(--quick-nav-wave-mid)" />
+                  <stop offset="28%" stopColor="var(--quick-nav-wave-mid)" />
                   <stop offset="50%" stopColor="var(--quick-nav-wave-peak)" />
-                  <stop offset="68%" stopColor="var(--quick-nav-wave-mid)" />
+                  <stop offset="72%" stopColor="var(--quick-nav-wave-mid)" />
                   <stop offset="100%" stopColor="var(--quick-nav-wave-edge)" />
                 </linearGradient>
                 <linearGradient id={sheenGradId} x1="0%" y1="0%" x2="0%" y2="100%">
-                  <stop offset="0%" stopColor="rgb(255 255 255 / 62%)" />
-                  <stop offset="55%" stopColor="rgb(255 255 255 / 12%)" />
+                  <stop offset="0%" stopColor="rgb(255 255 255 / 66%)" />
+                  <stop offset="55%" stopColor="rgb(255 255 255 / 14%)" />
                   <stop offset="100%" stopColor="rgb(255 255 255 / 0%)" />
                 </linearGradient>
               </defs>
@@ -441,6 +559,7 @@ export const HomeQuickNav: React.FC = () => {
               style={{
                 clipPath: `url(#${clipId})`,
                 WebkitClipPath: `url(#${clipId})`,
+                ['--wave-crest-x' as string]: `${crestPercent}%`,
               }}
               aria-hidden="true"
             />
@@ -456,9 +575,12 @@ export const HomeQuickNav: React.FC = () => {
                   {renderMobileLink(barPrimaryItems[0])}
                   {renderMobileLink(barPrimaryItems[1])}
                   <button
+                    ref={(el) => {
+                      slotRefs.current.__more__ = el;
+                    }}
                     type="button"
                     className="home-mobile-quick-nav-item home-mobile-quick-nav-crest-btn rounded-full"
-                    data-crest="true"
+                    data-crest={activeCrestKey === '__more__'}
                     data-active={hasActiveOverflow || moreMenuOpen}
                     aria-expanded={moreMenuOpen}
                     aria-controls="home-mobile-quick-nav-more-panel"
@@ -478,7 +600,7 @@ export const HomeQuickNav: React.FC = () => {
                   {renderMobileLink(barPrimaryItems[3])}
                 </>
               ) : (
-                barPrimaryItems.map((item, index) => renderMobileLink(item, index === crestItemIndex))
+                barPrimaryItems.map((item) => renderMobileLink(item))
               )}
             </div>
           </div>
