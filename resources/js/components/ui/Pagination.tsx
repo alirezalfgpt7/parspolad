@@ -1,6 +1,7 @@
 import React from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { cn } from '../../utils/i18n.ts';
+import { useAppStore } from '../../store/useAppStore.ts';
 
 interface PaginationProps {
   page: number;
@@ -9,6 +10,8 @@ interface PaginationProps {
 }
 
 export const Pagination: React.FC<PaginationProps> = ({ page, lastPage, onChange }) => {
+  const language = useAppStore((state) => state.language);
+  const isEnglish = language === 'en';
   if (lastPage <= 1) return null;
   const pages: Array<number | 'left-ellipsis' | 'right-ellipsis'> = lastPage <= 7
     ? Array.from({ length: lastPage }, (_, i) => i + 1)
@@ -25,9 +28,9 @@ export const Pagination: React.FC<PaginationProps> = ({ page, lastPage, onChange
         disabled={page <= 1}
         onClick={() => onChange(page - 1)}
         className="flex h-9 w-9 items-center justify-center rounded-lg border border-(--theme-border) bg-(--theme-surface) text-(--theme-text) transition-colors hover:bg-(--theme-surface-muted) disabled:opacity-40"
-        aria-label="صفحه قبل"
+        aria-label={isEnglish ? 'Previous page' : 'صفحه قبل'}
       >
-        <ChevronRight className="h-4 w-4" />
+        {isEnglish ? <ChevronLeft className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
       </button>
       {pages.map((p) => p === 'left-ellipsis' || p === 'right-ellipsis' ? (
         <span key={p} className="px-1 text-(--theme-text-muted)" aria-hidden="true">…</span>
@@ -52,9 +55,9 @@ export const Pagination: React.FC<PaginationProps> = ({ page, lastPage, onChange
         disabled={page >= lastPage}
         onClick={() => onChange(page + 1)}
         className="flex h-9 w-9 items-center justify-center rounded-lg border border-(--theme-border) bg-(--theme-surface) text-(--theme-text) transition-colors hover:bg-(--theme-surface-muted) disabled:opacity-40"
-        aria-label="صفحه بعد"
+        aria-label={isEnglish ? 'Next page' : 'صفحه بعد'}
       >
-        <ChevronLeft className="h-4 w-4" />
+        {isEnglish ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
       </button>
     </div>
   );

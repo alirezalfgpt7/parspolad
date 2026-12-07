@@ -12,9 +12,12 @@ export function usePWAInstall() {
   const [isIOS, setIsIOS] = useState(false);
 
   useEffect(() => {
+    const supportsStandalone = typeof window.matchMedia === 'function';
     const installed =
-      window.matchMedia('(display-mode: standalone)').matches ||
-      window.matchMedia('(display-mode: fullscreen)').matches ||
+      (supportsStandalone && (
+        window.matchMedia('(display-mode: standalone)').matches ||
+        window.matchMedia('(display-mode: fullscreen)').matches
+      )) ||
       (window.navigator as unknown as { standalone?: boolean }).standalone === true;
     setIsInstalled(installed);
     setIsPWA(installed);
@@ -53,12 +56,8 @@ export function usePWAInstall() {
 
   const exitApp = () => {
     if (!isPWA) return false;
-    try {
-      window.close();
-      return true;
-    } catch {
-      return false;
-    }
+    window.close();
+    return true;
   };
 
   return { isInstallable: Boolean(deferredPrompt), isInstalled, isPWA, isIOS, install, exitApp };

@@ -4,6 +4,8 @@ import type { UseFormRegisterReturn } from 'react-hook-form';
 import { InlineLoader } from '../common/InlineLoader.tsx';
 import { cn } from '../../utils/i18n.ts';
 import { apiRequest } from '../../services/api.ts';
+import { useAppStore } from '../../store/useAppStore.ts';
+import portalLocalization from '../../data/portal-localization.json';
 
 interface CaptchaChallenge {
   key: string;
@@ -36,6 +38,15 @@ export const SelfHostedCaptcha: React.FC<SelfHostedCaptchaProps> = ({
   error,
   appearance = 'default',
 }) => {
+  const bootstrap = useAppStore((state) => state.bootstrap);
+  const language = useAppStore((state) => state.language);
+  const content = bootstrap?.site?.captcha_content;
+  const text = (key: keyof typeof portalLocalization.captcha_content) => {
+    const savedText = content?.[key]?.[language];
+    return typeof savedText === 'string' && savedText.trim()
+      ? savedText
+      : portalLocalization.captcha_content[key][language];
+  };
   const [challenge, setChallenge] = useState<CaptchaChallenge | null>(null);
   const [loadError, setLoadError] = useState('');
   const [imageError, setImageError] = useState(false);
@@ -60,25 +71,25 @@ export const SelfHostedCaptcha: React.FC<SelfHostedCaptchaProps> = ({
       })
       .catch((cause: unknown) => {
         if (active) {
-          setLoadError(cause instanceof Error ? cause.message : 'خطا در دریافت کد امنیتی');
+          setLoadError(cause instanceof Error ? cause.message : text('load_failed'));
         }
       });
 
     return () => {
       active = false;
     };
-  }, [refreshToken, onKeyChange]);
+  }, [refreshToken, onKeyChange, language, content]);
 
   return (
     <div className={cn('space-y-2', appearance === 'glass' && 'auth-glass-captcha')}>
       <label htmlFor={registration.name} className="block text-xs font-medium">
-        عبارت یا حروف داخل تصویر را وارد کنید
+        {text('label')}
       </label>
       <div className="flex flex-wrap items-center gap-3">
         {challenge && !imageError ? (
           <img
             src={challenge.img}
-            alt="تصویر کد امنیتی"
+            alt={text('image_alt')}
             onError={() => setImageError(true)}
             className={cn(
               'h-14 w-56 max-w-full rounded-lg border object-contain',
@@ -97,14 +108,14 @@ export const SelfHostedCaptcha: React.FC<SelfHostedCaptchaProps> = ({
             )}
           >
             {loadError || imageError
-              ? 'تصویر امنیتی بارگذاری نشد'
-              : <InlineLoader label="در حال بارگذاری تصویر امنیتی..." />}
+              ? text('unavailable')
+              : <InlineLoader label={text('loading')} />}
           </div>
         )}
         <button
           type="button"
           onClick={onRefresh}
-          aria-label="تولید تصویر امنیتی جدید"
+          aria-label={text('refresh_aria')}
           className={cn(
             'inline-flex h-10 items-center gap-2 rounded-lg border px-3 text-xs font-semibold transition-colors',
             appearance === 'glass'
@@ -113,7 +124,7 @@ export const SelfHostedCaptcha: React.FC<SelfHostedCaptchaProps> = ({
           )}
         >
           <RefreshCw className="h-4 w-4" />
-          تصویر جدید
+          {text('refresh')}
         </button>
       </div>
       <input
@@ -135,7 +146,7 @@ export const SelfHostedCaptcha: React.FC<SelfHostedCaptchaProps> = ({
       {error && <p role="alert" className="text-xs text-red-500">{error}</p>}
       {loadError && (
         <p role="alert" className="text-xs text-red-500">
-          دریافت CAPTCHA ناموفق بود. برای تلاش دوباره «تصویر جدید» را بزنید.
+          {text('retry_message')}
         </p>
       )}
     </div>

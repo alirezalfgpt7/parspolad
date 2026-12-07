@@ -41,12 +41,13 @@ export const AdminLayout: React.FC = () => {
 
     while (adminHistory.current.length > 0) {
       const previous = adminHistory.current.pop();
-      if (!previous || previous === '/login' || previous === '/') continue;
+      const previousPath = previous?.split('?')[0];
+      if (!previous || previousPath === '/login' || previousPath === '/') continue;
       navigate(previous);
-      return;
+      return true;
     }
 
-    navigate('/admin');
+    return false;
   };
 
   useEffect(() => {
@@ -117,6 +118,7 @@ export const AdminLayout: React.FC = () => {
           onToggleDock={handleToggleDock}
           onLogout={handleLogout}
           onBack={handleBack}
+          onExit={() => navigate('/')}
         />
 
         <main className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 sm:p-6">

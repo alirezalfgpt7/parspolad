@@ -89,25 +89,46 @@ type DashboardWidgetKey =
   | 'project_charts'
   | 'recent_messages'
   | 'recent_logs'
-  | 'notifications';
+  | 'notifications'
+  | 'stat_projects'
+  | 'stat_products'
+  | 'stat_machinery'
+  | 'stat_contracts'
+  | 'stat_licenses'
+  | 'stat_articles'
+  | 'stat_faqs'
+  | 'stat_albums'
+  | 'stat_services'
+  | 'stat_pages'
+  | 'stat_departments'
+  | 'stat_team_members'
+  | 'stat_partners'
+  | 'stat_messages'
+  | 'stat_users';
 
-const DASHBOARD_WIDGETS: Array<{ key: DashboardWidgetKey; label: string }> = [
-  { key: 'summary', label: 'کارت‌های آمار کلی' },
-  { key: 'analytics', label: 'آمار بازدید صفحه‌ها' },
-  { key: 'project_charts', label: 'نمودارهای پروژه‌ها' },
-  { key: 'recent_messages', label: 'پیام‌ها و RFQهای اخیر' },
-  { key: 'recent_logs', label: 'لاگ‌های اخیر سیستم' },
-  { key: 'notifications', label: 'اعلان‌های اخیر' },
+const DASHBOARD_WIDGETS: Array<{ key: DashboardWidgetKey; labelFa: string; labelEn: string }> = [
+  { key: 'summary', labelFa: 'نمایش کارت‌های آمار', labelEn: 'Show statistic cards' },
+  { key: 'stat_projects', labelFa: 'پروژه‌های ثبت‌شده', labelEn: 'Projects' },
+  { key: 'stat_products', labelFa: 'محصولات', labelEn: 'Products' },
+  { key: 'stat_machinery', labelFa: 'ماشین‌آلات', labelEn: 'Machinery' },
+  { key: 'stat_contracts', labelFa: 'قراردادهای ثبت‌شده', labelEn: 'Contracts' },
+  { key: 'stat_licenses', labelFa: 'گواهینامه‌ها و استانداردها', labelEn: 'Certificates and standards' },
+  { key: 'stat_articles', labelFa: 'اخبار و مقالات', labelEn: 'News and articles' },
+  { key: 'stat_faqs', labelFa: 'سوالات متداول', labelEn: 'FAQs' },
+  { key: 'stat_albums', labelFa: 'آلبوم‌های تصاویر', labelEn: 'Photo albums' },
+  { key: 'stat_services', labelFa: 'خدمات', labelEn: 'Services' },
+  { key: 'stat_pages', labelFa: 'صفحات سایت', labelEn: 'Site pages' },
+  { key: 'stat_departments', labelFa: 'واحدهای سازمانی', labelEn: 'Departments' },
+  { key: 'stat_team_members', labelFa: 'اعضای سازمان', labelEn: 'Team members' },
+  { key: 'stat_partners', labelFa: 'شرکای سازمان', labelEn: 'Partners' },
+  { key: 'stat_messages', labelFa: 'پیام‌ها و RFQ جدید', labelEn: 'New messages and RFQs' },
+  { key: 'stat_users', labelFa: 'کاربران سامانه', labelEn: 'System users' },
+  { key: 'analytics', labelFa: 'آمار بازدید صفحه‌ها', labelEn: 'Page view analytics' },
+  { key: 'project_charts', labelFa: 'نمودارهای پروژه‌ها', labelEn: 'Project charts' },
+  { key: 'recent_messages', labelFa: 'پیام‌ها و RFQهای اخیر', labelEn: 'Recent messages and RFQs' },
+  { key: 'recent_logs', labelFa: 'لاگ‌های اخیر سیستم', labelEn: 'Recent system activity' },
+  { key: 'notifications', labelFa: 'اعلان‌های اخیر', labelEn: 'Recent notifications' },
 ];
-
-const DASHBOARD_WIDGET_LABELS: Record<DashboardWidgetKey, string> = {
-  summary: 'Summary cards',
-  analytics: 'Page view analytics',
-  project_charts: 'Project charts',
-  recent_messages: 'Recent messages and RFQs',
-  recent_logs: 'Recent system activity',
-  notifications: 'Recent notifications',
-};
 
 const DASHBOARD_COPY = {
   fa: {
@@ -219,6 +240,21 @@ const DEFAULT_DASHBOARD_WIDGETS: Record<DashboardWidgetKey, boolean> = {
   recent_messages: true,
   recent_logs: true,
   notifications: true,
+  stat_projects: true,
+  stat_products: true,
+  stat_machinery: true,
+  stat_contracts: true,
+  stat_licenses: true,
+  stat_articles: true,
+  stat_faqs: true,
+  stat_albums: true,
+  stat_services: true,
+  stat_pages: true,
+  stat_departments: true,
+  stat_team_members: true,
+  stat_partners: true,
+  stat_messages: true,
+  stat_users: true,
 };
 const DASHBOARD_WIDGETS_STORAGE_KEY = 'ppa:admin-dashboard-widgets';
 
@@ -288,25 +324,25 @@ export const DashboardPage: React.FC = () => {
   if (!data) {
     return loadError
       ? <div role="alert" className="m-6 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/30 dark:text-red-300">{loadError}</div>
-      : <PagePreloader fullScreen label={text.preloader} />;
+      : <p role="status" className="m-6 rounded-xl border border-(--theme-border) bg-(--theme-surface) p-4 text-sm text-(--theme-text-muted)">{text.preloader}</p>;
   }
 
   const cards = [
-    { label: text.cards.projects, val: data.stats.projects_count, icon: FolderKanban, to: '/admin/projects', color: 'sky' },
-    { label: text.cards.products, val: data.stats.products_count, icon: Package, to: '/admin/products', color: 'violet' },
-    { label: text.cards.machinery, val: data.stats.machinery_count, icon: Factory, to: '/admin/machinery', color: 'amber' },
-    { label: text.cards.contracts, val: data.stats.contracts_count, icon: FileSpreadsheet, to: '/admin/contracts', color: 'emerald' },
-    { label: text.cards.licenses, val: data.stats.licenses_count, icon: Award, to: '/admin/licenses', color: 'rose' },
-    { label: text.cards.articles, val: data.stats.articles_count, icon: Newspaper, to: '/admin/articles', color: 'cyan' },
-    { label: text.cards.faqs, val: data.stats.faqs_count, icon: HelpCircle, to: '/admin/faqs', color: 'indigo' },
-    { label: text.cards.albums, val: data.stats.albums_count, icon: Image, to: '/admin/albums', color: 'fuchsia' },
-    { label: text.cards.services, val: data.stats.services_count, icon: ConciergeBell, to: '/admin/content-records?resource=services', color: 'teal' },
-    { label: text.cards.pages, val: data.stats.pages_count, icon: FileText, to: '/admin/content', color: 'blue' },
-    { label: text.cards.departments, val: data.stats.departments_count, icon: Building2, to: '/admin/organization', color: 'orange' },
-    { label: text.cards.teamMembers, val: data.stats.team_members_count, icon: UserRound, to: '/admin/organization', color: 'lime' },
-    { label: text.cards.partners, val: data.stats.partners_count, icon: Handshake, to: '/admin/organization', color: 'purple' },
-    { label: text.cards.messages, val: data.stats.new_messages_count, icon: MessageSquare, to: '/admin/messages', color: 'red' },
-    { label: text.cards.users, val: data.stats.users_count, icon: Users, to: '/admin/users', color: 'slate' },
+    { key: 'stat_projects', label: text.cards.projects, val: data.stats.projects_count, icon: FolderKanban, to: '/admin/projects', color: 'sky' },
+    { key: 'stat_products', label: text.cards.products, val: data.stats.products_count, icon: Package, to: '/admin/products', color: 'violet' },
+    { key: 'stat_machinery', label: text.cards.machinery, val: data.stats.machinery_count, icon: Factory, to: '/admin/machinery', color: 'amber' },
+    { key: 'stat_contracts', label: text.cards.contracts, val: data.stats.contracts_count, icon: FileSpreadsheet, to: '/admin/contracts', color: 'emerald' },
+    { key: 'stat_licenses', label: text.cards.licenses, val: data.stats.licenses_count, icon: Award, to: '/admin/licenses', color: 'rose' },
+    { key: 'stat_articles', label: text.cards.articles, val: data.stats.articles_count, icon: Newspaper, to: '/admin/articles', color: 'cyan' },
+    { key: 'stat_faqs', label: text.cards.faqs, val: data.stats.faqs_count, icon: HelpCircle, to: '/admin/faqs', color: 'indigo' },
+    { key: 'stat_albums', label: text.cards.albums, val: data.stats.albums_count, icon: Image, to: '/admin/albums', color: 'fuchsia' },
+    { key: 'stat_services', label: text.cards.services, val: data.stats.services_count, icon: ConciergeBell, to: '/admin/content-records?resource=services', color: 'teal' },
+    { key: 'stat_pages', label: text.cards.pages, val: data.stats.pages_count, icon: FileText, to: '/admin/content', color: 'blue' },
+    { key: 'stat_departments', label: text.cards.departments, val: data.stats.departments_count, icon: Building2, to: '/admin/organization', color: 'orange' },
+    { key: 'stat_team_members', label: text.cards.teamMembers, val: data.stats.team_members_count, icon: UserRound, to: '/admin/organization', color: 'lime' },
+    { key: 'stat_partners', label: text.cards.partners, val: data.stats.partners_count, icon: Handshake, to: '/admin/organization', color: 'purple' },
+    { key: 'stat_messages', label: text.cards.messages, val: data.stats.new_messages_count, icon: MessageSquare, to: '/admin/messages', color: 'red' },
+    { key: 'stat_users', label: text.cards.users, val: data.stats.users_count, icon: Users, to: '/admin/users', color: 'slate' },
   ] as const;
   const projectCategories = data.charts.byCategory.map((category) => ({
     ...category,
@@ -379,7 +415,7 @@ export const DashboardPage: React.FC = () => {
         <div className="space-y-3">
           <p className="text-sm leading-6 text-(--theme-text-muted)">{text.widgetModalDescription}</p>
           <div className="grid gap-2 sm:grid-cols-2">
-            {DASHBOARD_WIDGETS.map(({ key, label }) => (
+            {DASHBOARD_WIDGETS.map(({ key, labelFa, labelEn }) => (
               <label key={key} className="flex cursor-pointer items-center gap-3 rounded-xl border border-(--theme-border) bg-(--theme-surface-muted) p-3 text-sm text-(--theme-text)">
                 <input
                   type="checkbox"
@@ -387,7 +423,7 @@ export const DashboardPage: React.FC = () => {
                   onChange={() => toggleWidget(key)}
                   className="h-4 w-4 accent-(--theme-primary)"
                 />
-                <span>{language === 'fa' ? label : DASHBOARD_WIDGET_LABELS[key]}</span>
+                <span>{language === 'fa' ? labelFa : labelEn}</span>
               </label>
             ))}
           </div>
@@ -400,7 +436,7 @@ export const DashboardPage: React.FC = () => {
         </div>
       </Modal>
       {visibleWidgets.summary && <div className="grid grid-cols-2 gap-2 sm:gap-4 lg:grid-cols-3 2xl:grid-cols-5 tabular-nums">
-        {cards.map((c) => {
+        {cards.filter((card) => visibleWidgets[card.key]).map((c) => {
           const Icon = c.icon;
           return (
             <Link

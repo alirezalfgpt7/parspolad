@@ -680,13 +680,75 @@ body {
 }
 
 @media (max-width: 1023px) {
-  .public-layout {
-    padding-bottom: calc(78px + env(safe-area-inset-bottom));
+  .public-info-bar {
+    padding-block-start: max(0.35rem, env(safe-area-inset-top));
+  }
+
+  .home-preloader-home-button {
+    top: max(1rem, env(safe-area-inset-top));
+    right: max(1rem, env(safe-area-inset-right));
+  }
+
+  .public-info-bar .home-public-clock,
+  .admin-mobile-clock {
+    max-width: 72vw;
+    padding-inline: 0.5rem;
+  }
+
+  .home-public-clock time:last-child,
+  .admin-mobile-clock time:last-child {
+    min-width: 0;
+    max-width: 38vw;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .admin-mobile-info-strip {
+    position: relative;
+    z-index: 51;
+    display: flex;
+    min-height: 2.75rem;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: max(0.35rem, env(safe-area-inset-top)) 0.75rem 0.35rem;
+    border-bottom: 1px solid var(--theme-admin-topbar-border);
+    background: var(--theme-admin-topbar-bg);
+    color: var(--theme-admin-topbar-text);
+  }
+
+  .admin-mobile-info-strip .admin-mobile-clock {
+    flex: 0 1 auto;
+  }
+
+  .admin-shell .admin-topbar {
+    flex: 0 0 4rem;
+  }
+
+  .admin-shell .admin-mobile-info-strip + .admin-topbar {
+    border-start-start-radius: 0;
+    border-start-end-radius: 0;
+  }
+
+  .public-live-chat-widget {
+    bottom: calc(1rem + env(safe-area-inset-bottom));
   }
 
   .admin-shell,
   .public-layout {
     min-height: 100dvh;
+  }
+}
+
+@media (max-width: 400px) {
+  .admin-mobile-info-strip {
+    padding-inline: 0.5rem;
+  }
+
+  .admin-mobile-info-strip .admin-mobile-clock {
+    max-width: 66vw;
+    gap: 0.25rem;
+    font-size: 9px;
   }
 }
 

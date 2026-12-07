@@ -14,6 +14,8 @@ describe('AdminTopbar', () => {
   const renderTopbar = (onLogout = vi.fn()) => {
     const toggleColorMode = vi.fn();
     const setLanguage = vi.fn();
+    const onBack = vi.fn(() => false);
+    const onExit = vi.fn();
     render(
       <MemoryRouter>
         <AdminTopbar
@@ -28,11 +30,12 @@ describe('AdminTopbar', () => {
           dockOpposite={false}
           onToggleDock={vi.fn()}
           onLogout={onLogout}
-          onBack={vi.fn()}
+          onBack={onBack}
+          onExit={onExit}
         />
       </MemoryRouter>,
     );
-    return { onLogout, toggleColorMode, setLanguage };
+    return { onLogout, toggleColorMode, setLanguage, onBack, onExit };
   };
 
   it('groups mobile toolbar actions into a dismissible dropdown', () => {
@@ -57,10 +60,25 @@ describe('AdminTopbar', () => {
   it('centers the animated sidebar toggle in its mobile control', () => {
     renderTopbar();
 
+    expect(screen.getByRole('link', { name: 'داشبورد' }).getAttribute('href')).toBe('/admin');
     const menuButton = screen.getByRole('button', { name: 'منو' });
     expect(menuButton.className).toContain('inline-flex');
     expect(menuButton.className).toContain('items-center');
     expect(menuButton.className).toContain('justify-center');
+  });
+
+  it('confirms leaving the panel when there is no previous admin page', () => {
+    const { onBack, onExit } = renderTopbar();
+
+    fireEvent.click(screen.getByRole('button', { name: 'بازگشت به صفحه قبل' }));
+    expect(onBack).toHaveBeenCalledOnce();
+    expect(screen.getByRole('dialog', { name: 'خروج از پنل مدیریت' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'خیر' }));
+    expect(onExit).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('button', { name: 'بازگشت به صفحه قبل' }));
+    fireEvent.click(screen.getByRole('button', { name: 'بله، خروج' }));
+    expect(onExit).toHaveBeenCalledOnce();
   });
 
   it('closes the mobile action dropdown on Escape and delegates logout', () => {

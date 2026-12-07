@@ -86,13 +86,32 @@ class BootstrapService
             $result[$row->group][$row->key] = json_last_error() === JSON_ERROR_NONE ? $decoded : $row->value;
         }
         $result['site']['allow_registration'] ??= false;
-        $result['site']['mobile_quick_nav'] ??= [
-            ['id' => 'home', 'label_fa' => 'خانه', 'label_en' => 'Home', 'icon' => 'House', 'href' => '/', 'is_active' => true, 'sort_order' => 0],
-            ['id' => 'projects', 'label_fa' => 'پروژه‌ها', 'label_en' => 'Projects', 'icon' => 'BriefcaseBusiness', 'href' => '/projects', 'is_active' => true, 'sort_order' => 1],
+        $defaultMobileQuickNav = [
+            ['id' => 'home', 'label_fa' => 'خانه', 'label_en' => 'Home', 'icon' => 'Home', 'href' => '/', 'is_active' => true, 'sort_order' => 0],
+            ['id' => 'projects', 'label_fa' => 'پروژه‌ها', 'label_en' => 'Projects', 'icon' => 'FolderKanban', 'href' => '/projects', 'is_active' => true, 'sort_order' => 1],
             ['id' => 'products', 'label_fa' => 'تجهیزات', 'label_en' => 'Equipment', 'icon' => 'Boxes', 'href' => '/machinery', 'is_active' => true, 'sort_order' => 2],
             ['id' => 'organization', 'label_fa' => 'ساختار', 'label_en' => 'Organization', 'icon' => 'Building2', 'href' => '/org-chart', 'is_active' => true, 'sort_order' => 3],
             ['id' => 'contact', 'label_fa' => 'تماس', 'label_en' => 'Contact', 'icon' => 'Phone', 'href' => '/contact', 'is_active' => true, 'sort_order' => 4],
+            ['id' => 'about', 'label_fa' => 'درباره ما', 'label_en' => 'About', 'icon' => 'Eye', 'href' => '/about', 'is_active' => true, 'sort_order' => 5],
+            ['id' => 'services', 'label_fa' => 'خدمات', 'label_en' => 'Services', 'icon' => 'Wrench', 'href' => '/services', 'is_active' => true, 'sort_order' => 6],
+            ['id' => 'news', 'label_fa' => 'اخبار', 'label_en' => 'News', 'icon' => 'FileCheck2', 'href' => '/news', 'is_active' => true, 'sort_order' => 7],
         ];
+        $mobileQuickNav = $result['site']['mobile_quick_nav'] ?? null;
+        if (!is_array($mobileQuickNav) || !array_filter(
+            $mobileQuickNav,
+            static fn ($item): bool => is_array($item) && (bool) ($item['is_active'] ?? false),
+        )) {
+            $mobileQuickNav = $defaultMobileQuickNav;
+        } else {
+            $legacyIds = ['home', 'projects', 'products', 'organization', 'contact'];
+            $storedIds = array_column($mobileQuickNav, 'id');
+            sort($legacyIds);
+            sort($storedIds);
+            if ($storedIds === $legacyIds) {
+                $mobileQuickNav = array_merge($mobileQuickNav, array_slice($defaultMobileQuickNav, 5));
+            }
+        }
+        $result['site']['mobile_quick_nav'] = $mobileQuickNav;
         $result['preloader'] = app(PrivateDownloadUrl::class)->resolvePreloaderMediaSettings($result['preloader'] ?? []);
 
         return $result;

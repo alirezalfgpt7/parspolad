@@ -33,12 +33,12 @@ import { AnimatedTabsEffect } from '../../components/effects/index.ts';
 
 type Tab = 'pages' | 'home' | 'services' | 'banners' | 'kpis';
 
-const tabs: Array<{ key: Tab; label: string; description: string; icon: LucideIcon }> = [
-  { key: 'pages', label: 'صفحات داینامیک', description: 'محتوای مسیرهای عمومی موجود', icon: FileText },
-  { key: 'home', label: 'بخش‌های خانه', description: 'محتوا، سئو، ظاهر و منبع سکشن‌های صفحهٔ خانه', icon: LayoutGrid },
-  { key: 'services', label: 'خدمات مهندسی', description: 'کارت‌های خدمات صفحهٔ اصلی و خدمات', icon: Wrench },
-  { key: 'banners', label: 'بنرها و CTA', description: 'انتخاب محل نمایش بنرهای سایت', icon: PanelTop },
-  { key: 'kpis', label: 'شاخص‌های آماری', description: 'مقدار، آیکون و رنگ هر شاخص', icon: Sparkles },
+const tabs: Array<{ key: Tab; label: string; labelEn: string; description: string; descriptionEn: string; icon: LucideIcon }> = [
+  { key: 'pages', label: 'صفحات داینامیک', labelEn: 'Dynamic pages', description: 'محتوای مسیرهای عمومی موجود', descriptionEn: 'Content for existing public pages', icon: FileText },
+  { key: 'home', label: 'بخش‌های خانه', labelEn: 'Homepage sections', description: 'محتوا، سئو، ظاهر و منبع سکشن‌های صفحهٔ خانه', descriptionEn: 'Homepage content, SEO, appearance, and section sources', icon: LayoutGrid },
+  { key: 'services', label: 'خدمات مهندسی', labelEn: 'Engineering services', description: 'کارت‌های خدمات صفحهٔ اصلی و خدمات', descriptionEn: 'Service cards on the homepage and services page', icon: Wrench },
+  { key: 'banners', label: 'بنرها و CTA', labelEn: 'Banners & CTAs', description: 'انتخاب محل نمایش بنرهای سایت', descriptionEn: 'Choose where website banners appear', icon: PanelTop },
+  { key: 'kpis', label: 'شاخص‌های آماری', labelEn: 'Key metrics', description: 'مقدار، آیکون و رنگ هر شاخص', descriptionEn: 'Configure each metric’s value, icon, and color', icon: Sparkles },
 ];
 
 interface PageTypographyRangeProps {
@@ -91,7 +91,7 @@ const publicPagePaths: Record<string, string> = {
 };
 
 export const ContentCmsAdminPage: React.FC = () => {
-  const { addToast, bootstrap, fetchBootstrap } = useAppStore();
+  const { addToast, bootstrap, fetchBootstrap, language } = useAppStore();
   const [tab, setTab] = useState<Tab>('pages');
   const [pages, setPages] = useState<PageContent[]>([]);
   const [editPage, setEditPage] = useState<PageContent | null>(null);
@@ -226,7 +226,7 @@ export const ContentCmsAdminPage: React.FC = () => {
         onChange={(next) => setTab(next as Tab)}
         items={tabs.map((item) => ({
           id: item.key,
-          label: item.label,
+          label: language === 'en' ? item.labelEn : item.label,
           icon: React.createElement(item.icon, { className: 'h-4 w-4' }),
         }))}
       />

@@ -45,6 +45,7 @@ export const PublicInfoBar: React.FC = () => {
     : '';
   const phoneHref = phone.replace(/[^\d+]/g, '');
   return (
+    <>
     <div
       className="public-info-bar"
       dir={language === 'fa' ? 'rtl' : 'ltr'}
@@ -71,7 +72,7 @@ export const PublicInfoBar: React.FC = () => {
         </div>
         <div className="flex min-w-0 max-w-full items-center justify-end gap-2 md:flex-none">
           <div className="flex min-w-0 items-center gap-1.5">
-            <PersianClockBadge className="text-(--theme-header-text)" />
+            <PersianClockBadge className="home-public-clock text-(--theme-header-text)" language={language} />
             <div className="hidden lg:block">
               <ExpandingSearchEffect
                 placeholder={language === 'fa' ? 'جستجو در سایت...' : 'Search site...'}
@@ -118,5 +119,6 @@ export const PublicInfoBar: React.FC = () => {
         </div>
       </div>
     </div>
+    </>
   );
 };

@@ -12,6 +12,7 @@ class DatabaseSeeder extends Seeder
             RoleAndAdminSeeder::class,
             NotificationRecipientGroupsSeeder::class,
             PortalContentSeeder::class,
+            PortalLocalizationSeeder::class,
             CertificatesSeeder::class,
             SourceCatalogSeeder::class,
             SourceDocumentsSeeder::class,

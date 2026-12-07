@@ -795,6 +795,69 @@ export interface SocialLinkSetting {
   hover_color?: string;
 }
 
+export interface LocalizedPortalText {
+  fa: string;
+  en: string;
+}
+
+export interface ContactFormContent {
+  form_title: LocalizedPortalText;
+  success_contact: LocalizedPortalText;
+  success_ticket: LocalizedPortalText;
+  submit_failed: LocalizedPortalText;
+  label_name: LocalizedPortalText;
+  label_company: LocalizedPortalText;
+  label_email: LocalizedPortalText;
+  label_phone: LocalizedPortalText;
+  label_request_type: LocalizedPortalText;
+  type_contact: LocalizedPortalText;
+  type_ticket: LocalizedPortalText;
+  label_subject: LocalizedPortalText;
+  label_message: LocalizedPortalText;
+  submit: LocalizedPortalText;
+  submitting: LocalizedPortalText;
+  ticket_lookup_title: LocalizedPortalText;
+  tracking_number_placeholder: LocalizedPortalText;
+  registered_email_placeholder: LocalizedPortalText;
+  registered_phone_placeholder: LocalizedPortalText;
+  ticket_lookup: LocalizedPortalText;
+  ticket_searching: LocalizedPortalText;
+  ticket_not_found: LocalizedPortalText;
+  ticket_customer: LocalizedPortalText;
+  ticket_reply_placeholder: LocalizedPortalText;
+  ticket_reply_submit: LocalizedPortalText;
+  ticket_reply_added: LocalizedPortalText;
+  ticket_reply_saved: LocalizedPortalText;
+  ticket_reply_failed: LocalizedPortalText;
+  factory_label: LocalizedPortalText;
+  office_label: LocalizedPortalText;
+  map_loading: LocalizedPortalText;
+  map_error: LocalizedPortalText;
+  map_error_detail: LocalizedPortalText;
+  map_loading_detail: LocalizedPortalText;
+  map_retry: LocalizedPortalText;
+  validation_name: LocalizedPortalText;
+  validation_email: LocalizedPortalText;
+  validation_phone: LocalizedPortalText;
+  validation_subject: LocalizedPortalText;
+  validation_message: LocalizedPortalText;
+  validation_message_length: LocalizedPortalText;
+  validation_captcha: LocalizedPortalText;
+  validation_tracking_number: LocalizedPortalText;
+  validation_reply: LocalizedPortalText;
+}
+
+export interface CaptchaContent {
+  label: LocalizedPortalText;
+  image_alt: LocalizedPortalText;
+  unavailable: LocalizedPortalText;
+  loading: LocalizedPortalText;
+  refresh: LocalizedPortalText;
+  refresh_aria: LocalizedPortalText;
+  load_failed: LocalizedPortalText;
+  retry_message: LocalizedPortalText;
+}
+
 export interface MobileQuickNavItem {
   id: string;
   label_fa: string;
@@ -883,6 +946,9 @@ export interface SiteSettings {
     info_bar_phone_hover_color?: string;
     social_links?: SocialLinkSetting[];
     mobile_quick_nav?: MobileQuickNavItem[];
+    contact_form_content?: Partial<Record<keyof ContactFormContent, Partial<LocalizedPortalText>>>;
+    table_header_translations?: Record<string, string>;
+    captcha_content?: Partial<Record<keyof CaptchaContent, Partial<LocalizedPortalText>>>;
   };
   login?: Partial<LoginPageSettings>;
   logos?: Partial<BrandLogosSettings>;

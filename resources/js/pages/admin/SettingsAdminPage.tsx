@@ -44,19 +44,35 @@ type SettingsTabId = 'company' | 'social' | 'mobile_nav' | 'email' | 'sms' | 'ev
 const settingsTabs: Array<{
   id: SettingsTabId;
   label: string;
+  labelEn: string;
   description: string;
+  descriptionEn: string;
   icon: LucideIcon;
 }> = [
-  { id: 'company', label: 'اطلاعات شرکت و لوگو', description: 'هویت و اطلاعات سازمانی', icon: Building2 },
-  { id: 'social', label: 'نوار تماس و شبکه‌های اجتماعی', description: 'راه‌های ارتباطی سایت', icon: Share2 },
-  { id: 'mobile_nav', label: 'منوی ثابت موبایل', description: 'دکمه‌های پایین برنامه و سایت', icon: Smartphone },
-  { id: 'email', label: 'تنظیمات ایمیل (SMTP)', description: 'پیکربندی و آزمون ارسال ایمیل', icon: Mail },
-  { id: 'sms', label: 'تنظیمات پنل پیامک (SMS)', description: 'سرویس و ارسال پیامک', icon: MessageSquareText },
-  { id: 'events', label: 'ایونت‌های اعلان', description: 'قواعد اطلاع‌رسانی رویدادها', icon: BellRing },
-  { id: 'map_seo', label: 'نقشه، سئو و حالت نگهداری', description: 'نمایش و تنظیمات سایت', icon: MapPinned },
-  { id: 'backup', label: 'پشتیبان‌گیری دیتابیس', description: 'نسخه‌برداری و بازیابی', icon: Database },
-  { id: 'logs', label: 'نگهداری لاگ‌ها', description: 'سیاست نگهداری گزارش‌ها', icon: ScrollText },
+  { id: 'company', label: 'اطلاعات شرکت و لوگو', labelEn: 'Company & branding', description: 'هویت و اطلاعات سازمانی', descriptionEn: 'Company identity and information', icon: Building2 },
+  { id: 'social', label: 'نوار تماس و شبکه‌های اجتماعی', labelEn: 'Contact & social links', description: 'راه‌های ارتباطی سایت', descriptionEn: 'Website contact channels', icon: Share2 },
+  { id: 'mobile_nav', label: 'منوی فوری موبایل', labelEn: 'Mobile quick menu', description: 'منوی کشویی قابل تنظیم در موبایل', descriptionEn: 'Configurable mobile slide-out navigation', icon: Smartphone },
+  { id: 'email', label: 'تنظیمات ایمیل (SMTP)', labelEn: 'Email (SMTP)', description: 'پیکربندی و آزمون ارسال ایمیل', descriptionEn: 'Configure and test email delivery', icon: Mail },
+  { id: 'sms', label: 'تنظیمات پنل پیامک (SMS)', labelEn: 'SMS provider', description: 'سرویس و ارسال پیامک', descriptionEn: 'SMS provider configuration', icon: MessageSquareText },
+  { id: 'events', label: 'ایونت‌های اعلان', labelEn: 'Notification events', description: 'قواعد اطلاع‌رسانی رویدادها', descriptionEn: 'Notification rules for system events', icon: BellRing },
+  { id: 'map_seo', label: 'نقشه، سئو و حالت نگهداری', labelEn: 'Map, SEO & maintenance', description: 'نمایش و تنظیمات سایت', descriptionEn: 'Site visibility and behavior', icon: MapPinned },
+  { id: 'backup', label: 'پشتیبان‌گیری دیتابیس', labelEn: 'Database backup', description: 'نسخه‌برداری و بازیابی', descriptionEn: 'Create and restore backups', icon: Database },
+  { id: 'logs', label: 'نگهداری لاگ‌ها', labelEn: 'Log retention', description: 'سیاست نگهداری گزارش‌ها', descriptionEn: 'Activity log retention policy', icon: ScrollText },
 ];
+
+const englishSettingsSections: Record<string, [string, string]> = {
+  'اطلاعات شرکت و لوگو': ['Company information & logos', 'Manage company name, slogan, contact details, and visual identity.'],
+  'نوار تماس و شبکه‌های اجتماعی': ['Contact bar & social links', 'Configure the contact channels and social links shown on the website.'],
+  'نگهداری لاگ‌های فعالیت': ['Activity log retention', 'Choose how long activity reports remain in the system.'],
+  'منوی فوری موبایل': ['Mobile quick menu', 'Configure the mobile slide-out menu shown on public pages and the homepage.'],
+  'تنظیمات ایمیل (SMTP)': ['Email settings (SMTP)', 'Configure email delivery and send a test message. Event templates are managed separately.'],
+  'تنظیمات پنل پیامک': ['SMS provider settings', 'Configure the SMS provider; automatic event messages are controlled separately.'],
+  'نقشه، سئو و تنظیمات سایت': ['Map, SEO & site settings', 'Configure factory location, search engine information, and public site behavior.'],
+  'پشتیبان‌گیری و بازیابی پایگاه‌داده': ['Database backup & restore', 'Download a full or selected backup and restore it safely.'],
+  'ساخت فایل پشتیبان': ['Create a backup file', 'Download all or selected tables as a JSON backup.'],
+  'بازیابی از فایل پشتیبان': ['Restore from backup', 'Inspect a JSON file and perform a full or selected restore.'],
+  'تأیید جایگزینی اطلاعات': ['Confirm data replacement', 'Review the selected data before replacing existing records.'],
+};
 
 interface SettingsSectionProps {
   title: string;
@@ -73,8 +89,10 @@ const SettingsSection: React.FC<SettingsSectionProps> = ({
   children,
   nested = false,
 }) => {
+  const language = useAppStore((state) => state.language);
   const [collapsed, setCollapsed] = useState(false);
   const contentId = useId();
+  const localizedSection = language === 'en' ? englishSettingsSections[title] : undefined;
 
   return (
     <section className={`overflow-hidden rounded-2xl border bg-(--theme-card-surface) shadow-(--theme-card-shadow) ${
@@ -93,10 +111,14 @@ const SettingsSection: React.FC<SettingsSectionProps> = ({
           <Icon className="h-5 w-5" aria-hidden="true" />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block text-sm font-bold text-(--theme-text)">{title}</span>
-          <span className="mt-1 block text-xs leading-5 text-(--theme-text-muted)">{description}</span>
+          <span className="block text-sm font-bold text-(--theme-text)">{localizedSection?.[0] ?? title}</span>
+          <span className="mt-1 block text-xs leading-5 text-(--theme-text-muted)">{localizedSection?.[1] ?? description}</span>
         </span>
-        <span className="sr-only">{collapsed ? `بازکردن ${title}` : `بستن ${title}`}</span>
+        <span className="sr-only">
+          {language === 'en'
+            ? `${collapsed ? 'Expand' : 'Collapse'} ${localizedSection?.[0] ?? title}`
+            : `${collapsed ? 'بازکردن' : 'بستن'} ${title}`}
+        </span>
         <ChevronDown
           className={`h-4 w-4 shrink-0 text-(--theme-text-muted) transition-transform duration-200 ${collapsed ? '' : 'rotate-180'}`}
           aria-hidden="true"
@@ -188,15 +210,31 @@ function getLegacySocialLinks(settings: SiteSettings): SocialLinkSetting[] {
 }
 
 const DEFAULT_MOBILE_QUICK_NAV: MobileQuickNavItem[] = [
-  { id: 'home', label_fa: 'خانه', label_en: 'Home', icon: 'House', href: '/', is_active: true, sort_order: 0 },
-  { id: 'projects', label_fa: 'پروژه‌ها', label_en: 'Projects', icon: 'BriefcaseBusiness', href: '/projects', is_active: true, sort_order: 1 },
+  { id: 'home', label_fa: 'خانه', label_en: 'Home', icon: 'Home', href: '/', is_active: true, sort_order: 0 },
+  { id: 'projects', label_fa: 'پروژه‌ها', label_en: 'Projects', icon: 'FolderKanban', href: '/projects', is_active: true, sort_order: 1 },
   { id: 'products', label_fa: 'تجهیزات', label_en: 'Equipment', icon: 'Boxes', href: '/machinery', is_active: true, sort_order: 2 },
   { id: 'organization', label_fa: 'ساختار', label_en: 'Organization', icon: 'Building2', href: '/org-chart', is_active: true, sort_order: 3 },
   { id: 'contact', label_fa: 'تماس', label_en: 'Contact', icon: 'Phone', href: '/contact', is_active: true, sort_order: 4 },
+  { id: 'about', label_fa: 'درباره ما', label_en: 'About', icon: 'Eye', href: '/about', is_active: true, sort_order: 5 },
+  { id: 'services', label_fa: 'خدمات', label_en: 'Services', icon: 'Wrench', href: '/services', is_active: true, sort_order: 6 },
+  { id: 'news', label_fa: 'اخبار', label_en: 'News', icon: 'FileCheck2', href: '/news', is_active: true, sort_order: 7 },
 ];
 
+const normalizeMobileQuickNav = (items: MobileQuickNavItem[] | undefined): MobileQuickNavItem[] => {
+  if (!Array.isArray(items)) return DEFAULT_MOBILE_QUICK_NAV;
+
+  const legacyIds = ['home', 'projects', 'products', 'organization', 'contact'];
+  const itemIds = items.map((item) => item.id);
+  const isLegacyDefault = itemIds.length === legacyIds.length
+    && legacyIds.every((id) => itemIds.includes(id));
+
+  return isLegacyDefault
+    ? [...items, ...DEFAULT_MOBILE_QUICK_NAV.slice(5)]
+    : items;
+};
+
 export const SettingsAdminPage: React.FC = () => {
-  const { addToast, fetchBootstrap, token, user, logout } = useAppStore();
+  const { addToast, fetchBootstrap, token, user, logout, language } = useAppStore();
   const [settings, setSettings] = useState<SiteSettings | null>(null);
   const [saving, setSaving] = useState(false);
   const [smtpPassPlain, setSmtpPassPlain] = useState('');
@@ -270,9 +308,7 @@ export const SettingsAdminPage: React.FC = () => {
                 ? link.hover_color
                 : DEFAULT_INFO_BAR_ICON_HOVER_COLOR,
             })),
-            mobile_quick_nav: Array.isArray(r.data.site.mobile_quick_nav)
-              ? r.data.site.mobile_quick_nav
-              : DEFAULT_MOBILE_QUICK_NAV,
+            mobile_quick_nav: normalizeMobileQuickNav(r.data.site.mobile_quick_nav),
           },
           media: {
             ...r.data.media,
@@ -367,7 +403,7 @@ export const SettingsAdminPage: React.FC = () => {
             site: {
               mobile_quick_nav: (settings.site.mobile_quick_nav ?? DEFAULT_MOBILE_QUICK_NAV)
                 .map((item, index) => ({ ...item, sort_order: index }))
-                .slice(0, 8),
+                .slice(0, 12),
             },
           };
         case 'email':
@@ -569,8 +605,8 @@ export const SettingsAdminPage: React.FC = () => {
         onChange={(next) => setTab(next as SettingsTabId)}
         items={settingsTabs.map((item) => ({
           id: item.id,
-          label: item.label,
-          description: item.description,
+          label: language === 'en' ? item.labelEn : item.label,
+          description: language === 'en' ? item.descriptionEn : item.description,
           icon: React.createElement(item.icon, { className: 'h-4 w-4' }),
         }))}
       />
@@ -933,13 +969,13 @@ export const SettingsAdminPage: React.FC = () => {
 
       {tab === 'mobile_nav' && (
         <SettingsSection
-          title="منوی ثابت موبایل"
-          description="دکمه‌های مستقل و قابل تنظیم پایین صفحات عمومی و هوم در حالت موبایل."
+          title="منوی فوری موبایل"
+          description="منوی کشویی قابل تنظیم در موبایل"
           icon={Smartphone}
         >
           <EffectTabPanel className="space-y-4 p-5">
             <p className="text-xs leading-6 text-(--theme-text-muted)">
-              این منو فقط در عرض‌های موبایل و تبلت عمودی نمایش داده می‌شود؛ در دسکتاپ منوی فوری کناری بدون تغییر باقی می‌ماند.
+              این منوی کشویی از لبهٔ چپ در همهٔ صفحات عمومی، از جمله صفحهٔ خانه، در حالت موبایل نمایش داده می‌شود؛ منوی فوری کناری دسکتاپ جداگانه باقی می‌ماند.
             </p>
             <div className="space-y-3">
               {(settings.site.mobile_quick_nav ?? DEFAULT_MOBILE_QUICK_NAV).map((item, index) => (
@@ -1043,7 +1079,7 @@ export const SettingsAdminPage: React.FC = () => {
                 </div>
               ))}
             </div>
-            {(settings.site.mobile_quick_nav ?? DEFAULT_MOBILE_QUICK_NAV).length < 8 && (
+            {(settings.site.mobile_quick_nav ?? DEFAULT_MOBILE_QUICK_NAV).length < 12 && (
               <button
                 type="button"
                 onClick={() => {
@@ -1052,7 +1088,7 @@ export const SettingsAdminPage: React.FC = () => {
                     id: `item-${Date.now()}`,
                     label_fa: 'آیتم جدید',
                     label_en: 'New item',
-                    icon: 'Circle',
+                    icon: 'Compass',
                     href: '/',
                     is_active: true,
                     sort_order: next.length,

@@ -100,6 +100,7 @@ const collectDescendantIds = (departments: Department[], rootId: number): Set<nu
 
 export const OrganizationAdminPage: React.FC = () => {
   const addToast = useAppStore((state) => state.addToast);
+  const language = useAppStore((state) => state.language);
   const [departments, setDepartments] = useState<Department[]>([]);
   const [team, setTeam] = useState<TeamMember[]>([]);
   const [loading, setLoading] = useState(true);
@@ -452,7 +453,7 @@ export const OrganizationAdminPage: React.FC = () => {
   };
 
   return (
-    <div className="space-y-8">
+    <div className="w-full min-w-0 space-y-8 overflow-x-hidden">
       <AdminPageHeader
         icon={Building2}
         title="ساختار سازمانی، مدیران و تیم فنی"
@@ -473,17 +474,27 @@ export const OrganizationAdminPage: React.FC = () => {
       />
 
       <AnimatedTabsEffect
-        ariaLabel="بخش‌های ساختار سازمانی"
+        ariaLabel={language === 'en' ? 'Organization sections' : 'بخش‌های ساختار سازمانی'}
         activeId={organizationTab}
         onChange={(next) => setOrganizationTab(next as 'structure' | 'team')}
         items={[
-          { id: 'structure', label: 'ساختار', description: 'واحدهای سازمانی', icon: <Building2 className="h-4 w-4" /> },
-          { id: 'team', label: 'مدیران و کارکنان', description: 'پروفایل و انتساب اعضا', icon: <Users className="h-4 w-4" /> },
+          {
+            id: 'structure',
+            label: language === 'en' ? 'Structure' : 'ساختار',
+            description: language === 'en' ? 'Organizational units' : 'واحدهای سازمانی',
+            icon: <Building2 className="h-4 w-4" />,
+          },
+          {
+            id: 'team',
+            label: language === 'en' ? 'Managers & employees' : 'مدیران و کارکنان',
+            description: language === 'en' ? 'Member profiles and assignments' : 'پروفایل و انتساب اعضا',
+            icon: <Users className="h-4 w-4" />,
+          },
         ]}
       />
 
       {organizationTab === 'structure' && (
-      <section className="space-y-3">
+      <section className="w-full min-w-0 space-y-3 overflow-hidden">
         {loading ? (
           <p className="rounded-xl border border-(--theme-border) bg-(--theme-surface-muted) p-4 text-sm text-(--theme-text-muted)" role="status">
             در حال بارگذاری ساختار سازمانی...
@@ -493,7 +504,7 @@ export const OrganizationAdminPage: React.FC = () => {
             هنوز واحدی ثبت نشده است.
           </p>
         ) : (
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+          <div className="grid min-w-0 gap-4 md:grid-cols-2 lg:grid-cols-3">
             {departments.map((department) => {
               const registeredCount = registeredCountByDept.get(department.id) ?? 0;
               const isFiltered = selectedDepartmentFilter === department.id;
@@ -576,7 +587,7 @@ export const OrganizationAdminPage: React.FC = () => {
       )}
 
       {organizationTab === 'team' && (
-      <section className="space-y-4 rounded-2xl border border-(--theme-card-border) bg-(--theme-card-surface) p-5 shadow-(--theme-card-shadow)">
+      <section className="w-full min-w-0 space-y-4 overflow-hidden rounded-2xl border border-(--theme-card-border) bg-(--theme-card-surface) p-3 shadow-(--theme-card-shadow) sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="text-base font-bold text-(--theme-text)">
@@ -617,9 +628,9 @@ export const OrganizationAdminPage: React.FC = () => {
               : 'برای این واحد سازمانی عضوی ثبت نشده است.'}
           </p>
         ) : (
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="grid min-w-0 gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {filteredTeam.map((member) => (
-              <article key={member.id} className="flex items-start gap-3 rounded-xl border border-(--theme-card-border) bg-(--theme-card-surface) p-3 shadow-(--theme-card-shadow)">
+              <article key={member.id} className="flex w-full min-w-0 items-start gap-2 overflow-hidden rounded-xl border border-(--theme-card-border) bg-(--theme-card-surface) p-2 shadow-(--theme-card-shadow) sm:gap-3 sm:p-3">
                 {member.avatar_url ? (
                   <img src={member.avatar_url} alt={member.name_fa} className="h-12 w-12 shrink-0 rounded-xl object-cover" />
                 ) : (

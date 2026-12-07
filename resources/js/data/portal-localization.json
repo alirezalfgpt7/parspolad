@@ -1,0 +1,274 @@
+{
+  "contact_form_content": {
+    "form_title": {
+      "fa": "ارسال پیام و مکاتبه",
+      "en": "Send a message"
+    },
+    "success_contact": {
+      "fa": "پیام شما با موفقیت دریافت شد. کارشناسان ما در ساعات اداری پاسخگوی شما خواهند بود.",
+      "en": "Your message has been received. Our team will respond during business hours."
+    },
+    "success_ticket": {
+      "fa": "تیکت شما با شماره پیگیری :tracking ثبت شد؛ این شماره را برای پیگیری نگه دارید.",
+      "en": "Your ticket was created with tracking number :tracking. Keep this number for follow-up."
+    },
+    "submit_failed": {
+      "fa": "ارسال پیام ناموفق بود.",
+      "en": "The message could not be sent."
+    },
+    "label_name": {
+      "fa": "نام و نام خانوادگی",
+      "en": "Full name"
+    },
+    "label_company": {
+      "fa": "نام شرکت / سازمان",
+      "en": "Company / organization"
+    },
+    "label_email": {
+      "fa": "ایمیل",
+      "en": "Email"
+    },
+    "label_phone": {
+      "fa": "شماره تماس",
+      "en": "Phone number"
+    },
+    "label_request_type": {
+      "fa": "نوع درخواست",
+      "en": "Request type"
+    },
+    "type_contact": {
+      "fa": "پیام عمومی",
+      "en": "General message"
+    },
+    "type_ticket": {
+      "fa": "ثبت تیکت قابل پیگیری",
+      "en": "Trackable support ticket"
+    },
+    "label_subject": {
+      "fa": "موضوع",
+      "en": "Subject"
+    },
+    "label_message": {
+      "fa": "شرح پیام",
+      "en": "Message"
+    },
+    "submit": {
+      "fa": "ارسال پیام",
+      "en": "Send message"
+    },
+    "submitting": {
+      "fa": "در حال ارسال...",
+      "en": "Sending..."
+    },
+    "ticket_lookup_title": {
+      "fa": "پیگیری و پاسخ به تیکت",
+      "en": "Track and reply to a ticket"
+    },
+    "tracking_number_placeholder": {
+      "fa": "شماره پیگیری مانند PPA-12345678",
+      "en": "Tracking number, e.g. PPA-12345678"
+    },
+    "registered_email_placeholder": {
+      "fa": "ایمیل ثبت‌شده",
+      "en": "Registered email"
+    },
+    "registered_phone_placeholder": {
+      "fa": "شماره تماس ثبت‌شده",
+      "en": "Registered phone number"
+    },
+    "ticket_lookup": {
+      "fa": "نمایش گفتگو",
+      "en": "View conversation"
+    },
+    "ticket_searching": {
+      "fa": "در حال جستجو...",
+      "en": "Searching..."
+    },
+    "ticket_not_found": {
+      "fa": "تیکت با مشخصات واردشده پیدا نشد.",
+      "en": "No ticket was found for the supplied details."
+    },
+    "ticket_customer": {
+      "fa": "شما",
+      "en": "You"
+    },
+    "ticket_reply_placeholder": {
+      "fa": "پاسخ شما...",
+      "en": "Your reply..."
+    },
+    "ticket_reply_submit": {
+      "fa": "ارسال پاسخ",
+      "en": "Send reply"
+    },
+    "ticket_reply_added": {
+      "fa": "پاسخ شما به تیکت اضافه شد.",
+      "en": "Your reply has been added to the ticket."
+    },
+    "ticket_reply_saved": {
+      "fa": "پاسخ ثبت شد؛ برای بروزرسانی گفتگو دوباره جستجو کنید.",
+      "en": "Your reply was saved. Search again to refresh the conversation."
+    },
+    "ticket_reply_failed": {
+      "fa": "ارسال پاسخ ناموفق بود.",
+      "en": "Could not send your reply."
+    },
+    "factory_label": {
+      "fa": "کارخانه تولیدی",
+      "en": "Manufacturing plant"
+    },
+    "office_label": {
+      "fa": "دفتر مرکزی",
+      "en": "Head office"
+    },
+    "map_loading": {
+      "fa": "در حال بارگیری نقشه...",
+      "en": "Loading map..."
+    },
+    "map_error": {
+      "fa": "بارگیری نقشه ناموفق بود.",
+      "en": "The map could not be loaded."
+    },
+    "map_error_detail": {
+      "fa": "اتصال به سرویس نقشه برقرار نشد؛ می‌توانید دوباره تلاش کنید.",
+      "en": "The map service could not be reached. You can try again."
+    },
+    "map_loading_detail": {
+      "fa": "موقعیت کارخانه و دفتر مرکزی روی نقشه نمایش داده می‌شود.",
+      "en": "Factory and head office locations are shown on the map."
+    },
+    "map_retry": {
+      "fa": "تلاش دوباره",
+      "en": "Try again"
+    },
+    "validation_name": {
+      "fa": "نام و نام خانوادگی را وارد کنید",
+      "en": "Enter your full name."
+    },
+    "validation_email": {
+      "fa": "ایمیل معتبر وارد کنید",
+      "en": "Enter a valid email address."
+    },
+    "validation_phone": {
+      "fa": "شماره تماس معتبر وارد کنید",
+      "en": "Enter a valid phone number."
+    },
+    "validation_subject": {
+      "fa": "موضوع پیام را وارد کنید",
+      "en": "Enter a message subject."
+    },
+    "validation_message": {
+      "fa": "متن پیام را وارد کنید",
+      "en": "Enter a message."
+    },
+    "validation_message_length": {
+      "fa": "متن پیام نمی‌تواند بیش از ۵۰۰۰ نویسه باشد",
+      "en": "The message cannot exceed 5,000 characters."
+    },
+    "validation_captcha": {
+      "fa": "کد امنیتی را وارد کنید",
+      "en": "Enter the security code."
+    },
+    "validation_tracking_number": {
+      "fa": "شماره پیگیری را وارد کنید",
+      "en": "Enter a tracking number."
+    },
+    "validation_reply": {
+      "fa": "متن پاسخ حداقل ۵ کاراکتر باشد",
+      "en": "Your reply must contain at least 5 characters."
+    }
+  },
+  "table_header_translations": {
+    "شناسه": "ID",
+    "عملیات": "Actions",
+    "شماره قرارداد": "Contract number",
+    "عنوان قرارداد": "Contract title",
+    "کارفرما": "Client",
+    "مبلغ (میلیارد ریال)": "Amount (billion IRR)",
+    "مدت قرارداد": "Contract duration",
+    "وضعیت": "Status",
+    "تصویر": "Image",
+    "کد استاندارد": "Standard code",
+    "عنوان گواهینامه": "Certificate title",
+    "مرجع صادرکننده": "Issuing authority",
+    "دسته": "Category",
+    "تاریخ صدور": "Issue date",
+    "انقضا": "Expiry date",
+    "بدون انقضا": "No expiry",
+    "پرسش": "Question",
+    "پاسخ": "Answer",
+    "ترتیب": "Order",
+    "فرستنده و شرکت": "Sender and company",
+    "موضوع و شرح": "Subject and message",
+    "وضعیت پیگیری": "Follow-up status",
+    "پیگیری تیکت / استعلام": "Ticket / RFQ follow-up",
+    "نام": "Name",
+    "گروه": "Group",
+    "ایمیل": "Email",
+    "شماره تماس": "Phone number",
+    "تصویر محصول": "Product image",
+    "عنوان محصول": "Product title",
+    "دسته‌بندی": "Category",
+    "مدل": "Model",
+    "تصویر پروژه": "Project image",
+    "عنوان پروژه": "Project title",
+    "دسته فنی": "Technical category",
+    "سال": "Year",
+    "کاربر": "User",
+    "رویداد": "Event",
+    "بخش / موضوع": "Section / subject",
+    "زمان": "Date and time",
+    "نام کاربر": "User name",
+    "نقش کاربری": "User role",
+    "موضوع قرارداد": "Contract subject",
+    "دوره اجرا": "Contract period",
+    "مستندات": "Documents",
+    "نمایش تصویر": "View image",
+    "تصویر کاربر": "User image",
+    "ردیف در صفحه": "Rows per page",
+    "تعداد ردیف در هر صفحه": "Rows per page",
+    "ستون‌ها": "Columns",
+    "ستون‌های قابل نمایش": "Visible columns",
+    "انتخاب": "Select",
+    "انتخاب ردیف": "Select row",
+    "انتخاب ردیف‌های این صفحه": "Select rows on this page",
+    "جست‌وجو در جدول": "Search table",
+    "جست‌وجو در جدول...": "Search table...",
+    "در حال بارگذاری...": "Loading...",
+    "داده‌ای برای نمایش وجود ندارد.": "No data to display.",
+    "رکوردی برای نمایش نیست": "No records to display."
+  },
+  "captcha_content": {
+    "label": {
+      "fa": "عبارت یا حروف داخل تصویر را وارد کنید",
+      "en": "Enter the text shown in the image"
+    },
+    "image_alt": {
+      "fa": "تصویر کد امنیتی",
+      "en": "Security code image"
+    },
+    "unavailable": {
+      "fa": "تصویر امنیتی بارگذاری نشد",
+      "en": "Security image could not be loaded"
+    },
+    "loading": {
+      "fa": "در حال بارگذاری تصویر امنیتی...",
+      "en": "Loading security image..."
+    },
+    "refresh": {
+      "fa": "تصویر جدید",
+      "en": "New image"
+    },
+    "refresh_aria": {
+      "fa": "تولید تصویر امنیتی جدید",
+      "en": "Generate a new security image"
+    },
+    "load_failed": {
+      "fa": "خطا در دریافت کد امنیتی",
+      "en": "Could not load the security code"
+    },
+    "retry_message": {
+      "fa": "دریافت CAPTCHA ناموفق بود. برای تلاش دوباره «تصویر جدید» را بزنید.",
+      "en": "Could not load the CAPTCHA. Select “New image” to try again."
+    }
+  }
+}

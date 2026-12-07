@@ -1,10 +1,11 @@
 import React, { useEffect, useState } from 'react';
-import { Pencil, Plus, Trash2, Users, X } from 'lucide-react';
+import { Pencil, Plus, Trash2, Users } from 'lucide-react';
 import { AdminPageHeader } from '../../components/admin/AdminPageHeader.tsx';
 import { DataTable, type Column } from '../../components/ui/DataTable.tsx';
 import { SearchableSelect } from '../../components/ui/SearchableSelect.tsx';
 import { apiRequest } from '../../services/api.ts';
 import { useAppStore } from '../../store/useAppStore.ts';
+import { Modal } from '../../components/ui/Modal.tsx';
 
 interface NotificationRecipient {
   id: number;
@@ -56,6 +57,7 @@ export const NotificationRecipientsAdminPage: React.FC = () => {
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [formOpen, setFormOpen] = useState(false);
 
   const load = async () => {
     setLoading(true);
@@ -78,6 +80,7 @@ export const NotificationRecipientsAdminPage: React.FC = () => {
   const resetForm = () => {
     setEditingId(null);
     setForm(EMPTY_FORM);
+    setFormOpen(true);
   };
 
   const edit = (recipient: NotificationRecipient) => {
@@ -89,6 +92,7 @@ export const NotificationRecipientsAdminPage: React.FC = () => {
       group_id: recipient.group_id?.toString() ?? '',
       is_active: recipient.is_active,
     });
+    setFormOpen(true);
   };
 
   const save = async (event: React.FormEvent) => {
@@ -103,7 +107,9 @@ export const NotificationRecipientsAdminPage: React.FC = () => {
         },
       );
       addToast('success', editingId ? 'مخاطب ویرایش شد.' : 'مخاطب به دفترچه اضافه شد.');
-      resetForm();
+      setFormOpen(false);
+      setEditingId(null);
+      setForm(EMPTY_FORM);
       await load();
     } catch (error) {
       addToast('error', error instanceof Error ? error.message : 'ذخیرهٔ مخاطب ناموفق بود.');
@@ -139,27 +145,6 @@ export const NotificationRecipientsAdminPage: React.FC = () => {
   };
 
   const columns: Column<NotificationRecipient>[] = [
-    {
-      key: 'select',
-      header: <input
-        type="checkbox"
-        aria-label="انتخاب همهٔ مخاطبان"
-        checked={recipients.length > 0 && selectedIds.length === recipients.length}
-        onChange={(event) => setSelectedIds(event.target.checked ? recipients.map((item) => item.id) : [])}
-        className="h-4 w-4 accent-(--theme-primary)"
-      />,
-      align: 'center',
-      hideable: false,
-      render: (recipient) => <input
-        type="checkbox"
-        aria-label={`انتخاب ${recipient.name}`}
-        checked={selectedIds.includes(recipient.id)}
-        onChange={(event) => setSelectedIds((ids) => event.target.checked
-          ? [...ids, recipient.id]
-          : ids.filter((id) => id !== recipient.id))}
-        className="h-4 w-4 accent-(--theme-primary)"
-      />,
-    },
     { key: 'name', header: 'نام', sortValue: (recipient) => recipient.name, render: (recipient) => <span className="font-semibold">{recipient.name}</span> },
     { key: 'group', header: 'گروه', sortValue: (recipient) => recipient.group?.name_fa ?? '', render: (recipient) => recipient.group?.name_fa || '—' },
     { key: 'email', header: 'ایمیل', sortValue: (recipient) => recipient.email ?? '', render: (recipient) => <span dir="ltr" className="inline-block text-start">{recipient.email || '—'}</span> },
@@ -199,7 +184,18 @@ export const NotificationRecipientsAdminPage: React.FC = () => {
           </div>
           <button type="button" onClick={resetForm} className={BUTTON_CLASS}><Plus className="h-4 w-4" /> مخاطب تازه</button>
         </div>
-        <form onSubmit={(event) => void save(event)} className="grid gap-3 rounded-xl border border-(--theme-border) bg-(--theme-surface) p-4 sm:grid-cols-2 xl:grid-cols-5">
+        <Modal
+          open={formOpen}
+          onClose={() => {
+            if (saving) return;
+            setFormOpen(false);
+            setEditingId(null);
+            setForm(EMPTY_FORM);
+          }}
+          title={editingId ? 'ویرایش مخاطب' : 'افزودن مخاطب'}
+          size="md"
+        >
+        <form onSubmit={(event) => void save(event)} className="grid gap-3 sm:grid-cols-2">
           <input required value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} placeholder="نام مخاطب" aria-label="نام مخاطب" className={INPUT_CLASS} />
           <input dir="ltr" type="email" value={form.email} onChange={(event) => setForm({ ...form, email: event.target.value })} placeholder="ایمیل" aria-label="ایمیل مخاطب" className={INPUT_CLASS} />
           <input dir="ltr" value={form.phone} onChange={(event) => setForm({ ...form, phone: event.target.value })} placeholder="شماره تماس" aria-label="شماره تماس مخاطب" className={INPUT_CLASS} />
@@ -215,9 +211,10 @@ export const NotificationRecipientsAdminPage: React.FC = () => {
             <button type="submit" disabled={saving} className="inline-flex min-h-9 items-center gap-2 rounded-lg bg-(--theme-btn-bg) px-3 py-2 text-xs font-semibold text-(--theme-btn-text) hover:bg-(--theme-btn-hover) disabled:opacity-50">
               {saving ? 'در حال ذخیره...' : editingId ? 'ذخیره ویرایش' : 'افزودن'}
             </button>
-            {editingId && <button type="button" onClick={resetForm} className={BUTTON_CLASS}><X className="h-3.5 w-3.5" /> لغو</button>}
+            <button type="button" onClick={() => setFormOpen(false)} disabled={saving} className={BUTTON_CLASS}>انصراف</button>
           </div>
         </form>
+        </Modal>
 
         <DataTable
           data={recipients}
@@ -226,6 +223,10 @@ export const NotificationRecipientsAdminPage: React.FC = () => {
           tableLabel="دفترچهٔ ایمیل و شماره‌ها"
           headerVariant="primary"
           rowKey={(recipient) => recipient.id}
+          selectedRowKeys={selectedIds}
+          onSelectedRowKeysChange={(keys) => setSelectedIds(keys.filter((key): key is number => typeof key === 'number'))}
+          selectionLabel={(recipient) => `انتخاب ${recipient.name}`}
+          selectAllLabel="انتخاب همهٔ مخاطبان"
           emptyText={loading ? 'در حال دریافت مخاطبان...' : 'هنوز مخاطبی ثبت نشده است.'}
           pageSizeOptions={[5, 10, 20, 50]}
           actions={selectedIds.length > 0 ? <>

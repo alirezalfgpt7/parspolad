@@ -158,7 +158,8 @@ describe('ContentRecordsAdminPage', () => {
     expect(screen.getByRole('link', { name: 'دسته‌بندی' }).getAttribute('href'))
       .toBe('/admin/content-records?resource=article-categories');
     const categorySelect = await screen.findByRole('combobox', { name: /دسته‌بندی مقاله/ });
-    expect(categorySelect.textContent).toContain('فنی · Technical');
+    expect(categorySelect.textContent).toContain('فنی');
+    expect(categorySelect.textContent).not.toContain('Technical');
     expect((await screen.findAllByRole('img', { name: 'مقاله آزمایشی' }))[0].getAttribute('src'))
       .toBe('/storage/news/sample.jpg');
     const headers = screen.getAllByRole('columnheader');
@@ -206,7 +207,8 @@ describe('ContentRecordsAdminPage', () => {
     fireEvent.click(screen.getByRole('tab', { name: 'تنظیمات' }));
 
     expect(placementSelect.closest('fieldset')?.hasAttribute('disabled')).toBe(false);
-    expect(heightSelect.textContent).toContain('فشرده · Compact');
+    expect(heightSelect.textContent).toContain('فشرده');
+    expect(heightSelect.textContent).not.toContain('Compact');
     expect(screen.getByRole('combobox', { name: 'فاصله از بخش بالایی' }).closest('fieldset')?.hasAttribute('disabled')).toBe(false);
     expect(screen.getByRole('combobox', { name: 'فاصله تا بخش پایینی' }).closest('fieldset')?.hasAttribute('disabled')).toBe(false);
   });

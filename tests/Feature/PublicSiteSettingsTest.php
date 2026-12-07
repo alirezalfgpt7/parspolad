@@ -53,3 +53,38 @@ it('persists public logo, social, contact bar, and SEO settings', function (): v
         ->assertJsonPath('site.info_bar_phone', '09360000000')
         ->assertJsonPath('media.default_image_url', '/storage/default-images/fallback.jpg');
 });
+
+it('provides bilingual form, CAPTCHA, and table text through public settings', function (): void {
+    $this->getJson('/api/v1/bootstrap')
+        ->assertOk()
+        ->assertJsonPath('site.contact_form_content.label_name.en', 'Full name')
+        ->assertJsonPath('site.captcha_content.label.en', 'Enter the text shown in the image')
+        ->assertJsonPath('site.table_header_translations.شناسه', 'ID');
+});
+
+it('persists customized English localization values in site settings', function (): void {
+    $login = $this->postJson('/api/v1/auth/login', loginPayloadWithCaptcha($this));
+    $login->assertOk();
+
+    $this->withToken($login->json('token'))
+        ->putJson('/api/v1/admin/settings', [
+            'site' => [
+                'contact_form_content' => [
+                    'label_name' => ['fa' => 'نام کامل', 'en' => 'Your name'],
+                ],
+                'captcha_content' => [
+                    'label' => ['fa' => 'کد امنیتی', 'en' => 'Enter security text'],
+                ],
+                'table_header_translations' => [
+                    'شناسه' => 'Record ID',
+                ],
+            ],
+        ])
+        ->assertOk();
+
+    $this->getJson('/api/v1/bootstrap')
+        ->assertOk()
+        ->assertJsonPath('site.contact_form_content.label_name.en', 'Your name')
+        ->assertJsonPath('site.captcha_content.label.en', 'Enter security text')
+        ->assertJsonPath('site.table_header_translations.شناسه', 'Record ID');
+});

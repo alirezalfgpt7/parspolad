@@ -58,6 +58,7 @@ export const EffectPreloader: React.FC<EffectPreloaderProps> = ({
   const logoUrl = settings.logo_url.trim() || logos?.preloader || '';
   const contentEnabled = settings.display_mode === 'full';
   const showLogo = contentEnabled && settings.show_logo;
+  const showLogoFrame = settingsMode === 'initial' && settings.show_logo_frame;
   const showSpinner = contentEnabled && settings.show_spinner;
   const showText = contentEnabled && settings.show_text;
   const showDots = contentEnabled && settings.show_dots;
@@ -83,7 +84,7 @@ export const EffectPreloader: React.FC<EffectPreloaderProps> = ({
       role="status"
       aria-live="polite"
       aria-busy="true"
-      aria-label={showText ? resolvedLabel : 'در حال بارگذاری'}
+      aria-label={showText ? resolvedLabel : language === 'fa' ? 'در حال بارگذاری' : 'Loading'}
       style={style}
       className={cn(
         'effect-preloader relative flex flex-col items-center justify-center gap-5 overflow-hidden',
@@ -136,7 +137,7 @@ export const EffectPreloader: React.FC<EffectPreloaderProps> = ({
           {showSpinner && <QuartetSpinnerEffect size={spinnerSize} />}
           {showLogo && (
             <div
-              className={cn('effect-preloader-logo-frame', !settings.show_logo_frame && 'effect-preloader-logo-frame--plain')}
+              className={cn('effect-preloader-logo-frame', !showLogoFrame && 'effect-preloader-logo-frame--plain')}
               style={{ width: `${logoSize}px`, height: `${logoSize}px` }}
             >
               <BrandLogo

@@ -1,11 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, ArrowLeftRight, ArrowRight, Bell, Globe, Home, LayoutDashboard, LogOut, Moon, MoreHorizontal, Sun, UserCircle } from 'lucide-react';
+import { ArrowLeftRight, ArrowRight, Bell, Globe, Home, LayoutDashboard, LogOut, Moon, MoreHorizontal, Sun, UserCircle } from 'lucide-react';
 import type { ColorMode, Language, User } from '../../types/index.ts';
 import { useAppStore } from '../../store/useAppStore.ts';
 import { ZeroBrokenImage } from '../ui/ZeroBrokenImage.tsx';
+import { BrandLogo } from '../common/BrandLogo.tsx';
 import { AnimatedHamburger } from '../effects/index.ts';
 import { PersianClockBadge } from '../common/PersianClockBadge.tsx';
+import { Modal } from '../ui/Modal.tsx';
 import type { AdminNavItem } from './AdminSidebar.tsx';
 
 interface AdminTopbarProps {
@@ -20,7 +22,8 @@ interface AdminTopbarProps {
   dockOpposite: boolean;
   onToggleDock: () => void;
   onLogout: () => void;
-  onBack: () => void;
+  onBack: () => boolean;
+  onExit: () => void;
 }
 
 const getRoleLabel = (role: string | undefined, language: Language): string => {
@@ -51,11 +54,14 @@ export const AdminTopbar: React.FC<AdminTopbarProps> = ({
   onToggleDock,
   onLogout,
   onBack,
+  onExit,
 }) => {
   const previewMode = useAppStore((state) => state.previewMode);
+  const bootstrap = useAppStore((state) => state.bootstrap);
   const effectiveColorMode = previewMode || colorMode;
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [exitConfirmationOpen, setExitConfirmationOpen] = useState(false);
   const userMenuRef = useRef<HTMLDivElement>(null);
   const mobileMenuRef = useRef<HTMLDivElement>(null);
 
@@ -102,6 +108,18 @@ export const AdminTopbar: React.FC<AdminTopbarProps> = ({
   const roleLabel = getRoleLabel(user?.role, language);
 
   return (
+    <>
+    <div className="admin-mobile-info-strip lg:hidden" dir={language === 'fa' ? 'rtl' : 'ltr'}>
+      <div className="flex min-w-0 items-center gap-2">
+        <BrandLogo placement="navbar" alt="" className="h-6 w-6 shrink-0" />
+        <span className="min-w-0 truncate text-xs font-extrabold text-(--theme-admin-topbar-text)">
+          {language === 'fa'
+            ? bootstrap?.company.name_fa || 'پارس پولاد آقایی'
+            : bootstrap?.company.name_en || 'Pars Poolad Aghaee'}
+        </span>
+      </div>
+      <PersianClockBadge className="admin-mobile-clock" language={language} />
+    </div>
     <header
       className="admin-topbar relative z-50 isolate flex h-16 shrink-0 items-center justify-between gap-4 border-b px-4 sm:px-6"
     >
@@ -117,7 +135,12 @@ export const AdminTopbar: React.FC<AdminTopbarProps> = ({
           <AnimatedHamburger open={mobileSidebarOpen} />
         </button>
         <div className="admin-topbar-muted flex min-w-0 items-center gap-2 truncate text-xs">
-          <span>پارس پولاد</span>
+          <Link
+            to="/admin"
+            className="shrink-0 transition-colors hover:text-(--theme-admin-topbar-text)"
+          >
+            {language === 'fa' ? 'داشبورد' : 'Dashboard'}
+          </Link>
           <span>/</span>
           <span className="truncate font-semibold" style={{ color: 'var(--theme-admin-topbar-text)' }}>
             {language === 'fa' ? currentItem.label_fa : currentItem.label_en}
@@ -126,7 +149,7 @@ export const AdminTopbar: React.FC<AdminTopbarProps> = ({
       </div>
 
       <div className="hidden shrink-0 items-center gap-2 lg:flex">
-        <PersianClockBadge className="hidden sm:inline-flex" />
+        <PersianClockBadge className="hidden sm:inline-flex" language={language} />
         <Link
           to="/admin"
           className="admin-topbar-control rounded-lg p-2"
@@ -231,7 +254,7 @@ export const AdminTopbar: React.FC<AdminTopbarProps> = ({
           )}
         </div>
       </div>
-      <div className="relative shrink-0 lg:hidden" ref={mobileMenuRef}>
+      <div className="relative flex shrink-0 items-center gap-2 lg:hidden" ref={mobileMenuRef}>
         <button
           type="button"
           onClick={() => setMobileMenuOpen((open) => !open)}
@@ -325,14 +348,49 @@ export const AdminTopbar: React.FC<AdminTopbarProps> = ({
         )}
         <button
           type="button"
-          onClick={onBack}
+          onClick={() => {
+            if (!onBack()) setExitConfirmationOpen(true);
+          }}
           className="admin-topbar-control inline-flex h-9 w-9 items-center justify-center rounded-lg p-0"
           aria-label={language === 'fa' ? 'بازگشت به صفحه قبل' : 'Go back'}
           title={language === 'fa' ? 'بازگشت' : 'Back'}
         >
-          {language === 'fa' ? <ArrowRight className="h-4 w-4" /> : <ArrowLeft className="h-4 w-4" />}
+          <ArrowRight className="h-4 w-4" />
         </button>
       </div>
     </header>
+    <Modal
+      open={exitConfirmationOpen}
+      onClose={() => setExitConfirmationOpen(false)}
+      title={language === 'fa' ? 'خروج از پنل مدیریت' : 'Leave the admin panel'}
+      closeLabel={language === 'fa' ? 'بستن' : 'Close'}
+      size="sm"
+    >
+      <p className="text-sm leading-7 text-(--theme-text-muted)">
+        {language === 'fa'
+          ? 'صفحهٔ قبلی در پنل موجود نیست. آیا می‌خواهید به صفحهٔ اصلی سایت برگردید؟'
+          : 'There is no previous page in the admin panel. Would you like to return to the website home page?'}
+      </p>
+      <div className="mt-5 flex justify-end gap-2">
+        <button
+          type="button"
+          onClick={() => setExitConfirmationOpen(false)}
+          className="rounded-lg border border-(--theme-border) px-4 py-2 text-sm font-semibold text-(--theme-text)"
+        >
+          {language === 'fa' ? 'خیر' : 'No'}
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setExitConfirmationOpen(false);
+            onExit();
+          }}
+          className="rounded-lg bg-(--theme-btn-bg) px-4 py-2 text-sm font-semibold text-(--theme-btn-text)"
+        >
+          {language === 'fa' ? 'بله، خروج' : 'Yes, leave'}
+        </button>
+      </div>
+    </Modal>
+    </>
   );
 };

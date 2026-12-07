@@ -203,7 +203,7 @@ export const DEFAULT_BRAND_LOGOS: BrandLogosSettings = {
   register: '/storage/logos/logo-small.png',
   preloader: '/storage/videos/logo-3d.mp4',
   about: '/storage/videos/logo-3d.mp4',
-  favicon: '/storage/logos/logo-small.png',
+  favicon: '/pwa-192x192.png',
   seo_share: '/storage/logos/logo-main.png',
 };
 

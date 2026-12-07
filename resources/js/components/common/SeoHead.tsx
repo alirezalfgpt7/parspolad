@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react';
 import { useAppStore } from '../../store/useAppStore.ts';
+import { DEFAULT_BRAND_LOGOS } from '../../utils/brandingDefaults.ts';
 
 interface SeoHeadProps {
   title: string;
@@ -61,11 +62,17 @@ export const SeoHead: React.FC<SeoHeadProps> = ({
   const configuredImage = rawSeoShare && !/\.(mp4|webm|ogg|mov)(\?.*)?$/i.test(rawSeoShare)
     ? rawSeoShare
     : company?.logo_url || '/storage/logos/logo-main.png';
-  const rawFavicon = previewLogos?.favicon || logos?.favicon || company?.logo_small_url;
-  const safeFavicon = rawFavicon && !/\.(mp4|webm|ogg|mov)(\?.*)?$/i.test(rawFavicon)
-    ? rawFavicon
-    : company?.logo_small_url || '/storage/logos/logo-small.png';
-  const favicon = absoluteWebUrl(safeFavicon) || '/favicon.ico';
+  const configuredFavicon = previewLogos?.favicon || logos?.favicon;
+  const legacyFaviconDefaults = [
+    DEFAULT_BRAND_LOGOS.favicon,
+    '/storage/logos/logo-main.png',
+    '/storage/logos/logo-small.png',
+  ];
+  const rawFavicon = configuredFavicon && !legacyFaviconDefaults.includes(configuredFavicon)
+    ? configuredFavicon
+    : '/pwa-192x192.png';
+  const faviconUrl = absoluteWebUrl(rawFavicon) || '/pwa-192x192.png';
+  const favicon = `${faviconUrl}${faviconUrl.includes('?') ? '&' : '?'}v=20261208`;
 
   useEffect(() => {
     const pageTitle = title.trim() || siteTitle;

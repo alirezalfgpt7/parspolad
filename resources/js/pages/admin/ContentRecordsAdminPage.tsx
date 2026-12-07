@@ -105,8 +105,8 @@ const printableValue = (value: unknown): string => {
   return String(value);
 };
 
-const getPrimaryField = (fields: ContentField[]): ContentField | undefined =>
-  fields.find((field) => /^(title|name|question|label)_fa$/.test(field.name))
+const getPrimaryField = (fields: ContentField[], language: 'fa' | 'en'): ContentField | undefined =>
+  fields.find((field) => new RegExp(`^(title|name|question|label)_${language}$`).test(field.name))
   ?? fields.find((field) => field.type === 'string' || field.type === 'textarea');
 
 type ContentFormTab = 'details' | 'content' | 'media' | 'settings';
@@ -132,8 +132,8 @@ const getContentFormTab = (field: ContentField): ContentFormTab => {
   return 'details';
 };
 
-const getDefaultColumns = (fields: ContentField[], resource: string): string[] => {
-  const primary = getPrimaryField(fields);
+const getDefaultColumns = (fields: ContentField[], resource: string, language: 'fa' | 'en'): string[] => {
+  const primary = getPrimaryField(fields, language);
   const imageField = resource === 'machinery'
     ? 'image_url'
     : resource === 'articles'
@@ -189,7 +189,8 @@ export const ContentRecordsAdminPage: React.FC<ContentRecordsAdminPageProps> = (
   pageDescription = 'بخش موردنظر را انتخاب کنید، اطلاعات همان بخش را جست‌وجو و مرتب کنید و فقط در صورت نیاز فرم افزودن یا ویرایش را باز کنید.',
   pageIcon = Database,
 }) => {
-  const { addToast, fetchBootstrap } = useAppStore();
+  const { addToast, fetchBootstrap, language } = useAppStore();
+  const isEnglish = language === 'en';
   const [searchParams] = useSearchParams();
   const requestedResource = initialResource ?? searchParams.get('resource');
   const contentResourcesEndpoint = requestedResource
@@ -304,7 +305,7 @@ export const ContentRecordsAdminPage: React.FC<ContentRecordsAdminPageProps> = (
           const validSaved = savedColumns?.filter((name) => data.fields.some((field) => field.name === name)) ?? [];
           if (validSaved.length > 0) return validSaved;
           const valid = current.filter((name) => data.fields.some((field) => field.name === name));
-          return valid.length > 0 ? valid : getDefaultColumns(data.fields, resource);
+          return valid.length > 0 ? valid : getDefaultColumns(data.fields, resource, language);
         });
       })
       .catch((error: unknown) => {
@@ -320,7 +321,7 @@ export const ContentRecordsAdminPage: React.FC<ContentRecordsAdminPageProps> = (
     return () => {
       active = false;
     };
-  }, [resource, addToast]);
+  }, [resource, addToast, language]);
 
   useEffect(() => {
     if (!resource || fields.length === 0 || visibleColumns.length === 0) return;
@@ -371,7 +372,7 @@ export const ContentRecordsAdminPage: React.FC<ContentRecordsAdminPageProps> = (
   const availableResources = lockedResource && initialResource
     ? resources.filter((item) => item.key === initialResource)
     : resources;
-  const primaryField = getPrimaryField(fields);
+  const primaryField = getPrimaryField(fields, language);
   const tableFields = fields;
   const formTabs = CONTENT_FORM_TABS.filter((tab) =>
     fields.some((field) => getContentFormTab(field) === tab.id),
@@ -516,7 +517,9 @@ export const ContentRecordsAdminPage: React.FC<ContentRecordsAdminPageProps> = (
       return (
         <ZeroBrokenImage
           src={typeof value === 'string' && value.trim() ? value : undefined}
-          alt={typeof record.title_fa === 'string' ? record.title_fa : field.label_fa}
+          alt={typeof (isEnglish ? record.title_en : record.title_fa) === 'string'
+            ? String(isEnglish ? record.title_en : record.title_fa)
+            : isEnglish ? field.label_en || field.label_fa : field.label_fa}
           className="h-12 w-16 rounded-lg border border-(--theme-border) object-cover"
         />
       );
@@ -527,13 +530,16 @@ export const ContentRecordsAdminPage: React.FC<ContentRecordsAdminPageProps> = (
         <span className={`inline-flex rounded-full px-2.5 py-1 text-[11px] font-semibold ${enabled
           ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300'
           : 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400'}`}>
-          {enabled ? 'فعال' : 'غیرفعال'}
+          {isEnglish ? enabled ? 'Active' : 'Inactive' : enabled ? 'فعال' : 'غیرفعال'}
         </span>
       );
     }
     if (field.type === 'select') {
       const option = field.options?.find((item) => item.value === String(value));
-      if (option) return <span className="block max-w-[20rem] truncate" title={`${option.label_fa} · ${option.label_en}`}>{option.label_fa} · {option.label_en}</span>;
+      if (option) {
+        const label = isEnglish ? option.label_en || option.label_fa : option.label_fa;
+        return <span className="block max-w-[20rem] truncate" title={label}>{label}</span>;
+      }
     }
     return <span className="block max-w-[20rem] truncate" title={printableValue(value)}>{printableValue(value)}</span>;
   };
@@ -577,8 +583,8 @@ export const ContentRecordsAdminPage: React.FC<ContentRecordsAdminPageProps> = (
           type="button"
           onClick={() => openDuplicate(record)}
           className="rounded-lg p-2 text-slate-500 transition hover:bg-indigo-50 hover:text-indigo-700 dark:hover:bg-indigo-950/40 dark:hover:text-indigo-300"
-          aria-label="ساخت رکورد مشابه"
-          title="کپی و ساخت رکورد مشابه"
+          aria-label={isEnglish ? 'Duplicate record' : 'ساخت رکورد مشابه'}
+          title={isEnglish ? 'Duplicate this record' : 'کپی و ساخت رکورد مشابه'}
         >
           <CopyPlus className="h-4 w-4" />
         </button>
@@ -586,8 +592,8 @@ export const ContentRecordsAdminPage: React.FC<ContentRecordsAdminPageProps> = (
           type="button"
           onClick={() => openEdit(record)}
           className="rounded-lg p-2 text-(--theme-text-muted) transition hover:bg-(--theme-surface-muted) hover:text-(--theme-primary-ink)"
-          aria-label="ویرایش رکورد"
-          title="ویرایش"
+          aria-label={isEnglish ? 'Edit record' : 'ویرایش رکورد'}
+          title={isEnglish ? 'Edit' : 'ویرایش'}
         >
           <Pencil className="h-4 w-4" />
         </button>
@@ -595,8 +601,8 @@ export const ContentRecordsAdminPage: React.FC<ContentRecordsAdminPageProps> = (
           type="button"
           onClick={() => setDeleteTarget(record)}
           className="rounded-lg p-2 text-slate-500 transition hover:bg-red-50 hover:text-red-700 dark:hover:bg-red-950/40 dark:hover:text-red-300"
-          aria-label="حذف رکورد"
-          title="حذف"
+          aria-label={isEnglish ? 'Delete record' : 'حذف رکورد'}
+          title={isEnglish ? 'Delete' : 'حذف'}
         >
           <Trash2 className="h-4 w-4" />
         </button>
@@ -623,12 +629,9 @@ export const ContentRecordsAdminPage: React.FC<ContentRecordsAdminPageProps> = (
     }).map((field) => ({
       key: field.name,
       hideable: true,
-      header: ['cover_image', 'image_url'].includes(field.name) ? 'تصویر' : (
-        <span>
-          <span className="block">{field.label_fa}</span>
-          <span className="mt-0.5 block text-[10px] font-normal text-(--theme-text-muted)" dir="ltr">{field.label_en}</span>
-        </span>
-      ),
+      header: ['cover_image', 'image_url'].includes(field.name)
+        ? (isEnglish ? 'Image' : 'تصویر')
+        : (isEnglish ? field.label_en || field.label_fa : field.label_fa),
       sortKey: field.type === 'json' || field.type === 'textarea' ? undefined : field.name,
       className: 'min-w-[140px]',
       render: (record: ContentRecord) => renderValue(record, field),
@@ -654,11 +657,11 @@ export const ContentRecordsAdminPage: React.FC<ContentRecordsAdminPageProps> = (
           <div className={`flex w-full items-end gap-3 lg:w-auto ${lockedResource ? '' : 'lg:min-w-104'}`}>
             {!lockedResource ? (
               <SearchableSelect
-                label="بخش محتوا / Content section"
+                label={isEnglish ? 'Content section' : 'بخش محتوا'}
                 options={availableResources.map((item) => ({
                 value: item.key,
-                label: item.label_fa,
-                sublabel: `${item.label_en} · ${item.count.toLocaleString('fa-IR')}`,
+                label: isEnglish ? item.label_en || item.label_fa : item.label_fa,
+                sublabel: `${isEnglish ? item.label_fa : item.label_en} · ${item.count.toLocaleString(isEnglish ? 'en-US' : 'fa-IR')}`,
                 }))}
                 value={resource}
                 onChange={(value) => {
@@ -672,7 +675,9 @@ export const ContentRecordsAdminPage: React.FC<ContentRecordsAdminPageProps> = (
                   setSortOrder('desc');
                   setFormMode(null);
                 }}
-                placeholder={loadingResources ? 'در حال دریافت بخش‌ها...' : 'انتخاب بخش'}
+                placeholder={loadingResources
+                  ? isEnglish ? 'Loading sections...' : 'در حال دریافت بخش‌ها...'
+                  : isEnglish ? 'Select a section' : 'انتخاب بخش'}
                 disabled={loadingResources || availableResources.length === 0}
                 className="flex-1"
               />
@@ -683,8 +688,8 @@ export const ContentRecordsAdminPage: React.FC<ContentRecordsAdminPageProps> = (
                   to={getPublicPath()!}
                   target="_blank"
                   rel="noreferrer"
-                  aria-label="مشاهده در سایت"
-                  title="مشاهده در سایت"
+                  aria-label={isEnglish ? 'View on site' : 'مشاهده در سایت'}
+                  title={isEnglish ? 'View on site' : 'مشاهده در سایت'}
                   className="inline-flex min-h-11 items-center justify-center rounded-xl border border-(--theme-border) bg-(--theme-surface) p-3 text-(--theme-text) transition hover:border-(--theme-primary)/40 hover:bg-(--theme-surface-muted) hover:text-(--theme-primary-ink)"
                 >
                   <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
@@ -696,8 +701,8 @@ export const ContentRecordsAdminPage: React.FC<ContentRecordsAdminPageProps> = (
                   className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-(--theme-border) bg-(--theme-surface) px-3.5 py-2 text-xs font-bold text-(--theme-text) transition hover:border-(--theme-primary)/40 hover:bg-(--theme-surface-muted) hover:text-(--theme-primary-ink)"
                 >
                   {['articles', 'machinery'].includes(selectedResource.key)
-                    ? 'دسته‌بندی'
-                    : 'تنظیمات عنوان و پس‌زمینه'}
+                    ? (isEnglish ? 'Categories' : 'دسته‌بندی')
+                    : (isEnglish ? 'Title & background settings' : 'تنظیمات عنوان و پس‌زمینه')}
                   <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
                 </Link>
               )}
@@ -705,8 +710,12 @@ export const ContentRecordsAdminPage: React.FC<ContentRecordsAdminPageProps> = (
                 type="button"
                 onClick={openCreate}
                 disabled={!resource || loadingSchema || fields.length === 0}
-                aria-label={embedded ? `افزودن ${selectedResource?.label_fa || 'رکورد'}` : 'افزودن رکورد'}
-                title={embedded ? `افزودن ${selectedResource?.label_fa || 'رکورد'}` : 'افزودن رکورد'}
+                aria-label={embedded
+                  ? `${isEnglish ? 'Add' : 'افزودن'} ${isEnglish ? selectedResource?.label_en || selectedResource?.label_fa || 'record' : selectedResource?.label_fa || 'رکورد'}`
+                  : isEnglish ? 'Add record' : 'افزودن رکورد'}
+                title={embedded
+                  ? `${isEnglish ? 'Add' : 'افزودن'} ${isEnglish ? selectedResource?.label_en || selectedResource?.label_fa || 'record' : selectedResource?.label_fa || 'رکورد'}`
+                  : isEnglish ? 'Add record' : 'افزودن رکورد'}
                 className="inline-flex h-11 min-h-11 w-11 items-center justify-center rounded-xl bg-(--theme-btn-bg) p-0 text-(--theme-btn-text) shadow-sm transition hover:bg-(--theme-btn-hover) disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <Plus className="h-5 w-5" aria-hidden="true" />
@@ -718,12 +727,14 @@ export const ContentRecordsAdminPage: React.FC<ContentRecordsAdminPageProps> = (
 
       {loadingResources ? (
         <div className="rounded-2xl border border-(--theme-card-border) bg-(--theme-card-surface) p-12 text-center shadow-(--theme-card-shadow)">
-          <InlineLoader label="در حال دریافت بخش‌های محتوا..." />
+          <InlineLoader label={isEnglish ? 'Loading content sections...' : 'در حال دریافت بخش‌های محتوا...'} />
         </div>
       ) : resources.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-(--theme-border-strong) bg-(--theme-card-surface) p-12 text-center shadow-(--theme-card-shadow)">
           <Database className="mx-auto h-8 w-8 text-(--theme-text-muted)" />
-          <p className="mt-3 font-semibold text-(--theme-text)">بخشی برای مدیریت در دسترس نیست.</p>
+          <p className="mt-3 font-semibold text-(--theme-text)">
+            {isEnglish ? 'No content sections are available.' : 'بخشی برای مدیریت در دسترس نیست.'}
+          </p>
         </div>
       ) : (
         <>
@@ -734,7 +745,7 @@ export const ContentRecordsAdminPage: React.FC<ContentRecordsAdminPageProps> = (
             onVisibleColumnKeysChange={setVisibleColumns}
             columnVisibilityKey={`content-records-${resource}`}
             rowKey={(record) => record.id}
-            tableLabel={selectedResource?.label_fa}
+            tableLabel={isEnglish ? selectedResource?.label_en || selectedResource?.label_fa : selectedResource?.label_fa}
             pageSize={perPage}
             pageSizeOptions={[5, 10, 20, 50]}
             onPageSizeChange={(size) => {
@@ -750,8 +761,8 @@ export const ContentRecordsAdminPage: React.FC<ContentRecordsAdminPageProps> = (
               setSearchInput(value);
               setPage(1);
             }}
-            searchPlaceholder="جست‌وجوی سریع در همهٔ فیلدهای متنی..."
-            searchLabel="جست‌وجو در رکوردها"
+            searchPlaceholder={isEnglish ? 'Search all text fields...' : 'جست‌وجوی سریع در همهٔ فیلدهای متنی...'}
+            searchLabel={isEnglish ? 'Search records' : 'جست‌وجو در رکوردها'}
             sortBy={sortBy}
             sortDirection={sortOrder}
             onSortChange={(field, direction) => {
@@ -764,11 +775,13 @@ export const ContentRecordsAdminPage: React.FC<ContentRecordsAdminPageProps> = (
               <div>
                 <Database className="mx-auto h-8 w-8 text-(--theme-text-muted)" />
                 <p className="mt-3 text-sm font-semibold text-(--theme-text-muted)">
-                  {search ? 'رکوردی با این عبارت پیدا نشد.' : 'هنوز رکوردی ثبت نشده است.'}
+                  {search
+                    ? isEnglish ? 'No records match this search.' : 'رکوردی با این عبارت پیدا نشد.'
+                    : isEnglish ? 'No records have been added yet.' : 'هنوز رکوردی ثبت نشده است.'}
                 </p>
                 {!search && (
                   <button type="button" onClick={openCreate} className="mt-3 text-xs font-bold text-(--theme-link) hover:underline">
-                    افزودن اولین رکورد
+                    {isEnglish ? 'Add the first record' : 'افزودن اولین رکورد'}
                   </button>
                 )}
               </div>
@@ -791,7 +804,9 @@ export const ContentRecordsAdminPage: React.FC<ContentRecordsAdminPageProps> = (
                       field.name !== primaryField?.name && visibleFieldNames.has(field.name),
                     ).map((field) => (
                       <div key={field.name} className="min-w-0">
-                        <dt className="truncate text-[10px] text-(--theme-text-muted)">{field.label_fa}</dt>
+                        <dt className="truncate text-[10px] text-(--theme-text-muted)">
+                          {isEnglish ? field.label_en || field.label_fa : field.label_fa}
+                        </dt>
                         <dd className="mt-1 truncate text-xs font-medium text-(--theme-text)">{renderValue(record, field)}</dd>
                       </div>
                     ))}
@@ -806,10 +821,16 @@ export const ContentRecordsAdminPage: React.FC<ContentRecordsAdminPageProps> = (
       <TabbedFormModal
         open={formMode !== null}
         onClose={closeForm}
-        title={`${formMode === 'edit' ? 'ویرایش رکورد' : isDuplicating ? 'ساخت رکورد مشابه' : 'افزودن رکورد'} · ${selectedResource?.label_fa ?? ''}`}
+        title={`${isEnglish
+          ? formMode === 'edit' ? 'Edit record' : isDuplicating ? 'Duplicate record' : 'Add record'
+          : formMode === 'edit' ? 'ویرایش رکورد' : isDuplicating ? 'ساخت رکورد مشابه' : 'افزودن رکورد'} · ${
+          isEnglish ? selectedResource?.label_en || selectedResource?.label_fa : selectedResource?.label_fa ?? ''
+        }`}
         tabs={formTabs}
         onSubmit={handleSubmit(save)}
-        submitLabel={formMode === 'edit' ? 'ذخیرهٔ تغییرات' : 'ثبت رکورد'}
+        submitLabel={isEnglish
+          ? formMode === 'edit' ? 'Save changes' : 'Save record'
+          : formMode === 'edit' ? 'ذخیرهٔ تغییرات' : 'ثبت رکورد'}
         saving={isSubmitting}
         disabled={fields.length === 0}
       >
@@ -836,8 +857,10 @@ export const ContentRecordsAdminPage: React.FC<ContentRecordsAdminPageProps> = (
                   <div className={`min-w-0 space-y-1.5 ${fullWidth ? 'sm:col-span-2' : ''}`}>
                     <label className="block space-y-1.5">
                       <span className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5 text-xs font-bold text-(--theme-text)">
-                        <span>{field.label_fa}{field.required ? ' *' : ''}</span>
-                        <span className="font-medium text-(--theme-text-muted)" dir="ltr">{field.label_en}{field.required ? ' *' : ''}</span>
+                        <span>
+                          {isEnglish ? field.label_en || field.label_fa : field.label_fa}
+                          {field.required ? ' *' : ''}
+                        </span>
                       </span>
                       {field.type === 'boolean' ? (
                         <span className="flex min-h-11 items-center gap-3 rounded-xl border border-(--theme-input-border) bg-(--theme-input-bg) px-3 text-(--theme-input-text)">
@@ -847,16 +870,16 @@ export const ContentRecordsAdminPage: React.FC<ContentRecordsAdminPageProps> = (
                       ) : field.type === 'select' ? (
                         <>
                           <SearchableSelect
-                            ariaLabel={field.label_fa}
+                            ariaLabel={isEnglish ? field.label_en || field.label_fa : field.label_fa}
                             value={String(watch(field.name) ?? '')}
                             onChange={(value) => setValue(field.name, value, { shouldDirty: true, shouldValidate: true })}
                             options={[
                               ...((!field.required || field.name === 'article_category_id')
-                                ? [{ value: '', label: 'انتخاب کنید / Select' }]
+                                ? [{ value: '', label: isEnglish ? 'Select' : 'انتخاب کنید' }]
                                 : []),
                               ...(field.options ?? []).map((option) => ({
                                 value: option.value,
-                                label: `${option.label_fa} · ${option.label_en}`,
+                                label: isEnglish ? option.label_en || option.label_fa : option.label_fa,
                               })),
                             ]}
                             allowClear={!field.required}
@@ -918,13 +941,13 @@ export const ContentRecordsAdminPage: React.FC<ContentRecordsAdminPageProps> = (
                         </span>
                       ) : field.name === 'icon' && field.type === 'string' ? (
                         <IconPicker
-                          label={`${field.label_fa} · ${field.label_en}`}
+                          label={isEnglish ? field.label_en || field.label_fa : field.label_fa}
                           value={String(watch(field.name) ?? '')}
                           onChange={(icon) => setValue(field.name, icon, { shouldDirty: true, shouldValidate: true })}
                         />
                       ) : isMediaField ? (
                         <MediaUrlField
-                          label={field.label_fa}
+                          label={isEnglish ? field.label_en || field.label_fa : field.label_fa}
                           value={currentMediaValue}
                           onChange={(url) => setValue(field.name, url, { shouldDirty: true, shouldValidate: true })}
                           folder={resource}
@@ -957,9 +980,11 @@ export const ContentRecordsAdminPage: React.FC<ContentRecordsAdminPageProps> = (
         open={Boolean(deleteTarget)}
         onClose={() => setDeleteTarget(null)}
         onConfirm={() => void remove()}
-        title="حذف رکورد"
-        message="این رکورد از فهرست عمومی حذف می‌شود. در صورت وابستگی اطلاعات دیگر، سامانه اجازهٔ حذف نمی‌دهد. ادامه می‌دهید؟"
-        confirmLabel="حذف رکورد"
+        title={isEnglish ? 'Delete record' : 'حذف رکورد'}
+        message={isEnglish
+          ? 'This record will be removed from the public list. Deletion is blocked if other data depends on it. Continue?'
+          : 'این رکورد از فهرست عمومی حذف می‌شود. در صورت وابستگی اطلاعات دیگر، سامانه اجازهٔ حذف نمی‌دهد. ادامه می‌دهید؟'}
+        confirmLabel={isEnglish ? 'Delete record' : 'حذف رکورد'}
         loading={deleting}
       />
     </div>

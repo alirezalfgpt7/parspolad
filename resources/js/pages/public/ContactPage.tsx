@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -9,31 +9,56 @@ import { CmsPageIntro } from '../../components/common/CmsPageIntro.tsx';
 import { SelfHostedCaptcha } from '../../components/forms/SelfHostedCaptcha.tsx';
 import { PublicHoneypotField } from '../../components/forms/PublicHoneypotField.tsx';
 import { SearchableSelect } from '../../components/ui/SearchableSelect.tsx';
+import portalLocalization from '../../data/portal-localization.json';
+import type { ContactFormContent, Language } from '../../types/index.ts';
 
-const contactSchema = z.object({
-  name: z.string().min(2, 'نام و نام خانوادگی را وارد کنید'),
-  email: z.string().email('ایمیل معتبر وارد کنید'),
-  phone: z.string().min(7, 'شماره تماس معتبر وارد کنید'),
+type ContactContentKey = keyof ContactFormContent;
+type ContactContent = Partial<Record<ContactContentKey, Partial<{ fa: string; en: string }>>>;
+
+const getContactText = (
+  content: ContactContent | undefined,
+  key: ContactContentKey,
+  language: Language,
+): string => {
+  const savedText = content?.[key]?.[language];
+  return typeof savedText === 'string' && savedText.trim()
+    ? savedText
+    : portalLocalization.contact_form_content[key][language];
+};
+
+const createContactSchema = (text: (key: ContactContentKey) => string) => z.object({
+  name: z.string().min(2, text('validation_name')),
+  email: z.string().email(text('validation_email')),
+  phone: z.string().min(7, text('validation_phone')),
   company: z.string().optional(),
-  subject: z.string().min(3, 'موضوع پیام را وارد کنید'),
-  message: z.string().min(1, 'متن پیام را وارد کنید').max(5000, 'متن پیام نمی‌تواند بیش از ۵۰۰۰ نویسه باشد'),
-  captcha: z.string().min(1, 'کد امنیتی را وارد کنید'),
+  subject: z.string().min(3, text('validation_subject')),
+  message: z.string().min(1, text('validation_message')).max(5000, text('validation_message_length')),
+  captcha: z.string().min(1, text('validation_captcha')),
   website: z.string().optional(),
 });
 
-type ContactFormValues = z.infer<typeof contactSchema>;
+type ContactFormValues = z.infer<ReturnType<typeof createContactSchema>>;
 
-const ticketLookupSchema = z.object({
-  tracking_number: z.string().trim().min(5, 'شماره پیگیری را وارد کنید'),
-  email: z.string().email('ایمیل معتبر وارد کنید'),
-  phone: z.string().min(7, 'شماره تماس معتبر وارد کنید'),
+const createTicketLookupSchema = (text: (key: ContactContentKey) => string) => z.object({
+  tracking_number: z.string().trim().min(5, text('validation_tracking_number')),
+  email: z.string().email(text('validation_email')),
+  phone: z.string().min(7, text('validation_phone')),
 });
 
-const ticketReplySchema = z.object({
-  message: z.string().min(5, 'متن پاسخ حداقل ۵ کاراکتر باشد').max(5000),
-  captcha: z.string().min(1, 'کد امنیتی را وارد کنید'),
+type TicketLookupValues = z.infer<ReturnType<typeof createTicketLookupSchema>>;
+
+const createTicketReplySchema = (text: (key: ContactContentKey) => string) => z.object({
+  message: z.string().min(5, text('validation_reply')).max(5000, text('validation_message_length')),
+  captcha: z.string().min(1, text('validation_captcha')),
   website: z.string().optional(),
 });
+
+type TicketReplyValues = z.infer<ReturnType<typeof createTicketReplySchema>>;
+
+const phoneLink = (phone: string | null | undefined): string | null => {
+  const number = phone?.replace(/[^\d+]/g, '') ?? '';
+  return number ? `tel:${number}` : null;
+};
 
 interface PublicTicket {
   tracking_number: string;
@@ -45,20 +70,24 @@ interface PublicTicket {
 }
 
 const TicketLookupPanel: React.FC = () => {
-  const { addToast, language } = useAppStore();
+  const { addToast, bootstrap, language } = useAppStore();
+  const content = bootstrap?.site?.contact_form_content;
+  const text = (key: ContactContentKey) => getContactText(content, key, language);
+  const lookupSchema = useMemo(() => createTicketLookupSchema(text), [content, language]);
+  const replySchema = useMemo(() => createTicketReplySchema(text), [content, language]);
   const [ticket, setTicket] = useState<PublicTicket | null>(null);
-  const [identity, setIdentity] = useState<z.infer<typeof ticketLookupSchema> | null>(null);
+  const [identity, setIdentity] = useState<TicketLookupValues | null>(null);
   const [captchaKey, setCaptchaKey] = useState('');
   const [captchaRefreshToken, setCaptchaRefreshToken] = useState(0);
-  const lookup = useForm<z.infer<typeof ticketLookupSchema>>({
-    resolver: zodResolver(ticketLookupSchema),
+  const lookup = useForm<TicketLookupValues>({
+    resolver: zodResolver(lookupSchema),
   });
-  const reply = useForm<z.infer<typeof ticketReplySchema>>({
-    resolver: zodResolver(ticketReplySchema),
+  const reply = useForm<TicketReplyValues>({
+    resolver: zodResolver(replySchema),
     defaultValues: { message: '', captcha: '', website: '' },
   });
 
-  const findTicket = async (data: z.infer<typeof ticketLookupSchema>): Promise<boolean> => {
+  const findTicket = async (data: TicketLookupValues): Promise<boolean> => {
     try {
       const query = new URLSearchParams({ email: data.email, phone: data.phone });
       const response = await apiRequest<{ data: PublicTicket }>(
@@ -69,12 +98,12 @@ const TicketLookupPanel: React.FC = () => {
       return true;
     } catch (error) {
       setTicket(null);
-      addToast('error', error instanceof Error ? error.message : 'تیکت با مشخصات واردشده پیدا نشد.');
+      addToast('error', error instanceof Error ? error.message : text('ticket_not_found'));
       return false;
     }
   };
 
-  const sendReply = async (data: z.infer<typeof ticketReplySchema>) => {
+  const sendReply = async (data: TicketReplyValues) => {
     if (!ticket || !identity || !captchaKey) return;
     try {
       await apiRequest(`/tickets/${encodeURIComponent(ticket.tracking_number)}/messages`, {
@@ -91,25 +120,25 @@ const TicketLookupPanel: React.FC = () => {
       reply.reset();
       setCaptchaKey('');
       setCaptchaRefreshToken((value) => value + 1);
-      addToast(refreshed ? 'success' : 'info', refreshed ? 'پاسخ شما به تیکت اضافه شد.' : 'پاسخ ثبت شد؛ برای بروزرسانی گفتگو دوباره جستجو کنید.');
+      addToast(refreshed ? 'success' : 'info', refreshed ? text('ticket_reply_added') : text('ticket_reply_saved'));
     } catch (error) {
       setCaptchaKey('');
       setCaptchaRefreshToken((value) => value + 1);
       reply.setValue('captcha', '');
-      addToast('error', error instanceof Error ? error.message : 'ارسال پاسخ ناموفق بود.');
+      addToast('error', error instanceof Error ? error.message : text('ticket_reply_failed'));
     }
   };
 
   return (
     <section className="mt-8 rounded-2xl border border-(--theme-card-border) bg-(--theme-card-surface) p-6 shadow-(--theme-card-shadow)">
-      <h2 className="text-lg font-bold text-(--theme-text)">پیگیری و پاسخ به تیکت</h2>
+      <h2 className="text-lg font-bold text-(--theme-text)">{text('ticket_lookup_title')}</h2>
       <form onSubmit={lookup.handleSubmit(findTicket)} className="mt-4 grid gap-3 sm:grid-cols-3">
-        <input {...lookup.register('tracking_number')} placeholder="شماره پیگیری مانند PPA-12345678" dir="ltr" className={`rounded-xl border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) ${language === 'fa' ? 'placeholder:text-right' : 'placeholder:text-left'}`} />
-        <input {...lookup.register('email')} type="email" placeholder="ایمیل ثبت‌شده" dir="ltr" className={`rounded-xl border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) ${language === 'fa' ? 'placeholder:text-right' : 'placeholder:text-left'}`} />
-        <input {...lookup.register('phone')} placeholder="شماره تماس ثبت‌شده" dir="ltr" className={`rounded-xl border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) ${language === 'fa' ? 'placeholder:text-right' : 'placeholder:text-left'}`} />
+        <input {...lookup.register('tracking_number')} placeholder={text('tracking_number_placeholder')} dir="ltr" className={`rounded-xl border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) ${language === 'fa' ? 'placeholder:text-right' : 'placeholder:text-left'}`} />
+        <input {...lookup.register('email')} type="email" placeholder={text('registered_email_placeholder')} dir="ltr" className={`rounded-xl border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) ${language === 'fa' ? 'placeholder:text-right' : 'placeholder:text-left'}`} />
+        <input {...lookup.register('phone')} placeholder={text('registered_phone_placeholder')} dir="ltr" className={`rounded-xl border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) ${language === 'fa' ? 'placeholder:text-right' : 'placeholder:text-left'}`} />
         <div className="flex justify-end sm:col-span-3">
           <button type="submit" disabled={lookup.formState.isSubmitting} className="w-full rounded-xl bg-(--theme-btn-bg) px-5 py-2.5 text-sm font-semibold text-(--theme-btn-text) transition hover:bg-(--theme-btn-hover) sm:w-auto sm:min-w-36">
-            {lookup.formState.isSubmitting ? 'در حال جستجو...' : 'نمایش گفتگو'}
+            {lookup.formState.isSubmitting ? text('ticket_searching') : text('ticket_lookup')}
           </button>
         </div>
       </form>
@@ -118,14 +147,14 @@ const TicketLookupPanel: React.FC = () => {
         <div className="mt-6 space-y-4">
           <div className="flex flex-wrap justify-between gap-2 border-b border-(--theme-border) pb-3 text-sm text-(--theme-text)">
             <strong>{ticket.subject}</strong>
-            <span>کد {ticket.tracking_number} · وضعیت: {ticket.status}</span>
+            <span>{language === 'fa' ? 'کد' : 'Code'} {ticket.tracking_number} · {language === 'fa' ? 'وضعیت' : 'Status'}: {ticket.status}</span>
           </div>
           <div className="space-y-3">
             {ticket.messages.map((message, index) => (
               <article key={`${message.created_at}-${index}`} className="rounded-xl border border-(--theme-border) bg-(--theme-surface-muted) p-3 text-sm text-(--theme-text)">
                 <div className="mb-1 flex justify-between text-xs text-(--theme-text-muted)">
-                  <span>{message.author_type === 'customer' ? 'شما' : message.author_name}</span>
-                  <time>{new Date(message.created_at).toLocaleString('fa-IR')}</time>
+                  <span>{message.author_type === 'customer' ? text('ticket_customer') : message.author_name}</span>
+                  <time>{new Date(message.created_at).toLocaleString(language === 'fa' ? 'fa-IR' : 'en-US')}</time>
                 </div>
                 <p className="whitespace-pre-wrap">{message.body}</p>
               </article>
@@ -133,7 +162,7 @@ const TicketLookupPanel: React.FC = () => {
           </div>
           <form onSubmit={reply.handleSubmit(sendReply)} className="space-y-3">
             <PublicHoneypotField registration={reply.register('website')} />
-            <textarea {...reply.register('message')} rows={3} placeholder="پاسخ شما..." className="w-full rounded-xl border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder)" />
+            <textarea {...reply.register('message')} rows={3} placeholder={text('ticket_reply_placeholder')} className="w-full rounded-xl border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder)" />
             {reply.formState.errors.message && <p className="text-xs text-red-600">{reply.formState.errors.message.message}</p>}
             <SelfHostedCaptcha
               registration={reply.register('captcha')}
@@ -148,7 +177,7 @@ const TicketLookupPanel: React.FC = () => {
             />
             <div className="flex justify-end">
               <button type="submit" disabled={reply.formState.isSubmitting || !captchaKey} className="w-full rounded-xl bg-(--theme-btn-bg) px-4 py-2.5 text-sm font-semibold text-(--theme-btn-text) transition hover:bg-(--theme-btn-hover) disabled:opacity-50 sm:w-auto">
-                ارسال پاسخ
+                {text('ticket_reply_submit')}
               </button>
             </div>
           </form>
@@ -170,6 +199,9 @@ const createMapPopup = (title: string, address: string): HTMLElement => {
 
 export const ContactPage: React.FC = () => {
   const { bootstrap, language, addToast } = useAppStore();
+  const content = bootstrap?.site?.contact_form_content;
+  const text = (key: ContactContentKey) => getContactText(content, key, language);
+  const contactSchema = useMemo(() => createContactSchema(text), [content, language]);
   const [submitted, setSubmitted] = useState(false);
   const [captchaKey, setCaptchaKey] = useState('');
   const [captchaRefreshToken, setCaptchaRefreshToken] = useState(0);
@@ -236,8 +268,8 @@ export const ContactPage: React.FC = () => {
         const companyName = language === 'fa' ? bootstrap?.company?.name_fa : bootstrap?.company?.name_en;
         const factoryAddress = language === 'fa' ? bootstrap?.company?.factory_address_fa : bootstrap?.company?.factory_address_en;
         const officeAddress = language === 'fa' ? bootstrap?.company?.office_address_fa : bootstrap?.company?.office_address_en;
-        const factoryLabel = language === 'fa' ? 'کارخانه تولیدی' : 'Manufacturing Plant';
-        const officeLabel = language === 'fa' ? 'دفتر مرکزی' : 'Head Office';
+        const factoryLabel = getContactText(content, 'factory_label', language);
+        const officeLabel = getContactText(content, 'office_label', language);
 
         L.marker([lat, lng], { icon: pinIcon })
           .addTo(map)
@@ -259,7 +291,7 @@ export const ContactPage: React.FC = () => {
       cancelled = true;
       map?.remove();
     };
-  }, [bootstrap, language, mapRetryCount]);
+  }, [bootstrap, content, language, mapRetryCount]);
 
   const onSubmit = async (data: ContactFormValues) => {
     try {
@@ -271,10 +303,12 @@ export const ContactPage: React.FC = () => {
       setTrackingNumber(response.tracking_number ?? '');
       reset();
       refreshCaptcha();
-      addToast('success', 'پیام شما با موفقیت ثبت و به واحد مربوطه ارجاع شد.');
+      addToast('success', response.tracking_number
+        ? text('success_ticket').replace(':tracking', response.tracking_number)
+        : text('success_contact'));
     } catch (err) {
       refreshCaptcha();
-      addToast('error', err instanceof Error ? err.message : 'خطا در ارسال پیام');
+      addToast('error', err instanceof Error ? err.message : text('submit_failed'));
     }
   };
 
@@ -287,36 +321,36 @@ export const ContactPage: React.FC = () => {
       <div className="grid gap-8 lg:grid-cols-12">
         {/* Form */}
         <div className="rounded-2xl border border-(--theme-card-border) bg-(--theme-card-surface) p-6 shadow-(--theme-card-shadow) sm:p-8 lg:col-span-6">
-          <h2 className="text-lg font-bold text-(--theme-text)">ارسال پیام و مکاتبه</h2>
+          <h2 className="text-lg font-bold text-(--theme-text)">{text('form_title')}</h2>
           {submitted && (
             <div className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-xs font-medium text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/50 dark:text-emerald-200">
               {trackingNumber
-                ? `تیکت شما با شماره پیگیری ${trackingNumber} ثبت شد؛ این شماره را برای پیگیری نگه دارید.`
-                : 'پیام شما با موفقیت دریافت شد. کارشناسان ما در ساعات اداری پاسخگوی شما خواهند بود.'}
+                ? text('success_ticket').replace(':tracking', trackingNumber)
+                : text('success_contact')}
             </div>
           )}
           <form onSubmit={handleSubmit(onSubmit)} className="mt-5 space-y-4">
             <PublicHoneypotField registration={register('website')} />
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <label className="mb-1 block text-xs font-medium text-(--theme-text)">نام و نام خانوادگی</label>
+                <label className="mb-1 block text-xs font-medium text-(--theme-text)">{text('label_name')}</label>
                 <input {...register('name')} className="w-full rounded-xl border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder)" />
                 {errors.name && <p className="mt-1 text-xs text-red-600">{errors.name.message}</p>}
               </div>
               <div>
-                <label className="mb-1 block text-xs font-medium text-(--theme-text)">نام شرکت / سازمان</label>
+                <label className="mb-1 block text-xs font-medium text-(--theme-text)">{text('label_company')}</label>
                 <input {...register('company')} className="w-full rounded-xl border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder)" />
               </div>
             </div>
 
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <label className="mb-1 block text-xs font-medium text-(--theme-text)">ایمیل</label>
+                <label className="mb-1 block text-xs font-medium text-(--theme-text)">{text('label_email')}</label>
                 <input {...register('email')} type="email" dir="ltr" className="w-full rounded-xl border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder)" />
                 {errors.email && <p className="mt-1 text-xs text-red-600">{errors.email.message}</p>}
               </div>
               <div>
-                <label className="mb-1 block text-xs font-medium text-(--theme-text)">شماره تماس</label>
+                <label className="mb-1 block text-xs font-medium text-(--theme-text)">{text('label_phone')}</label>
                 <input {...register('phone')} dir="ltr" className="w-full rounded-xl border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder)" />
                 {errors.phone && <p className="mt-1 text-xs text-red-600">{errors.phone.message}</p>}
               </div>
@@ -324,25 +358,25 @@ export const ContactPage: React.FC = () => {
 
             <div>
               <SearchableSelect
-                label="نوع درخواست"
+                label={text('label_request_type')}
                 value={messageType}
                 onChange={(value) => setMessageType(value as 'contact' | 'ticket')}
                 options={[
-                  { value: 'contact', label: 'پیام عمومی' },
-                  { value: 'ticket', label: 'ثبت تیکت قابل پیگیری' },
+                  { value: 'contact', label: text('type_contact') },
+                  { value: 'ticket', label: text('type_ticket') },
                 ]}
                 compact
               />
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-medium text-(--theme-text)">موضوع</label>
+              <label className="mb-1 block text-xs font-medium text-(--theme-text)">{text('label_subject')}</label>
               <input {...register('subject')} className="w-full rounded-xl border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder)" />
               {errors.subject && <p className="mt-1 text-xs text-red-600">{errors.subject.message}</p>}
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-medium text-(--theme-text)">شرح پیام</label>
+              <label className="mb-1 block text-xs font-medium text-(--theme-text)">{text('label_message')}</label>
               <textarea {...register('message')} rows={4} className="w-full rounded-xl border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder)" />
               {errors.message && <p className="mt-1 text-xs text-red-600">{errors.message.message}</p>}
             </div>
@@ -363,7 +397,7 @@ export const ContactPage: React.FC = () => {
                 className="inline-flex w-full items-center justify-center gap-2 rounded-lg px-6 py-2.5 text-sm font-semibold shadow-xs disabled:opacity-60 sm:w-auto"
               >
                 <Send className="h-4 w-4" />
-                <span>{isSubmitting ? 'در حال ارسال...' : 'ارسال پیام'}</span>
+                <span>{isSubmitting ? text('submitting') : text('submit')}</span>
               </button>
             </div>
           </form>
@@ -373,23 +407,35 @@ export const ContactPage: React.FC = () => {
         <div className="space-y-6 lg:col-span-6">
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="rounded-2xl border border-(--theme-card-border) bg-(--theme-card-surface) p-5 text-xs text-(--theme-text) shadow-(--theme-card-shadow) space-y-2">
-              <div className="font-bold text-sm text-(--theme-primary-ink)">کارخانه تولیدی</div>
+              <div className="font-bold text-sm text-(--theme-primary-ink)">{text('factory_label')}</div>
               <p className="flex items-start gap-2 text-(--theme-text-muted)">
                 <MapPin className="mt-0.5 h-4 w-4 shrink-0" />
-                <span>{company?.factory_address_fa}</span>
+                <span>{language === 'fa' ? company?.factory_address_fa : company?.factory_address_en}</span>
               </p>
-              <p className="flex items-center gap-2 tabular-nums"><Phone className="h-3.5 w-3.5" /><span dir="ltr">{company?.factory_phone}</span></p>
+              <p className="flex items-center gap-2 tabular-nums">
+                <Phone className="h-3.5 w-3.5" />
+                {phoneLink(company?.factory_phone)
+                  ? <a href={phoneLink(company?.factory_phone) ?? undefined} dir="ltr" className="hover:underline">{company?.factory_phone}</a>
+                  : <span dir="ltr">{company?.factory_phone}</span>}
+              </p>
               <p className="flex items-center gap-2"><Mail className="h-3.5 w-3.5" /><span>{company?.factory_email}</span></p>
             </div>
 
             <div className="rounded-2xl border border-(--theme-card-border) bg-(--theme-card-surface) p-5 text-xs text-(--theme-text) shadow-(--theme-card-shadow) space-y-2">
-              <div className="font-bold text-sm text-(--theme-accent-ink)">دفتر مرکزی و بازرگانی</div>
+              <div className="font-bold text-sm text-(--theme-accent-ink)">
+                {language === 'fa' ? 'دفتر مرکزی و بازرگانی' : text('office_label')}
+              </div>
               <p className="flex items-start gap-2 text-(--theme-text-muted)">
                 <MapPin className="mt-0.5 h-4 w-4 shrink-0" />
-                <span>{company?.office_address_fa}</span>
+                <span>{language === 'fa' ? company?.office_address_fa : company?.office_address_en}</span>
               </p>
-              <p className="flex items-center gap-2 tabular-nums"><Phone className="h-3.5 w-3.5" /><span dir="ltr">{company?.office_phone}</span></p>
-              <p className="flex items-center gap-2"><Clock className="h-3.5 w-3.5" /><span>{company?.work_hours_fa}</span></p>
+              <p className="flex items-center gap-2 tabular-nums">
+                <Phone className="h-3.5 w-3.5" />
+                {phoneLink(company?.office_phone)
+                  ? <a href={phoneLink(company?.office_phone) ?? undefined} dir="ltr" className="hover:underline">{company?.office_phone}</a>
+                  : <span dir="ltr">{company?.office_phone}</span>}
+              </p>
+              <p className="flex items-center gap-2"><Clock className="h-3.5 w-3.5" /><span>{language === 'fa' ? company?.work_hours_fa : company?.work_hours_en}</span></p>
             </div>
           </div>
 
@@ -400,14 +446,12 @@ export const ContactPage: React.FC = () => {
                   <div className="max-w-sm">
                     <MapPin className="mx-auto h-8 w-8 text-(--theme-primary-ink)" aria-hidden="true" />
                     <p className="mt-3 text-sm font-bold text-(--theme-text)">
-                      {mapStatus === 'loading'
-                        ? 'در حال بارگیری نقشه...'
-                        : 'بارگیری نقشه ناموفق بود.'}
+                      {mapStatus === 'loading' ? text('map_loading') : text('map_error')}
                     </p>
                     <p className="mt-2 text-xs leading-6 text-(--theme-text-muted)">
                       {mapStatus === 'error'
-                        ? 'اتصال به سرویس نقشه برقرار نشد؛ می‌توانید دوباره تلاش کنید.'
-                        : 'موقعیت کارخانه و دفتر مرکزی روی نقشه نمایش داده می‌شود.'}
+                        ? text('map_error_detail')
+                        : text('map_loading_detail')}
                     </p>
                     {mapStatus === 'error' && (
                       <button
@@ -415,7 +459,7 @@ export const ContactPage: React.FC = () => {
                         onClick={() => setMapRetryCount((count) => count + 1)}
                         className="mt-4 rounded-xl bg-(--theme-btn-bg) px-4 py-2.5 text-xs font-bold text-(--theme-btn-text) transition hover:bg-(--theme-btn-hover)"
                       >
-                        تلاش دوباره
+                        {text('map_retry')}
                       </button>
                     )}
                   </div>

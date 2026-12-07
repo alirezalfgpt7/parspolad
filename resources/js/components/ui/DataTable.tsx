@@ -2,6 +2,8 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { ArrowDown, ArrowUp, ArrowUpDown, Columns3, Search } from 'lucide-react';
 import { SearchableSelect } from './SearchableSelect.tsx';
 import { Pagination } from './Pagination.tsx';
+import { useAppStore } from '../../store/useAppStore.ts';
+import portalLocalization from '../../data/portal-localization.json';
 
 export type TableSortDirection = 'asc' | 'desc';
 
@@ -47,6 +49,10 @@ interface DataTableProps<T> {
   visibleColumnKeys?: string[];
   onVisibleColumnKeysChange?: (keys: string[]) => void;
   columnVisibilityKey?: string;
+  selectedRowKeys?: React.Key[];
+  onSelectedRowKeysChange?: (keys: React.Key[]) => void;
+  selectionLabel?: (row: T) => string;
+  selectAllLabel?: string;
 }
 
 const DEFAULT_PAGE_SIZES = [5, 10, 20, 50] as const;
@@ -97,14 +103,67 @@ export function DataTable<T>({
   visibleColumnKeys,
   onVisibleColumnKeysChange,
   columnVisibilityKey,
+  selectedRowKeys = [],
+  onSelectedRowKeysChange,
+  selectionLabel = () => 'انتخاب ردیف',
+  selectAllLabel = 'انتخاب ردیف‌های این صفحه',
 }: DataTableProps<T>) {
+  const bootstrap = useAppStore((state) => state.bootstrap);
+  const language = useAppStore((state) => state.language);
+  const isEnglish = language === 'en';
+  const tableTranslations: Record<string, string> = useMemo(() => ({
+    ...portalLocalization.table_header_translations,
+    ...bootstrap?.site?.table_header_translations,
+  }), [bootstrap?.site?.table_header_translations]);
+  const localize = (value: string) => isEnglish ? tableTranslations[value] ?? value : value;
+  const localizedColumns = useMemo(() => columns.map((column) => ({
+    ...column,
+    header: typeof column.header === 'string' ? localize(column.header) : column.header,
+    visibilityLabel: column.visibilityLabel ? localize(column.visibilityLabel) : undefined,
+  })), [columns, isEnglish, tableTranslations]);
+  const effectiveSearchPlaceholder = localize(searchPlaceholder);
+  const effectiveSearchLabel = localize(searchLabel);
+  const effectiveLoadingText = typeof loadingText === 'string' ? localize(loadingText) : loadingText;
+  const effectiveEmptyText = typeof emptyText === 'string' ? localize(emptyText) : emptyText;
+  const effectiveSelectionLabel = (row: T) => localize(selectionLabel(row));
+  const effectiveSelectAllLabel = localize(selectAllLabel);
   const [uncontrolledSearch, setUncontrolledSearch] = useState('');
   const [uncontrolledSortBy, setUncontrolledSortBy] = useState<string | null>(null);
   const [uncontrolledSortDirection, setUncontrolledSortDirection] = useState<TableSortDirection>('asc');
   const [uncontrolledPage, setUncontrolledPage] = useState(1);
   const [uncontrolledPageSize, setUncontrolledPageSize] = useState(pageSize);
-  const hideableColumnSignature = columns
-    .filter((column) => column.hideable ?? !['actions', 'select'].includes(column.key))
+  const selectionEnabled = Boolean(onSelectedRowKeysChange);
+  const selectedKeySet = new Set(selectedRowKeys);
+  const getSelectionKey = (row: T): React.Key => rowKey ? rowKey(row) : data.indexOf(row);
+  const selectionColumn: Column<T> | null = selectionEnabled ? {
+    key: 'select',
+    header: null,
+    align: 'center',
+    hideable: true,
+    visibilityLabel: localize('انتخاب'),
+    render: (row) => (
+      <input
+        type="checkbox"
+        aria-label={effectiveSelectionLabel(row)}
+        checked={selectedKeySet.has(getSelectionKey(row))}
+        onChange={(event) => {
+          const key = getSelectionKey(row);
+          onSelectedRowKeysChange?.(event.target.checked
+            ? [...selectedRowKeys, key]
+            : selectedRowKeys.filter((selectedKey) => selectedKey !== key));
+        }}
+        className="h-4 w-4 accent-(--theme-primary)"
+      />
+    ),
+  } : null;
+  const effectiveColumns = selectionColumn
+    ? [selectionColumn, ...localizedColumns.filter((column) => column.key !== 'select')]
+    : localizedColumns;
+  const canHideColumn = (column: Column<T>) => column.key === 'select'
+    ? selectionEnabled
+    : column.hideable ?? !['actions', 'select'].includes(column.key);
+  const hideableColumnSignature = effectiveColumns
+    .filter(canHideColumn)
     .map((column) => column.key)
     .join('|');
   const storageKey = `ppa:table-columns:${columnVisibilityKey || tableLabel || hideableColumnSignature}`;
@@ -124,16 +183,8 @@ export function DataTable<T>({
   const activeSortDirection = onSortChange ? sortDirection ?? 'asc' : uncontrolledSortDirection;
   const activePage = onPageChange ? currentPage ?? 1 : uncontrolledPage;
   const activePageSize = onPageSizeChange ? pageSize : uncontrolledPageSize;
-  const canHideColumn = (column: Column<T>) => column.hideable
-    ?? !['actions', 'select'].includes(column.key);
-  const hideableColumns = columns.filter(canHideColumn);
+  const hideableColumns = effectiveColumns.filter(canHideColumn);
   const hideableColumnKeys = new Set(hideableColumns.map((column) => column.key));
-  const displayedColumns = columns.filter((column) => (
-    !hideableColumnKeys.has(column.key)
-    || (onVisibleColumnKeysChange
-      ? visibleColumnKeys?.includes(column.key) ?? true
-      : !hiddenColumnKeys.includes(column.key))
-  ));
 
   const filtered = useMemo(() => {
     let rows = data;
@@ -145,7 +196,7 @@ export function DataTable<T>({
     }
 
     if (!isRemote && activeSortBy) {
-      const column = columns.find((item) => item.key === activeSortBy || item.sortKey === activeSortBy);
+      const column = effectiveColumns.find((item) => item.key === activeSortBy || item.sortKey === activeSortBy);
       if (column?.sortValue) {
         rows = [...rows].sort((first, second) => {
           const firstValue = column.sortValue!(first);
@@ -158,7 +209,7 @@ export function DataTable<T>({
     }
 
     return rows;
-  }, [data, query, isRemote, searchKeys, activeSortBy, activeSortDirection, columns]);
+  }, [data, query, isRemote, searchKeys, activeSortBy, activeSortDirection, effectiveColumns]);
 
   const localLastPage = Math.max(1, Math.ceil(filtered.length / activePageSize));
   const lastPage = isRemote ? Math.max(1, remoteLastPage ?? 1) : localLastPage;
@@ -169,6 +220,33 @@ export function DataTable<T>({
   const totalRows = isRemote ? (total ?? data.length) : filtered.length;
   const firstRow = totalRows === 0 ? 0 : (safePage - 1) * activePageSize + 1;
   const lastRow = Math.min(safePage * activePageSize, totalRows);
+  const displayedColumns = effectiveColumns
+    .filter((column) => (
+      !hideableColumnKeys.has(column.key)
+      || (onVisibleColumnKeysChange
+        ? visibleColumnKeys?.includes(column.key) ?? true
+        : !hiddenColumnKeys.includes(column.key))
+    ))
+    .map((column) => column.key === 'select'
+      ? {
+          ...column,
+          header: (
+            <input
+              type="checkbox"
+              aria-label={effectiveSelectAllLabel}
+              checked={visible.length > 0 && visible.every((row) => selectedKeySet.has(getSelectionKey(row)))}
+              onChange={(event) => {
+                const visibleKeys = new Set(visible.map(getSelectionKey));
+                const next = event.target.checked
+                  ? [...new Set([...selectedRowKeys, ...visibleKeys])]
+                  : selectedRowKeys.filter((key) => !visibleKeys.has(key));
+                onSelectedRowKeysChange?.(next);
+              }}
+              className="h-4 w-4 accent-(--theme-primary)"
+            />
+          ),
+        }
+      : column);
   const hasSearch = Boolean(onSearchChange || searchKeys?.length);
   const hasColumnChooser = hideableColumns.length > 0;
   const hasToolbar = hasSearch || Boolean(actions) || pageSizeOptions.length > 0 || hasColumnChooser;
@@ -272,7 +350,7 @@ export function DataTable<T>({
           ) : rows.length === 0 ? (
             <tr>
               <td colSpan={displayedColumns.length} className="px-4 py-12 text-center text-sm text-(--theme-text-muted)">
-                {emptyText}
+                {effectiveEmptyText}
               </td>
             </tr>
           ) : rows.map((row, index) => (
@@ -310,18 +388,18 @@ export function DataTable<T>({
                       setUncontrolledPage(1);
                     }
                   }}
-                  placeholder={searchPlaceholder}
-                  aria-label={searchLabel}
+                  placeholder={effectiveSearchPlaceholder}
+                  aria-label={effectiveSearchLabel}
                   className="w-full rounded-xl border border-(--theme-input-border) bg-(--theme-input-bg) py-2.5 pe-3 ps-10 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none transition focus:border-(--theme-primary) focus:ring-2 focus:ring-(--theme-primary)/15"
                 />
               </label>
             )}
             {pageSizeOptions.length > 0 && (
               <div className="flex shrink-0 items-center gap-2 text-xs text-(--theme-text-muted)">
-                <span>ردیف در صفحه</span>
+                <span>{localize('ردیف در صفحه')}</span>
                 <div className="w-20">
                   <SearchableSelect
-                    ariaLabel="تعداد ردیف در هر صفحه"
+                    ariaLabel={localize('تعداد ردیف در هر صفحه')}
                     value={String(activePageSize)}
                     onChange={(value) => {
                       const nextPageSize = Number(value);
@@ -339,10 +417,10 @@ export function DataTable<T>({
               <details className="relative shrink-0">
                 <summary className="flex h-10.5 cursor-pointer list-none items-center justify-center gap-2 rounded-xl border border-(--theme-border) bg-(--theme-surface) px-3 text-xs font-semibold text-(--theme-text) transition hover:bg-(--theme-surface-muted) [&::-webkit-details-marker]:hidden">
                   <Columns3 className="h-4 w-4" aria-hidden="true" />
-                  <span>ستون‌ها</span>
+                  <span>{localize('ستون‌ها')}</span>
                 </summary>
                 <div className="theme-popover absolute inset-s-0 top-full z-50 mt-2 max-h-80 w-72 max-w-[calc(100vw-2rem)] overflow-y-auto rounded-2xl border border-(--theme-card-border) bg-(--theme-card-surface) p-2.5 text-(--theme-text) shadow-xl">
-                  <p className="px-2 py-1.5 text-xs font-bold text-(--theme-text-muted)">ستون‌های قابل نمایش</p>
+                  <p className="px-2 py-1.5 text-xs font-bold text-(--theme-text-muted)">{localize('ستون‌های قابل نمایش')}</p>
                   {hideableColumns.map((column) => {
                     const checked = displayedColumns.some((item) => item.key === column.key);
                     return (
@@ -354,7 +432,11 @@ export function DataTable<T>({
                           onChange={() => toggleColumn(column.key)}
                           className="h-4 w-4 shrink-0 accent-(--theme-primary)"
                         />
-                        <span className="min-w-0">{column.visibilityLabel ?? column.header}</span>
+                        <span className="min-w-0">
+                          {typeof column.visibilityLabel === 'string'
+                            ? localize(column.visibilityLabel)
+                            : column.visibilityLabel ?? column.header}
+                        </span>
                       </label>
                     );
                   })}
@@ -370,15 +452,17 @@ export function DataTable<T>({
         <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 text-xs text-(--theme-text-muted) sm:px-5">
           <span>
             {totalRows > 0
-              ? `نمایش ${firstRow.toLocaleString('fa-IR')} تا ${lastRow.toLocaleString('fa-IR')} از ${totalRows.toLocaleString('fa-IR')}`
-              : 'رکوردی برای نمایش نیست'}
+              ? isEnglish
+                ? `Showing ${firstRow.toLocaleString('en-US')} to ${lastRow.toLocaleString('en-US')} of ${totalRows.toLocaleString('en-US')}`
+                : `نمایش ${firstRow.toLocaleString('fa-IR')} تا ${lastRow.toLocaleString('fa-IR')} از ${totalRows.toLocaleString('fa-IR')}`
+              : localize('رکوردی برای نمایش نیست')}
           </span>
-          {loading && <span aria-live="polite">{loadingText}</span>}
+          {loading && <span aria-live="polite">{effectiveLoadingText}</span>}
         </div>
       )}
       {loading && !showCount && (
         <p role="status" className="px-4 py-2.5 text-center text-xs text-(--theme-text-muted)">
-          {loadingText}
+          {effectiveLoadingText}
         </p>
       )}
 
@@ -391,10 +475,17 @@ export function DataTable<T>({
                 <div key={index} className="h-24 animate-pulse rounded-xl bg-(--theme-surface-muted)" />
               ))
             ) : visible.length === 0 ? (
-              <div className="px-3 py-10 text-center text-sm text-(--theme-text-muted)">{emptyText}</div>
+              <div className="px-3 py-10 text-center text-sm text-(--theme-text-muted)">{effectiveEmptyText}</div>
             ) : visible.map((row, index) => (
               <React.Fragment key={rowKey ? rowKey(row) : index}>
-                {mobileRenderer(row, displayedColumns.map((column) => column.key))}
+                {selectionColumn && displayedColumns.some((column) => column.key === 'select') ? (
+                  <div className="flex min-w-0 items-start gap-2">
+                    <div className="shrink-0 pt-3">{selectionColumn.render(row)}</div>
+                    <div className="min-w-0 flex-1">
+                      {mobileRenderer(row, displayedColumns.map((column) => column.key))}
+                    </div>
+                  </div>
+                ) : mobileRenderer(row, displayedColumns.map((column) => column.key))}
               </React.Fragment>
             ))}
           </div>

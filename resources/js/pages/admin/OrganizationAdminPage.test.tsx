@@ -178,6 +178,20 @@ describe('OrganizationAdminPage', () => {
     expect(mocks.addToast).toHaveBeenCalledWith('success', '2 نفر به واحد منتسب شدند');
   });
 
+  it('shows managers and staff in a separate tab and keeps mobile cards within the tab panel', async () => {
+    const { container } = render(<OrganizationAdminPage />);
+
+    fireEvent.click(await screen.findByRole('tab', { name: /مدیران و کارکنان/ }));
+    expect(screen.getByText('سارا محمدی')).toBeTruthy();
+
+    const teamSection = screen.getByText(/مدیران و کارکنان \(/).closest('section');
+    expect(teamSection?.className).toContain('min-w-0');
+    expect(teamSection?.className).toContain('overflow-hidden');
+    const memberCard = screen.getByText('سارا محمدی').closest('article');
+    expect(memberCard?.className).toContain('w-full');
+    expect(container.querySelector('.modern-tab[aria-selected="true"]')?.textContent).toContain('مدیران و کارکنان');
+  });
+
   it('removes a person from a department while preserving the employee record', async () => {
     render(<OrganizationAdminPage />);
 

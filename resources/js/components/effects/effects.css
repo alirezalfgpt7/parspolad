@@ -2268,19 +2268,19 @@
 @media (max-width: 1023px) {
   .admin-sidebar-backdrop {
     display: block;
-    inset-block-start: 4rem;
+    inset-block-start: calc(6.75rem + env(safe-area-inset-top));
   }
 
   .admin-sidebar {
     position: fixed;
-    inset-block-start: 4.25rem;
-    inset-block-end: 0.75rem;
+    inset-block-start: calc(6.75rem + env(safe-area-inset-top));
+    inset-block-end: 0;
     inset-inline-start: 0.75rem;
     z-index: 40;
     width: min(18rem, calc(100vw - 3rem));
-    height: calc(100dvh - 5rem);
+    height: auto;
     min-height: 0;
-    max-height: calc(100dvh - 5rem);
+    max-height: none;
     margin: 0;
   }
 
