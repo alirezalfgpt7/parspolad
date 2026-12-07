@@ -1,5 +1,15 @@
-import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Boxes, BriefcaseBusiness, ChevronRight, Cog, Factory, Gauge, Handshake, House, Newspaper } from 'lucide-react';
+import React, { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import {
+  Boxes,
+  BriefcaseBusiness,
+  Cog,
+  Factory,
+  Gauge,
+  Handshake,
+  House,
+  Newspaper,
+  Plus,
+} from 'lucide-react';
 import { useAppStore } from '../../store/useAppStore.ts';
 import { DynamicLucideIcon, LUCIDE_ICON_REGISTRY } from '../ui/LucideIconMap.tsx';
 import './HomeQuickNav.css';
@@ -90,13 +100,42 @@ const LEGACY_QUICK_NAV_ICONS = new Set(['House', 'BriefcaseBusiness', 'Shield', 
 const getMobileQuickNavIcon = (item: (typeof DEFAULT_MOBILE_QUICK_NAV)[number]): string => {
   const path = item.href.split(/[?#]/, 1)[0].replace(/\/+$/, '') || '/';
   const recommendedIcon = QUICK_NAV_ROUTE_ICONS[path];
-
   if (path === '/') return 'Home';
   if (recommendedIcon && (LEGACY_QUICK_NAV_ICONS.has(item.icon) || !LUCIDE_ICON_REGISTRY[item.icon])) {
     return recommendedIcon;
   }
-
   return LUCIDE_ICON_REGISTRY[item.icon] ? item.icon : recommendedIcon || 'Compass';
+};
+
+const WAVE_VIEW_HEIGHT = 90;
+const WAVE_CAPSULE_TOP = 18;
+const WAVE_CAPSULE_BOTTOM = 82;
+
+const buildNeonWavePath = (width: number): string => {
+  const safeWidth = Math.max(260, width);
+  const pad = 6;
+  const top = WAVE_CAPSULE_TOP;
+  const bottom = WAVE_CAPSULE_BOTTOM;
+  const radius = (bottom - top) / 2;
+  const cx = safeWidth / 2;
+  const peakY = 4;
+  const half = Math.min(68, Math.max(46, safeWidth * 0.175));
+  const c1 = half * 0.52;
+  const c2 = half * 0.36;
+  const leftX = Math.min(cx - half - 4, pad + radius);
+  const rightX = Math.max(cx + half + 4, safeWidth - pad - radius);
+
+  return [
+    `M ${leftX} ${top}`,
+    `L ${cx - half} ${top}`,
+    `C ${cx - c1} ${top}, ${cx - c2} ${peakY}, ${cx} ${peakY}`,
+    `C ${cx + c2} ${peakY}, ${cx + c1} ${top}, ${cx + half} ${top}`,
+    `L ${rightX} ${top}`,
+    `A ${radius} ${radius} 0 0 1 ${rightX} ${bottom}`,
+    `L ${leftX} ${bottom}`,
+    `A ${radius} ${radius} 0 0 1 ${leftX} ${top}`,
+    'Z',
+  ].join(' ');
 };
 
 export const HomeQuickNav: React.FC = () => {
@@ -104,9 +143,16 @@ export const HomeQuickNav: React.FC = () => {
   const bootstrap = useAppStore((state) => state.bootstrap);
   const isFa = language === 'fa';
   const [activeId, setActiveId] = useState(items[0].id);
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [armedMobileItemId, setArmedMobileItemId] = useState<string | null>(null);
+  const [currentPath, setCurrentPath] = useState(() => window.location.pathname);
+  const [moreMenuOpen, setMoreMenuOpen] = useState(false);
+  const [barWidth, setBarWidth] = useState(380);
   const mobileNavRef = useRef<HTMLDivElement>(null);
+  const waveBarRef = useRef<HTMLDivElement>(null);
+  const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
+  const clipId = `neon-wave-clip-${uid}`;
+  const strokeGradId = `neon-wave-stroke-${uid}`;
+  const sheenGradId = `neon-wave-sheen-${uid}`;
+
   const configuredMobileItems = (bootstrap?.site?.mobile_quick_nav ?? DEFAULT_MOBILE_QUICK_NAV)
     ?.filter((item) => item.is_active)
     .sort((a, b) => (a.sort_order - b.sort_order) || a.id.localeCompare(b.id))
@@ -115,13 +161,25 @@ export const HomeQuickNav: React.FC = () => {
     ? configuredMobileItems
     : DEFAULT_MOBILE_QUICK_NAV;
 
+  const hasOverflowItems = mobileItems.length > 5;
+  const barPrimaryItems = hasOverflowItems ? mobileItems.slice(0, 4) : mobileItems;
+  const overflowItems = hasOverflowItems ? mobileItems.slice(4) : [];
+  const crestItemIndex = !hasOverflowItems ? Math.floor(barPrimaryItems.length / 2) : -1;
+
+  const isMobileHrefActive = (href: string) => {
+    if (href === '/') return currentPath === '/';
+    return href.startsWith('/') && currentPath.startsWith(href);
+  };
+
+  const hasActiveOverflow = overflowItems.some((item) => isMobileHrefActive(item.href));
+
   const navigateMobile = (event: React.MouseEvent<HTMLAnchorElement>, href: string) => {
     event.preventDefault();
-    setMobileMenuOpen(false);
-    setArmedMobileItemId(null);
+    setMoreMenuOpen(false);
     if (href.startsWith('/#')) {
       const hash = href.slice(1);
       window.history.pushState(null, '', hash);
+      setCurrentPath(window.location.pathname);
       window.dispatchEvent(new PopStateEvent('popstate'));
       window.requestAnimationFrame(() => {
         const sectionId = href.split('#')[1];
@@ -136,16 +194,39 @@ export const HomeQuickNav: React.FC = () => {
       return;
     }
     window.history.pushState(null, '', href);
+    setCurrentPath(window.location.pathname);
     window.dispatchEvent(new PopStateEvent('popstate'));
   };
 
   useEffect(() => {
-    if (!mobileMenuOpen) return;
+    const syncPath = () => setCurrentPath(window.location.pathname);
+    window.addEventListener('popstate', syncPath);
+    return () => window.removeEventListener('popstate', syncPath);
+  }, []);
 
-    const closeMenu = () => {
-      setMobileMenuOpen(false);
-      setArmedMobileItemId(null);
+  useEffect(() => {
+    const bar = waveBarRef.current;
+    if (!bar) return;
+
+    const measure = () => {
+      const measured = Math.round(bar.getBoundingClientRect().width);
+      if (measured > 0) setBarWidth(measured);
     };
+    measure();
+
+    if (typeof ResizeObserver === 'undefined') {
+      window.addEventListener('resize', measure);
+      return () => window.removeEventListener('resize', measure);
+    }
+
+    const observer = new ResizeObserver(measure);
+    observer.observe(bar);
+    return () => observer.disconnect();
+  }, [mobileItems.length]);
+
+  useEffect(() => {
+    if (!moreMenuOpen) return;
+    const closeMenu = () => setMoreMenuOpen(false);
     const closeOnScroll = () => closeMenu();
     const closeOnOutsideClick = (event: PointerEvent) => {
       if (event.target instanceof Node && !mobileNavRef.current?.contains(event.target)) {
@@ -155,7 +236,6 @@ export const HomeQuickNav: React.FC = () => {
     const closeOnEscape = (event: KeyboardEvent) => {
       if (event.key === 'Escape') closeMenu();
     };
-
     window.addEventListener('scroll', closeOnScroll, { passive: true });
     document.addEventListener('pointerdown', closeOnOutsideClick);
     document.addEventListener('keydown', closeOnEscape);
@@ -164,7 +244,8 @@ export const HomeQuickNav: React.FC = () => {
       document.removeEventListener('pointerdown', closeOnOutsideClick);
       document.removeEventListener('keydown', closeOnEscape);
     };
-  }, [mobileMenuOpen]);
+  }, [moreMenuOpen]);
+
   const scrollToSection = (section: HTMLElement) => {
     const headerHeight = document
       .querySelector<HTMLElement>('.public-header-shell')
@@ -239,6 +320,32 @@ export const HomeQuickNav: React.FC = () => {
     scrollToSection(section);
   };
 
+  const wavePath = buildNeonWavePath(barWidth);
+
+  const renderMobileLink = (item: (typeof DEFAULT_MOBILE_QUICK_NAV)[number], isCrest = false) => {
+    const active = isMobileHrefActive(item.href);
+    const label = isFa ? item.label_fa : item.label_en;
+    const iconName = getMobileQuickNavIcon(item);
+
+    return (
+      <a
+        key={item.id}
+        href={item.href}
+        className="home-mobile-quick-nav-item"
+        data-active={active}
+        data-crest={isCrest}
+        aria-current={active ? 'page' : undefined}
+        aria-label={label}
+        onClick={(event) => navigateMobile(event, item.href)}
+      >
+        <span className="home-mobile-quick-nav-icon" data-icon={iconName}>
+          <DynamicLucideIcon name={iconName} fallback="Compass" className="h-4 w-4" />
+        </span>
+        <span className="home-mobile-quick-nav-title">{label}</span>
+      </a>
+    );
+  };
+
   return (
     <nav
       className="home-quick-nav"
@@ -247,81 +354,137 @@ export const HomeQuickNav: React.FC = () => {
     >
       {mobileItems.length > 0 && (
         <div
-          className="home-mobile-quick-nav-drawer"
+          className="home-mobile-quick-nav-shell"
           ref={mobileNavRef}
-          dir="ltr"
+          dir={isFa ? 'rtl' : 'ltr'}
         >
-          <button
-            type="button"
-            className="home-mobile-quick-nav-trigger rounded-full"
-            aria-label={mobileMenuOpen
-              ? (isFa ? 'بستن منوی سریع' : 'Close quick navigation')
-              : (isFa ? 'باز کردن منوی سریع' : 'Open quick navigation')}
-            aria-expanded={mobileMenuOpen}
-            aria-controls="home-mobile-quick-nav-panel"
-            onClick={() => {
-              setArmedMobileItemId(null);
-              setMobileMenuOpen((open) => !open);
-            }}
-          >
-            <ChevronRight className="h-5 w-5" aria-hidden="true" />
-          </button>
+          {hasOverflowItems && (
+            <div
+              id="home-mobile-quick-nav-more-panel"
+              className="home-mobile-quick-nav-more-panel"
+              data-open={moreMenuOpen}
+              role="region"
+              aria-label={isFa ? 'سایر بخش‌های منوی سریع' : 'More quick links'}
+              aria-hidden={!moreMenuOpen}
+            >
+              <div className="home-mobile-quick-nav-more-grid">
+                {overflowItems.map((item, index) => {
+                  const active = isMobileHrefActive(item.href);
+                  const label = isFa ? item.label_fa : item.label_en;
+                  const iconName = getMobileQuickNavIcon(item);
+                  return (
+                    <a
+                      key={item.id}
+                      href={item.href}
+                      tabIndex={moreMenuOpen ? 0 : -1}
+                      className="home-mobile-quick-nav-more-item"
+                      data-active={active}
+                      aria-current={active ? 'page' : undefined}
+                      style={{ animationDelay: `${index * 28}ms` }}
+                      onClick={(event) => navigateMobile(event, item.href)}
+                    >
+                      <span className="home-mobile-quick-nav-icon" data-icon={iconName}>
+                        <DynamicLucideIcon name={iconName} fallback="Compass" className="h-4 w-4" />
+                      </span>
+                      <span className="home-mobile-quick-nav-more-title">{label}</span>
+                    </a>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
           <div
-            id="home-mobile-quick-nav-panel"
-            className="home-mobile-quick-nav-panel"
-            data-open={mobileMenuOpen}
-            dir={isFa ? 'rtl' : 'ltr'}
+            ref={waveBarRef}
+            className="home-mobile-quick-nav-bar"
             role="navigation"
             aria-label={isFa ? 'منوی سریع موبایل' : 'Mobile quick navigation'}
-            aria-hidden={!mobileMenuOpen}
           >
-            {mobileItems.map((item, index) => {
-              const active = item.href === '/'
-                ? window.location.pathname === '/'
-                : item.href.startsWith('/') && window.location.pathname.startsWith(item.href);
-              const label = isFa ? item.label_fa : item.label_en;
-              const isArmed = armedMobileItemId === item.id;
-              const iconName = getMobileQuickNavIcon(item);
-              return (
-                <a
-                  key={item.id}
-                  href={item.href}
-                  tabIndex={mobileMenuOpen ? 0 : -1}
-                  className="home-mobile-quick-nav-item"
-                  data-active={active}
-                  data-armed={isArmed}
-                  aria-current={active ? 'page' : undefined}
-                  aria-label={label}
-                  aria-describedby={isArmed ? 'home-mobile-quick-nav-tooltip' : undefined}
-                  style={{ animationDelay: `${index * 35}ms` }}
-                  onClick={(event) => {
-                    if (armedMobileItemId !== item.id) {
-                      event.preventDefault();
-                      setArmedMobileItemId(item.id);
-                      return;
-                    }
-                    navigateMobile(event, item.href);
-                  }}
-                >
-                  <span className="home-mobile-quick-nav-icon" data-icon={iconName}>
-                    <DynamicLucideIcon name={iconName} fallback="Compass" className="h-4 w-4" />
-                  </span>
-                  {isArmed && (
-                    <span
-                      id="home-mobile-quick-nav-tooltip"
-                      className="home-mobile-quick-nav-title"
-                      role="tooltip"
-                      aria-live="polite"
-                    >
-                      {label}
+            <svg
+              className="home-mobile-quick-nav-svg"
+              viewBox={`0 0 ${barWidth} ${WAVE_VIEW_HEIGHT}`}
+              preserveAspectRatio="none"
+              aria-hidden="true"
+            >
+              <defs>
+                <clipPath id={clipId} clipPathUnits="userSpaceOnUse">
+                  <path d={wavePath} />
+                </clipPath>
+                <linearGradient id={strokeGradId} x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stopColor="var(--quick-nav-wave-edge)" />
+                  <stop offset="32%" stopColor="var(--quick-nav-wave-mid)" />
+                  <stop offset="50%" stopColor="var(--quick-nav-wave-peak)" />
+                  <stop offset="68%" stopColor="var(--quick-nav-wave-mid)" />
+                  <stop offset="100%" stopColor="var(--quick-nav-wave-edge)" />
+                </linearGradient>
+                <linearGradient id={sheenGradId} x1="0%" y1="0%" x2="0%" y2="100%">
+                  <stop offset="0%" stopColor="rgb(255 255 255 / 62%)" />
+                  <stop offset="55%" stopColor="rgb(255 255 255 / 12%)" />
+                  <stop offset="100%" stopColor="rgb(255 255 255 / 0%)" />
+                </linearGradient>
+              </defs>
+              <path d={wavePath} className="home-mobile-quick-nav-glow" />
+              <path
+                d={wavePath}
+                className="home-mobile-quick-nav-stroke"
+                stroke={`url(#${strokeGradId})`}
+              />
+              <path
+                d={wavePath}
+                className="home-mobile-quick-nav-sheen"
+                stroke={`url(#${sheenGradId})`}
+              />
+            </svg>
+
+            <div
+              className="home-mobile-quick-nav-glass"
+              style={{
+                clipPath: `url(#${clipId})`,
+                WebkitClipPath: `url(#${clipId})`,
+              }}
+              aria-hidden="true"
+            />
+
+            <div
+              className="home-mobile-quick-nav-items"
+              style={{
+                gridTemplateColumns: `repeat(${hasOverflowItems ? 5 : barPrimaryItems.length}, minmax(0, 1fr))`,
+              }}
+            >
+              {hasOverflowItems ? (
+                <>
+                  {renderMobileLink(barPrimaryItems[0])}
+                  {renderMobileLink(barPrimaryItems[1])}
+                  <button
+                    type="button"
+                    className="home-mobile-quick-nav-item home-mobile-quick-nav-crest-btn rounded-full"
+                    data-crest="true"
+                    data-active={hasActiveOverflow || moreMenuOpen}
+                    aria-expanded={moreMenuOpen}
+                    aria-controls="home-mobile-quick-nav-more-panel"
+                    aria-label={moreMenuOpen
+                      ? (isFa ? 'بستن سایر بخش‌ها' : 'Close more links')
+                      : (isFa ? 'سایر بخش‌ها' : 'More links')}
+                    onClick={() => setMoreMenuOpen((open) => !open)}
+                  >
+                    <span className="home-mobile-quick-nav-icon home-mobile-quick-nav-crest-icon" aria-hidden="true">
+                      <Plus className="h-4 w-4" strokeWidth={2.2} />
                     </span>
-                  )}
-                </a>
-              );
-            })}
+                    <span className="home-mobile-quick-nav-title">
+                      {isFa ? 'بیشتر' : 'More'}
+                    </span>
+                  </button>
+                  {renderMobileLink(barPrimaryItems[2])}
+                  {renderMobileLink(barPrimaryItems[3])}
+                </>
+              ) : (
+                barPrimaryItems.map((item, index) => renderMobileLink(item, index === crestItemIndex))
+              )}
+            </div>
           </div>
         </div>
       )}
+
       <div className="home-quick-nav-list">
         {items.map((item, index) => {
           const active = activeId === item.id;

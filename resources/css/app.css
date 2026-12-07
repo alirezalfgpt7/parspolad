@@ -416,7 +416,7 @@ textarea::placeholder {
 }
 
 /* Exclude non-action UI cards, scope tabs, circular toggles & icon controls from pill override */
-:root[data-button-shape] button:not(.theme-preset-card):not(.theme-scope-tab):not(.theme-style-option):not(.theme-shape-option):not(.theme-effect-option):not(.effect-navbar-control):not(.effect-mobile-menu-backdrop):not(.effect-mobile-menu-close):not(.effect-mobile-menu-link):not(.admin-sidebar-collapse-straddle):not(.admin-sidebar-collapse):not(.admin-sidebar-group-toggle):not(.admin-sidebar-footer-action):not(.admin-topbar-control):not(.home-quick-nav-tab):not(.theme-card-btn):not(.org-chart-node):not([class*="rounded-full"]),
+:root[data-button-shape] button:not(.theme-preset-card):not(.theme-scope-tab):not(.theme-style-option):not(.theme-shape-option):not(.theme-effect-option):not(.effect-navbar-control):not(.effect-mobile-menu-backdrop):not(.effect-mobile-menu-close):not(.effect-mobile-menu-link):not(.admin-sidebar-collapse-straddle):not(.admin-sidebar-collapse):not(.admin-sidebar-group-toggle):not(.admin-sidebar-footer-action):not(.admin-topbar-control):not(.home-quick-nav-tab):not(.home-mobile-quick-nav-crest-btn):not(.theme-card-btn):not(.org-chart-node):not([class*="rounded-full"]),
 :root[data-button-shape] .theme-action,
 :root[data-button-shape] a[class*="bg-(--theme-primary)"],
 :root[data-button-shape] a[class*="bg-(--theme-btn-bg)"] {
@@ -732,6 +732,23 @@ body {
 
   .public-live-chat-widget {
     bottom: calc(1rem + env(safe-area-inset-bottom));
+  }
+
+  .public-layout .public-live-chat-widget {
+    bottom: calc(5.55rem + env(safe-area-inset-bottom));
+  }
+
+  .public-layout .public-live-chat-widget > section {
+    max-height: calc(100dvh - 11rem);
+  }
+
+  .public-layout .effect-scroll-top {
+    bottom: calc(5.55rem + env(safe-area-inset-bottom));
+    left: 1.25rem;
+  }
+
+  .public-layout footer {
+    padding-bottom: calc(6.25rem + env(safe-area-inset-bottom));
   }
 
   .admin-shell,
