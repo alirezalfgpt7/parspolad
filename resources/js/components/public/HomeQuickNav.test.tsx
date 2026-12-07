@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { HomeQuickNav } from './HomeQuickNav.tsx';
 import { useAppStore, type BootstrapPayload } from '../../store/useAppStore.ts';
@@ -6,6 +6,7 @@ import { useAppStore, type BootstrapPayload } from '../../store/useAppStore.ts';
 describe('HomeQuickNav', () => {
   afterEach(() => {
     cleanup();
+    vi.useRealTimers();
     document.getElementById('home-slider')?.remove();
     document.getElementById('home-performance')?.remove();
     window.history.replaceState(null, '', '/');
@@ -21,8 +22,15 @@ describe('HomeQuickNav', () => {
       .toBe('#home-products');
   });
 
-  it('renders the mobile Neon Wave bar, opens the overflow drawer, and closes it on scroll', () => {
+  it('starts collapsed as an animated launcher, expands the Neon Wave bar on tap, and closes on scroll or collapse tap', () => {
     render(<HomeQuickNav />);
+    const launcher = screen.getByRole('button', { name: 'باز کردن منوی سریع' });
+    expect(launcher.getAttribute('aria-expanded')).toBe('false');
+    expect(document.getElementById('home-mobile-quick-nav-bar')?.getAttribute('data-open')).toBe('false');
+
+    fireEvent.click(launcher);
+    expect(launcher.getAttribute('aria-expanded')).toBe('true');
+
     const bar = screen.getByRole('navigation', { name: 'منوی سریع موبایل' });
     expect(within(bar).getAllByRole('link')).toHaveLength(4);
     expect(within(bar).getByRole('link', { name: 'خانه' }).getAttribute('href')).toBe('/');
@@ -40,8 +48,14 @@ describe('HomeQuickNav', () => {
     expect(within(morePanel).getAllByRole('link')).toHaveLength(4);
 
     fireEvent.scroll(window);
-    expect(moreTrigger.getAttribute('aria-expanded')).toBe('false');
+    expect(launcher.getAttribute('aria-expanded')).toBe('false');
+    expect(document.getElementById('home-mobile-quick-nav-bar')?.getAttribute('data-open')).toBe('false');
     expect(document.querySelector('.home-mobile-quick-nav-more-panel')?.getAttribute('data-open')).toBe('false');
+
+    fireEvent.click(launcher);
+    expect(launcher.getAttribute('aria-expanded')).toBe('true');
+    fireEvent.click(screen.getByRole('button', { name: 'جمع کردن منوی سریع' }));
+    expect(launcher.getAttribute('aria-expanded')).toBe('false');
   });
 
   it('renders up to five mobile items directly inside the Neon Wave bar and moves the raised crest to the active item', () => {
@@ -59,6 +73,8 @@ describe('HomeQuickNav', () => {
       } as BootstrapPayload,
     });
     render(<HomeQuickNav />);
+    fireEvent.click(screen.getByRole('button', { name: 'باز کردن منوی سریع' }));
+
     const bar = screen.getByRole('navigation', { name: 'منوی سریع موبایل' });
     expect(within(bar).getAllByRole('link')).toHaveLength(5);
     expect(within(bar).getByRole('link', { name: 'خانه' }).getAttribute('data-crest')).toBe('true');
@@ -73,6 +89,7 @@ describe('HomeQuickNav', () => {
 
   it('uses distinct route-appropriate icons for the home and projects entries', () => {
     render(<HomeQuickNav />);
+    fireEvent.click(screen.getByRole('button', { name: 'باز کردن منوی سریع' }));
     const bar = screen.getByRole('navigation', { name: 'منوی سریع موبایل' });
     expect(within(bar).getByRole('link', { name: 'خانه' })
       .querySelector('.home-mobile-quick-nav-icon')?.getAttribute('data-icon')).toBe('Home');
@@ -93,6 +110,7 @@ describe('HomeQuickNav', () => {
     });
 
     render(<HomeQuickNav />);
+    fireEvent.click(screen.getByRole('button', { name: 'باز کردن منوی سریع' }));
     const bar = screen.getByRole('navigation', { name: 'منوی سریع موبایل' });
     expect(within(bar).getByRole('link', { name: 'خانه' })
       .querySelector('.home-mobile-quick-nav-icon')?.getAttribute('data-icon')).toBe('Home');
@@ -117,6 +135,7 @@ describe('HomeQuickNav', () => {
     });
 
     render(<HomeQuickNav />);
+    fireEvent.click(screen.getByRole('button', { name: 'باز کردن منوی سریع' }));
     const bar = screen.getByRole('navigation', { name: 'منوی سریع موبایل' });
     const homeLink = within(bar).getByRole('link', { name: '/' });
     expect(homeLink.querySelector('.home-mobile-quick-nav-title')).toBeNull();
@@ -127,8 +146,12 @@ describe('HomeQuickNav', () => {
     expect(aboutLink.querySelector('.home-mobile-quick-nav-more-title')).toBeNull();
   });
 
-  it('navigates directly on tap, shifts the active crest, and closes the overflow drawer when an overflow link is clicked', () => {
+  it('navigates directly on tap, shifts the active crest, and auto-collapses smoothly after navigating', () => {
+    vi.useFakeTimers();
     render(<HomeQuickNav />);
+    const launcher = screen.getByRole('button', { name: 'باز کردن منوی سریع' });
+    fireEvent.click(launcher);
+
     const bar = screen.getByRole('navigation', { name: 'منوی سریع موبایل' });
     const projectsLink = within(bar).getByRole('link', { name: 'پروژه‌ها' });
     expect(within(bar).getByText('پروژه‌ها')).toBeTruthy();
@@ -144,6 +167,11 @@ describe('HomeQuickNav', () => {
     expect(window.location.pathname).toBe('/services');
     expect(moreTrigger.getAttribute('aria-expanded')).toBe('false');
     expect(moreTrigger.getAttribute('data-crest')).toBe('true');
+
+    act(() => {
+      vi.advanceTimersByTime(400);
+    });
+    expect(launcher.getAttribute('aria-expanded')).toBe('false');
   });
 
   it('starts at the hero slider when reloading from a section hash', () => {

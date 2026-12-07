@@ -2,7 +2,9 @@ import React, { useCallback, useEffect, useId, useLayoutEffect, useRef, useState
 import {
   Boxes,
   BriefcaseBusiness,
+  ChevronDown,
   Cog,
+  Compass,
   Factory,
   Gauge,
   Handshake,
@@ -143,11 +145,13 @@ export const HomeQuickNav: React.FC = () => {
   const isFa = language === 'fa';
   const [activeId, setActiveId] = useState(items[0].id);
   const [currentPath, setCurrentPath] = useState(() => window.location.pathname);
+  const [mobileBarOpen, setMobileBarOpen] = useState(false);
   const [moreMenuOpen, setMoreMenuOpen] = useState(false);
   const [barWidth, setBarWidth] = useState(380);
   const mobileNavRef = useRef<HTMLDivElement>(null);
   const waveBarRef = useRef<HTMLDivElement>(null);
   const slotRefs = useRef<Record<string, HTMLElement | null>>({});
+  const collapseTimerRef = useRef<number | null>(null);
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
   const clipId = `neon-wave-clip-${uid}`;
   const strokeGradId = `neon-wave-stroke-${uid}`;
@@ -170,6 +174,8 @@ export const HomeQuickNav: React.FC = () => {
     return href.startsWith('/') && currentPath.startsWith(href);
   }, [currentPath]);
 
+  const activeMobileItem = mobileItems.find((item) => isMobileHrefActive(item.href));
+  const launcherIconName = activeMobileItem ? getMobileQuickNavIcon(activeMobileItem) : null;
   const hasActiveOverflow = overflowItems.some((item) => isMobileHrefActive(item.href));
   const activePrimaryItem = barPrimaryItems.find((item) => isMobileHrefActive(item.href));
   const fallbackCrestKey = hasOverflowItems
@@ -213,12 +219,42 @@ export const HomeQuickNav: React.FC = () => {
   const crestVelRef = useRef(0);
   const hasMountedCrestRef = useRef(false);
 
+  const clearCollapseTimer = useCallback(() => {
+    if (collapseTimerRef.current !== null) {
+      window.clearTimeout(collapseTimerRef.current);
+      collapseTimerRef.current = null;
+    }
+  }, []);
+
+  const closeAllMobileMenus = useCallback(() => {
+    clearCollapseTimer();
+    setMoreMenuOpen(false);
+    setMobileBarOpen(false);
+  }, [clearCollapseTimer]);
+
+  const scheduleAutoCollapse = useCallback(() => {
+    clearCollapseTimer();
+    const prefersReducedMotion = typeof window.matchMedia === 'function'
+      && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReducedMotion) {
+      setMobileBarOpen(false);
+      return;
+    }
+    collapseTimerRef.current = window.setTimeout(() => {
+      collapseTimerRef.current = null;
+      setMobileBarOpen(false);
+    }, 360);
+  }, [clearCollapseTimer]);
+
+  useEffect(() => () => clearCollapseTimer(), [clearCollapseTimer]);
+
   const navigateMobile = (event: React.MouseEvent<HTMLAnchorElement>, href: string) => {
     if (
       !href.startsWith('/#')
       && !href.startsWith('#')
       && (!href.startsWith('/') || href.startsWith('//'))
     ) {
+      closeAllMobileMenus();
       return;
     }
 
@@ -234,16 +270,19 @@ export const HomeQuickNav: React.FC = () => {
         const section = sectionId ? document.getElementById(sectionId) : null;
         if (section) section.scrollIntoView({ behavior: 'smooth', block: 'start' });
       });
+      scheduleAutoCollapse();
       return;
     }
     if (href.startsWith('#')) {
       const section = document.getElementById(href.slice(1));
       if (section) section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      scheduleAutoCollapse();
       return;
     }
     window.history.pushState(null, '', href);
     setCurrentPath(window.location.pathname);
     window.dispatchEvent(new PopStateEvent('popstate'));
+    scheduleAutoCollapse();
   };
 
   useEffect(() => {
@@ -273,12 +312,12 @@ export const HomeQuickNav: React.FC = () => {
     const observer = new ResizeObserver(measure);
     observer.observe(bar);
     return () => observer.disconnect();
-  }, [measureTargetCrestX, mobileItems.length]);
+  }, [measureTargetCrestX, mobileBarOpen, mobileItems.length]);
 
   useLayoutEffect(() => {
     const nextTarget = measureTargetCrestX(barWidth);
     setTargetCrestX(nextTarget);
-  }, [activeCrestKey, barWidth, isFa, measureTargetCrestX]);
+  }, [activeCrestKey, barWidth, isFa, measureTargetCrestX, mobileBarOpen]);
 
   useEffect(() => {
     if (!hasMountedCrestRef.current) {
@@ -330,16 +369,20 @@ export const HomeQuickNav: React.FC = () => {
   }, [targetCrestX]);
 
   useEffect(() => {
-    if (!moreMenuOpen) return;
-    const closeMenu = () => setMoreMenuOpen(false);
-    const closeOnScroll = () => closeMenu();
+    if (!mobileBarOpen && !moreMenuOpen) return;
+    const closeOnScroll = () => closeAllMobileMenus();
     const closeOnOutsideClick = (event: PointerEvent) => {
       if (event.target instanceof Node && !mobileNavRef.current?.contains(event.target)) {
-        closeMenu();
+        closeAllMobileMenus();
       }
     };
     const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') closeMenu();
+      if (event.key !== 'Escape') return;
+      if (moreMenuOpen) {
+        setMoreMenuOpen(false);
+        return;
+      }
+      closeAllMobileMenus();
     };
     window.addEventListener('scroll', closeOnScroll, { passive: true });
     document.addEventListener('pointerdown', closeOnOutsideClick);
@@ -349,7 +392,7 @@ export const HomeQuickNav: React.FC = () => {
       document.removeEventListener('pointerdown', closeOnOutsideClick);
       document.removeEventListener('keydown', closeOnEscape);
     };
-  }, [moreMenuOpen]);
+  }, [closeAllMobileMenus, mobileBarOpen, moreMenuOpen]);
 
   const scrollToSection = (section: HTMLElement) => {
     const headerHeight = document
@@ -441,6 +484,7 @@ export const HomeQuickNav: React.FC = () => {
           slotRefs.current[item.id] = el;
         }}
         href={item.href}
+        tabIndex={mobileBarOpen ? 0 : -1}
         className="home-mobile-quick-nav-item"
         data-active={active}
         data-crest={isRaised}
@@ -465,144 +509,188 @@ export const HomeQuickNav: React.FC = () => {
       {mobileItems.length > 0 && (
         <div
           className="home-mobile-quick-nav-shell"
+          data-expanded={mobileBarOpen}
           ref={mobileNavRef}
           dir={isFa ? 'rtl' : 'ltr'}
         >
-          {hasOverflowItems && (
-            <div
-              id="home-mobile-quick-nav-more-panel"
-              className="home-mobile-quick-nav-more-panel"
-              data-open={moreMenuOpen}
-              role="region"
-              aria-label={isFa ? 'سایر بخش‌های منوی سریع' : 'More quick links'}
-              aria-hidden={!moreMenuOpen}
-            >
-              <div className="home-mobile-quick-nav-more-grid">
-                {overflowItems.map((item, index) => {
-                  const active = isMobileHrefActive(item.href);
-                  const label = (isFa ? item.label_fa : item.label_en)?.trim() ?? '';
-                  const iconName = getMobileQuickNavIcon(item);
-                  return (
-                    <a
-                      key={item.id}
-                      href={item.href}
-                      tabIndex={moreMenuOpen ? 0 : -1}
-                      className="home-mobile-quick-nav-more-item"
-                      data-active={active}
-                      aria-current={active ? 'page' : undefined}
-                      aria-label={label || item.href}
-                      style={{ animationDelay: `${index * 28}ms` }}
-                      onClick={(event) => navigateMobile(event, item.href)}
-                    >
-                      <span className="home-mobile-quick-nav-icon" data-icon={iconName}>
-                        <DynamicLucideIcon name={iconName} fallback="Compass" className="h-4 w-4" />
-                      </span>
-                      {label && <span className="home-mobile-quick-nav-more-title">{label}</span>}
-                    </a>
-                  );
-                })}
-              </div>
-            </div>
-          )}
+          <button
+            type="button"
+            className="home-mobile-quick-nav-launcher rounded-full"
+            data-hidden={mobileBarOpen}
+            aria-expanded={mobileBarOpen}
+            aria-controls="home-mobile-quick-nav-bar"
+            aria-label={isFa ? 'باز کردن منوی سریع' : 'Open quick navigation'}
+            onClick={() => {
+              clearCollapseTimer();
+              setMobileBarOpen(true);
+            }}
+          >
+            <span className="home-mobile-quick-nav-launcher-ring" aria-hidden="true" />
+            <span className="home-mobile-quick-nav-launcher-core" aria-hidden="true">
+              {launcherIconName ? (
+                <DynamicLucideIcon name={launcherIconName} fallback="Compass" className="h-4 w-4" />
+              ) : (
+                <Compass className="h-4 w-4" strokeWidth={2} />
+              )}
+            </span>
+          </button>
 
           <div
-            ref={waveBarRef}
-            className="home-mobile-quick-nav-bar"
-            role="navigation"
-            aria-label={isFa ? 'منوی سریع موبایل' : 'Mobile quick navigation'}
+            id="home-mobile-quick-nav-bar"
+            className="home-mobile-quick-nav-stage"
+            data-open={mobileBarOpen}
+            aria-hidden={!mobileBarOpen}
           >
-            <svg
-              className="home-mobile-quick-nav-svg"
-              viewBox={`0 0 ${barWidth} ${WAVE_VIEW_HEIGHT}`}
-              preserveAspectRatio="none"
-              aria-hidden="true"
-            >
-              <defs>
-                <clipPath id={clipId} clipPathUnits="userSpaceOnUse">
-                  <path d={wavePath} />
-                </clipPath>
-                <linearGradient
-                  id={strokeGradId}
-                  gradientUnits="userSpaceOnUse"
-                  x1={animatedCrestX - 96}
-                  y1="0"
-                  x2={animatedCrestX + 96}
-                  y2="0"
-                >
-                  <stop offset="0%" stopColor="var(--quick-nav-wave-edge)" />
-                  <stop offset="28%" stopColor="var(--quick-nav-wave-mid)" />
-                  <stop offset="50%" stopColor="var(--quick-nav-wave-peak)" />
-                  <stop offset="72%" stopColor="var(--quick-nav-wave-mid)" />
-                  <stop offset="100%" stopColor="var(--quick-nav-wave-edge)" />
-                </linearGradient>
-                <linearGradient id={sheenGradId} x1="0%" y1="0%" x2="0%" y2="100%">
-                  <stop offset="0%" stopColor="rgb(255 255 255 / 66%)" />
-                  <stop offset="55%" stopColor="rgb(255 255 255 / 14%)" />
-                  <stop offset="100%" stopColor="rgb(255 255 255 / 0%)" />
-                </linearGradient>
-              </defs>
-              <path d={wavePath} className="home-mobile-quick-nav-glow" />
-              <path
-                d={wavePath}
-                className="home-mobile-quick-nav-stroke"
-                stroke={`url(#${strokeGradId})`}
-              />
-              <path
-                d={wavePath}
-                className="home-mobile-quick-nav-sheen"
-                stroke={`url(#${sheenGradId})`}
-              />
-            </svg>
+            {hasOverflowItems && (
+              <div
+                id="home-mobile-quick-nav-more-panel"
+                className="home-mobile-quick-nav-more-panel"
+                data-open={mobileBarOpen && moreMenuOpen}
+                role="region"
+                aria-label={isFa ? 'سایر بخش‌های منوی سریع' : 'More quick links'}
+                aria-hidden={!(mobileBarOpen && moreMenuOpen)}
+              >
+                <div className="home-mobile-quick-nav-more-grid">
+                  {overflowItems.map((item, index) => {
+                    const active = isMobileHrefActive(item.href);
+                    const label = (isFa ? item.label_fa : item.label_en)?.trim() ?? '';
+                    const iconName = getMobileQuickNavIcon(item);
+                    return (
+                      <a
+                        key={item.id}
+                        href={item.href}
+                        tabIndex={mobileBarOpen && moreMenuOpen ? 0 : -1}
+                        className="home-mobile-quick-nav-more-item"
+                        data-active={active}
+                        aria-current={active ? 'page' : undefined}
+                        aria-label={label || item.href}
+                        style={{ animationDelay: `${index * 28}ms` }}
+                        onClick={(event) => navigateMobile(event, item.href)}
+                      >
+                        <span className="home-mobile-quick-nav-icon" data-icon={iconName}>
+                          <DynamicLucideIcon name={iconName} fallback="Compass" className="h-4 w-4" />
+                        </span>
+                        {label && <span className="home-mobile-quick-nav-more-title">{label}</span>}
+                      </a>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
 
             <div
-              className="home-mobile-quick-nav-glass"
-              style={{
-                clipPath: `url(#${clipId})`,
-                WebkitClipPath: `url(#${clipId})`,
-                ['--wave-crest-x' as string]: `${crestPercent}%`,
-              }}
-              aria-hidden="true"
-            />
-
-            <div
-              className="home-mobile-quick-nav-items"
-              style={{
-                gridTemplateColumns: `repeat(${hasOverflowItems ? 5 : barPrimaryItems.length}, minmax(0, 1fr))`,
-              }}
+              ref={waveBarRef}
+              className="home-mobile-quick-nav-bar"
+              role="navigation"
+              aria-label={isFa ? 'منوی سریع موبایل' : 'Mobile quick navigation'}
             >
-              {hasOverflowItems ? (
-                <>
-                  {renderMobileLink(barPrimaryItems[0])}
-                  {renderMobileLink(barPrimaryItems[1])}
-                  <button
-                    ref={(el) => {
-                      slotRefs.current.__more__ = el;
-                    }}
-                    type="button"
-                    className="home-mobile-quick-nav-item home-mobile-quick-nav-crest-btn rounded-full"
-                    data-crest={activeCrestKey === '__more__'}
-                    data-active={hasActiveOverflow || moreMenuOpen}
-                    aria-expanded={moreMenuOpen}
-                    aria-controls="home-mobile-quick-nav-more-panel"
-                    aria-label={moreMenuOpen
-                      ? (isFa ? 'بستن سایر بخش‌ها' : 'Close more links')
-                      : (isFa ? 'سایر بخش‌ها' : 'More links')}
-                    onClick={() => setMoreMenuOpen((open) => !open)}
+              <svg
+                className="home-mobile-quick-nav-svg"
+                viewBox={`0 0 ${barWidth} ${WAVE_VIEW_HEIGHT}`}
+                preserveAspectRatio="none"
+                aria-hidden="true"
+              >
+                <defs>
+                  <clipPath id={clipId} clipPathUnits="userSpaceOnUse">
+                    <path d={wavePath} />
+                  </clipPath>
+                  <linearGradient
+                    id={strokeGradId}
+                    gradientUnits="userSpaceOnUse"
+                    x1={animatedCrestX - 96}
+                    y1="0"
+                    x2={animatedCrestX + 96}
+                    y2="0"
                   >
-                    <span className="home-mobile-quick-nav-icon home-mobile-quick-nav-crest-icon" aria-hidden="true">
-                      <Plus className="h-4 w-4" strokeWidth={2.2} />
-                    </span>
-                    <span className="home-mobile-quick-nav-title">
-                      {isFa ? 'بیشتر' : 'More'}
-                    </span>
-                  </button>
-                  {renderMobileLink(barPrimaryItems[2])}
-                  {renderMobileLink(barPrimaryItems[3])}
-                </>
-              ) : (
-                barPrimaryItems.map((item) => renderMobileLink(item))
-              )}
+                    <stop offset="0%" stopColor="var(--quick-nav-wave-edge)" />
+                    <stop offset="28%" stopColor="var(--quick-nav-wave-mid)" />
+                    <stop offset="50%" stopColor="var(--quick-nav-wave-peak)" />
+                    <stop offset="72%" stopColor="var(--quick-nav-wave-mid)" />
+                    <stop offset="100%" stopColor="var(--quick-nav-wave-edge)" />
+                  </linearGradient>
+                  <linearGradient id={sheenGradId} x1="0%" y1="0%" x2="0%" y2="100%">
+                    <stop offset="0%" stopColor="rgb(255 255 255 / 66%)" />
+                    <stop offset="55%" stopColor="rgb(255 255 255 / 14%)" />
+                    <stop offset="100%" stopColor="rgb(255 255 255 / 0%)" />
+                  </linearGradient>
+                </defs>
+                <path d={wavePath} className="home-mobile-quick-nav-glow" />
+                <path
+                  d={wavePath}
+                  className="home-mobile-quick-nav-stroke"
+                  stroke={`url(#${strokeGradId})`}
+                />
+                <path
+                  d={wavePath}
+                  className="home-mobile-quick-nav-sheen"
+                  stroke={`url(#${sheenGradId})`}
+                />
+              </svg>
+
+              <div
+                className="home-mobile-quick-nav-glass"
+                style={{
+                  clipPath: `url(#${clipId})`,
+                  WebkitClipPath: `url(#${clipId})`,
+                  ['--wave-crest-x' as string]: `${crestPercent}%`,
+                }}
+                aria-hidden="true"
+              />
+
+              <div
+                className="home-mobile-quick-nav-items"
+                style={{
+                  gridTemplateColumns: `repeat(${hasOverflowItems ? 5 : barPrimaryItems.length}, minmax(0, 1fr))`,
+                }}
+              >
+                {hasOverflowItems ? (
+                  <>
+                    {renderMobileLink(barPrimaryItems[0])}
+                    {renderMobileLink(barPrimaryItems[1])}
+                    <button
+                      ref={(el) => {
+                        slotRefs.current.__more__ = el;
+                      }}
+                      type="button"
+                      tabIndex={mobileBarOpen ? 0 : -1}
+                      className="home-mobile-quick-nav-item home-mobile-quick-nav-crest-btn rounded-full"
+                      data-crest={activeCrestKey === '__more__'}
+                      data-active={hasActiveOverflow || moreMenuOpen}
+                      aria-expanded={moreMenuOpen}
+                      aria-controls="home-mobile-quick-nav-more-panel"
+                      aria-label={moreMenuOpen
+                        ? (isFa ? 'بستن سایر بخش‌ها' : 'Close more links')
+                        : (isFa ? 'سایر بخش‌ها' : 'More links')}
+                      onClick={() => {
+                        clearCollapseTimer();
+                        setMoreMenuOpen((open) => !open);
+                      }}
+                    >
+                      <span className="home-mobile-quick-nav-icon home-mobile-quick-nav-crest-icon" aria-hidden="true">
+                        <Plus className="h-4 w-4" strokeWidth={2.2} />
+                      </span>
+                      <span className="home-mobile-quick-nav-title">
+                        {isFa ? 'بیشتر' : 'More'}
+                      </span>
+                    </button>
+                    {renderMobileLink(barPrimaryItems[2])}
+                    {renderMobileLink(barPrimaryItems[3])}
+                  </>
+                ) : (
+                  barPrimaryItems.map((item) => renderMobileLink(item))
+                )}
+              </div>
             </div>
+
+            <button
+              type="button"
+              tabIndex={mobileBarOpen ? 0 : -1}
+              className="home-mobile-quick-nav-collapse rounded-full"
+              aria-label={isFa ? 'جمع کردن منوی سریع' : 'Collapse quick navigation'}
+              onClick={closeAllMobileMenus}
+            >
+              <ChevronDown className="h-3.5 w-3.5" strokeWidth={2.2} aria-hidden="true" />
+            </button>
           </div>
         </div>
       )}
