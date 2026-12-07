@@ -1,11 +1,35 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { ChevronDown, ChevronUp, Compass, Plus, Save, Smartphone, Trash2 } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { ChevronDown, ChevronUp, Compass, GripVertical, Plus, Save, Smartphone, Trash2 } from 'lucide-react';
 import { apiRequest } from '../../services/api.ts';
 import { useAppStore } from '../../store/useAppStore.ts';
 import type { Menu, MenuItem, MobileQuickNavItem } from '../../types/index.ts';
 import { DEFAULT_MOBILE_QUICK_NAV } from '../../utils/mobileQuickNav.ts';
 import { SearchableSelect, type SelectOption } from '../ui/SearchableSelect.tsx';
 import { DynamicLucideIcon, LUCIDE_ICON_REGISTRY } from '../ui/LucideIconMap.tsx';
+import { ConfirmDialog } from '../ui/ConfirmDialog.tsx';
+
+const menuItemAccents = [
+  {
+    border: 'border-sky-500',
+    header: 'border-sky-200 bg-sky-50/80 dark:border-sky-900 dark:bg-sky-950/30',
+    badge: 'bg-sky-100 text-sky-700 dark:bg-sky-900/70 dark:text-sky-300',
+  },
+  {
+    border: 'border-emerald-500',
+    header: 'border-emerald-200 bg-emerald-50/80 dark:border-emerald-900 dark:bg-emerald-950/30',
+    badge: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/70 dark:text-emerald-300',
+  },
+  {
+    border: 'border-amber-500',
+    header: 'border-amber-200 bg-amber-50/80 dark:border-amber-900 dark:bg-amber-950/30',
+    badge: 'bg-amber-100 text-amber-700 dark:bg-amber-900/70 dark:text-amber-300',
+  },
+  {
+    border: 'border-violet-500',
+    header: 'border-violet-200 bg-violet-50/80 dark:border-violet-900 dark:bg-violet-950/30',
+    badge: 'bg-violet-100 text-violet-700 dark:bg-violet-900/70 dark:text-violet-300',
+  },
+];
 
 const isInternalHref = (href: string): boolean => (
   href.startsWith('/') && !href.startsWith('//')
@@ -31,17 +55,35 @@ const addMenuLinks = (
 
 interface MobileQuickNavSettingsProps {
   menus: Menu[];
+  initialItems?: MobileQuickNavItem[];
 }
 
-export const MobileQuickNavSettings: React.FC<MobileQuickNavSettingsProps> = ({ menus }) => {
+export const MobileQuickNavSettings: React.FC<MobileQuickNavSettingsProps> = ({ menus, initialItems }) => {
   const { addToast, fetchBootstrap } = useAppStore();
-  const [items, setItems] = useState<MobileQuickNavItem[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [items, setItems] = useState<MobileQuickNavItem[]>(() => (
+    initialItems?.length
+      ? [...initialItems].sort((a, b) => a.sort_order - b.sort_order)
+      : []
+  ));
+  const [loading, setLoading] = useState(!initialItems?.length);
   const [loadError, setLoadError] = useState('');
   const [saving, setSaving] = useState(false);
   const [loadAttempt, setLoadAttempt] = useState(0);
+  const [expandedItems, setExpandedItems] = useState<Set<string>>(() => new Set());
+  const [deleteTarget, setDeleteTarget] = useState<string | null>(null);
+  const [draggedItemId, setDraggedItemId] = useState<string | null>(null);
+  const initialLoadComplete = useRef(Boolean(initialItems?.length));
 
   useEffect(() => {
+    if (initialItems?.length && !initialLoadComplete.current) {
+      setItems([...initialItems].sort((a, b) => a.sort_order - b.sort_order));
+      setLoading(false);
+      setLoadError('');
+      initialLoadComplete.current = true;
+      return;
+    }
+    if (initialLoadComplete.current) return;
+
     const controller = new AbortController();
     let active = true;
     setLoading(true);
@@ -56,6 +98,7 @@ export const MobileQuickNavSettings: React.FC<MobileQuickNavSettingsProps> = ({ 
           ? [...data].sort((a, b) => a.sort_order - b.sort_order)
           : DEFAULT_MOBILE_QUICK_NAV.map((item) => ({ ...item }));
         setItems(savedItems);
+        initialLoadComplete.current = true;
       })
       .catch((error: unknown) => {
         if (!active) return;
@@ -71,7 +114,7 @@ export const MobileQuickNavSettings: React.FC<MobileQuickNavSettingsProps> = ({ 
       active = false;
       controller.abort();
     };
-  }, [addToast, loadAttempt]);
+  }, [addToast, initialItems, loadAttempt]);
 
   const linkOptions = useMemo(() => {
     const optionsByHref = new Map<string, SelectOption>();
@@ -90,14 +133,47 @@ export const MobileQuickNavSettings: React.FC<MobileQuickNavSettingsProps> = ({ 
     )));
   };
 
-  const moveItem = (index: number, offset: -1 | 1) => {
+  const reorderItems = (fromIndex: number, toIndex: number) => {
     setItems((current) => {
-      const targetIndex = index + offset;
-      if (targetIndex < 0 || targetIndex >= current.length) return current;
+      if (fromIndex < 0 || fromIndex >= current.length || toIndex < 0 || toIndex >= current.length) {
+        return current;
+      }
       const next = [...current];
-      [next[index], next[targetIndex]] = [next[targetIndex], next[index]];
+      const [moved] = next.splice(fromIndex, 1);
+      if (!moved) return current;
+      next.splice(toIndex, 0, moved);
+      return next.map((item, index) => ({ ...item, sort_order: index }));
+    });
+  };
+
+  const moveItem = (index: number, offset: -1 | 1) => reorderItems(index, index + offset);
+
+  const toggleItemCollapsed = (itemId: string) => {
+    setExpandedItems((current) => {
+      const next = new Set(current);
+      if (next.has(itemId)) next.delete(itemId);
+      else next.add(itemId);
       return next;
     });
+  };
+
+  const dropItem = (event: React.DragEvent<HTMLElement>, targetIndex: number) => {
+    event.preventDefault();
+    event.stopPropagation();
+    const sourceIndex = items.findIndex((item) => item.id === draggedItemId);
+    if (sourceIndex >= 0 && sourceIndex !== targetIndex) reorderItems(sourceIndex, targetIndex);
+    setDraggedItemId(null);
+  };
+
+  const confirmDelete = () => {
+    if (!deleteTarget) return;
+    setItems((current) => current.filter((item) => item.id !== deleteTarget));
+    setExpandedItems((current) => {
+      const next = new Set(current);
+      next.delete(deleteTarget);
+      return next;
+    });
+    setDeleteTarget(null);
   };
 
   const saveItems = async () => {
@@ -109,6 +185,7 @@ export const MobileQuickNavSettings: React.FC<MobileQuickNavSettingsProps> = ({ 
         body: JSON.stringify({ items: orderedItems }),
       });
       setItems(response.data);
+      initialLoadComplete.current = true;
       await fetchBootstrap();
       addToast('success', 'تنظیمات منوی فوری موبایل ذخیره شد.');
     } catch (error) {
@@ -120,10 +197,11 @@ export const MobileQuickNavSettings: React.FC<MobileQuickNavSettingsProps> = ({ 
 
   const addItem = () => {
     if (items.length >= 12) return;
+    const itemId = `item-${Date.now()}`;
     setItems((current) => [
       ...current,
       {
-        id: `item-${Date.now()}`,
+        id: itemId,
         label_fa: '',
         label_en: '',
         icon: 'Compass',
@@ -132,6 +210,7 @@ export const MobileQuickNavSettings: React.FC<MobileQuickNavSettingsProps> = ({ 
         sort_order: current.length,
       },
     ]);
+    setExpandedItems((current) => new Set(current).add(itemId));
   };
 
   if (loading) {
@@ -204,6 +283,8 @@ export const MobileQuickNavSettings: React.FC<MobileQuickNavSettingsProps> = ({ 
 
       <div className="space-y-3">
         {items.map((item, index) => {
+          const accent = menuItemAccents[index % menuItemAccents.length];
+          const isCollapsed = !expandedItems.has(item.id);
           const activePosition = item.is_active
             ? items.slice(0, index + 1).filter((entry) => entry.is_active).length - 1
             : -1;
@@ -220,52 +301,58 @@ export const MobileQuickNavSettings: React.FC<MobileQuickNavSettingsProps> = ({ 
           return (
             <article
               key={item.id}
-              className={`overflow-hidden rounded-2xl border ${
-                item.is_active
-                  ? isMoreItem
-                    ? 'border-violet-200 dark:border-violet-900'
-                    : 'border-sky-200 dark:border-sky-900'
-                  : 'border-(--theme-border) opacity-70'
-              } bg-(--theme-surface)`}
+              onDragOver={(event) => {
+                if (draggedItemId && draggedItemId !== item.id) event.preventDefault();
+              }}
+              onDrop={(event) => dropItem(event, index)}
+              className={`overflow-hidden rounded-2xl border border-(--theme-card-border) border-s-4 ${accent.border} bg-(--theme-card-surface) shadow-(--theme-card-shadow) transition-opacity ${
+                draggedItemId === item.id ? 'opacity-50' : ''
+              } ${item.is_active ? '' : 'opacity-70'}`}
             >
-              <div className="flex flex-wrap items-center gap-3 p-3 sm:p-4">
-                <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl ${
-                  isMoreItem ? 'bg-violet-100 text-violet-700 dark:bg-violet-950/50 dark:text-violet-300' : 'bg-sky-100 text-sky-700 dark:bg-sky-950/50 dark:text-sky-300'
-                }`}>
-                  <DynamicLucideIcon name={item.icon} fallback="Compass" className="h-5 w-5" />
-                </span>
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h3 className="truncate text-sm font-bold text-(--theme-text)">{itemLabel}</h3>
-                    <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
-                      !item.is_active
-                        ? 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'
-                        : isMoreItem
-                          ? 'bg-violet-100 text-violet-700 dark:bg-violet-950/50 dark:text-violet-300'
-                          : 'bg-sky-100 text-sky-700 dark:bg-sky-950/50 dark:text-sky-300'
-                    }`}>
-                      {!item.is_active ? 'غیرفعال' : isMoreItem ? 'داخل «بیشتر»' : 'نوار اصلی'}
-                    </span>
-                  </div>
-                  <p dir="ltr" className="mt-1 truncate text-xs text-(--theme-text-muted)">{item.href}</p>
-                </div>
-                <label className="inline-flex items-center gap-2 text-xs font-medium text-(--theme-text)">
-                  <input
-                    type="checkbox"
-                    checked={item.is_active}
-                    disabled={item.is_active && activeCount <= 1}
-                    onChange={(event) => updateItem(index, { is_active: event.target.checked })}
-                    className="h-4 w-4 accent-(--theme-primary)"
-                    aria-label={`فعال بودن ${itemLabel}`}
-                  />
-                  فعال
-                </label>
-                <div className="flex items-center gap-1">
+              <div className={`flex flex-wrap items-center border-b ${accent.header}`}>
+                <button
+                  type="button"
+                  aria-label={`${isCollapsed ? 'بازکردن' : 'بستن'} ${itemLabel}`}
+                  aria-expanded={!isCollapsed}
+                  onClick={() => toggleItemCollapsed(item.id)}
+                  className="flex min-w-0 flex-1 items-center gap-3 px-3 py-3 text-start sm:px-5"
+                >
+                  <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg text-xs font-extrabold ${accent.badge}`}>
+                    {String(index + 1).padStart(2, '0')}
+                  </span>
+                  <DynamicLucideIcon name={item.icon} fallback="Compass" className="h-4 w-4 shrink-0 text-(--theme-primary-ink)" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-xs font-bold text-(--theme-text)">{itemLabel}</span>
+                    <span dir="ltr" className="mt-0.5 block truncate text-[10px] font-normal text-(--theme-text-muted)">{item.href}</span>
+                  </span>
+                  <span className={`hidden shrink-0 rounded-full px-2 py-1 text-[10px] font-semibold sm:inline-flex ${
+                    !item.is_active
+                      ? 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'
+                      : isMoreItem
+                        ? 'bg-violet-100 text-violet-700 dark:bg-violet-950/50 dark:text-violet-300'
+                        : 'bg-sky-100 text-sky-700 dark:bg-sky-950/50 dark:text-sky-300'
+                  }`}>
+                    {!item.is_active ? 'غیرفعال' : isMoreItem ? 'داخل «بیشتر»' : 'نوار اصلی'}
+                  </span>
+                  <ChevronDown className={`h-4 w-4 shrink-0 text-(--theme-text-muted) transition-transform duration-200 ${isCollapsed ? '-rotate-90' : ''}`} />
+                </button>
+                <div className="flex shrink-0 items-center gap-0.5 pe-2 sm:gap-1 sm:pe-3">
+                  <label className="inline-flex items-center gap-1.5 px-1 text-[10px] font-medium text-(--theme-text-muted) sm:px-2 sm:text-xs">
+                    <input
+                      type="checkbox"
+                      checked={item.is_active}
+                      disabled={item.is_active && activeCount <= 1}
+                      onChange={(event) => updateItem(index, { is_active: event.target.checked })}
+                      className="h-4 w-4 accent-(--theme-primary)"
+                      aria-label={`فعال بودن ${itemLabel}`}
+                    />
+                    فعال
+                  </label>
                   <button
                     type="button"
                     disabled={index === 0}
                     onClick={() => moveItem(index, -1)}
-                    className="rounded-lg p-2 text-(--theme-text-muted) transition hover:bg-(--theme-surface-muted) disabled:opacity-30"
+                    className="rounded-lg p-1.5 text-(--theme-text-muted) transition hover:bg-(--theme-surface-muted) disabled:opacity-30 sm:p-2"
                     aria-label={`بالا بردن ${itemLabel}`}
                   >
                     <ChevronUp className="h-4 w-4" />
@@ -274,16 +361,31 @@ export const MobileQuickNavSettings: React.FC<MobileQuickNavSettingsProps> = ({ 
                     type="button"
                     disabled={index === items.length - 1}
                     onClick={() => moveItem(index, 1)}
-                    className="rounded-lg p-2 text-(--theme-text-muted) transition hover:bg-(--theme-surface-muted) disabled:opacity-30"
+                    className="rounded-lg p-1.5 text-(--theme-text-muted) transition hover:bg-(--theme-surface-muted) disabled:opacity-30 sm:p-2"
                     aria-label={`پایین آوردن ${itemLabel}`}
                   >
                     <ChevronDown className="h-4 w-4" />
                   </button>
                   <button
                     type="button"
+                    draggable
+                    aria-label={`جابجایی ${itemLabel}`}
+                    title="برای تغییر ترتیب بکشید"
+                    onDragStart={(event) => {
+                      event.dataTransfer.effectAllowed = 'move';
+                      event.dataTransfer.setData('text/plain', item.id);
+                      setDraggedItemId(item.id);
+                    }}
+                    onDragEnd={() => setDraggedItemId(null)}
+                    className="hidden cursor-grab rounded-lg p-2 text-(--theme-text-muted) transition hover:bg-(--theme-surface-muted) active:cursor-grabbing sm:inline-flex"
+                  >
+                    <GripVertical className="h-4 w-4" />
+                  </button>
+                  <button
+                    type="button"
                     disabled={items.length <= 1 || (item.is_active && activeCount <= 1)}
-                    onClick={() => setItems((current) => current.filter((_, itemIndex) => itemIndex !== index))}
-                    className="rounded-lg p-2 text-red-600 transition hover:bg-red-50 disabled:opacity-30 dark:text-red-400 dark:hover:bg-red-950/30"
+                    onClick={() => setDeleteTarget(item.id)}
+                    className="rounded-lg p-1.5 text-red-600 transition hover:bg-red-50 disabled:opacity-30 dark:text-red-400 dark:hover:bg-red-950/30 sm:p-2"
                     aria-label={`حذف ${itemLabel}`}
                   >
                     <Trash2 className="h-4 w-4" />
@@ -291,7 +393,7 @@ export const MobileQuickNavSettings: React.FC<MobileQuickNavSettingsProps> = ({ 
                 </div>
               </div>
 
-              <div className="grid gap-3 border-t border-(--theme-border) bg-(--theme-surface-muted)/50 p-3 sm:grid-cols-2 sm:p-4">
+              <div hidden={isCollapsed} className={isCollapsed ? 'hidden' : 'grid gap-3 bg-(--theme-surface-muted)/50 p-3 sm:grid-cols-2 sm:p-5'}>
                 <label className="space-y-1 text-xs font-medium text-(--theme-text)">
                   <span className="block">نام فارسی <span className="font-normal text-(--theme-text-muted)">اختیاری</span></span>
                   <input
@@ -319,10 +421,13 @@ export const MobileQuickNavSettings: React.FC<MobileQuickNavSettingsProps> = ({ 
                     ariaLabel={`آیکن ${itemLabel}`}
                     value={item.icon}
                     onChange={(icon) => updateItem(index, { icon })}
-                    options={Object.entries(LUCIDE_ICON_REGISTRY).map(([name, entry]) => ({
-                      value: name,
-                      label: entry.label,
-                    }))}
+                    options={[
+                      ...(!LUCIDE_ICON_REGISTRY[item.icon] ? [{ value: item.icon, label: `آیکن فعلی (${item.icon})` }] : []),
+                      ...Object.entries(LUCIDE_ICON_REGISTRY).map(([name, entry]) => ({
+                        value: name,
+                        label: entry.label,
+                      })),
+                    ]}
                     compact
                     portal
                     startAdornment={<DynamicLucideIcon name={item.icon} fallback="Compass" className="h-4 w-4" />}
@@ -346,6 +451,13 @@ export const MobileQuickNavSettings: React.FC<MobileQuickNavSettingsProps> = ({ 
           );
         })}
       </div>
+
+      <ConfirmDialog
+        open={deleteTarget !== null}
+        onClose={() => setDeleteTarget(null)}
+        onConfirm={confirmDelete}
+        message="این آیتم از منوی فوری موبایل حذف می‌شود. ادامه می‌دهید؟"
+      />
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-xs text-(--theme-text-muted)">حداکثر ۱۲ آیتم قابل تعریف است؛ دست‌کم یک آیتم باید فعال بماند.</p>

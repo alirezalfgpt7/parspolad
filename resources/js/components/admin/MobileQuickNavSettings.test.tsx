@@ -72,6 +72,9 @@ describe('MobileQuickNavSettings', () => {
   it('uses selectable links from the site menus and saves blank names with overflow items', async () => {
     render(<MobileQuickNavSettings menus={menu} />);
 
+    const expandHome = await screen.findByRole('button', { name: 'بازکردن خانه' });
+    expect(expandHome.getAttribute('aria-expanded')).toBe('false');
+    fireEvent.click(expandHome);
     await screen.findByRole('combobox', { name: 'لینک خانه' });
     expect(screen.getAllByText('داخل «بیشتر»')).toHaveLength(2);
 
@@ -100,5 +103,25 @@ describe('MobileQuickNavSettings', () => {
       expect(body.items[5].sort_order).toBe(5);
     });
     expect(mocks.fetchBootstrap).toHaveBeenCalledOnce();
+  });
+
+  it('reorders collapsed menu cards by dragging and saves the ordered positions', async () => {
+    render(<MobileQuickNavSettings menus={menu} />);
+
+    const source = await screen.findByRole('button', { name: 'جابجایی خانه' });
+    const target = screen.getByRole('button', { name: 'جابجایی پروژه‌ها' });
+    const dataTransfer = { effectAllowed: '', setData: vi.fn() };
+    fireEvent.dragStart(source, { dataTransfer });
+    fireEvent.dragOver(target, { dataTransfer });
+    fireEvent.drop(target, { dataTransfer });
+    fireEvent.click(screen.getByRole('button', { name: 'ذخیره منوی فوری' }));
+
+    await waitFor(() => {
+      const saveCall = mocks.apiRequest.mock.calls.find(([, options]) => options?.method === 'PUT');
+      expect(saveCall).toBeDefined();
+      const body = JSON.parse(String(saveCall?.[1]?.body)) as { items: MobileQuickNavItem[] };
+      expect(body.items.slice(0, 2).map((item) => [item.id, item.sort_order]))
+        .toEqual([['projects', 0], ['home', 1]]);
+    });
   });
 });

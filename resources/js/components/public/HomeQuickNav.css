@@ -320,6 +320,11 @@
     z-index: 65;
   }
 
+  .home-quick-nav[dir="ltr"] {
+    right: auto;
+    left: 50%;
+  }
+
   :is(:root[data-color-mode="dark"], .dark) .home-quick-nav {
     --quick-nav-wave-edge: color-mix(in srgb, var(--theme-primary) 54%, white 40%);
     --quick-nav-wave-mid: color-mix(in srgb, var(--theme-accent) 52%, white 42%);

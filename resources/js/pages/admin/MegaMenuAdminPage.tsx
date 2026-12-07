@@ -48,7 +48,7 @@ const reorderItems = (items: MenuItem[], fromIndex: number, toIndex: number): Me
 };
 
 export const MegaMenuAdminPage: React.FC = () => {
-  const { fetchBootstrap, addToast } = useAppStore();
+  const { fetchBootstrap, addToast, bootstrap } = useAppStore();
   const [activeTab, setActiveTab] = useState<'mega_menu' | 'mobile_quick_nav'>('mega_menu');
   const [menus, setMenus] = useState<Menu[]>([]);
   const [selectedMenuId, setSelectedMenuId] = useState<number>(1);
@@ -268,10 +268,11 @@ export const MegaMenuAdminPage: React.FC = () => {
         ]}
       />
 
-      {activeTab === 'mobile_quick_nav' ? (
-        <MobileQuickNavSettings menus={menus} />
-      ) : (
-        <>
+      <div hidden={activeTab !== 'mobile_quick_nav'}>
+        <MobileQuickNavSettings menus={menus} initialItems={bootstrap?.site?.mobile_quick_nav} />
+      </div>
+
+      <div hidden={activeTab !== 'mega_menu'}>
       <AnimatedTabsEffect
         ariaLabel="انتخاب منوی اصلی"
         activeId={String(selectedMenuId)}
@@ -516,8 +517,7 @@ export const MegaMenuAdminPage: React.FC = () => {
           })}
         </div>
       )}
-        </>
-      )}
+      </div>
     </div>
   );
 };

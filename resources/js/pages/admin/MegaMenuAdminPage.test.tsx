@@ -6,6 +6,7 @@ const mocks = vi.hoisted(() => ({
   addToast: vi.fn(),
   fetchBootstrap: vi.fn(),
   apiRequest: vi.fn(),
+  bootstrap: null as unknown,
 }));
 
 vi.mock('../../services/api.ts', () => ({
@@ -23,6 +24,7 @@ describe('MegaMenuAdminPage', () => {
 
   beforeEach(() => {
     mocks.apiRequest.mockClear();
+    mocks.bootstrap = null;
     mocks.apiRequest.mockImplementation((path: string) => Promise.resolve(path === '/admin/menus'
       ? {
           data: [{
@@ -133,8 +135,35 @@ describe('MegaMenuAdminPage', () => {
 
     fireEvent.click(await screen.findByRole('tab', { name: 'منوی فوری موبایل' }));
 
+    fireEvent.click(await screen.findByRole('button', { name: 'بازکردن خانه' }));
     expect(await screen.findByRole('combobox', { name: 'لینک خانه' })).toBeTruthy();
-    expect(mocks.apiRequest).toHaveBeenCalledWith('/admin/mobile-quick-nav', expect.any(Object));
+
+    fireEvent.click(screen.getByRole('tab', { name: 'مگا منوی سایت' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'منوی فوری موبایل' }));
+    expect(await screen.findByRole('combobox', { name: 'لینک خانه' })).toBeTruthy();
+    expect(mocks.apiRequest.mock.calls.filter(([path]) => path === '/admin/mobile-quick-nav')).toHaveLength(1);
+  });
+
+  it('uses the already-loaded bootstrap settings without a delayed request and keeps edits across tabs', async () => {
+    mocks.bootstrap = {
+      site: {
+        mobile_quick_nav: [
+          { id: 'home', label_fa: 'خانه', label_en: 'Home', icon: 'Home', href: '/', is_active: true, sort_order: 0 },
+        ],
+      },
+    };
+    render(<MegaMenuAdminPage />);
+
+    fireEvent.click(await screen.findByRole('tab', { name: 'منوی فوری موبایل' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'بازکردن خانه' }));
+    const englishName = screen.getByRole('textbox', { name: /English name/ });
+    fireEvent.change(englishName, { target: { value: 'Start' } });
+
+    fireEvent.click(screen.getByRole('tab', { name: 'مگا منوی سایت' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'منوی فوری موبایل' }));
+
+    expect((screen.getByRole('textbox', { name: /English name/ }) as HTMLInputElement).value).toBe('Start');
+    expect(mocks.apiRequest.mock.calls.filter(([path]) => path === '/admin/mobile-quick-nav')).toHaveLength(0);
   });
 
   it('reorders submenu items by dragging within their parent menu item', async () => {
