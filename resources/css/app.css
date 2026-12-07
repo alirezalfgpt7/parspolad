@@ -679,6 +679,17 @@ body {
   overflow-x: hidden;
 }
 
+@media (max-width: 1023px) {
+  .public-layout {
+    padding-bottom: calc(78px + env(safe-area-inset-bottom));
+  }
+
+  .admin-shell,
+  .public-layout {
+    min-height: 100dvh;
+  }
+}
+
 h1, h2, h3, .font-heading {
   font-family: var(--font-heading, var(--font-active, "Vazirmatn", sans-serif));
 }

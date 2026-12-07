@@ -399,14 +399,14 @@ export const DashboardPage: React.FC = () => {
           </div>
         </div>
       </Modal>
-      {visibleWidgets.summary && <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5 tabular-nums">
+      {visibleWidgets.summary && <div className="grid grid-cols-2 gap-2 sm:gap-4 lg:grid-cols-3 2xl:grid-cols-5 tabular-nums">
         {cards.map((c) => {
           const Icon = c.icon;
           return (
             <Link
               key={c.label}
               to={c.to}
-              className={`group relative flex min-h-28 items-center justify-between overflow-hidden rounded-2xl border border-(--theme-card-border) bg-(--theme-card-surface) bg-gradient-to-br p-5 shadow-(--theme-card-shadow) transition-all duration-300 motion-safe:hover:-translate-y-1 motion-safe:hover:shadow-lg motion-safe:focus-visible:-translate-y-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--theme-primary) ${cardColors[c.color]}`}
+              className={`group relative flex min-h-24 items-center justify-between overflow-hidden rounded-2xl border border-(--theme-card-border) bg-(--theme-card-surface) bg-gradient-to-br p-3 shadow-(--theme-card-shadow) transition-all duration-300 motion-safe:hover:-translate-y-1 motion-safe:hover:shadow-lg motion-safe:focus-visible:-translate-y-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--theme-primary) sm:min-h-28 sm:p-5 ${cardColors[c.color]}`}
             >
               <span className="pointer-events-none absolute -end-8 -top-8 h-24 w-24 rounded-full bg-current opacity-[0.035] transition-transform duration-500 motion-safe:group-hover:scale-150" />
               <div className="relative">

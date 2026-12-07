@@ -8,13 +8,16 @@ interface BeforeInstallPromptEvent extends Event {
 export function usePWAInstall() {
   const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [isInstalled, setIsInstalled] = useState(false);
+  const [isPWA, setIsPWA] = useState(false);
   const [isIOS, setIsIOS] = useState(false);
 
   useEffect(() => {
-    const isStandalone =
+    const installed =
       window.matchMedia('(display-mode: standalone)').matches ||
+      window.matchMedia('(display-mode: fullscreen)').matches ||
       (window.navigator as unknown as { standalone?: boolean }).standalone === true;
-    setIsInstalled(isStandalone);
+    setIsInstalled(installed);
+    setIsPWA(installed);
 
     const ua = window.navigator.userAgent.toLowerCase();
     setIsIOS(/iphone|ipad|ipod/.test(ua));
@@ -48,5 +51,15 @@ export function usePWAInstall() {
     return false;
   };
 
-  return { isInstallable: Boolean(deferredPrompt), isInstalled, isIOS, install };
+  const exitApp = () => {
+    if (!isPWA) return false;
+    try {
+      window.close();
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
+  return { isInstallable: Boolean(deferredPrompt), isInstalled, isPWA, isIOS, install, exitApp };
 }

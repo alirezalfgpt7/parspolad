@@ -86,6 +86,13 @@ class BootstrapService
             $result[$row->group][$row->key] = json_last_error() === JSON_ERROR_NONE ? $decoded : $row->value;
         }
         $result['site']['allow_registration'] ??= false;
+        $result['site']['mobile_quick_nav'] ??= [
+            ['id' => 'home', 'label_fa' => 'خانه', 'label_en' => 'Home', 'icon' => 'House', 'href' => '/', 'is_active' => true, 'sort_order' => 0],
+            ['id' => 'projects', 'label_fa' => 'پروژه‌ها', 'label_en' => 'Projects', 'icon' => 'BriefcaseBusiness', 'href' => '/projects', 'is_active' => true, 'sort_order' => 1],
+            ['id' => 'products', 'label_fa' => 'تجهیزات', 'label_en' => 'Equipment', 'icon' => 'Boxes', 'href' => '/machinery', 'is_active' => true, 'sort_order' => 2],
+            ['id' => 'organization', 'label_fa' => 'ساختار', 'label_en' => 'Organization', 'icon' => 'Building2', 'href' => '/org-chart', 'is_active' => true, 'sort_order' => 3],
+            ['id' => 'contact', 'label_fa' => 'تماس', 'label_en' => 'Contact', 'icon' => 'Phone', 'href' => '/contact', 'is_active' => true, 'sort_order' => 4],
+        ];
         $result['preloader'] = app(PrivateDownloadUrl::class)->resolvePreloaderMediaSettings($result['preloader'] ?? []);
 
         return $result;

@@ -28,6 +28,7 @@ describe('AdminTopbar', () => {
           dockOpposite={false}
           onToggleDock={vi.fn()}
           onLogout={onLogout}
+          onBack={vi.fn()}
         />
       </MemoryRouter>,
     );

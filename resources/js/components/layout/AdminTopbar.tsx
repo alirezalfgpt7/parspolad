@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowLeftRight, Bell, Globe, Home, LayoutDashboard, LogOut, Moon, MoreHorizontal, Sun, UserCircle } from 'lucide-react';
+import { ArrowLeft, ArrowLeftRight, ArrowRight, Bell, Globe, Home, LayoutDashboard, LogOut, Moon, MoreHorizontal, Sun, UserCircle } from 'lucide-react';
 import type { ColorMode, Language, User } from '../../types/index.ts';
 import { useAppStore } from '../../store/useAppStore.ts';
 import { ZeroBrokenImage } from '../ui/ZeroBrokenImage.tsx';
@@ -20,6 +20,7 @@ interface AdminTopbarProps {
   dockOpposite: boolean;
   onToggleDock: () => void;
   onLogout: () => void;
+  onBack: () => void;
 }
 
 const getRoleLabel = (role: string | undefined, language: Language): string => {
@@ -49,6 +50,7 @@ export const AdminTopbar: React.FC<AdminTopbarProps> = ({
   dockOpposite,
   onToggleDock,
   onLogout,
+  onBack,
 }) => {
   const previewMode = useAppStore((state) => state.previewMode);
   const effectiveColorMode = previewMode || colorMode;
@@ -321,6 +323,15 @@ export const AdminTopbar: React.FC<AdminTopbarProps> = ({
             </button>
           </div>
         )}
+        <button
+          type="button"
+          onClick={onBack}
+          className="admin-topbar-control inline-flex h-9 w-9 items-center justify-center rounded-lg p-0"
+          aria-label={language === 'fa' ? 'بازگشت به صفحه قبل' : 'Go back'}
+          title={language === 'fa' ? 'بازگشت' : 'Back'}
+        >
+          {language === 'fa' ? <ArrowRight className="h-4 w-4" /> : <ArrowLeft className="h-4 w-4" />}
+        </button>
       </div>
     </header>
   );

@@ -9,6 +9,7 @@ import { FileUploader } from '../../components/ui/FileUploader.tsx';
 import { Modal } from '../../components/ui/Modal.tsx';
 import { SearchableSelect } from '../../components/ui/SearchableSelect.tsx';
 import { AdminPageHeader } from '../../components/admin/AdminPageHeader.tsx';
+import { AnimatedTabsEffect } from '../../components/effects/index.ts';
 
 interface DepartmentForm {
   parent_id: string;
@@ -114,6 +115,7 @@ export const OrganizationAdminPage: React.FC = () => {
   const [departmentForm, setDepartmentForm] = useState<DepartmentForm>(emptyDepartment);
   const [memberForm, setMemberForm] = useState<TeamForm>(emptyMember);
   const [pendingDelete, setPendingDelete] = useState<PendingDelete>(null);
+  const [organizationTab, setOrganizationTab] = useState<'structure' | 'team'>('structure');
   const [deleting, setDeleting] = useState(false);
   const [saving, setSaving] = useState(false);
   const ceoDepartment = departments.find((department) => department.source_key === 'source-chart-ceo');
@@ -470,6 +472,17 @@ export const OrganizationAdminPage: React.FC = () => {
         }
       />
 
+      <AnimatedTabsEffect
+        ariaLabel="بخش‌های ساختار سازمانی"
+        activeId={organizationTab}
+        onChange={(next) => setOrganizationTab(next as 'structure' | 'team')}
+        items={[
+          { id: 'structure', label: 'ساختار', description: 'واحدهای سازمانی', icon: <Building2 className="h-4 w-4" /> },
+          { id: 'team', label: 'مدیران و کارکنان', description: 'پروفایل و انتساب اعضا', icon: <Users className="h-4 w-4" /> },
+        ]}
+      />
+
+      {organizationTab === 'structure' && (
       <section className="space-y-3">
         {loading ? (
           <p className="rounded-xl border border-(--theme-border) bg-(--theme-surface-muted) p-4 text-sm text-(--theme-text-muted)" role="status">
@@ -560,7 +573,9 @@ export const OrganizationAdminPage: React.FC = () => {
           </div>
         )}
       </section>
+      )}
 
+      {organizationTab === 'team' && (
       <section className="space-y-4 rounded-2xl border border-(--theme-card-border) bg-(--theme-card-surface) p-5 shadow-(--theme-card-shadow)">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
@@ -634,6 +649,7 @@ export const OrganizationAdminPage: React.FC = () => {
           </div>
         )}
       </section>
+      )}
 
       <TabbedFormModal
         open={departmentModalOpen}

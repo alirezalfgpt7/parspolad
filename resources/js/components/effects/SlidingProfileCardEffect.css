@@ -83,6 +83,22 @@
   transition-delay: 120ms;
 }
 
+@media (max-width: 640px) {
+  .effect-sliding-profile-card {
+    width: 100%;
+    min-width: 0;
+    min-height: 240px;
+  }
+
+  .effect-sliding-profile-content {
+    min-width: 0;
+  }
+
+  .effect-sliding-profile-content > * {
+    min-width: 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .effect-sliding-profile-body,
   .effect-sliding-profile-viewbar,

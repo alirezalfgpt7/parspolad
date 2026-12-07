@@ -795,6 +795,16 @@ export interface SocialLinkSetting {
   hover_color?: string;
 }
 
+export interface MobileQuickNavItem {
+  id: string;
+  label_fa: string;
+  label_en: string;
+  icon: string;
+  href: string;
+  is_active: boolean;
+  sort_order: number;
+}
+
 export interface SiteSettings {
   company: {
     name_fa: string;
@@ -872,6 +882,7 @@ export interface SiteSettings {
     info_bar_phone_icon_color?: string;
     info_bar_phone_hover_color?: string;
     social_links?: SocialLinkSetting[];
+    mobile_quick_nav?: MobileQuickNavItem[];
   };
   login?: Partial<LoginPageSettings>;
   logos?: Partial<BrandLogosSettings>;

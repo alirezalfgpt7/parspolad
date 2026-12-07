@@ -1,6 +1,7 @@
 import React, { useEffect, useLayoutEffect, useState } from 'react';
 import { Boxes, BriefcaseBusiness, Cog, Factory, Gauge, Handshake, House, Newspaper } from 'lucide-react';
 import { useAppStore } from '../../store/useAppStore.ts';
+import { DynamicLucideIcon } from '../ui/LucideIconMap.tsx';
 import './HomeQuickNav.css';
 
 interface QuickNavItem {
@@ -63,8 +64,35 @@ const items: QuickNavItem[] = [
 
 export const HomeQuickNav: React.FC = () => {
   const language = useAppStore((state) => state.language);
+  const bootstrap = useAppStore((state) => state.bootstrap);
   const isFa = language === 'fa';
   const [activeId, setActiveId] = useState(items[0].id);
+  const mobileItems = bootstrap?.site?.mobile_quick_nav
+    ?.filter((item) => item.is_active)
+    .sort((a, b) => (a.sort_order - b.sort_order) || a.id.localeCompare(b.id))
+    .slice(0, 8);
+
+  const navigateMobile = (event: React.MouseEvent<HTMLAnchorElement>, href: string) => {
+    event.preventDefault();
+    if (href.startsWith('/#')) {
+      const hash = href.slice(1);
+      window.history.pushState(null, '', hash);
+      window.dispatchEvent(new PopStateEvent('popstate'));
+      window.requestAnimationFrame(() => {
+        const sectionId = href.split('#')[1];
+        const section = sectionId ? document.getElementById(sectionId) : null;
+        if (section) section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+      return;
+    }
+    if (href.startsWith('#')) {
+      const section = document.getElementById(href.slice(1));
+      if (section) section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      return;
+    }
+    window.history.pushState(null, '', href);
+    window.dispatchEvent(new PopStateEvent('popstate'));
+  };
   const scrollToSection = (section: HTMLElement) => {
     const headerHeight = document
       .querySelector<HTMLElement>('.public-header-shell')
@@ -145,6 +173,35 @@ export const HomeQuickNav: React.FC = () => {
       dir={isFa ? 'rtl' : 'ltr'}
       aria-label={isFa ? 'ناوبری بخش‌های صفحه اصلی' : 'Homepage section navigation'}
     >
+      {mobileItems && mobileItems.length > 0 && (
+        <div
+          className="home-mobile-quick-nav-list"
+          role="navigation"
+          aria-label={isFa ? 'منوی سریع موبایل' : 'Mobile quick navigation'}
+          style={{ gridTemplateColumns: `repeat(${mobileItems.length}, minmax(0, 1fr))` }}
+        >
+          {mobileItems.map((item) => {
+            const active = item.href === '/'
+              ? window.location.pathname === '/'
+              : item.href.startsWith('/') && window.location.pathname.startsWith(item.href);
+            return (
+              <a
+                key={item.id}
+                href={item.href}
+                className="home-mobile-quick-nav-tab"
+                data-active={active}
+                aria-current={active ? 'page' : undefined}
+                onClick={(event) => navigateMobile(event, item.href)}
+              >
+                <span className="home-mobile-quick-nav-icon">
+                  <DynamicLucideIcon name={item.icon} fallback="Circle" className="h-5 w-5" />
+                </span>
+                <span className="home-mobile-quick-nav-title">{isFa ? item.label_fa : item.label_en}</span>
+              </a>
+            );
+          })}
+        </div>
+      )}
       <div className="home-quick-nav-list">
         {items.map((item, index) => {
           const active = activeId === item.id;

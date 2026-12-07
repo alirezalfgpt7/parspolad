@@ -1,9 +1,10 @@
 import React from 'react';
-import { Globe, Moon, Search, Sun } from 'lucide-react';
+import { Globe, LogOut, Moon, Search, Sun } from 'lucide-react';
 import { useAppStore } from '../../store/useAppStore.ts';
 import { ExpandingSearchEffect } from '../effects/index.ts';
 import { DynamicLucideIcon } from '../ui/LucideIconMap.tsx';
 import { PersianClockBadge } from '../common/PersianClockBadge.tsx';
+import { usePWAInstall } from '../../hooks/usePWAInstall.ts';
 import { PublicSocialLinks } from '../common/PublicSocialLinks.tsx';
 import {
   DEFAULT_INFO_BAR_ICON_COLOR,
@@ -29,6 +30,7 @@ function getIconColorStyle(
 
 export const PublicInfoBar: React.FC = () => {
   const { bootstrap, language, colorMode, previewMode, toggleColorMode, setLanguage, setSearchOpen } = useAppStore();
+  const { isPWA, exitApp } = usePWAInstall();
   const effectiveColorMode = previewMode || colorMode;
   const company = bootstrap?.company;
   const site = bootstrap?.site;
@@ -87,12 +89,23 @@ export const PublicInfoBar: React.FC = () => {
             <button
               type="button"
               onClick={toggleColorMode}
-              className="effect-navbar-control effect-theme-toggle inline-flex h-8 w-8 items-center justify-center"
+              className="effect-navbar-control effect-theme-toggle hidden h-8 w-8 items-center justify-center md:inline-flex"
               title="تغییر تم"
               aria-label="تغییر تم روشن و تیره"
             >
               {effectiveColorMode === 'dark' ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
             </button>
+            {isPWA && (
+              <button
+                type="button"
+                onClick={exitApp}
+                className="effect-navbar-control inline-flex h-8 w-8 items-center justify-center md:hidden"
+                aria-label={language === 'fa' ? 'خروج از برنامه' : 'Exit app'}
+                title={language === 'fa' ? 'خروج از برنامه' : 'Exit app'}
+              >
+                <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            )}
             <button
               type="button"
               onClick={() => setLanguage(language === 'fa' ? 'en' : 'fa')}

@@ -508,12 +508,14 @@ export const OrgChartPage: React.FC = () => {
                       {row.items.map((department) => {
                         const departmentIsCeo = department.id === ceoDepartment?.id;
                         const departmentMembers = team.filter((member) => member.department_id === department.id);
+                        const lead = departmentMembers.find((member) => memberIsDepartmentHead(member, department))
+                          || departmentMembers.find((member) => member.avatar_url);
                         const roleMembers = departmentMembers.filter(
                           (member) => !isKeyPerson(member)
+                            && member.id !== lead?.id
+                            && !memberIsDepartmentHead(member, department)
                             && !(departmentIsCeo && ceoMembers.some((ceoMember) => ceoMember.id === member.id)),
                         );
-                        const lead = departmentMembers.find((member) => memberIsDepartmentHead(member, department))
-                          || roleMembers.find((member) => member.avatar_url);
                         const departmentCard = (
                           <DepartmentCard
                             department={department}

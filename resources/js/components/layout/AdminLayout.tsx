@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAppStore } from '../../store/useAppStore.ts';
 import { AdminSidebar, adminNavItems } from './AdminSidebar.tsx';
@@ -25,6 +25,29 @@ export const AdminLayout: React.FC = () => {
   });
   const location = useLocation();
   const navigate = useNavigate();
+  const adminHistory = useRef<string[]>([]);
+
+  useEffect(() => {
+    const current = location.pathname + location.search;
+    if (adminHistory.current.at(-1) !== current) {
+      adminHistory.current.push(current);
+      if (adminHistory.current.length > 20) adminHistory.current.shift();
+    }
+  }, [location.pathname, location.search]);
+
+  const handleBack = () => {
+    const current = location.pathname + location.search;
+    if (adminHistory.current.at(-1) === current) adminHistory.current.pop();
+
+    while (adminHistory.current.length > 0) {
+      const previous = adminHistory.current.pop();
+      if (!previous || previous === '/login' || previous === '/') continue;
+      navigate(previous);
+      return;
+    }
+
+    navigate('/admin');
+  };
 
   useEffect(() => {
     try {
@@ -93,6 +116,7 @@ export const AdminLayout: React.FC = () => {
           dockOpposite={dockOpposite}
           onToggleDock={handleToggleDock}
           onLogout={handleLogout}
+          onBack={handleBack}
         />
 
         <main className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 sm:p-6">

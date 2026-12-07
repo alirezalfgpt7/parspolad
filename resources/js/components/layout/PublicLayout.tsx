@@ -59,7 +59,7 @@ export const PublicLayout: React.FC = () => {
       ) : (
         <PublicFooter />
       )}
-      {pathname === '/' && <HomeQuickNav />}
+      <HomeQuickNav />
       <ScrollToTopButton />
       <LiveChatWidget />
     </div>
