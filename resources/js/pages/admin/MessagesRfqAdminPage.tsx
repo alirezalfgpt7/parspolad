@@ -3,6 +3,7 @@ import { apiRequest } from '../../services/api.ts';
 import { useAppStore } from '../../store/useAppStore.ts';
 import type { ContactMessage } from '../../types/index.ts';
 import { DataTable, type Column } from '../../components/ui/DataTable.tsx';
+import { AdminMobileRecordCard } from '../../components/admin/AdminMobileRecordCard.tsx';
 import { AdminPageHeader } from '../../components/admin/AdminPageHeader.tsx';
 import { SearchableSelect } from '../../components/ui/SearchableSelect.tsx';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog.tsx';
@@ -130,6 +131,30 @@ export const MessagesRfqAdminPage: React.FC = () => {
     }
   };
 
+  const updateMessageStatus = async (message: ContactMessage, status: string) => {
+    try {
+      await apiRequest(`/admin/messages/${message.id}`, {
+        method: 'PUT',
+        body: JSON.stringify({ status }),
+      });
+      addToast('success', 'وضعیت پیام بروزرسانی شد.');
+      await load();
+    } catch (error) {
+      addToast('error', error instanceof Error ? error.message : 'بروزرسانی پیام ناموفق بود.');
+    }
+  };
+
+  const messageActions = (message: ContactMessage) => canManageMessages ? (
+    <button
+      type="button"
+      onClick={() => setDeleteTarget(message)}
+      aria-label={`حذف پیام ${message.name}`}
+      className="rounded-lg p-2 text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/30"
+    >
+      <Trash2 className="h-4 w-4" />
+    </button>
+  ) : null;
+
   const cols: Column<ContactMessage>[] = [
     {
       key: 'sender',
@@ -170,18 +195,7 @@ export const MessagesRfqAdminPage: React.FC = () => {
             ]}
             value={m.status}
             disabled={!canManageMessages}
-            onChange={async (val) => {
-              try {
-                await apiRequest(`/admin/messages/${m.id}`, {
-                  method: 'PUT',
-                  body: JSON.stringify({ status: val }),
-                });
-                addToast('success', 'وضعیت پیام بروزرسانی شد.');
-                await load();
-              } catch (error) {
-                addToast('error', error instanceof Error ? error.message : 'بروزرسانی پیام ناموفق بود.');
-              }
-            }}
+            onChange={(val) => void updateMessageStatus(m, val)}
           />
         </div>
       ),
@@ -208,11 +222,7 @@ export const MessagesRfqAdminPage: React.FC = () => {
     {
       key: 'actions',
       header: 'عملیات',
-      render: (message) => canManageMessages ? (
-        <button type="button" onClick={() => setDeleteTarget(message)} aria-label="حذف پیام" className="rounded-lg p-1.5 text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/30">
-          <Trash2 className="h-4 w-4" />
-        </button>
-      ) : null,
+      render: messageActions,
     },
   ];
 
@@ -270,6 +280,81 @@ export const MessagesRfqAdminPage: React.FC = () => {
         }}
         loading={loading}
         emptyText={appliedSearch ? 'پیامی با این جست‌وجو پیدا نشد.' : 'پیامی برای نمایش وجود ندارد.'}
+        mobileRenderer={(message, visibleColumnKeys) => {
+          const visibleColumns = new Set(visibleColumnKeys);
+          const isTicket = ['ticket', 'rfq'].includes(message.type);
+          return (
+            <AdminMobileRecordCard
+              title={message.name}
+              subtitle={visibleColumns.has('sender') ? (
+                <span className="block leading-5">
+                  {message.company || '—'}
+                  {message.email && <span dir="ltr" className="ms-1 inline-block">{message.email}</span>}
+                  {message.phone && <span dir="ltr" className="ms-1 inline-block">{message.phone}</span>}
+                </span>
+              ) : undefined}
+              badge={(
+                <span className="rounded-full bg-(--theme-surface-muted) px-2.5 py-1 text-[11px] font-semibold text-(--theme-text)">
+                  {message.type.toUpperCase()}
+                </span>
+              )}
+              actions={visibleColumns.has('actions') && messageActions(message)}
+              fields={[
+                ...(visibleColumns.has('subject') ? [{
+                  key: 'subject',
+                  label: 'موضوع و شرح',
+                  value: (
+                    <div className="space-y-1">
+                      <p className="font-semibold text-(--theme-primary-ink)">
+                        {message.subject || 'بدون موضوع'}
+                      </p>
+                      <p className="line-clamp-4 whitespace-pre-wrap break-words text-(--theme-text-muted)">
+                        {message.message}
+                      </p>
+                    </div>
+                  ),
+                  valueClassName: 'mt-1 text-xs leading-5',
+                }] : []),
+                ...(visibleColumns.has('status') ? [{
+                  key: 'status',
+                  label: 'وضعیت پیگیری',
+                  value: (
+                    <SearchableSelect
+                      compact
+                      portal
+                      options={[
+                        { value: 'new', label: 'جدید' },
+                        { value: 'reviewed', label: 'بررسی‌شده' },
+                        { value: 'replied', label: 'پاسخ‌داده‌شده' },
+                      ]}
+                      value={message.status}
+                      disabled={!canManageMessages}
+                      onChange={(status) => void updateMessageStatus(message, status)}
+                    />
+                  ),
+                  valueClassName: 'mt-1',
+                }] : []),
+                ...(visibleColumns.has('ticket') && isTicket ? [{
+                  key: 'ticket',
+                  label: 'پیگیری تیکت / استعلام',
+                  value: message.tracking_number ? (
+                    <div className="space-y-1">
+                      <span dir="ltr" className="block text-start font-mono">{message.tracking_number}</span>
+                      <button
+                        type="button"
+                        onClick={() => setSelectedTicketId(message.id)}
+                        className="text-xs font-semibold text-(--theme-link) hover:underline"
+                      >
+                        مشاهدهٔ گفتگو و پاسخ
+                      </button>
+                    </div>
+                  ) : 'درخواست قدیمی؛ بدون شمارهٔ پیگیری',
+                  valueClassName: 'mt-1 text-xs',
+                }] : []),
+              ]}
+            />
+          );
+        }}
       />
       {ticket && (
         <section className="space-y-4 rounded-2xl border border-(--theme-card-border) bg-(--theme-card-surface) p-5 shadow-(--theme-card-shadow)">

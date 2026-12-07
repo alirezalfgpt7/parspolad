@@ -66,21 +66,23 @@ export const ProductsPage: React.FC = () => {
             label={language === 'fa' ? 'فیلتر سریع' : 'Quick filter'}
             allowClear
           />
-          <AnimatedTabsEffect
-            ariaLabel={language === 'fa' ? 'دسته‌بندی محصولات' : 'Product categories'}
-            dir={language === 'fa' ? 'rtl' : 'ltr'}
-            orientation="vertical"
-            items={categories.map((cat) => ({
-              id: cat.value,
-              label: cat.label,
-              icon: <Layers className="h-3.5 w-3.5" />,
-            }))}
-            activeId={catFilter}
-            onChange={(next) => {
-              setCatFilter(next);
-              setPage(1);
-            }}
-          />
+          <div className="hidden md:block">
+            <AnimatedTabsEffect
+              ariaLabel={language === 'fa' ? 'دسته‌بندی محصولات' : 'Product categories'}
+              dir={language === 'fa' ? 'rtl' : 'ltr'}
+              orientation="vertical"
+              items={categories.map((cat) => ({
+                id: cat.value,
+                label: cat.label,
+                icon: <Layers className="h-3.5 w-3.5" />,
+              }))}
+              activeId={catFilter}
+              onChange={(next) => {
+                setCatFilter(next);
+                setPage(1);
+              }}
+            />
+          </div>
         </aside>
 
         <section className="min-w-0">

@@ -2274,11 +2274,11 @@
   .admin-sidebar {
     position: fixed;
     inset-block-start: calc(6.75rem + env(safe-area-inset-top));
-    inset-block-end: 0;
+    inset-block-end: env(safe-area-inset-bottom);
     inset-inline-start: 0.75rem;
     z-index: 40;
     width: min(18rem, calc(100vw - 3rem));
-    height: auto;
+    height: calc(100dvh - 6.75rem - env(safe-area-inset-top) - env(safe-area-inset-bottom));
     min-height: 0;
     max-height: none;
     margin: 0;

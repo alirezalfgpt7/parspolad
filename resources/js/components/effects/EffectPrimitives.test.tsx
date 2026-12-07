@@ -77,6 +77,7 @@ describe('effect primitives & standalone effects', () => {
 
     const track = container.querySelector('.effect-brand-track[data-loop="true"]');
     expect(track).not.toBeNull();
+    expect(track?.getAttribute('style')).toContain('--effect-brand-scroll-duration: 9s');
     expect(track?.querySelectorAll('.effect-brand-group')).toHaveLength(2);
     expect(track?.querySelectorAll('.effect-brand-slide')).toHaveLength(4);
   });

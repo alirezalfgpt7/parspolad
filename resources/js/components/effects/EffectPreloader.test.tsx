@@ -47,6 +47,24 @@ describe('EffectPreloader', () => {
     expect(container.querySelector<HTMLElement>('.effect-preloader-logo-frame')?.style.width).toBe('44px');
   });
 
+  it('gives enlarged internal loader content enough height instead of clipping it', () => {
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: 400 });
+    const settings = {
+      ...DEFAULT_PRELOADER_SETTINGS.internal,
+      logo_size_mobile: 256,
+    };
+    const { container } = render(
+      <EffectPreloader label="در حال آماده‌سازی..." mode="internal" modeSettings={settings} />,
+    );
+    const loader = screen.getByRole('status');
+    const scene = container.querySelector<HTMLElement>('.effect-loader-scene');
+    const logoFrame = container.querySelector<HTMLElement>('.effect-preloader-logo-frame');
+
+    expect(logoFrame?.style.width).toBe('256px');
+    expect(scene?.style.height).toBe('346px');
+    expect(Number.parseInt(loader.style.minHeight, 10)).toBeGreaterThan(346);
+  });
+
   it('omits a disabled loader mode', () => {
     useAppStore.setState({
       bootstrap: {

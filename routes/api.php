@@ -244,6 +244,9 @@ Route::prefix('v1')->middleware(MaintenanceMode::class)->group(function (): void
                 ->where('resource', 'categories|product-categories|machinery-categories|faqs|services|machinery|departments|team|partners|articles|article-categories|pages|banners|kpis|notification-templates|notification-groups');
             Route::get('/{resource}', [AdminContentController::class, 'index'])
                 ->where('resource', 'categories|product-categories|machinery-categories|faqs|services|machinery|departments|team|partners|articles|article-categories|pages|banners|kpis|notification-templates|notification-groups');
+            Route::get('/{resource}/{id}', [AdminContentController::class, 'show'])
+                ->where('resource', 'categories|product-categories|machinery-categories|faqs|services|machinery|departments|team|partners|articles|article-categories|pages|banners|kpis|notification-templates|notification-groups')
+                ->whereNumber('id');
             Route::post('/{resource}', [AdminContentController::class, 'store'])
                 ->where('resource', 'categories|product-categories|machinery-categories|faqs|services|machinery|departments|team|partners|articles|article-categories|pages|banners|kpis|notification-templates|notification-groups');
             Route::put('/{resource}/{id}', [AdminContentController::class, 'update'])

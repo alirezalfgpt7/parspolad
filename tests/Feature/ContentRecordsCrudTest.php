@@ -160,6 +160,16 @@ it('provides fillable-field metadata and CRUD for generic CMS resources', functi
     expect($article['category_fa'])->toBe('فنی')
         ->and($article['category_en'])->toBe('Technical');
 
+    $this->withToken($token)
+        ->getJson('/api/v1/admin/articles?per_page=10&fields%5B%5D=title_fa&fields%5B%5D=cover_image')
+        ->assertOk()
+        ->assertJsonPath('data.0.title_fa', 'خبر دسته‌بندی‌شده')
+        ->assertJsonMissingPath('data.0.content_fa');
+
+    $this->withToken($token)->getJson('/api/v1/admin/articles/'.$article['id'])
+        ->assertOk()
+        ->assertJsonPath('data.content_fa', '<p>متن خبر</p>');
+
     $created = $this->withToken($token)->postJson('/api/v1/admin/services', [
         'slug' => 'dynamic-service',
         'title_fa' => 'خدمت پویا',

@@ -61,12 +61,14 @@ class PrivateMediaStorageService
         return $media->fresh()->url;
     }
 
-    public function setVisibility(MediaFile $media, bool $requiresAuth): void
+    public function setVisibility(MediaFile $media, bool $requiresAuth, bool $syncVariants = true): void
     {
         $this->setMediaVisibility($media, $requiresAuth);
-        $media->variants()->get()->each(
-            fn (MediaFile $variant) => $this->setMediaVisibility($variant, $requiresAuth),
-        );
+        if ($syncVariants) {
+            $media->variants()->get()->each(
+                fn (MediaFile $variant) => $this->setMediaVisibility($variant, $requiresAuth),
+            );
+        }
     }
 
     private function setMediaVisibility(MediaFile $media, bool $requiresAuth): void

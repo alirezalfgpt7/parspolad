@@ -74,4 +74,23 @@ describe('MediaThumbnail', () => {
       expect(image.getAttribute('src')).toBe('/api/v1/media/6/preview');
     });
   });
+
+  it('identifies when the original media file is missing from the server', async () => {
+    render(
+      <MediaThumbnail
+        mediaId={7}
+        alt="Missing original"
+        isVideo={false}
+        originalUrl="/api/v1/media/7/preview"
+        thumbnailUrl="/api/v1/media/7/thumbnail"
+        sourceAvailable={false}
+      />,
+    );
+
+    const image = await screen.findByRole('img', { name: 'Missing original' });
+    fireEvent.error(image);
+    fireEvent.error(image);
+
+    expect(await screen.findByText('فایل اصلی روی هاست پیدا نشد')).toBeTruthy();
+  });
 });

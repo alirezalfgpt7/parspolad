@@ -136,7 +136,9 @@ describe('ThemeProvider & Theme Studio behavior', () => {
           font_admin: 'lalezar',
           font_sidebar_simple: 'ibm-plex-arabic',
           font_size_admin: 17,
+          font_size_admin_mobile: 15,
           font_size_admin_heading: 23,
+          font_size_admin_heading_mobile: 16,
           font_size_sidebar_simple: 15,
         },
       } as never,
@@ -152,7 +154,9 @@ describe('ThemeProvider & Theme Studio behavior', () => {
 
     expect(document.documentElement.style.getPropertyValue('--font-active')).toBe(FONT_CSS_MAP.lalezar);
     expect(document.documentElement.style.getPropertyValue('--font-size-base')).toBe('17px');
+    expect(document.documentElement.style.getPropertyValue('--font-size-base-mobile')).toBe('15px');
     expect(document.documentElement.style.getPropertyValue('--font-size-admin-heading')).toBe('23px');
+    expect(document.documentElement.style.getPropertyValue('--font-size-admin-heading-mobile')).toBe('16px');
     expect(document.documentElement.style.getPropertyValue('--font-sidebar-simple')).toBe(FONT_CSS_MAP['ibm-plex-arabic']);
     expect(document.documentElement.style.getPropertyValue('--font-size-sidebar-simple')).toBe('15px');
   });

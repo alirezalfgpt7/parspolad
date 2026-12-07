@@ -506,6 +506,7 @@ export interface MediaFile {
   requires_auth: boolean;
   source_media_id?: number | null;
   source_available?: boolean;
+  thumbnail_available?: boolean;
   variant?: string | null;
   derived_files?: MediaFile[];
   preview_url?: string | null;
@@ -715,18 +716,31 @@ export interface AppearanceSettings {
   font_sidebar_simple: FontFamilyKey;
   font_sidebar_advanced: FontFamilyKey;
   font_size_site: number;
+  font_size_site_mobile: number;
   font_size_site_heading: number;
+  font_size_site_heading_mobile: number;
   font_size_landing: number;
+  font_size_landing_mobile: number;
   font_size_landing_heading: number;
+  font_size_landing_heading_mobile: number;
   font_size_login: number;
+  font_size_login_mobile: number;
   font_size_login_heading: number;
+  font_size_login_heading_mobile: number;
   font_size_admin: number;
+  font_size_admin_mobile: number;
   font_size_admin_heading: number;
+  font_size_admin_heading_mobile: number;
   font_size_navbar: number;
+  font_size_navbar_mobile: number;
   font_size_footer: number;
+  font_size_footer_mobile: number;
   font_size_sidebar_simple: number;
+  font_size_sidebar_simple_mobile: number;
   font_size_sidebar_advanced: number;
+  font_size_sidebar_advanced_mobile: number;
   font_size_card_title: number;
+  font_size_card_title_mobile: number;
   base_font_size: number;
 }
 

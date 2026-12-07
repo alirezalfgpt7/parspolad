@@ -6,6 +6,7 @@ import type { Project, ProjectCategory, ProjectStatus } from '../../types/index.
 import { ColorPicker } from '../../components/ui/ColorPicker.tsx';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog.tsx';
 import { DataTable, type Column } from '../../components/ui/DataTable.tsx';
+import { AdminMobileRecordCard } from '../../components/admin/AdminMobileRecordCard.tsx';
 import { MediaUrlField } from '../../components/ui/MediaUrlField.tsx';
 import { Modal } from '../../components/ui/Modal.tsx';
 import { Pagination } from '../../components/ui/Pagination.tsx';
@@ -108,12 +109,17 @@ export const ProjectsAdminPage: React.FC = () => {
   const projectEditRequest = useRef(0);
 
   useEffect(() => {
-    const timer = window.setTimeout(() => setAppliedProjectSearch(projectSearch.trim()), 300);
+    const timer = window.setTimeout(() => {
+      const nextSearch = projectSearch.trim();
+      if (nextSearch !== appliedProjectSearch) setPage(1);
+      setAppliedProjectSearch(nextSearch);
+    }, 300);
     return () => window.clearTimeout(timer);
-  }, [projectSearch]);
+  }, [projectSearch, appliedProjectSearch]);
 
   useEffect(() => {
     let active = true;
+    const controller = new AbortController();
     const params = new URLSearchParams({
       page: String(page),
       per_page: String(perPage),
@@ -123,7 +129,7 @@ export const ProjectsAdminPage: React.FC = () => {
     if (appliedProjectSearch) params.set('q', appliedProjectSearch);
 
     setLoading(true);
-    apiRequest<PaginatedResponse<ProjectListRow>>(`/admin/projects?${params.toString()}`)
+    apiRequest<PaginatedResponse<ProjectListRow>>(`/admin/projects?${params.toString()}`, { signal: controller.signal })
       .then((response) => {
         if (!active) return;
         if (page > response.meta.last_page) {
@@ -143,6 +149,7 @@ export const ProjectsAdminPage: React.FC = () => {
 
     return () => {
       active = false;
+      controller.abort();
     };
   }, [page, perPage, appliedProjectSearch, projectSortBy, projectSortOrder, projectRefresh, addToast]);
 
@@ -304,6 +311,17 @@ export const ProjectsAdminPage: React.FC = () => {
     }
   };
 
+  const renderProjectActions = (project: ProjectListRow) => (
+    <div className="flex items-center gap-2">
+      <button type="button" onClick={() => openProjectEditor(project)} className="rounded-lg p-2 text-(--theme-text-muted) hover:bg-(--theme-surface-muted) hover:text-(--theme-text)" aria-label={`ویرایش ${project.title_fa}`}>
+        <Pencil className="h-4 w-4" />
+      </button>
+      <button type="button" onClick={() => setDeleteId(project.id)} className="rounded-lg p-2 text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40" aria-label={`حذف ${project.title_fa}`}>
+        <Trash2 className="h-4 w-4" />
+      </button>
+    </div>
+  );
+
   const cols: Column<ProjectListRow>[] = [
     {
       key: 'image',
@@ -342,12 +360,7 @@ export const ProjectsAdminPage: React.FC = () => {
       key: 'actions',
       header: 'عملیات',
       className: 'whitespace-nowrap',
-      render: (p) => (
-        <div className="flex items-center gap-2">
-          <button type="button" onClick={() => openProjectEditor(p)} className="rounded p-1.5 text-(--theme-text-muted) hover:bg-(--theme-surface-muted) hover:text-(--theme-text)" aria-label={`ویرایش ${p.title_fa}`}><Pencil className="h-4 w-4" /></button>
-          <button type="button" onClick={() => setDeleteId(p.id)} className="rounded p-1.5 text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40" aria-label={`حذف ${p.title_fa}`}><Trash2 className="h-4 w-4" /></button>
-        </div>
-      ),
+      render: renderProjectActions,
     },
   ];
 
@@ -402,7 +415,6 @@ export const ProjectsAdminPage: React.FC = () => {
         searchValue={projectSearch}
         onSearchChange={(value) => {
           setProjectSearch(value);
-          setPage(1);
         }}
         searchPlaceholder="جست‌وجوی عنوان، دسته، کارفرما یا قرارداد..."
         searchLabel="جست‌وجوی پروژه‌ها"
@@ -415,6 +427,35 @@ export const ProjectsAdminPage: React.FC = () => {
         }}
         loading={loading}
         emptyText={appliedProjectSearch ? 'پروژه‌ای با این جست‌وجو پیدا نشد.' : 'هنوز پروژه‌ای ثبت نشده است.'}
+        mobileRenderer={(project, visibleColumnKeys) => {
+          const visibleColumns = new Set(visibleColumnKeys);
+          return (
+            <AdminMobileRecordCard
+              title={visibleColumns.has('title') ? project.title_fa : undefined}
+              subtitle={<span className="font-mono">#{project.id}</span>}
+              image={visibleColumns.has('image') && (
+                <ZeroBrokenImage src={project.cover_image} alt={project.title_fa} className="h-full w-full object-cover" />
+              )}
+              badge={visibleColumns.has('category') && project.category && (
+                <span className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-(--theme-border) bg-(--theme-surface-muted) px-2 py-1 text-[10px] text-(--theme-text)">
+                  <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: project.category.color }} />
+                  <span className="truncate">{project.category.name_fa}</span>
+                </span>
+              )}
+              actions={visibleColumns.has('actions') ? renderProjectActions(project) : undefined}
+              fields={[
+                ...(visibleColumns.has('client') ? [{ key: 'client', label: 'کارفرما', value: project.client_name_fa }] : []),
+                ...(visibleColumns.has('contract') ? [{
+                  key: 'contract',
+                  label: 'شماره قرارداد',
+                  value: project.contract_number,
+                  valueClassName: 'mt-1 truncate font-mono text-xs text-(--theme-text)',
+                }] : []),
+                ...(visibleColumns.has('year') ? [{ key: 'year', label: 'سال', value: project.year }] : []),
+              ]}
+            />
+          );
+        }}
       />
 
       <TabbedFormModal

@@ -1,8 +1,9 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Check, Circle, LoaderCircle, MessageSquare, RefreshCw, Search, Send, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, Circle, LoaderCircle, MessageSquare, RefreshCw, Search, Send, X } from 'lucide-react';
 import { apiRequest } from '../../services/api.ts';
 import { useAppStore } from '../../store/useAppStore.ts';
 import { AdminPageHeader } from '../../components/admin/AdminPageHeader.tsx';
+import './LiveChatAdminPage.css';
 
 interface LiveChatMessage {
   id: number;
@@ -49,6 +50,7 @@ export const LiveChatAdminPage: React.FC = () => {
   const [messages, setMessages] = useState<LiveChatMessage[]>([]);
   const [draft, setDraft] = useState('');
   const [loadingList, setLoadingList] = useState(true);
+  const [mobileConversationOpen, setMobileConversationOpen] = useState(false);
   const [sending, setSending] = useState(false);
   const [updatingStatus, setUpdatingStatus] = useState(false);
   const [error, setError] = useState('');
@@ -146,6 +148,7 @@ export const LiveChatAdminPage: React.FC = () => {
       setSelectedId(null);
       setSelectedConversation(null);
       setMessages([]);
+      setMobileConversationOpen(false);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'تغییر وضعیت گفتگو ناموفق بود.');
     } finally {
@@ -188,8 +191,11 @@ export const LiveChatAdminPage: React.FC = () => {
         </p>
       )}
 
-      <div className="grid min-h-[min(42rem,calc(100dvh-14rem))] overflow-hidden rounded-2xl border border-(--theme-card-border) bg-(--theme-card-surface) shadow-(--theme-card-shadow) lg:grid-cols-[21rem_minmax(0,1fr)]">
-        <aside className="flex min-h-0 flex-col border-b border-(--theme-border) lg:border-b-0 lg:border-e">
+      <div className="grid h-[min(42rem,calc(100dvh-14rem))] min-h-72 grid-cols-1 overflow-hidden rounded-2xl border border-(--theme-card-border) bg-(--theme-card-surface) shadow-(--theme-card-shadow) lg:grid-cols-[21rem_minmax(0,1fr)]">
+        <aside
+          data-mobile-hidden={mobileConversationOpen ? 'true' : 'false'}
+          className={`admin-live-chat-list ${mobileConversationOpen ? 'hidden' : 'flex'} min-h-0 flex-col overflow-hidden border-b border-(--theme-border) lg:flex lg:border-b-0 lg:border-e`}
+        >
           <div className="space-y-3 border-b border-(--theme-border) p-4">
             <div className="flex gap-2">
               {(['open', 'closed'] as const).map((status) => (
@@ -237,7 +243,10 @@ export const LiveChatAdminPage: React.FC = () => {
               <button
                 type="button"
                 key={conversation.id}
-                onClick={() => setSelectedId(conversation.id)}
+                onClick={() => {
+                  setSelectedId(conversation.id);
+                  setMobileConversationOpen(true);
+                }}
                 className={`block w-full border-b border-(--theme-border) px-4 py-3 text-start transition hover:bg-(--theme-surface-muted) ${
                   selectedId === conversation.id ? 'bg-(--theme-primary)/10' : ''
                 }`}
@@ -262,14 +271,25 @@ export const LiveChatAdminPage: React.FC = () => {
           </div>
         </aside>
 
-        <section className="flex min-h-96 min-w-0 flex-col">
+        <section
+          data-mobile-hidden={mobileConversationOpen ? 'false' : 'true'}
+          className={`admin-live-chat-detail ${mobileConversationOpen ? 'flex' : 'hidden'} min-h-0 min-w-0 flex-col lg:flex`}
+        >
           {!selectedConversation ? (
             <div className="grid flex-1 place-items-center p-8 text-center text-sm text-(--theme-text-muted)">
               {isPersian ? 'برای مشاهده پیام‌ها یک گفتگو را انتخاب کنید.' : 'Select a conversation to view its messages.'}
             </div>
           ) : (
             <>
-              <header className="flex flex-wrap items-center justify-between gap-3 border-b border-(--theme-border) px-4 py-3 sm:px-5">
+              <header className="flex flex-wrap items-center justify-between gap-3 border-b border-(--theme-border) px-3 py-3 sm:px-5">
+                <button
+                  type="button"
+                  onClick={() => setMobileConversationOpen(false)}
+                  aria-label={isPersian ? 'بازگشت به فهرست گفتگوها' : 'Back to conversations'}
+                  className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-(--theme-border) text-(--theme-text-muted) hover:bg-(--theme-surface-muted) lg:hidden"
+                >
+                  {isPersian ? <ArrowRight className="h-4 w-4" /> : <ArrowLeft className="h-4 w-4" />}
+                </button>
                 <div className="min-w-0">
                   <h2 className="truncate font-bold text-(--theme-text)">{selectedConversation.customer_name}</h2>
                   <p className="mt-0.5 text-xs text-(--theme-text-muted)">
@@ -302,7 +322,7 @@ export const LiveChatAdminPage: React.FC = () => {
                 )}
               </header>
 
-              <div className="flex-1 space-y-4 overflow-y-auto bg-(--theme-surface-muted)/60 p-4 sm:p-6">
+              <div className="min-h-0 flex-1 space-y-4 overflow-y-auto bg-(--theme-surface-muted)/60 p-4 sm:p-6">
                 {messages.map((message) => {
                   const isVisitor = message.sender_type === 'customer';
                   const isSystem = message.sender_type === 'system';

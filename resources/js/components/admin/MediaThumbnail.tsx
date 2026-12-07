@@ -8,6 +8,7 @@ interface MediaThumbnailProps {
   isVideo: boolean;
   originalUrl?: string;
   thumbnailUrl?: string | null;
+  sourceAvailable?: boolean;
 }
 
 export const MediaThumbnail: React.FC<MediaThumbnailProps> = ({
@@ -16,6 +17,7 @@ export const MediaThumbnail: React.FC<MediaThumbnailProps> = ({
   isVideo,
   originalUrl,
   thumbnailUrl,
+  sourceAvailable,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(false);
@@ -115,11 +117,20 @@ export const MediaThumbnail: React.FC<MediaThumbnailProps> = ({
           />
         )
       ) : (
-        <div className="flex flex-col items-center gap-1 text-(--theme-text-muted)" aria-label={failed ? 'پیش‌نمایش موجود نیست' : 'در حال بارگیری بندانگشتی'}>
+        <div
+          className="flex flex-col items-center gap-1 text-(--theme-text-muted)"
+          aria-label={failed
+            ? sourceAvailable === false ? 'فایل اصلی روی هاست پیدا نشد' : 'پیش‌نمایش موجود نیست'
+            : 'در حال بارگیری بندانگشتی'}
+        >
           {isVideo ? <Film className="h-8 w-8" /> : <ImageIcon className="h-8 w-8" />}
           {failed && (
             <span className="px-1 text-center text-[10px]">
-              {isVideo ? 'کدک ویدئو قابل پیش‌نمایش نیست' : 'پیش‌نمایش موجود نیست'}
+              {sourceAvailable === false
+                ? 'فایل اصلی روی هاست پیدا نشد'
+                : isVideo
+                  ? 'کدک ویدئو قابل پیش‌نمایش نیست'
+                  : 'پیش‌نمایش موجود نیست'}
             </span>
           )}
         </div>

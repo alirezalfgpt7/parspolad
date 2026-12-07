@@ -24,7 +24,7 @@ class MediaPreviewController extends Controller
             str_starts_with($media->mime_type, 'image/') || str_starts_with($media->mime_type, 'video/'),
             404,
         );
-        $storage->setVisibility($media, (bool) $media->requires_auth);
+        $storage->setVisibility($media, (bool) $media->requires_auth, syncVariants: false);
         $media->refresh();
         $disk = $media->requires_auth ? 'local' : 'public';
         abort_unless(filled($media->storage_path) && Storage::disk($disk)->exists($media->storage_path), 404);

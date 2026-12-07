@@ -5,6 +5,7 @@ import { apiRequest } from '../../services/api.ts';
 import { useAppStore } from '../../store/useAppStore.ts';
 import type { Contract } from '../../types/index.ts';
 import { DataTable, type Column } from '../../components/ui/DataTable.tsx';
+import { AdminMobileRecordCard } from '../../components/admin/AdminMobileRecordCard.tsx';
 import { FileUploader } from '../../components/ui/FileUploader.tsx';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog.tsx';
 import { InlineLoader } from '../../components/common/InlineLoader.tsx';
@@ -65,12 +66,17 @@ export const ContractsAdminPage: React.FC = () => {
   const editRequest = useRef(0);
 
   useEffect(() => {
-    const timer = window.setTimeout(() => setAppliedSearch(search.trim()), 300);
+    const timer = window.setTimeout(() => {
+      const nextSearch = search.trim();
+      if (nextSearch !== appliedSearch) setPage(1);
+      setAppliedSearch(nextSearch);
+    }, 300);
     return () => window.clearTimeout(timer);
-  }, [search]);
+  }, [search, appliedSearch]);
 
   useEffect(() => {
     let active = true;
+    const controller = new AbortController();
     const params = new URLSearchParams({
       page: String(page),
       per_page: String(perPage),
@@ -80,7 +86,7 @@ export const ContractsAdminPage: React.FC = () => {
     if (appliedSearch) params.set('q', appliedSearch);
 
     setLoading(true);
-    apiRequest<PaginatedResponse<ContractListRow>>(`/admin/contracts?${params.toString()}`)
+    apiRequest<PaginatedResponse<ContractListRow>>(`/admin/contracts?${params.toString()}`, { signal: controller.signal })
       .then((response) => {
         if (!active) return;
         if (page > response.meta.last_page) {
@@ -100,6 +106,7 @@ export const ContractsAdminPage: React.FC = () => {
 
     return () => {
       active = false;
+      controller.abort();
     };
   }, [page, perPage, appliedSearch, sortBy, sortDir, refresh, addToast]);
 
@@ -243,7 +250,6 @@ export const ContractsAdminPage: React.FC = () => {
         searchValue={search}
         onSearchChange={(value) => {
           setSearch(value);
-          setPage(1);
         }}
         searchPlaceholder="جست‌وجوی عنوان، شماره یا کارفرما..."
         searchLabel="جست‌وجوی قراردادها"
@@ -256,6 +262,45 @@ export const ContractsAdminPage: React.FC = () => {
         }}
         loading={loading}
         emptyText={appliedSearch ? 'قراردادی با این جست‌وجو پیدا نشد.' : 'هنوز قراردادی ثبت نشده است.'}
+        mobileRenderer={(row, visibleColumnKeys) => {
+          const visibleColumns = new Set(visibleColumnKeys);
+          const years = row.start_year === null
+            ? row.end_year ? `تا ${row.end_year}` : 'سال نامشخص'
+            : `${row.start_year}${row.end_year ? ` تا ${row.end_year}` : ' به بعد'}`;
+
+          return (
+            <AdminMobileRecordCard
+              title={visibleColumns.has('title') ? row.title_fa : undefined}
+              subtitle={visibleColumns.has('number') && (
+                <span dir="ltr" className="block text-start font-mono">{row.contract_number}</span>
+              )}
+              badge={visibleColumns.has('status') && (
+                <span className="rounded-full bg-(--theme-surface-muted) px-2.5 py-1 text-xs text-(--theme-text)">
+                  {statusLabels[row.status]}
+                </span>
+              )}
+              actions={visibleColumns.has('actions') && (
+                <>
+                  <button type="button" onClick={() => openEditor(row)} aria-label={`ویرایش ${row.title_fa}`} className="rounded p-1.5 text-(--theme-text-muted) hover:bg-(--theme-surface-muted) hover:text-(--theme-text)">
+                    <Pencil className="h-4 w-4" />
+                  </button>
+                  <button type="button" onClick={() => setDeleteId(row.id)} aria-label={`حذف ${row.title_fa}`} className="rounded p-1.5 text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40">
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </>
+              )}
+              fields={[
+                ...(visibleColumns.has('client') ? [{ key: 'client', label: 'کارفرما', value: row.client_fa }] : []),
+                ...(visibleColumns.has('amount') ? [{
+                  key: 'amount',
+                  label: 'مبلغ (میلیارد ریال)',
+                  value: Number(row.amount_billion_irr).toLocaleString('fa-IR'),
+                }] : []),
+                ...(visibleColumns.has('years') ? [{ key: 'years', label: 'مدت قرارداد', value: years }] : []),
+              ]}
+            />
+          );
+        }}
       />
 
       <TabbedFormModal

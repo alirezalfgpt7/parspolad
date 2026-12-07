@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { UsersRolesAdminPage } from './UsersRolesAdminPage.tsx';
 
@@ -10,8 +10,19 @@ vi.mock('../../services/api.ts', () => ({
   apiRequest: vi.fn((path: string) => {
     if (path.startsWith('/admin/users?')) {
       return Promise.resolve({
-        users: [],
-        users_meta: { last_page: 1, total: 0 },
+        users: [{
+          id: 2,
+          name: 'کاربر آزمایشی',
+          email: 'user@example.test',
+          phone: '09120000000',
+          avatar: '',
+          role: 'operator',
+          permissions: [],
+          two_factor_enabled: false,
+          is_active: true,
+          created_at: '2026-01-01T00:00:00Z',
+        }],
+        users_meta: { last_page: 1, total: 1 },
         roles: [{
           id: 1,
           name: 'operator',
@@ -42,6 +53,7 @@ describe('UsersRolesAdminPage', () => {
   it('searches individual permissions by their Persian label or identifier', async () => {
     render(<UsersRolesAdminPage />);
 
+    fireEvent.click(await screen.findByRole('tab', { name: 'نقش‌ها و دسترسی‌ها' }));
     await screen.findByText('مشاهدهٔ آمار و تحلیل‌ها');
     expect(screen.getByText('مشاهدهٔ پروژه‌ها')).toBeTruthy();
 
@@ -51,5 +63,19 @@ describe('UsersRolesAdminPage', () => {
 
     expect(screen.getByText('مشاهدهٔ پروژه‌ها')).toBeTruthy();
     expect(screen.queryByText('مشاهدهٔ آمار و تحلیل‌ها')).toBeNull();
+  });
+
+  it('shows users and role permissions in two tabs with mobile user cards', async () => {
+    render(<UsersRolesAdminPage />);
+
+    const tabs = await screen.findAllByRole('tab');
+    expect(tabs).toHaveLength(2);
+    const userCard = await screen.findByRole('article');
+    expect(within(userCard).getByText('کاربر آزمایشی')).toBeTruthy();
+    expect(within(userCard).getByText('اپراتور')).toBeTruthy();
+    expect(within(userCard).getByText('user@example.test')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('tab', { name: 'نقش‌ها و دسترسی‌ها' }));
+    expect(await screen.findByText(/ماتریس نقش‌ها و دسترسی‌ها/)).toBeTruthy();
   });
 });

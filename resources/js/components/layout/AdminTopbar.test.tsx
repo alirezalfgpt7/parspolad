@@ -4,6 +4,12 @@ import { MemoryRouter } from 'react-router-dom';
 import { AdminTopbar } from './AdminTopbar.tsx';
 import { adminNavItems } from './AdminSidebar.tsx';
 
+vi.mock('../common/BrandLogo.tsx', () => ({
+  BrandLogo: ({ placement }: { placement: string }) => (
+    <span data-testid="admin-topbar-brand-logo" data-placement={placement} />
+  ),
+}));
+
 vi.mock('../../store/useAppStore.ts', () => ({
   useAppStore: (selector: (state: { previewMode: null }) => unknown) => selector({ previewMode: null }),
 }));
@@ -60,6 +66,7 @@ describe('AdminTopbar', () => {
   it('centers the animated sidebar toggle in its mobile control', () => {
     renderTopbar();
 
+    expect(screen.getByTestId('admin-topbar-brand-logo').getAttribute('data-placement')).toBe('about');
     expect(screen.getByRole('link', { name: 'داشبورد' }).getAttribute('href')).toBe('/admin');
     const menuButton = screen.getByRole('button', { name: 'منو' });
     expect(menuButton.className).toContain('inline-flex');

@@ -20,7 +20,7 @@ class MediaThumbnailService
 {
     public function thumbnail(MediaFile $media, PrivateMediaStorageService $storage): string
     {
-        $storage->setVisibility($media, (bool) $media->requires_auth);
+        $storage->setVisibility($media, (bool) $media->requires_auth, syncVariants: false);
         $media->refresh();
         $disk = $media->requires_auth ? 'local' : 'public';
 

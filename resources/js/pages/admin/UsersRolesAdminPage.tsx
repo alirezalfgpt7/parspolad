@@ -1,14 +1,16 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { KeyRound, Pencil, Plus, Shield, Trash2, UserRound, Users } from 'lucide-react';
 import { z } from 'zod';
-import { apiRequest } from '../../services/api.ts';
+import { apiRequest, mediaUrl } from '../../services/api.ts';
 import { useAppStore } from '../../store/useAppStore.ts';
 import type { Role, User } from '../../types/index.ts';
 import { DataTable, type Column } from '../../components/ui/DataTable.tsx';
+import { AdminMobileRecordCard } from '../../components/admin/AdminMobileRecordCard.tsx';
 import { SearchableSelect } from '../../components/ui/SearchableSelect.tsx';
 import { AdminPageHeader } from '../../components/admin/AdminPageHeader.tsx';
 import { MediaUrlField } from '../../components/ui/MediaUrlField.tsx';
 import { TabbedFormModal, TabbedFormPanel } from '../../components/admin/TabbedFormModal.tsx';
+import { AnimatedTabsEffect } from '../../components/effects/index.ts';
 
 interface UserForm {
   name: string;
@@ -47,6 +49,7 @@ const roleFormSchema = z.object({
 
 export const UsersRolesAdminPage: React.FC = () => {
   const { addToast, language, user: currentUser } = useAppStore();
+  const [activeSection, setActiveSection] = useState<'users' | 'roles'>('users');
   const [users, setUsers] = useState<User[]>([]);
   const [page, setPage] = useState(1);
   const [lastPage, setLastPage] = useState(1);
@@ -298,6 +301,80 @@ export const UsersRolesAdminPage: React.FC = () => {
     setRoleModalOpen(true);
   };
 
+  const updateUserRole = async (user: User, role: string) => {
+    if (role === user.role || isSuperAdminRole(user.role)) return;
+    try {
+      await apiRequest(`/admin/users/${user.id}`, { method: 'PUT', body: JSON.stringify({ role }) });
+      addToast('success', 'نقش کاربر تغییر یافت.');
+      await load();
+    } catch (error) {
+      addToast('error', error instanceof Error ? error.message : 'تغییر نقش ناموفق بود.');
+    }
+  };
+
+  const toggleUserActive = async (user: User) => {
+    if (isSuperAdminRole(user.role)) return;
+    try {
+      await apiRequest(`/admin/users/${user.id}`, {
+        method: 'PUT',
+        body: JSON.stringify({ is_active: !user.is_active }),
+      });
+      addToast('success', user.is_active ? 'کاربر غیرفعال شد و نشست‌های او باطل شدند.' : 'کاربر فعال شد.');
+      await load();
+    } catch (error) {
+      addToast('error', error instanceof Error ? error.message : 'تغییر وضعیت کاربر ناموفق بود.');
+    }
+  };
+
+  const renderUserRole = (user: User) => (
+    <SearchableSelect
+      compact
+      disabled={isSuperAdminRole(user.role)}
+      options={roles.map((role) => ({ value: role.name, label: role.label_fa }))}
+      value={user.role}
+      onChange={(role) => void updateUserRole(user, role)}
+    />
+  );
+
+  const renderUserStatus = (user: User) => (
+    <button
+      type="button"
+      disabled={isSuperAdminRole(user.role)}
+      onClick={() => void toggleUserActive(user)}
+      className={`rounded-full px-2.5 py-1 text-[11px] font-semibold disabled:cursor-not-allowed disabled:opacity-50 ${
+        user.is_active
+          ? 'bg-emerald-500/10 text-emerald-700'
+          : 'bg-red-500/10 text-red-700'
+      }`}
+    >
+      {user.is_active ? 'فعال' : 'غیرفعال'}
+    </button>
+  );
+
+  const renderUserActions = (user: User) => (
+    <div className="flex items-center gap-1">
+      <button
+        type="button"
+        disabled={isSuperAdminRole(user.role) && !isSuperAdminRole(currentUser?.role)}
+        onClick={() => openEditUser(user)}
+        title={isSuperAdminRole(user.role) && !isSuperAdminRole(currentUser?.role) ? 'فقط سوپر ادمین می‌تواند حساب سوپر ادمین را ویرایش کند.' : 'ویرایش کاربر'}
+        className="rounded-md p-1.5 text-slate-500 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40 dark:hover:bg-slate-800"
+        aria-label={`ویرایش کاربر ${user.name}`}
+      >
+        <Pencil className="h-4 w-4" />
+      </button>
+      <button
+        type="button"
+        disabled={isSuperAdminRole(user.role)}
+        onClick={() => void deleteUser(user)}
+        className="rounded-md p-1.5 text-red-600 hover:bg-red-50 disabled:opacity-40 dark:hover:bg-red-950/30"
+        aria-label={`حذف کاربر ${user.name}`}
+      >
+        <Trash2 className="h-4 w-4" />
+      </button>
+    </div>
+  );
+
   const userCols: Column<User>[] = [
     { key: 'name', sortKey: 'name', header: 'نام کاربر', render: (user) => <span className="font-bold">{user.name}</span> },
     { key: 'email', sortKey: 'email', hideable: true, header: 'ایمیل', render: (user) => <span dir="ltr" className="text-xs">{user.email}</span> },
@@ -305,68 +382,18 @@ export const UsersRolesAdminPage: React.FC = () => {
       key: 'role',
       hideable: true,
       header: 'نقش کاربری',
-      render: (user) => (
-        <div className="w-44">
-          <SearchableSelect
-            disabled={isSuperAdminRole(user.role)}
-            options={roles.map((role) => ({ value: role.name, label: role.label_fa }))}
-            value={user.role}
-            onChange={async (role) => {
-              try {
-                await apiRequest(`/admin/users/${user.id}`, { method: 'PUT', body: JSON.stringify({ role }) });
-                addToast('success', 'نقش کاربر تغییر یافت.');
-                await load();
-              } catch (error) {
-                addToast('error', error instanceof Error ? error.message : 'تغییر نقش ناموفق بود.');
-              }
-            }}
-          />
-        </div>
-      ),
+      render: (user) => <div className="w-44">{renderUserRole(user)}</div>,
     },
     {
       key: 'active',
       hideable: true,
       header: 'وضعیت',
-      render: (user) => (
-        <button
-          type="button"
-          disabled={isSuperAdminRole(user.role)}
-          onClick={async () => {
-            try {
-              await apiRequest(`/admin/users/${user.id}`, { method: 'PUT', body: JSON.stringify({ is_active: !user.is_active }) });
-              addToast('success', user.is_active ? 'کاربر غیرفعال شد و نشست‌های او باطل شدند.' : 'کاربر فعال شد.');
-              await load();
-            } catch (error) {
-              addToast('error', error instanceof Error ? error.message : 'تغییر وضعیت کاربر ناموفق بود.');
-            }
-          }}
-          className={`text-xs font-semibold ${user.is_active ? 'text-emerald-600' : 'text-red-600'}`}
-        >
-          {user.is_active ? 'فعال' : 'غیرفعال'}
-        </button>
-      ),
+      render: renderUserStatus,
     },
     {
       key: 'actions',
       header: 'عملیات',
-      render: (user) => (
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            disabled={isSuperAdminRole(user.role) && !isSuperAdminRole(currentUser?.role)}
-            onClick={() => openEditUser(user)}
-            title={isSuperAdminRole(user.role) && !isSuperAdminRole(currentUser?.role) ? 'فقط سوپر ادمین می‌تواند حساب سوپر ادمین را ویرایش کند.' : 'ویرایش کاربر'}
-            className="rounded-md p-1.5 text-slate-500 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40 dark:hover:bg-slate-800"
-            aria-label={`ویرایش کاربر ${user.name}`}
-          >
-            <Pencil className="h-4 w-4" />
-          </button>
-          <button type="button" disabled={isSuperAdminRole(user.role)} onClick={() => void deleteUser(user)} className="rounded-md p-1.5 text-red-600 hover:bg-red-50 disabled:opacity-40 dark:hover:bg-red-950/30" aria-label="حذف کاربر">
-            <Trash2 className="h-4 w-4" />
-          </button>
-        </div>
-      ),
+      render: renderUserActions,
     },
   ];
 
@@ -434,7 +461,7 @@ export const UsersRolesAdminPage: React.FC = () => {
   ];
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-5">
       <div className="space-y-4">
         <AdminPageHeader
           icon={Users}
@@ -442,12 +469,29 @@ export const UsersRolesAdminPage: React.FC = () => {
           title="مدیریت کاربران سامانه"
           description="حساب‌های کاربری، نقش‌ها و دسترسی‌های سامانه را مدیریت کنید."
           actions={(
-            <button type="button" onClick={openNewUser} className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-(--theme-btn-bg) px-4 py-2 text-sm font-semibold text-(--theme-btn-text) hover:bg-(--theme-btn-hover)">
+            <button
+              type="button"
+              onClick={activeSection === 'users' ? openNewUser : openNewRole}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-(--theme-btn-bg) px-4 py-2 text-sm font-semibold text-(--theme-btn-text) hover:bg-(--theme-btn-hover)"
+            >
               <Plus className="h-4 w-4" />
-              <span>کاربر جدید</span>
+              <span>{activeSection === 'users' ? 'کاربر جدید' : 'نقش جدید'}</span>
             </button>
           )}
         />
+        <AnimatedTabsEffect
+          ariaLabel="بخش مدیریت کاربران"
+          className="theme-aligned-tabs"
+          activeId={activeSection}
+          onChange={(value) => setActiveSection(value as typeof activeSection)}
+          items={[
+            { id: 'users', label: 'کاربران', icon: <Users className="h-4 w-4" /> },
+            { id: 'roles', label: 'نقش‌ها و دسترسی‌ها', icon: <Shield className="h-4 w-4" /> },
+          ]}
+        />
+      </div>
+
+      <div hidden={activeSection !== 'users'}>
         <DataTable
           data={users}
           columns={userCols}
@@ -477,19 +521,44 @@ export const UsersRolesAdminPage: React.FC = () => {
             setUserSortOrder(direction);
             setPage(1);
           }}
+          mobileRenderer={(user, visibleColumnKeys) => {
+            const visibleColumns = new Set(visibleColumnKeys);
+            return (
+              <AdminMobileRecordCard
+                title={user.name}
+                subtitle={visibleColumns.has('email') ? (
+                  <span dir="ltr" className="block text-start">{user.email}</span>
+                ) : undefined}
+                image={user.avatar ? (
+                  <img
+                    src={mediaUrl(user.avatar)}
+                    alt={`تصویر ${user.name}`}
+                    loading="lazy"
+                    className="h-full w-full object-cover"
+                  />
+                ) : undefined}
+                badge={visibleColumns.has('active') && renderUserStatus(user)}
+                actions={visibleColumns.has('actions') && renderUserActions(user)}
+                fields={[
+                  ...(visibleColumns.has('role') ? [{
+                    key: 'role',
+                    label: 'تغییر نقش',
+                    value: renderUserRole(user),
+                    valueClassName: 'mt-1 min-w-0',
+                  }] : []),
+                ]}
+              />
+            );
+          }}
         />
       </div>
 
-      <div className="rounded-2xl border border-(--theme-card-border) bg-(--theme-card-surface) p-5 shadow-(--theme-card-shadow)">
+      <div hidden={activeSection !== 'roles'} className="rounded-2xl border border-(--theme-card-border) bg-(--theme-card-surface) p-5 shadow-(--theme-card-shadow)">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <h2 className="flex items-center gap-2 text-base font-bold text-(--theme-text)">
             <Shield className="h-5 w-5 text-(--theme-primary-ink)" />
             <span>ماتریس نقش‌ها و دسترسی‌ها (Permission Matrix)</span>
           </h2>
-          <button type="button" onClick={openNewRole} className="inline-flex items-center gap-1 rounded-lg border border-(--theme-border) bg-(--theme-surface) px-3 py-2 text-xs font-semibold text-(--theme-text) hover:bg-(--theme-surface-muted)">
-            <Plus className="h-4 w-4" />
-            <span>نقش جدید</span>
-          </button>
         </div>
         <DataTable
           data={permissionRows}

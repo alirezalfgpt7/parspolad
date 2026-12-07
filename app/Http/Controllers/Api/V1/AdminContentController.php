@@ -88,16 +88,27 @@ class AdminContentController extends Controller
     {
         $this->ensureResourcePermission($request, $resource);
         $modelClass = AdminContentRegistry::modelClass($resource);
+        $model = new $modelClass;
         $query = $modelClass::query();
         $data = $request->validate([
             'search' => ['sometimes', 'nullable', 'string', 'max:120'],
             'sort_by' => ['sometimes', 'nullable', 'string', 'max:64'],
             'sort_order' => ['sometimes', 'nullable', Rule::in(['asc', 'desc'])],
             'per_page' => ['sometimes', 'integer', 'min:1', 'max:100'],
+            'fields' => ['sometimes', 'array', 'max:100'],
+            'fields.*' => ['string', 'max:64'],
         ]);
 
+        if (array_key_exists('fields', $data)) {
+            $selectedFields = collect($data['fields'])
+                ->intersect($model->getFillable())
+                ->push($model->getKeyName())
+                ->unique()
+                ->all();
+            $query->select($selectedFields);
+        }
+
         if (($search = trim((string) ($data['search'] ?? ''))) !== '') {
-            $model = new $modelClass;
             $schema = $model->getConnection()->getSchemaBuilder();
             $searchableFields = collect($model->getFillable())
                 ->filter(function (string $field) use ($model, $schema): bool {
@@ -136,6 +147,15 @@ class AdminContentController extends Controller
         return AdminContentRecordResource::collection(
             $query->paginate($perPage)->withQueryString(),
         )->response();
+    }
+
+    public function show(Request $request, string $resource, int $id): JsonResponse
+    {
+        $this->ensureResourcePermission($request, $resource);
+        $modelClass = AdminContentRegistry::modelClass($resource);
+        $record = $modelClass::query()->findOrFail($id);
+
+        return (new AdminContentRecordResource($record))->response();
     }
 
     public function schema(Request $request, string $resource): JsonResponse

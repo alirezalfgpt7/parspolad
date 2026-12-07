@@ -74,8 +74,20 @@ export const EffectPreloader: React.FC<EffectPreloaderProps> = ({
     : configuredLogoSize;
   const textSize = settings[`text_size_${sizeBreakpoint}`];
   const spinnerSize = showSpinner ? Math.max(112, showLogo ? Math.round(logoSize * 1.35) : 112) : logoSize;
+  const contentHeights = [
+    ...(showScene ? [spinnerSize] : []),
+    ...(showText ? [Math.ceil(textSize * 1.5)] : []),
+    ...(showDots ? [24] : []),
+  ];
+  const contentMinHeight = Math.max(
+    192,
+    contentHeights.reduce((total, height) => total + height, 0)
+      + Math.max(0, contentHeights.length - 1) * 20
+      + 32,
+  );
   const style = {
     backgroundColor: transparentBackground ? undefined : settings.background_color,
+    minHeight: fullScreen ? undefined : `${contentMinHeight}px`,
     '--preloader-active-text-size': `${textSize}px`,
   } as React.CSSProperties;
 

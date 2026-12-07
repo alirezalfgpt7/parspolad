@@ -298,6 +298,13 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         : location.pathname === '/login' || location.pathname === '/register'
           ? appearance.font_size_login
           : appearance.font_size_site;
+    const activeBodyMobileSize = isLanding
+      ? appearance.font_size_landing_mobile
+      : location.pathname.startsWith('/admin')
+        ? appearance.font_size_admin_mobile
+        : location.pathname === '/login' || location.pathname === '/register'
+          ? appearance.font_size_login_mobile
+          : appearance.font_size_site_mobile;
     const activeHeadingSize = isLanding
       ? appearance.font_size_landing_heading
       : location.pathname.startsWith('/admin')
@@ -305,6 +312,13 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         : location.pathname === '/login' || location.pathname === '/register'
           ? appearance.font_size_login_heading
           : appearance.font_size_site_heading;
+    const activeHeadingMobileSize = isLanding
+      ? appearance.font_size_landing_heading_mobile
+      : location.pathname.startsWith('/admin')
+        ? appearance.font_size_admin_heading_mobile
+        : location.pathname === '/login' || location.pathname === '/register'
+          ? appearance.font_size_login_heading_mobile
+          : appearance.font_size_site_heading_mobile;
 
     root.style.setProperty('--font-active', FONT_CSS_MAP[activeBodyKey] || FONT_CSS_MAP.vazirmatn);
     root.style.setProperty('--font-heading', FONT_CSS_MAP[activeHeadingKey] || FONT_CSS_MAP.vazirmatn);
@@ -320,14 +334,23 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       `${Math.min(max, Math.max(10, Number(value) || fallback))}px`
     );
     root.style.setProperty('--font-size-base', resolveFontSize(activeBodySize, appearance.base_font_size));
+    root.style.setProperty('--font-size-base-mobile', resolveFontSize(activeBodyMobileSize, appearance.base_font_size));
     root.style.setProperty('--font-size-heading', resolveFontSize(activeHeadingSize, 24));
+    root.style.setProperty('--font-size-heading-mobile', resolveFontSize(activeHeadingMobileSize, 24));
     root.style.setProperty('--font-size-admin-heading', resolveFontSize(appearance.font_size_admin_heading, 20));
+    root.style.setProperty('--font-size-admin-heading-mobile', resolveFontSize(appearance.font_size_admin_heading_mobile, 18));
     root.style.setProperty('--font-size-login-heading', resolveFontSize(appearance.font_size_login_heading, 24));
+    root.style.setProperty('--font-size-login-heading-mobile', resolveFontSize(appearance.font_size_login_heading_mobile, 24));
     root.style.setProperty('--font-size-navbar', resolveFontSize(appearance.font_size_navbar, 14, 24));
+    root.style.setProperty('--font-size-navbar-mobile', resolveFontSize(appearance.font_size_navbar_mobile, 14, 24));
     root.style.setProperty('--font-size-footer', resolveFontSize(appearance.font_size_footer, 13, 24));
+    root.style.setProperty('--font-size-footer-mobile', resolveFontSize(appearance.font_size_footer_mobile, 13, 24));
     root.style.setProperty('--font-size-sidebar-simple', resolveFontSize(appearance.font_size_sidebar_simple, 13, 24));
+    root.style.setProperty('--font-size-sidebar-simple-mobile', resolveFontSize(appearance.font_size_sidebar_simple_mobile, 13, 24));
     root.style.setProperty('--font-size-sidebar-advanced', resolveFontSize(appearance.font_size_sidebar_advanced, 13, 24));
+    root.style.setProperty('--font-size-sidebar-advanced-mobile', resolveFontSize(appearance.font_size_sidebar_advanced_mobile, 13, 24));
     root.style.setProperty('--font-size-card-title', resolveFontSize(appearance.font_size_card_title, 16));
+    root.style.setProperty('--font-size-card-title-mobile', resolveFontSize(appearance.font_size_card_title_mobile, 16));
   }, [
     bootstrap,
     candidateTheme,

@@ -5,6 +5,7 @@ import { apiRequest } from '../../services/api.ts';
 import { useAppStore } from '../../store/useAppStore.ts';
 import type { Product, ProductDocument } from '../../types/index.ts';
 import { AdminPageHeader } from '../../components/admin/AdminPageHeader.tsx';
+import { AdminMobileRecordCard } from '../../components/admin/AdminMobileRecordCard.tsx';
 import { TabbedFormModal, TabbedFormPanel } from '../../components/admin/TabbedFormModal.tsx';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog.tsx';
 import { DataTable, type Column } from '../../components/ui/DataTable.tsx';
@@ -111,9 +112,13 @@ export const ProductsAdminPage: React.FC = () => {
   const editRequest = useRef(0);
 
   useEffect(() => {
-    const timer = window.setTimeout(() => setAppliedSearch(search.trim()), 300);
+    const timer = window.setTimeout(() => {
+      const nextSearch = search.trim();
+      if (nextSearch !== appliedSearch) setPage(1);
+      setAppliedSearch(nextSearch);
+    }, 300);
     return () => window.clearTimeout(timer);
-  }, [search]);
+  }, [search, appliedSearch]);
 
   useEffect(() => {
     let active = true;
@@ -131,6 +136,7 @@ export const ProductsAdminPage: React.FC = () => {
 
   useEffect(() => {
     let active = true;
+    const controller = new AbortController();
     const params = new URLSearchParams({
       page: String(page),
       per_page: String(perPage),
@@ -140,7 +146,7 @@ export const ProductsAdminPage: React.FC = () => {
     if (appliedSearch) params.set('q', appliedSearch);
 
     setLoading(true);
-    apiRequest<PaginatedResponse<ProductListRow>>(`/admin/products?${params.toString()}`)
+    apiRequest<PaginatedResponse<ProductListRow>>(`/admin/products?${params.toString()}`, { signal: controller.signal })
       .then((response) => {
         if (!active) return;
         if (page > response.meta.last_page) {
@@ -160,6 +166,7 @@ export const ProductsAdminPage: React.FC = () => {
 
     return () => {
       active = false;
+      controller.abort();
     };
   }, [page, perPage, appliedSearch, sortBy, sortOrder, refreshKey, addToast]);
 
@@ -267,6 +274,17 @@ export const ProductsAdminPage: React.FC = () => {
     }
   };
 
+  const renderProductActions = (product: ProductListRow) => (
+    <div className="flex items-center gap-2">
+      <button type="button" onClick={() => openEditor(product)} className="rounded-lg p-2 text-(--theme-text-muted) hover:bg-(--theme-surface-muted) hover:text-(--theme-text)" aria-label={`ویرایش ${product.name_fa}`}>
+        <Pencil className="h-4 w-4" />
+      </button>
+      <button type="button" onClick={() => setDeleteId(product.id)} className="rounded-lg p-2 text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40" aria-label={`حذف ${product.name_fa}`}>
+        <Trash2 className="h-4 w-4" />
+      </button>
+    </div>
+  );
+
   const columns: Column<ProductListRow>[] = [
     {
       key: 'image',
@@ -297,16 +315,7 @@ export const ProductsAdminPage: React.FC = () => {
       key: 'actions',
       header: 'عملیات',
       className: 'whitespace-nowrap',
-      render: (product) => (
-        <div className="flex items-center gap-2">
-          <button type="button" onClick={() => openEditor(product)} className="rounded p-1.5 text-(--theme-text-muted) hover:bg-(--theme-surface-muted) hover:text-(--theme-text)" aria-label={`ویرایش ${product.name_fa}`}>
-            <Pencil className="h-4 w-4" />
-          </button>
-          <button type="button" onClick={() => setDeleteId(product.id)} className="rounded p-1.5 text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40" aria-label={`حذف ${product.name_fa}`}>
-            <Trash2 className="h-4 w-4" />
-          </button>
-        </div>
-      ),
+      render: renderProductActions,
     },
   ];
 
@@ -361,7 +370,6 @@ export const ProductsAdminPage: React.FC = () => {
         searchValue={search}
         onSearchChange={(value) => {
           setSearch(value);
-          setPage(1);
         }}
         searchPlaceholder="جست‌وجوی نام، دسته یا مدل محصول..."
         searchLabel="جست‌وجوی محصولات"
@@ -374,6 +382,28 @@ export const ProductsAdminPage: React.FC = () => {
         }}
         loading={loading}
         emptyText={appliedSearch ? 'محصولی با این جست‌وجو پیدا نشد.' : 'هنوز محصولی ثبت نشده است.'}
+        mobileRenderer={(product, visibleColumnKeys) => {
+          const visibleColumns = new Set(visibleColumnKeys);
+          return (
+            <AdminMobileRecordCard
+              title={visibleColumns.has('name') ? product.name_fa : undefined}
+              subtitle={visibleColumns.has('name') && <span dir="ltr" className="block truncate text-start font-mono">{product.slug}</span>}
+              image={visibleColumns.has('image') && (
+                <ZeroBrokenImage src={product.image_url} alt={product.name_fa} className="h-full w-full object-contain" />
+              )}
+              actions={visibleColumns.has('actions') ? renderProductActions(product) : undefined}
+              fields={[
+                ...(visibleColumns.has('category') ? [{ key: 'category', label: 'دسته‌بندی', value: product.category_fa }] : []),
+                ...(visibleColumns.has('model') ? [{
+                  key: 'model',
+                  label: 'مدل',
+                  value: product.model_code || '—',
+                  valueClassName: 'mt-1 truncate text-start font-mono text-xs text-(--theme-text)',
+                }] : []),
+              ]}
+            />
+          );
+        }}
       />
 
       <TabbedFormModal

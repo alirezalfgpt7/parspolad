@@ -49,20 +49,26 @@ const reorderItems = (items: MenuItem[], fromIndex: number, toIndex: number): Me
 
 export const MegaMenuAdminPage: React.FC = () => {
   const { fetchBootstrap, addToast, bootstrap } = useAppStore();
-  const [activeTab, setActiveTab] = useState<'mega_menu' | 'mobile_quick_nav'>('mega_menu');
+  const [activeTab, setActiveTab] = useState('1');
   const [menus, setMenus] = useState<Menu[]>([]);
-  const [selectedMenuId, setSelectedMenuId] = useState<number>(1);
   const [expandedItems, setExpandedItems] = useState<Set<number>>(() => new Set());
   const [deleteTarget, setDeleteTarget] = useState<{ type: 'root'; index: number } | { type: 'child'; parentIndex: number; childIndex: number } | null>(null);
   const [draggedItem, setDraggedItem] = useState<DraggedMenuItem | null>(null);
 
   useEffect(() => {
     apiRequest<{ data: Menu[] }>('/admin/menus')
-      .then((r) => setMenus(r.data))
+      .then((r) => {
+        setMenus(r.data);
+        setActiveTab((current) => (
+          current === 'mobile_quick_nav' || r.data.some((menu) => String(menu.id) === current)
+            ? current
+            : String(r.data[0]?.id ?? 'mobile_quick_nav')
+        ));
+      })
       .catch((error: unknown) => addToast('error', error instanceof Error ? error.message : 'دریافت منو ناموفق بود.'));
   }, [addToast]);
 
-  const currentMenu = menus.find((m) => m.id === selectedMenuId);
+  const currentMenu = menus.find((menu) => String(menu.id) === activeTab);
 
   const toggleItemCollapsed = (itemId: number) => {
     setExpandedItems((current) => {
@@ -225,7 +231,7 @@ export const MegaMenuAdminPage: React.FC = () => {
         eyebrow="Navigation & mega menu"
         title="مدیریت منوهای سایت"
         description="منوهای هدر و فوتر، مگا منو و نوار فوری موبایل را از این بخش مدیریت کنید."
-        actions={activeTab === 'mega_menu' ? (
+        actions={activeTab !== 'mobile_quick_nav' && currentMenu ? (
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
@@ -251,14 +257,16 @@ export const MegaMenuAdminPage: React.FC = () => {
         ariaLabel="بخش‌های مدیریت منو"
         className="theme-aligned-tabs"
         activeId={activeTab}
-        onChange={(value) => setActiveTab(value as typeof activeTab)}
+        onChange={setActiveTab}
         items={[
-          {
-            id: 'mega_menu',
-            label: 'مگا منوی سایت',
-            description: 'منوهای هدر و فوتر',
-            icon: <PanelTop className="h-4 w-4" />,
-          },
+          ...menus.map((menu) => ({
+            id: String(menu.id),
+            label: menu.title_fa,
+            description: menu.key === 'header' ? 'منوی سربرگ و مگا منو' : 'منوی پایین صفحه',
+            icon: menu.key === 'header'
+              ? <PanelTop className="h-4 w-4" />
+              : <PanelBottom className="h-4 w-4" />,
+          })),
           {
             id: 'mobile_quick_nav',
             label: 'منوی فوری موبایل',
@@ -272,20 +280,7 @@ export const MegaMenuAdminPage: React.FC = () => {
         <MobileQuickNavSettings menus={menus} initialItems={bootstrap?.site?.mobile_quick_nav} />
       </div>
 
-      <div hidden={activeTab !== 'mega_menu'}>
-      <AnimatedTabsEffect
-        ariaLabel="انتخاب منوی اصلی"
-        activeId={String(selectedMenuId)}
-        onChange={(value) => setSelectedMenuId(Number(value))}
-        items={menus.map((menu) => ({
-          id: String(menu.id),
-          label: menu.title_fa,
-          icon: menu.key === 'header'
-            ? <PanelTop className="h-4 w-4" />
-            : <PanelBottom className="h-4 w-4" />,
-        }))}
-      />
-
+      <div hidden={activeTab === 'mobile_quick_nav' || !currentMenu}>
       {currentMenu && (
         <div className="space-y-4">
           {currentMenu.items.map((item, idx) => {

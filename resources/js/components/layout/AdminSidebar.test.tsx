@@ -139,6 +139,52 @@ describe('AdminSidebar', () => {
     expect(screen.getByRole('region', { name: 'تنظیمات وب‌سایت' })).toBeTruthy();
   });
 
+  it('closes the open mobile drawer from its own control instead of collapsing it', () => {
+    const onToggleMini = vi.fn();
+    const onCloseMobile = vi.fn();
+    render(
+      <MemoryRouter initialEntries={['/admin/projects']}>
+        <AdminSidebar
+          user={null}
+          language="fa"
+          mini={false}
+          mobileOpen
+          onToggleMini={onToggleMini}
+          onCloseMobile={onCloseMobile}
+          onLogout={vi.fn()}
+        />
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'بستن منوی مدیریت' }));
+
+    expect(onCloseMobile).toHaveBeenCalledOnce();
+    expect(onToggleMini).not.toHaveBeenCalled();
+  });
+
+  it('keeps the sidebar control wired to desktop collapse when the drawer is closed', () => {
+    const onToggleMini = vi.fn();
+    const onCloseMobile = vi.fn();
+    render(
+      <MemoryRouter initialEntries={['/admin/projects']}>
+        <AdminSidebar
+          user={null}
+          language="fa"
+          mini={false}
+          mobileOpen={false}
+          onToggleMini={onToggleMini}
+          onCloseMobile={onCloseMobile}
+          onLogout={vi.fn()}
+        />
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'حالت مینی' }));
+
+    expect(onToggleMini).toHaveBeenCalledOnce();
+    expect(onCloseMobile).not.toHaveBeenCalled();
+  });
+
   it.each(['simple', 'advanced'] as const)('keeps mobile menu entries reachable in %s mode', (mode) => {
     if (mode === 'advanced') window.localStorage.setItem('ppa_admin_sidebar_mode', mode);
 

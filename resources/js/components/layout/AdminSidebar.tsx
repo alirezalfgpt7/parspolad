@@ -31,6 +31,7 @@ import {
   Sparkles,
   Users,
   UserCircle,
+  X,
   type LucideIcon,
 } from 'lucide-react';
 import type { Language, User } from '../../types/index.ts';
@@ -452,12 +453,18 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
     >
       <button
         type="button"
-        onClick={onToggleMini}
-        className="admin-sidebar-collapse-straddle hidden lg:inline-grid"
-        title={mini ? (language === 'fa' ? 'باز کردن منو' : 'Expand') : (language === 'fa' ? 'حالت مینی' : 'Collapse')}
-        aria-label={mini ? (language === 'fa' ? 'باز کردن منو' : 'Expand sidebar') : (language === 'fa' ? 'حالت مینی' : 'Collapse sidebar')}
+        onClick={mobileOpen ? onCloseMobile : onToggleMini}
+        className="admin-sidebar-collapse-straddle"
+        title={mobileOpen
+          ? language === 'fa' ? 'بستن منوی مدیریت' : 'Close sidebar'
+          : mini ? (language === 'fa' ? 'باز کردن منو' : 'Expand') : (language === 'fa' ? 'حالت مینی' : 'Collapse')}
+        aria-label={mobileOpen
+          ? language === 'fa' ? 'بستن منوی مدیریت' : 'Close sidebar'
+          : mini ? (language === 'fa' ? 'باز کردن منو' : 'Expand sidebar') : (language === 'fa' ? 'حالت مینی' : 'Collapse sidebar')}
       >
-        {mini ? <ChevronLeft className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
+        {mobileOpen
+          ? <X className="h-3.5 w-3.5" />
+          : mini ? <ChevronLeft className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
       </button>
 
       <div className="admin-sidebar-header">

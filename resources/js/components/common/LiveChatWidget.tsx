@@ -479,16 +479,18 @@ export const LiveChatWidget: React.FC = () => {
         onClick={toggleWidget}
         aria-expanded={open}
         aria-label={isPersian ? (open ? 'بستن پشتیبانی آنلاین' : 'باز کردن پشتیبانی آنلاین') : (open ? 'Close online support' : 'Open online support')}
-        className="relative grid h-14 w-14 place-items-center rounded-full bg-(--theme-primary) text-(--theme-primary-foreground) shadow-xl transition-transform hover:scale-105"
+        data-open={open}
+        className="live-chat-toggle relative grid place-items-center"
       >
-        <span className="relative grid h-6 w-6 place-items-center" aria-hidden="true">
+        <span className="live-chat-toggle-ring" aria-hidden="true" />
+        <span className="live-chat-toggle-core" aria-hidden="true">
           <MessageCircle
-            className={`absolute h-6 w-6 transition-all duration-300 ease-in-out motion-reduce:transition-none ${
+            className={`absolute h-4 w-4 transition-all duration-300 ease-in-out motion-reduce:transition-none ${
               open ? '-rotate-180 scale-75 opacity-0' : 'rotate-0 scale-100 opacity-100'
             }`}
           />
           <X
-            className={`absolute h-6 w-6 transition-all duration-300 ease-in-out motion-reduce:transition-none ${
+            className={`absolute h-4 w-4 transition-all duration-300 ease-in-out motion-reduce:transition-none ${
               open ? 'rotate-0 scale-100 opacity-100' : 'rotate-180 scale-75 opacity-0'
             }`}
           />

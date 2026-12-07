@@ -32,7 +32,11 @@ export const InfiniteBrandSlider: React.FC<InfiniteBrandSliderProps> = ({ items,
       tabIndex={0}
       className={cn('effect-brand-strip', className)}
     >
-      <div className="effect-brand-track" data-loop={shouldLoop}>
+      <div
+        className="effect-brand-track"
+        data-loop={shouldLoop}
+        style={{ '--effect-brand-scroll-duration': `${Math.max(9, items.length * 1.5)}s` } as React.CSSProperties}
+      >
         {[0, ...(shouldLoop ? [1] : [])].map((copy) => (
           <div key={copy} className="effect-brand-group">
             {items.map((item) => (

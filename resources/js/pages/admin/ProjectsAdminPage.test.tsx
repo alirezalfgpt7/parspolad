@@ -65,7 +65,7 @@ describe('ProjectsAdminPage', () => {
   it('shows project categories and searches with a selectable server page size', async () => {
     render(<MemoryRouter><ProjectsAdminPage /></MemoryRouter>);
 
-    await screen.findByText('دسته آزمایشی');
+    await screen.findAllByText('دسته آزمایشی');
     expect(screen.getByRole('heading', { name: 'مدیریت پروژه‌ها' })).toBeTruthy();
     expect(screen.getByRole('columnheader', { name: 'دسته فنی' })).toBeTruthy();
     expect(screen.getByRole('columnheader', { name: 'تصویر پروژه' })).toBeTruthy();
@@ -73,31 +73,47 @@ describe('ProjectsAdminPage', () => {
     const projectCells = within(screen.getAllByRole('row')[1]).getAllByRole('cell');
     expect(within(projectCells[0]).getByRole('img')).toBeTruthy();
     expect(within(projectCells[1]).queryByRole('img')).toBeNull();
-    expect(apiRequest).toHaveBeenCalledWith(expect.stringContaining('per_page=10'));
+    const projectCard = screen.getByRole('article');
+    expect(within(projectCard).getByText('پروژه سرچاهی')).toBeTruthy();
+    expect(within(projectCard).getByText('کارفرما', { selector: 'dd' })).toBeTruthy();
+    expect(within(projectCard).getByText('PPA-1404-01')).toBeTruthy();
+    expect(apiRequest).toHaveBeenCalledWith(
+      expect.stringContaining('per_page=10'),
+      expect.objectContaining({ signal: expect.any(AbortSignal) }),
+    );
 
     fireEvent.click(screen.getByRole('combobox', { name: 'تعداد ردیف در هر صفحه' }));
     fireEvent.click(screen.getByRole('option', { name: '20' }));
     await waitFor(() => {
-      expect(apiRequest).toHaveBeenCalledWith(expect.stringContaining('per_page=20'));
+      expect(apiRequest).toHaveBeenCalledWith(
+        expect.stringContaining('per_page=20'),
+        expect.objectContaining({ signal: expect.any(AbortSignal) }),
+      );
     });
 
     fireEvent.click(screen.getByRole('button', { name: 'عنوان پروژه' }));
     await waitFor(() => {
-      expect(apiRequest).toHaveBeenCalledWith(expect.stringContaining('sort_by=title_fa&sort_order=asc'));
+      expect(apiRequest).toHaveBeenCalledWith(
+        expect.stringContaining('sort_by=title_fa&sort_order=asc'),
+        expect.objectContaining({ signal: expect.any(AbortSignal) }),
+      );
     });
 
     fireEvent.change(screen.getByRole('searchbox', { name: 'جست‌وجوی پروژه‌ها' }), {
       target: { value: 'wellhead' },
     });
     await waitFor(() => {
-      expect(apiRequest).toHaveBeenCalledWith(expect.stringContaining('q=wellhead'));
+      expect(apiRequest).toHaveBeenCalledWith(
+        expect.stringContaining('q=wellhead'),
+        expect.objectContaining({ signal: expect.any(AbortSignal) }),
+      );
     }, { timeout: 1500 });
   });
 
   it('searches categories remotely in the project editor', async () => {
     render(<MemoryRouter><ProjectsAdminPage /></MemoryRouter>);
 
-    await screen.findByText('دسته آزمایشی');
+    await screen.findAllByText('دسته آزمایشی');
     fireEvent.click(screen.getByRole('button', { name: 'پروژه جدید' }));
     fireEvent.click(screen.getByRole('combobox', { name: 'دسته فنی' }));
     fireEvent.change(screen.getByPlaceholderText('جستجو ...'), {
@@ -111,7 +127,7 @@ describe('ProjectsAdminPage', () => {
   it('offers fields for project videos, gallery images, and downloadable documents', async () => {
     render(<MemoryRouter><ProjectsAdminPage /></MemoryRouter>);
 
-    await screen.findByText('دسته آزمایشی');
+    await screen.findAllByText('دسته آزمایشی');
     fireEvent.click(screen.getByRole('button', { name: 'پروژه جدید' }));
     expect(await screen.findByText('ویدئوهای پروژه')).toBeTruthy();
     expect(screen.getByText('گالری تصاویر پروژه')).toBeTruthy();
@@ -124,7 +140,7 @@ describe('ProjectsAdminPage', () => {
   it('links technical categories to their content CRUD page', async () => {
     render(<MemoryRouter><ProjectsAdminPage /></MemoryRouter>);
 
-    await screen.findByText('دسته آزمایشی');
+    await screen.findAllByText('دسته آزمایشی');
     expect(screen.getByRole('link', { name: 'دسته‌بندی‌ها' }).getAttribute('href'))
       .toBe('/admin/content-records?resource=categories');
   });

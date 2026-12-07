@@ -1,4 +1,4 @@
-import { render, waitFor } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 import { apiRequest } from '../../services/api.ts';
@@ -44,6 +44,19 @@ vi.mock('../../components/common/CmsPageIntro.tsx', () => ({
 }));
 
 describe('ProductsPage', () => {
+  it('keeps the category dropdown on mobile and hides the duplicate quick category tabs', async () => {
+    const { container } = render(
+      <MemoryRouter>
+        <ProductsPage />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByRole('combobox', { name: 'فیلتر سریع' })).toBeTruthy();
+    const categoryTabs = container.querySelector('.hidden.md\\:block');
+    expect(categoryTabs).not.toBeNull();
+    expect(categoryTabs?.querySelector('[role="tablist"]')).not.toBeNull();
+  });
+
   it('uses the configured public listing size', async () => {
     render(
       <MemoryRouter>

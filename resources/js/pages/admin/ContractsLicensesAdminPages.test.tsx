@@ -68,27 +68,42 @@ describe('separate contract and license admin pages', () => {
   it('searches and changes the server-side page size for contracts', async () => {
     render(<ContractsAdminPage />);
 
-    await screen.findByText('پیمان نمونه');
-    expect(apiRequest).toHaveBeenCalledWith(expect.stringContaining('per_page=10'));
+    await screen.findByRole('article');
+    expect(screen.getAllByText('پیمان نمونه')).toHaveLength(2);
+    expect(apiRequest).toHaveBeenCalledWith(
+      expect.stringContaining('per_page=10'),
+      expect.objectContaining({ signal: expect.any(AbortSignal) }),
+    );
 
     fireEvent.click(screen.getByRole('combobox', { name: 'تعداد ردیف در هر صفحه' }));
     fireEvent.click(screen.getByRole('option', { name: '20' }));
     await waitFor(() => {
-      expect(apiRequest).toHaveBeenCalledWith(expect.stringContaining('per_page=20'));
+      expect(apiRequest).toHaveBeenCalledWith(
+        expect.stringContaining('per_page=20'),
+        expect.objectContaining({ signal: expect.any(AbortSignal) }),
+      );
     });
 
     fireEvent.change(screen.getByRole('searchbox', { name: 'جست‌وجوی قراردادها' }), {
       target: { value: 'PPA-1404' },
     });
     await waitFor(() => {
-      expect(apiRequest).toHaveBeenCalledWith(expect.stringContaining('q=PPA-1404'));
+      expect(apiRequest).toHaveBeenCalledWith(
+        expect.stringContaining('q=PPA-1404'),
+        expect.objectContaining({ signal: expect.any(AbortSignal) }),
+      );
     });
   });
 
   it('loads contract details only when editing', async () => {
     render(<ContractsAdminPage />);
 
-    fireEvent.click(await screen.findByRole('button', { name: 'ویرایش پیمان نمونه' }));
+    await screen.findByRole('article');
+    expect(screen.getAllByText('پیمان نمونه')).toHaveLength(2);
+    expect(screen.getAllByText('کارفرمای نمونه')).toHaveLength(2);
+    expect(screen.getByRole('table', { name: 'فهرست قراردادها' }).parentElement?.className).toContain('hidden');
+
+    fireEvent.click(screen.getAllByRole('button', { name: 'ویرایش پیمان نمونه' })[0]);
     await screen.findByLabelText('شرح فارسی قرارداد (اختیاری)');
     expect(apiRequest).toHaveBeenCalledWith('/admin/contracts/1');
   });
@@ -97,19 +112,26 @@ describe('separate contract and license admin pages', () => {
     render(<LicensesAdminPage />);
 
     await screen.findByRole('columnheader', { name: 'کد استاندارد' });
-    expect(screen.getByText('گواهینامه نمونه')).toBeTruthy();
-    expect((await screen.findByRole('img', { name: 'تصویر گواهینامه نمونه' })).getAttribute('src'))
-      .toBe('/storage/certificates/sample.jpg');
-    expect(apiRequest).toHaveBeenCalledWith(expect.stringContaining('per_page=10'));
+    await screen.findByRole('article');
+    expect(screen.getAllByText('گواهینامه نمونه')).toHaveLength(2);
+    expect(screen.getAllByRole('img', { name: 'تصویر گواهینامه نمونه' })).toHaveLength(2);
+    expect(screen.getByRole('table', { name: 'فهرست گواهینامه‌ها' }).parentElement?.className).toContain('hidden');
+    expect(apiRequest).toHaveBeenCalledWith(
+      expect.stringContaining('per_page=10'),
+      expect.objectContaining({ signal: expect.any(AbortSignal) }),
+    );
 
     fireEvent.change(screen.getByRole('searchbox', { name: 'جست‌وجوی گواهینامه‌ها' }), {
       target: { value: 'ISO-9001' },
     });
     await waitFor(() => {
-      expect(apiRequest).toHaveBeenCalledWith(expect.stringContaining('q=ISO-9001'));
+      expect(apiRequest).toHaveBeenCalledWith(
+        expect.stringContaining('q=ISO-9001'),
+        expect.objectContaining({ signal: expect.any(AbortSignal) }),
+      );
     });
 
-    fireEvent.click(screen.getByRole('button', { name: 'ویرایش گواهینامه نمونه' }));
+    fireEvent.click(screen.getAllByRole('button', { name: 'ویرایش گواهینامه نمونه' })[0]);
     await screen.findByText('تاریخ انقضا (اختیاری)');
     expect(apiRequest).toHaveBeenCalledWith('/admin/licenses/2');
   });

@@ -125,6 +125,17 @@ vi.mock('../../services/api.ts', () => ({
         meta: { current_page: 1, last_page: 1, per_page: 10, total: 1 },
       });
     }
+    if (path === '/admin/articles/12') {
+      return Promise.resolve({
+        data: {
+          id: 12,
+          title_fa: 'مقاله آزمایشی',
+          cover_image: '/storage/news/sample.jpg',
+          article_category_id: 4,
+          content_fa: '<p>متن کامل مقاله</p>',
+        },
+      });
+    }
     return Promise.resolve({ data: [] });
   }),
 }));
@@ -149,6 +160,12 @@ describe('ContentRecordsAdminPage', () => {
     );
 
     const categoryLink = await screen.findByRole('link', { name: 'دسته‌بندی' });
+    await waitFor(() => {
+      expect(apiRequest).toHaveBeenCalledWith(
+        expect.stringContaining('fields%5B%5D=cover_image'),
+        expect.objectContaining({ signal: expect.any(AbortSignal) }),
+      );
+    });
     const header = screen.getByRole('banner');
     expect(header.className).toContain('lg:flex-row');
     expect(header.className).not.toContain('lg:grid');

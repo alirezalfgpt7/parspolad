@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Copy, FileText, FolderPlus, Image as ImageIcon, LoaderCircle, Lock, Pencil, Search, Trash2, Unlock } from 'lucide-react';
-import { apiRequest, mediaUrl } from '../../services/api.ts';
+import { apiBlob, apiMultipartRequest, apiRequest, mediaUrl } from '../../services/api.ts';
 import { useAppStore } from '../../store/useAppStore.ts';
 import type { MediaCategory, MediaFile } from '../../types/index.ts';
 import { isVideoMediaUrl } from '../../utils/brandingDefaults.ts';
@@ -46,6 +46,13 @@ export const MediaLibraryPage: React.FC = () => {
   const [savingCategory, setSavingCategory] = useState(false);
   const [deleteCategory, setDeleteCategory] = useState<MediaCategory | null>(null);
   const [deletingCategory, setDeletingCategory] = useState(false);
+  const [thumbnailRepair, setThumbnailRepair] = useState({
+    running: false,
+    repaired: 0,
+    failed: 0,
+    missingSource: 0,
+  });
+  const [thumbnailRefreshVersion, setThumbnailRefreshVersion] = useState(0);
   const loadSequence = useRef(0);
 
   const load = async (targetPage = page) => {
@@ -57,6 +64,7 @@ export const MediaLibraryPage: React.FC = () => {
         sort,
         page: String(targetPage),
         per_page: '12',
+        source_only: '1',
       });
       if (categoryFilter === 'unassigned') params.set('unassigned', '1');
       else if (categoryFilter !== 'all') params.set('category_id', categoryFilter);
@@ -95,6 +103,105 @@ export const MediaLibraryPage: React.FC = () => {
       addToast('error', error instanceof Error ? error.message : 'بارگذاری گروه‌های رسانه ناموفق بود.');
     });
   }, []);
+
+  useEffect(() => {
+    let active = true;
+    let repaired = 0;
+    let failed = 0;
+    let missingSource = 0;
+    let firstError = '';
+
+    const updateProgress = () => {
+      if (active) setThumbnailRepair({ running: true, repaired, failed, missingSource });
+    };
+
+    const createThumbnail = async (media: MediaFile) => {
+      if (!active) return;
+      if (media.source_available !== true) {
+        missingSource += 1;
+        updateProgress();
+        return;
+      }
+
+      try {
+        const source = await apiBlob(media.preview_url || media.url);
+        if (!active) return;
+        const { createImageThumbnailInBrowser } = await import('../../services/browserImageThumbnail.ts');
+        const thumbnail = await createImageThumbnailInBrowser(source);
+        if (!active) return;
+        const form = new FormData();
+        form.append('file', thumbnail);
+        form.append('variant', 'thumbnail');
+        await apiMultipartRequest(`/admin/media/${media.id}/thumbnail`, form);
+        repaired += 1;
+        setFiles((current) => current.map((file) => (
+          file.id === media.id ? { ...file, thumbnail_available: true } : file
+        )));
+        updateProgress();
+      } catch (error) {
+        if (!active) return;
+        failed += 1;
+        if (!firstError) firstError = error instanceof Error ? error.message : 'خطای نامشخص';
+        updateProgress();
+      }
+    };
+
+    const repairMissingThumbnails = async () => {
+      setThumbnailRepair({ running: true, repaired: 0, failed: 0, missingSource: 0 });
+      let page = 1;
+      let lastPage = 1;
+
+      try {
+        do {
+          const params = new URLSearchParams({
+            type: 'images',
+            sort: 'newest',
+            page: String(page),
+            per_page: '100',
+            source_only: '1',
+            thumbnail_scan: '1',
+          });
+          const response = await apiRequest<{
+            data: MediaFile[];
+            meta: { last_page: number };
+          }>(`/admin/media?${params.toString()}`);
+          if (!active) return;
+          lastPage = response.meta.last_page;
+          const missing = response.data.filter((media) => (
+            media.thumbnail_available === false
+            && ['image/jpeg', 'image/png', 'image/webp'].includes(media.mime_type)
+          ));
+
+          for (let index = 0; index < missing.length; index += 2) {
+            await Promise.all(missing.slice(index, index + 2).map(createThumbnail));
+            if (!active) return;
+          }
+          page += 1;
+        } while (active && page <= lastPage);
+      } catch (error) {
+        if (!active) return;
+        failed += 1;
+        if (!firstError) firstError = error instanceof Error ? error.message : 'خطای نامشخص';
+      } finally {
+        if (!active) return;
+        setThumbnailRepair({ running: false, repaired, failed, missingSource });
+        if (repaired > 0) setThumbnailRefreshVersion((current) => current + 1);
+        const errors = [];
+        if (failed > 0) {
+          errors.push(`ساخت پیش‌نمایش برای ${failed} تصویر ناموفق بود${firstError ? `: ${firstError}` : '.'}`);
+        }
+        if (missingSource > 0) {
+          errors.push(`فایل اصلی ${missingSource} تصویر در فضای ذخیره‌سازی پیدا نشد.`);
+        }
+        if (errors.length > 0) addToast('error', errors.join(' '));
+      }
+    };
+
+    void repairMissingThumbnails();
+    return () => {
+      active = false;
+    };
+  }, [addToast]);
 
   const confirmDelete = async () => {
     if (!deleteFile) return;
@@ -229,6 +336,17 @@ export const MediaLibraryPage: React.FC = () => {
         <FileUploader folder="uploads" onUploaded={() => load()} />
       </div>
 
+      {(thumbnailRepair.running || thumbnailRepair.repaired > 0 || thumbnailRepair.failed > 0 || thumbnailRepair.missingSource > 0) && (
+        <div role="status" className="flex items-center gap-2 rounded-xl border border-(--theme-border) bg-(--theme-surface-muted) px-4 py-3 text-xs text-(--theme-text-muted)">
+          {thumbnailRepair.running && <LoaderCircle className="h-4 w-4 shrink-0 animate-spin" />}
+          <span>
+            {thumbnailRepair.running
+              ? `در حال بررسی و ساخت پیش‌نمایش تصاویر؛ ${thumbnailRepair.repaired.toLocaleString('fa-IR')} ساخته شد.`
+              : `${thumbnailRepair.repaired.toLocaleString('fa-IR')} پیش‌نمایش ساخته شد${thumbnailRepair.failed ? `، ${thumbnailRepair.failed.toLocaleString('fa-IR')} مورد ناموفق` : ''}${thumbnailRepair.missingSource ? `، فایل اصلی ${thumbnailRepair.missingSource.toLocaleString('fa-IR')} تصویر پیدا نشد` : ''}.`}
+          </span>
+        </div>
+      )}
+
       <div className="grid items-end gap-3 xl:grid-cols-[minmax(0,1fr)_auto]">
         <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
           <SearchableSelect
@@ -321,11 +439,13 @@ export const MediaLibraryPage: React.FC = () => {
                       className="h-full w-full"
                     >
                       <MediaThumbnail
+                        key={`${f.id}-${thumbnailRefreshVersion}`}
                         mediaId={f.id}
                         alt={f.alt_text || f.name}
                         isVideo={isVideo}
                         originalUrl={f.preview_url || f.url}
                         thumbnailUrl={f.thumbnail_url}
+                        sourceAvailable={f.source_available}
                       />
                     </button>
                   ) : (

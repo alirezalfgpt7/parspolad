@@ -111,7 +111,7 @@ export const AdminTopbar: React.FC<AdminTopbarProps> = ({
     <>
     <div className="admin-mobile-info-strip lg:hidden" dir={language === 'fa' ? 'rtl' : 'ltr'}>
       <div className="flex min-w-0 items-center gap-2">
-        <BrandLogo placement="navbar" alt="" className="h-6 w-6 shrink-0" />
+        <BrandLogo placement="about" alt="" className="h-6 w-6 shrink-0" />
         <span className="min-w-0 truncate text-xs font-extrabold text-(--theme-admin-topbar-text)">
           {language === 'fa'
             ? bootstrap?.company.name_fa || 'پارس پولاد آقایی'

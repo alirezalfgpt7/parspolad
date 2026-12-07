@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Pencil, Plus, Trash2, Users } from 'lucide-react';
 import { AdminPageHeader } from '../../components/admin/AdminPageHeader.tsx';
+import { AdminMobileRecordCard } from '../../components/admin/AdminMobileRecordCard.tsx';
 import { DataTable, type Column } from '../../components/ui/DataTable.tsx';
 import { SearchableSelect } from '../../components/ui/SearchableSelect.tsx';
 import { apiRequest } from '../../services/api.ts';
@@ -235,6 +236,58 @@ export const NotificationRecipientsAdminPage: React.FC = () => {
             <button type="button" onClick={() => void bulkAction('deactivate')} className={BUTTON_CLASS}>غیرفعال‌سازی</button>
             <button type="button" onClick={() => void bulkAction('delete')} className={`${BUTTON_CLASS} text-red-600`}><Trash2 className="h-3.5 w-3.5" /> حذف گروهی</button>
           </> : undefined}
+          mobileRenderer={(recipient, visibleColumnKeys) => {
+            const visibleColumns = new Set(visibleColumnKeys);
+            return (
+              <AdminMobileRecordCard
+                title={recipient.name}
+                subtitle={visibleColumns.has('email') ? (
+                  <span dir="ltr" className="block text-start">{recipient.email || '—'}</span>
+                ) : undefined}
+                badge={visibleColumns.has('status') && (
+                  <span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${
+                    recipient.is_active
+                      ? 'bg-emerald-500/10 text-emerald-700'
+                      : 'bg-(--theme-surface-muted) text-(--theme-text-muted)'
+                  }`}>
+                    {recipient.is_active ? 'فعال' : 'غیرفعال'}
+                  </span>
+                )}
+                actions={visibleColumns.has('actions') && (
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => edit(recipient)}
+                      className="rounded-lg p-2 text-(--theme-text-muted) hover:bg-(--theme-surface-muted)"
+                      aria-label={`ویرایش ${recipient.name}`}
+                    >
+                      <Pencil className="h-4 w-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void deleteRecipient(recipient)}
+                      className="rounded-lg p-2 text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30"
+                      aria-label={`حذف ${recipient.name}`}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </div>
+                )}
+                fields={[
+                  ...(visibleColumns.has('group') ? [{
+                    key: 'group',
+                    label: 'گروه',
+                    value: recipient.group?.name_fa || '—',
+                  }] : []),
+                  ...(visibleColumns.has('phone') ? [{
+                    key: 'phone',
+                    label: 'شماره تماس',
+                    value: <span dir="ltr" className="inline-block text-start">{recipient.phone || '—'}</span>,
+                  }] : []),
+                ]}
+              />
+            );
+          }}
         />
       </section>
     </div>

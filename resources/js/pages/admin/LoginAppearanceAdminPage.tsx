@@ -86,22 +86,23 @@ const FONT_SLOTS: Array<{
   id: FontSlotId;
   key?: FontSettingKey;
   sizeKey: FontSizeSettingKey;
+  mobileSizeKey: FontSizeSettingKey;
   label: string;
   description: string;
 }> = [
-  { id: 'font_site', key: 'font_site', sizeKey: 'font_size_site', label: 'متن صفحات عمومی', description: 'متن اصلی صفحات داخلی سایت' },
-  { id: 'font_site_heading', key: 'font_site_heading', sizeKey: 'font_size_site_heading', label: 'تیترهای صفحات عمومی', description: 'عنوان‌ها و تیترهای صفحات داخلی' },
-  { id: 'font_landing', key: 'font_landing', sizeKey: 'font_size_landing', label: 'متن صفحهٔ خانه', description: 'متن سکشن‌های صفحهٔ اصلی' },
-  { id: 'font_landing_heading', key: 'font_landing_heading', sizeKey: 'font_size_landing_heading', label: 'تیترهای صفحهٔ خانه', description: 'تیترهای سکشن‌های صفحهٔ اصلی' },
-  { id: 'font_login', key: 'font_login', sizeKey: 'font_size_login', label: 'متن ورود و ثبت‌نام', description: 'متن فرم‌ها و صفحات احراز هویت' },
-  { id: 'font_login_heading', key: 'font_login_heading', sizeKey: 'font_size_login_heading', label: 'تیترهای ورود و ثبت‌نام', description: 'عنوان‌های صفحات احراز هویت' },
-  { id: 'font_admin', key: 'font_admin', sizeKey: 'font_size_admin', label: 'متن پنل مدیریت', description: 'متن اصلی صفحه‌های مدیریتی' },
-  { id: 'font_admin_heading', key: 'font_admin_heading', sizeKey: 'font_size_admin_heading', label: 'تیترهای پنل مدیریت', description: 'عنوان‌ها و تیترهای پنل' },
-  { id: 'font_navbar', key: 'font_navbar', sizeKey: 'font_size_navbar', label: 'نوبار بالایی سایت', description: 'متن منوی اصلی و سربرگ' },
-  { id: 'font_footer', key: 'font_footer', sizeKey: 'font_size_footer', label: 'فوتر سایت', description: 'متن بخش پایینی صفحات عمومی' },
-  { id: 'font_sidebar_simple', key: 'font_sidebar_simple', sizeKey: 'font_size_sidebar_simple', label: 'سایدبار سادهٔ پنل', description: 'حالت منوی گروهی و زیرمنوی کناری' },
-  { id: 'font_sidebar_advanced', key: 'font_sidebar_advanced', sizeKey: 'font_size_sidebar_advanced', label: 'سایدبار پیشرفتهٔ پنل', description: 'حالت منوی بازشوندهٔ پنل مدیریت' },
-  { id: 'card_title', sizeKey: 'font_size_card_title', label: 'عنوان کارت‌ها', description: 'اندازهٔ عنوان کارت‌های چرخشی محصولات، پروژه‌ها، خدمات و مقالات' },
+  { id: 'font_site', key: 'font_site', sizeKey: 'font_size_site', mobileSizeKey: 'font_size_site_mobile', label: 'متن صفحات عمومی', description: 'متن اصلی صفحات داخلی سایت' },
+  { id: 'font_site_heading', key: 'font_site_heading', sizeKey: 'font_size_site_heading', mobileSizeKey: 'font_size_site_heading_mobile', label: 'تیترهای صفحات عمومی', description: 'عنوان‌ها و تیترهای صفحات داخلی' },
+  { id: 'font_landing', key: 'font_landing', sizeKey: 'font_size_landing', mobileSizeKey: 'font_size_landing_mobile', label: 'متن صفحهٔ خانه', description: 'متن سکشن‌های صفحهٔ اصلی' },
+  { id: 'font_landing_heading', key: 'font_landing_heading', sizeKey: 'font_size_landing_heading', mobileSizeKey: 'font_size_landing_heading_mobile', label: 'تیترهای صفحهٔ خانه', description: 'تیترهای سکشن‌های صفحهٔ اصلی' },
+  { id: 'font_login', key: 'font_login', sizeKey: 'font_size_login', mobileSizeKey: 'font_size_login_mobile', label: 'متن ورود و ثبت‌نام', description: 'متن فرم‌ها و صفحات احراز هویت' },
+  { id: 'font_login_heading', key: 'font_login_heading', sizeKey: 'font_size_login_heading', mobileSizeKey: 'font_size_login_heading_mobile', label: 'تیترهای ورود و ثبت‌نام', description: 'عنوان‌های صفحات احراز هویت' },
+  { id: 'font_admin', key: 'font_admin', sizeKey: 'font_size_admin', mobileSizeKey: 'font_size_admin_mobile', label: 'متن پنل مدیریت', description: 'متن اصلی صفحه‌های مدیریتی' },
+  { id: 'font_admin_heading', key: 'font_admin_heading', sizeKey: 'font_size_admin_heading', mobileSizeKey: 'font_size_admin_heading_mobile', label: 'تیترهای پنل مدیریت', description: 'عنوان‌ها و تیترهای پنل' },
+  { id: 'font_navbar', key: 'font_navbar', sizeKey: 'font_size_navbar', mobileSizeKey: 'font_size_navbar_mobile', label: 'نوبار بالایی سایت', description: 'متن منوی اصلی و سربرگ' },
+  { id: 'font_footer', key: 'font_footer', sizeKey: 'font_size_footer', mobileSizeKey: 'font_size_footer_mobile', label: 'فوتر سایت', description: 'متن بخش پایینی صفحات عمومی' },
+  { id: 'font_sidebar_simple', key: 'font_sidebar_simple', sizeKey: 'font_size_sidebar_simple', mobileSizeKey: 'font_size_sidebar_simple_mobile', label: 'سایدبار سادهٔ پنل', description: 'حالت منوی گروهی و زیرمنوی کناری' },
+  { id: 'font_sidebar_advanced', key: 'font_sidebar_advanced', sizeKey: 'font_size_sidebar_advanced', mobileSizeKey: 'font_size_sidebar_advanced_mobile', label: 'سایدبار پیشرفتهٔ پنل', description: 'حالت منوی بازشوندهٔ پنل مدیریت' },
+  { id: 'card_title', sizeKey: 'font_size_card_title', mobileSizeKey: 'font_size_card_title_mobile', label: 'عنوان کارت‌ها', description: 'اندازهٔ عنوان کارت‌های چرخشی محصولات، پروژه‌ها، خدمات و مقالات' },
 ];
 
 const TextField: React.FC<{
@@ -631,6 +632,8 @@ export const LoginAppearanceAdminPage: React.FC = () => {
                 ? BUNDLED_FONTS.find((font) => font.key === appearanceCfg[fontKey]) || BUNDLED_FONTS[0]
                 : null;
               const fontSize = appearanceCfg[slot.sizeKey];
+              const mobileSizeKey = slot.mobileSizeKey;
+              const mobileFontSize = appearanceCfg[mobileSizeKey];
               return (
                 <div key={slot.id} className="mt-4 space-y-4 rounded-xl border border-(--theme-border) bg-(--theme-surface-muted) p-4">
                   <div className="grid gap-4 lg:grid-cols-2">
@@ -651,7 +654,7 @@ export const LoginAppearanceAdminPage: React.FC = () => {
                     )}
                     <label className="block space-y-2">
                       <span className="flex items-center justify-between text-[11px] font-semibold text-(--theme-text-muted)">
-                        <span>اندازهٔ متن</span>
+                        <span>اندازهٔ متن · دسکتاپ</span>
                         <output className="font-bold text-(--theme-text)">{fontSize}px</output>
                       </span>
                       <input
@@ -660,10 +663,33 @@ export const LoginAppearanceAdminPage: React.FC = () => {
                         max={48}
                         step={1}
                         value={fontSize}
-                        aria-label={`اندازهٔ فونت · ${slot.label}`}
+                        aria-label={`اندازهٔ فونت · ${slot.label} · دسکتاپ`}
                         onChange={(event) => setAppearanceCfg({
                           ...appearanceCfg,
                           [slot.sizeKey]: Number(event.target.value),
+                        })}
+                        className="w-full accent-(--theme-primary)"
+                      />
+                      <span className="flex justify-between text-[10px] text-(--theme-text-muted)">
+                        <span>۱۰px</span>
+                        <span>۴۸px</span>
+                      </span>
+                    </label>
+                    <label className="block space-y-2">
+                      <span className="flex items-center justify-between text-[11px] font-semibold text-(--theme-text-muted)">
+                        <span>اندازهٔ متن · موبایل</span>
+                        <output className="font-bold text-(--theme-text)">{mobileFontSize}px</output>
+                      </span>
+                      <input
+                        type="range"
+                        min={10}
+                        max={48}
+                        step={1}
+                        value={mobileFontSize}
+                        aria-label={`اندازهٔ فونت موبایل · ${slot.label}`}
+                        onChange={(event) => setAppearanceCfg({
+                          ...appearanceCfg,
+                          [mobileSizeKey]: Number(event.target.value),
                         })}
                         className="w-full accent-(--theme-primary)"
                       />

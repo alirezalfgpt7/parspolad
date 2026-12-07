@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
   ArrowUpRight,
@@ -21,6 +21,7 @@ import { ConfirmDialog } from '../../components/ui/ConfirmDialog.tsx';
 import { MediaUrlField } from '../../components/ui/MediaUrlField.tsx';
 import { PersianDatePicker, gregorianToJalali, jalaliToGregorian } from '../../components/ui/PersianDatePicker.tsx';
 import { AdminPageHeader } from '../../components/admin/AdminPageHeader.tsx';
+import { AdminMobileRecordCard } from '../../components/admin/AdminMobileRecordCard.tsx';
 import { SearchableSelect } from '../../components/ui/SearchableSelect.tsx';
 import { IconPicker } from '../../components/ui/IconPicker.tsx';
 import { InlineLoader } from '../../components/common/InlineLoader.tsx';
@@ -216,8 +217,11 @@ export const ContentRecordsAdminPage: React.FC<ContentRecordsAdminPageProps> = (
   const [formMode, setFormMode] = useState<'create' | 'edit' | null>(null);
   const [editingRecord, setEditingRecord] = useState<ContentRecord | null>(null);
   const [isDuplicating, setIsDuplicating] = useState(false);
+  const [detailLoading, setDetailLoading] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<ContentRecord | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const detailRequest = useRef(0);
+  const detailController = useRef<AbortController | null>(null);
 
   const formSchema = useMemo(() => {
     const shape: Record<string, z.ZodTypeAny> = {};
@@ -332,8 +336,9 @@ export const ContentRecordsAdminPage: React.FC<ContentRecordsAdminPageProps> = (
   }, [fields, resource, visibleColumns]);
 
   useEffect(() => {
-    if (!resource) return;
+    if (!resource || fields.length === 0 || visibleColumns.length === 0) return;
     let active = true;
+    const controller = new AbortController();
     setLoadingRecords(true);
 
     const params = new URLSearchParams({
@@ -343,8 +348,14 @@ export const ContentRecordsAdminPage: React.FC<ContentRecordsAdminPageProps> = (
       sort_order: sortOrder,
     });
     if (search) params.set('search', search);
+    const requestedFields = [...new Set([
+      ...visibleColumns,
+      getPrimaryField(fields, language)?.name,
+      resource === 'banners' ? 'placement' : undefined,
+    ].filter((field): field is string => Boolean(field && fields.some((item) => item.name === field))))];
+    requestedFields.forEach((field) => params.append('fields[]', field));
 
-    apiRequest<ContentListResponse>(`/admin/${resource}?${params.toString()}`)
+    apiRequest<ContentListResponse>(`/admin/${resource}?${params.toString()}`, { signal: controller.signal })
       .then((response) => {
         if (!active) return;
         setRecords(response.data);
@@ -365,14 +376,24 @@ export const ContentRecordsAdminPage: React.FC<ContentRecordsAdminPageProps> = (
 
     return () => {
       active = false;
+      controller.abort();
     };
-  }, [resource, page, perPage, search, sortBy, sortOrder, refreshVersion, addToast]);
+  }, [resource, page, perPage, search, sortBy, sortOrder, refreshVersion, fields, visibleColumns, language, addToast]);
+
+  useEffect(() => () => {
+    detailRequest.current += 1;
+    detailController.current?.abort();
+  }, []);
 
   const selectedResource = resources.find((item) => item.key === resource);
   const availableResources = lockedResource && initialResource
     ? resources.filter((item) => item.key === initialResource)
     : resources;
   const primaryField = getPrimaryField(fields, language);
+  const featuredImageField = fields.find((field) => (
+    (resource === 'machinery' && field.name === 'image_url')
+    || (resource === 'articles' && field.name === 'cover_image')
+  ));
   const tableFields = fields;
   const formTabs = CONTENT_FORM_TABS.filter((tab) =>
     fields.some((field) => getContentFormTab(field) === tab.id),
@@ -380,46 +401,73 @@ export const ContentRecordsAdminPage: React.FC<ContentRecordsAdminPageProps> = (
   if (formTabs.length === 0) formTabs.push(CONTENT_FORM_TABS[0]);
 
   const openCreate = () => {
+    detailRequest.current += 1;
+    detailController.current?.abort();
+    detailController.current = null;
+    setDetailLoading(false);
     setEditingRecord(null);
     setIsDuplicating(false);
     setFormMode('create');
     reset(Object.fromEntries(fields.map((field) => [field.name, emptyValue(field, (page - 1) * perPage + records.length)])));
   };
 
+  const loadRecordDetails = async (record: ContentRecord, mode: 'edit' | 'duplicate') => {
+    const requestId = ++detailRequest.current;
+    detailController.current?.abort();
+    const controller = new AbortController();
+    detailController.current = controller;
+    setDetailLoading(true);
+    setEditingRecord(mode === 'edit' ? record : null);
+    setIsDuplicating(mode === 'duplicate');
+    setFormMode(mode === 'edit' ? 'edit' : 'create');
+
+    try {
+      const { data: fullRecord } = await apiRequest<{ data: ContentRecord }>(
+        `/admin/${resource}/${record.id}`,
+        { signal: controller.signal },
+      );
+      if (requestId !== detailRequest.current) return;
+
+      if (mode === 'edit') setEditingRecord(fullRecord);
+      reset(Object.fromEntries(fields.map((field) => {
+        const value = fullRecord[field.name];
+        const normalized = mode === 'duplicate' && field.unique
+          ? emptyValue(field, 0)
+          : field.type === 'json'
+            ? JSON.stringify(value ?? [], null, 2)
+            : field.type === 'select'
+              ? String(value ?? '')
+              : field.type === 'date' || field.type === 'datetime' || field.type === 'jalali-date'
+                ? normalizeDateInput(value, field.type)
+                : value ?? emptyValue(field, 0);
+        return [field.name, normalized];
+      })));
+    } catch (error) {
+      if (requestId === detailRequest.current) {
+        closeForm();
+        addToast('error', error instanceof Error ? error.message : 'دریافت جزئیات رکورد ناموفق بود.');
+      }
+    } finally {
+      if (requestId === detailRequest.current) {
+        detailController.current = null;
+        setDetailLoading(false);
+      }
+    }
+  };
+
   const openEdit = (record: ContentRecord) => {
-    setEditingRecord(record);
-    setIsDuplicating(false);
-    setFormMode('edit');
-    reset(Object.fromEntries(fields.map((field) => {
-      const value = record[field.name];
-      const normalized = field.type === 'json'
-        ? JSON.stringify(value ?? [], null, 2)
-        : field.type === 'select'
-          ? String(value ?? '')
-        : field.type === 'date' || field.type === 'datetime' || field.type === 'jalali-date'
-          ? normalizeDateInput(value, field.type)
-          : value ?? emptyValue(field, 0);
-      return [field.name, normalized];
-    })));
+    void loadRecordDetails(record, 'edit');
   };
 
   const openDuplicate = (record: ContentRecord) => {
-    setEditingRecord(null);
-    setIsDuplicating(true);
-    setFormMode('create');
-    reset(Object.fromEntries(fields.map((field) => [
-      field.name,
-      field.unique ? emptyValue(field, 0) : field.type === 'json'
-        ? JSON.stringify(record[field.name] ?? [], null, 2)
-        : field.type === 'select'
-          ? String(record[field.name] ?? '')
-        : field.type === 'date' || field.type === 'datetime' || field.type === 'jalali-date'
-          ? normalizeDateInput(record[field.name], field.type)
-          : record[field.name] ?? emptyValue(field, 0),
-    ])));
+    void loadRecordDetails(record, 'duplicate');
   };
 
   const closeForm = () => {
+    detailRequest.current += 1;
+    detailController.current?.abort();
+    detailController.current = null;
+    setDetailLoading(false);
     setFormMode(null);
     setEditingRecord(null);
     setIsDuplicating(false);
@@ -759,7 +807,6 @@ export const ContentRecordsAdminPage: React.FC<ContentRecordsAdminPageProps> = (
             searchValue={searchInput}
             onSearchChange={(value) => {
               setSearchInput(value);
-              setPage(1);
             }}
             searchPlaceholder={isEnglish ? 'Search all text fields...' : 'جست‌وجوی سریع در همهٔ فیلدهای متنی...'}
             searchLabel={isEnglish ? 'Search records' : 'جست‌وجو در رکوردها'}
@@ -788,30 +835,39 @@ export const ContentRecordsAdminPage: React.FC<ContentRecordsAdminPageProps> = (
             )}
             mobileRenderer={(record, visibleColumnKeys) => {
               const visibleFieldNames = new Set(visibleColumnKeys);
+              const recordTitle = primaryField ? printableValue(record[primaryField.name]) : `رکورد ${record.id}`;
+              const imageLabel = featuredImageField
+                ? (isEnglish ? featuredImageField.label_en || featuredImageField.label_fa : featuredImageField.label_fa)
+                : '';
+              const rawImageAlt = isEnglish ? record.title_en : record.title_fa;
+              const imageAlt = typeof rawImageAlt === 'string' && rawImageAlt.trim() ? rawImageAlt : imageLabel;
+
               return (
-                <article className="rounded-xl border border-(--theme-border) bg-(--theme-surface) p-3">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-bold text-(--theme-text)">
-                        {primaryField ? printableValue(record[primaryField.name]) : `رکورد ${record.id}`}
-                      </p>
-                      <p className="mt-1 font-mono text-[10px] text-(--theme-text-muted)">ID: {record.id}</p>
-                    </div>
-                    {recordActions(record)}
-                  </div>
-                  <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2 border-t border-(--theme-border) pt-3">
-                    {fields.filter((field) =>
-                      field.name !== primaryField?.name && visibleFieldNames.has(field.name),
-                    ).map((field) => (
-                      <div key={field.name} className="min-w-0">
-                        <dt className="truncate text-[10px] text-(--theme-text-muted)">
-                          {isEnglish ? field.label_en || field.label_fa : field.label_fa}
-                        </dt>
-                        <dd className="mt-1 truncate text-xs font-medium text-(--theme-text)">{renderValue(record, field)}</dd>
-                      </div>
-                    ))}
-                  </dl>
-                </article>
+                <AdminMobileRecordCard
+                  title={recordTitle}
+                  subtitle={`${isEnglish ? 'ID' : 'شناسه'}: ${record.id}`}
+                  image={featuredImageField && visibleFieldNames.has(featuredImageField.name) && (
+                    <ZeroBrokenImage
+                      src={typeof record[featuredImageField.name] === 'string'
+                        ? String(record[featuredImageField.name])
+                        : undefined}
+                      alt={imageAlt}
+                      className="h-full w-full object-cover"
+                    />
+                  )}
+                  actions={recordActions(record)}
+                  fields={fields
+                    .filter((field) => (
+                      field.name !== primaryField?.name
+                      && field.name !== featuredImageField?.name
+                      && visibleFieldNames.has(field.name)
+                    ))
+                    .map((field) => ({
+                      key: field.name,
+                      label: isEnglish ? field.label_en || field.label_fa : field.label_fa,
+                      value: renderValue(record, field),
+                    }))}
+                />
               );
             }}
           />
@@ -832,8 +888,13 @@ export const ContentRecordsAdminPage: React.FC<ContentRecordsAdminPageProps> = (
           ? formMode === 'edit' ? 'Save changes' : 'Save record'
           : formMode === 'edit' ? 'ذخیرهٔ تغییرات' : 'ثبت رکورد'}
         saving={isSubmitting}
-        disabled={fields.length === 0}
+        disabled={fields.length === 0 || detailLoading}
       >
+        {detailLoading ? (
+          <div className="py-10 text-center">
+            <InlineLoader label={isEnglish ? 'Loading record details...' : 'در حال دریافت جزئیات رکورد...'} />
+          </div>
+        ) : (
         <>
           {isDuplicating && (
             <p className="text-xs text-(--theme-text-muted)">
@@ -974,6 +1035,7 @@ export const ContentRecordsAdminPage: React.FC<ContentRecordsAdminPageProps> = (
           )}
 
         </>
+        )}
       </TabbedFormModal>
 
       <ConfirmDialog

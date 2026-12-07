@@ -331,6 +331,7 @@ class AdminResourceController extends Controller
             'category_id' => ['sometimes', 'integer', 'exists:media_categories,id'],
             'unassigned' => ['sometimes', 'boolean'],
             'source_only' => ['sometimes', 'boolean'],
+            'thumbnail_scan' => ['sometimes', 'boolean'],
             'public_only' => ['sometimes', 'boolean'],
         ]);
         $perPage = min(max($request->integer('per_page', 12), 1), 100);
@@ -352,6 +353,9 @@ class AdminResourceController extends Controller
                 ->whereNotIn('extension', ['pdf', 'docx', 'xlsx', 'zip', 'dwg']),
             default => null,
         };
+        if ($request->boolean('thumbnail_scan')) {
+            $query->whereIn('mime_type', ['image/jpeg', 'image/png', 'image/webp']);
+        }
         if ($request->boolean('public_only')) {
             $query->where('requires_auth', false);
         }
@@ -368,14 +372,24 @@ class AdminResourceController extends Controller
             );
         $media = $query->paginate($perPage)->withQueryString();
         $checkSourceAvailability = $request->boolean('source_only');
+        $checkThumbnailAvailability = $request->boolean('thumbnail_scan');
         $checkPublicAvailability = $request->boolean('public_only');
-        $media->getCollection()->each(function (MediaFile $file) use ($downloadUrls, $request, $storage, $checkSourceAvailability, $checkPublicAvailability): void {
+        $media->getCollection()->each(function (MediaFile $file) use ($downloadUrls, $request, $storage, $checkSourceAvailability, $checkThumbnailAvailability, $checkPublicAvailability): void {
             if ($checkSourceAvailability) {
                 $file->setAttribute(
                     'source_available',
                     $checkPublicAvailability
                         ? $storage->isAvailableOnPublicDisk($file)
                         : $storage->isAvailable($file),
+                );
+            }
+            if ($checkThumbnailAvailability) {
+                $thumbnail = $file->variants->first(
+                    fn (MediaFile $variant): bool => $variant->variant === 'thumbnail',
+                );
+                $file->setAttribute(
+                    'thumbnail_available',
+                    $thumbnail !== null && $storage->isAvailable($thumbnail),
                 );
             }
             $file->url = $downloadUrls->resolve($file->url, (bool) $file->requires_auth, $request);

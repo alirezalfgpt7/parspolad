@@ -65,6 +65,9 @@ describe('LiveChatWidget FAQs', () => {
     const launcher = screen.getByRole('button', { name: 'باز کردن پشتیبانی آنلاین' });
     const launcherContainer = launcher.parentElement;
     expect(launcher.getAttribute('aria-expanded')).toBe('false');
+    expect(launcher.className).toContain('live-chat-toggle');
+    expect(launcher.querySelector('.live-chat-toggle-ring')).toBeTruthy();
+    expect(launcher.querySelector('.live-chat-toggle-core')).toBeTruthy();
     expect(launcherContainer?.className).toContain('items-start');
     expect(launcher.querySelector('svg.lucide-message-circle')?.getAttribute('class')).toContain('opacity-100');
 
@@ -74,6 +77,7 @@ describe('LiveChatWidget FAQs', () => {
     expect(closeLauncher).toBe(launcher);
     expect(closeLauncher.parentElement).toBe(launcherContainer);
     expect(closeLauncher.getAttribute('aria-expanded')).toBe('true');
+    expect(closeLauncher.getAttribute('data-open')).toBe('true');
     expect(closeLauncher.querySelector('svg.lucide-x')?.getAttribute('class')).toContain('opacity-100');
     expect(closeLauncher.querySelector('svg.lucide-message-circle')?.getAttribute('class')).toContain('opacity-0');
     expect(screen.queryByRole('button', { name: 'بستن گفتگو' })).toBeNull();

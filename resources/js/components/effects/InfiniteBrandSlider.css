@@ -26,7 +26,7 @@
 }
 
 .effect-brand-track[data-loop="true"] {
-  animation: effect-brand-infinite-scroll 26s linear infinite;
+  animation: effect-brand-infinite-scroll var(--effect-brand-scroll-duration, 18s) linear infinite;
 }
 
 .effect-brand-track[data-loop="false"] {

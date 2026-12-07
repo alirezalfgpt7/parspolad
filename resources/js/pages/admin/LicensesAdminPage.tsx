@@ -5,6 +5,7 @@ import { apiRequest, mediaUrl } from '../../services/api.ts';
 import { useAppStore } from '../../store/useAppStore.ts';
 import type { License } from '../../types/index.ts';
 import { DataTable, type Column } from '../../components/ui/DataTable.tsx';
+import { AdminMobileRecordCard } from '../../components/admin/AdminMobileRecordCard.tsx';
 import { FileUploader } from '../../components/ui/FileUploader.tsx';
 import { SearchableSelect } from '../../components/ui/SearchableSelect.tsx';
 import { PersianDatePicker } from '../../components/ui/PersianDatePicker.tsx';
@@ -63,12 +64,16 @@ export const LicensesAdminPage: React.FC = () => {
   const editRequest = useRef(0);
 
   useEffect(() => {
-    const timer = window.setTimeout(() => setAppliedSearch(search.trim()), 300);
+    const timer = window.setTimeout(() => {
+      setAppliedSearch(search.trim());
+      setPage(1);
+    }, 300);
     return () => window.clearTimeout(timer);
   }, [search]);
 
   useEffect(() => {
     let active = true;
+    const controller = new AbortController();
     const params = new URLSearchParams({
       page: String(page),
       per_page: String(perPage),
@@ -78,7 +83,7 @@ export const LicensesAdminPage: React.FC = () => {
     if (appliedSearch) params.set('q', appliedSearch);
 
     setLoading(true);
-    apiRequest<PaginatedResponse<LicenseListRow>>(`/admin/licenses?${params.toString()}`)
+    apiRequest<PaginatedResponse<LicenseListRow>>(`/admin/licenses?${params.toString()}`, { signal: controller.signal })
       .then((response) => {
         if (!active) return;
         if (page > response.meta.last_page) {
@@ -98,6 +103,7 @@ export const LicensesAdminPage: React.FC = () => {
 
     return () => {
       active = false;
+      controller.abort();
     };
   }, [page, perPage, appliedSearch, sortBy, sortDir, refresh, addToast]);
 
@@ -245,7 +251,6 @@ export const LicensesAdminPage: React.FC = () => {
         searchValue={search}
         onSearchChange={(value) => {
           setSearch(value);
-          setPage(1);
         }}
         searchPlaceholder="جست‌وجوی عنوان، کد یا مرجع..."
         searchLabel="جست‌وجوی گواهینامه‌ها"
@@ -258,6 +263,48 @@ export const LicensesAdminPage: React.FC = () => {
         }}
         loading={loading}
         emptyText={appliedSearch ? 'گواهینامه‌ای با این جست‌وجو پیدا نشد.' : 'هنوز گواهینامه‌ای ثبت نشده است.'}
+        mobileRenderer={(row, visibleColumnKeys) => {
+          const visibleColumns = new Set(visibleColumnKeys);
+
+          return (
+            <AdminMobileRecordCard
+              title={visibleColumns.has('title') ? row.title_fa : undefined}
+              subtitle={visibleColumns.has('code') && (
+                <span dir="ltr" className="block text-start font-mono font-semibold">{row.code}</span>
+              )}
+              image={visibleColumns.has('image') ? (
+                row.image_url ? (
+                  <img
+                    src={mediaUrl(row.image_url)}
+                    alt={`تصویر ${row.title_fa}`}
+                    loading="lazy"
+                    className="h-full w-full object-cover"
+                  />
+                ) : <span className="text-xs text-(--theme-text-muted)">—</span>
+              ) : undefined}
+              badge={visibleColumns.has('category') && (
+                <span className="rounded-full bg-(--theme-surface-muted) px-2.5 py-1 text-xs text-(--theme-text)">
+                  {CATEGORY_LABELS[row.category]}
+                </span>
+              )}
+              actions={visibleColumns.has('actions') && (
+                <>
+                  <button type="button" onClick={() => openEditor(row)} aria-label={`ویرایش ${row.title_fa}`} className="rounded p-1.5 text-(--theme-text-muted) hover:bg-(--theme-surface-muted) hover:text-(--theme-text)">
+                    <Pencil className="h-4 w-4" />
+                  </button>
+                  <button type="button" onClick={() => setDeleteId(row.id)} aria-label={`حذف ${row.title_fa}`} className="rounded p-1.5 text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40">
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </>
+              )}
+              fields={[
+                ...(visibleColumns.has('issuer') ? [{ key: 'issuer', label: 'مرجع صادرکننده', value: row.issuer_fa }] : []),
+                ...(visibleColumns.has('issue') ? [{ key: 'issue', label: 'تاریخ صدور', value: row.issue_date || '—' }] : []),
+                ...(visibleColumns.has('expiry') ? [{ key: 'expiry', label: 'انقضا', value: row.expiry_date || 'بدون انقضا' }] : []),
+              ]}
+            />
+          );
+        }}
       />
 
       <TabbedFormModal

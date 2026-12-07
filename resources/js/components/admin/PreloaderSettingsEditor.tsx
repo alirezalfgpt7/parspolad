@@ -263,9 +263,9 @@ export const PreloaderSettingsEditor: React.FC<PreloaderSettingsEditorProps> = (
         <div className="sticky top-20 rounded-2xl border border-(--theme-card-border) bg-(--theme-card-surface) p-4 shadow-(--theme-card-shadow)">
           <h3 className="mb-3 text-xs font-extrabold text-(--theme-text)">پیش‌نمایش زنده · {mode === 'initial' ? 'لود اولیه' : 'لود داخلی'}</h3>
           <div
-            className="overflow-hidden rounded-xl border border-(--theme-border)"
+            className={`rounded-xl border border-(--theme-border) ${mode === 'initial' ? 'overflow-hidden' : 'overflow-visible'}`}
             style={{
-              height: 'min(70dvh, 40rem)',
+              height: mode === 'initial' ? 'min(70dvh, 40rem)' : undefined,
               minHeight: '28rem',
               backgroundColor: mode === 'internal' ? 'var(--theme-surface-muted)' : '#0f172a',
             }}
@@ -276,7 +276,7 @@ export const PreloaderSettingsEditor: React.FC<PreloaderSettingsEditorProps> = (
               label="در حال آماده‌سازی نمونه..."
               fullScreen={false}
               scaleToViewport={mode === 'initial'}
-              className="h-full"
+              className={mode === 'initial' ? 'h-full' : undefined}
             />
           </div>
           <p className="mt-3 text-[11px] leading-5 text-(--theme-text-muted)">پیش‌نمایش اندازه‌های مختلف را بر اساس عرض موبایل، تبلت و دسکتاپ در خروجی واقعی اعمال می‌کند.</p>

@@ -1,7 +1,11 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useAppStore } from '../../store/useAppStore.ts';
-import { DEFAULT_PRELOADER_SETTINGS, DEFAULT_SITE_IMAGE_URL } from '../../utils/brandingDefaults.ts';
+import {
+  DEFAULT_APPEARANCE_SETTINGS,
+  DEFAULT_PRELOADER_SETTINGS,
+  DEFAULT_SITE_IMAGE_URL,
+} from '../../utils/brandingDefaults.ts';
 import { LoginAppearanceAdminPage } from './LoginAppearanceAdminPage.tsx';
 
 const mocks = vi.hoisted(() => ({
@@ -65,15 +69,15 @@ describe('LoginAppearanceAdminPage', () => {
     fireEvent.click(await screen.findByRole('tab', { name: 'فونت کل بخش‌ها' }));
     const sectionPicker = screen.getByRole('combobox', { name: 'انتخاب بخش برای تنظیم' });
     expect(sectionPicker.textContent).toContain('بدون انتخاب');
-    expect(screen.queryByRole('slider', { name: 'اندازهٔ فونت · سایدبار سادهٔ پنل' })).toBeNull();
+    expect(screen.queryByRole('slider', { name: 'اندازهٔ فونت · سایدبار سادهٔ پنل · دسکتاپ' })).toBeNull();
 
     fireEvent.click(sectionPicker);
     fireEvent.click(screen.getByRole('option', { name: /سایدبار سادهٔ پنل/ }));
-    fireEvent.change(screen.getByRole('slider', { name: 'اندازهٔ فونت · سایدبار سادهٔ پنل' }), {
+    fireEvent.change(screen.getByRole('slider', { name: 'اندازهٔ فونت · سایدبار سادهٔ پنل · دسکتاپ' }), {
       target: { value: '17' },
     });
     fireEvent.click(screen.getByRole('button', { name: 'پاک کردن' }));
-    expect(screen.queryByRole('slider', { name: 'اندازهٔ فونت · سایدبار سادهٔ پنل' })).toBeNull();
+    expect(screen.queryByRole('slider', { name: 'اندازهٔ فونت · سایدبار سادهٔ پنل · دسکتاپ' })).toBeNull();
     fireEvent.click(sectionPicker);
     fireEvent.click(screen.getByRole('option', { name: /سایدبار سادهٔ پنل/ }));
     fireEvent.click(screen.getByRole('button', { name: 'ذخیره و انتشار «فونت‌ها»' }));
@@ -98,9 +102,10 @@ describe('LoginAppearanceAdminPage', () => {
     const sectionPicker = screen.getByRole('combobox', { name: 'انتخاب بخش برای تنظیم' });
     fireEvent.click(sectionPicker);
     fireEvent.click(screen.getByRole('option', { name: /عنوان کارت‌ها/ }));
-    fireEvent.change(screen.getByRole('slider', { name: 'اندازهٔ فونت · عنوان کارت‌ها' }), {
+    fireEvent.change(screen.getByRole('slider', { name: 'اندازهٔ فونت · عنوان کارت‌ها · دسکتاپ' }), {
       target: { value: '19' },
     });
+
     fireEvent.click(screen.getByRole('button', { name: 'ذخیره و انتشار «فونت‌ها»' }));
 
     await waitFor(() => {
@@ -113,6 +118,62 @@ describe('LoginAppearanceAdminPage', () => {
       };
       expect(payload.appearance.font_size_card_title).toBe(19);
       expect(payload.appearance.font_size_site_heading).toBe(24);
+    });
+  });
+
+  it('provides seeded mobile size controls for every font section', async () => {
+    const sections = [
+      ['متن صفحات عمومی', 'font_size_site_mobile'],
+      ['تیترهای صفحات عمومی', 'font_size_site_heading_mobile'],
+      ['متن صفحهٔ خانه', 'font_size_landing_mobile'],
+      ['تیترهای صفحهٔ خانه', 'font_size_landing_heading_mobile'],
+      ['متن ورود و ثبت‌نام', 'font_size_login_mobile'],
+      ['تیترهای ورود و ثبت‌نام', 'font_size_login_heading_mobile'],
+      ['متن پنل مدیریت', 'font_size_admin_mobile'],
+      ['تیترهای پنل مدیریت', 'font_size_admin_heading_mobile'],
+      ['نوبار بالایی سایت', 'font_size_navbar_mobile'],
+      ['فوتر سایت', 'font_size_footer_mobile'],
+      ['سایدبار سادهٔ پنل', 'font_size_sidebar_simple_mobile'],
+      ['سایدبار پیشرفتهٔ پنل', 'font_size_sidebar_advanced_mobile'],
+      ['عنوان کارت‌ها', 'font_size_card_title_mobile'],
+    ] as const;
+    render(<LoginAppearanceAdminPage />);
+
+    fireEvent.click(await screen.findByRole('tab', { name: 'فونت کل بخش‌ها' }));
+    const sectionPicker = screen.getByRole('combobox', { name: 'انتخاب بخش برای تنظیم' });
+    for (const [label, sizeKey] of sections) {
+      fireEvent.click(sectionPicker);
+      fireEvent.click(screen.getByRole('option', { name: new RegExp(label) }));
+      const mobileSize = screen.getByRole('slider', { name: `اندازهٔ فونت موبایل · ${label}` }) as HTMLInputElement;
+      expect(mobileSize.value).toBe(String(DEFAULT_APPEARANCE_SETTINGS[sizeKey]));
+    }
+  });
+
+  it('saves desktop and mobile admin heading sizes independently', async () => {
+    render(<LoginAppearanceAdminPage />);
+
+    fireEvent.click(await screen.findByRole('tab', { name: 'فونت کل بخش‌ها' }));
+    const sectionPicker = screen.getByRole('combobox', { name: 'انتخاب بخش برای تنظیم' });
+    fireEvent.click(sectionPicker);
+    fireEvent.click(screen.getByRole('option', { name: /تیترهای پنل مدیریت/ }));
+    fireEvent.change(screen.getByRole('slider', { name: 'اندازهٔ فونت · تیترهای پنل مدیریت · دسکتاپ' }), {
+      target: { value: '22' },
+    });
+    fireEvent.change(screen.getByRole('slider', { name: 'اندازهٔ فونت موبایل · تیترهای پنل مدیریت' }), {
+      target: { value: '16' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'ذخیره و انتشار «فونت‌ها»' }));
+
+    await waitFor(() => {
+      const request = mocks.apiRequest.mock.calls.find(([path, options]) => (
+        path === '/admin/settings' && options?.method === 'PUT'
+      ));
+      expect(request).toBeDefined();
+      const payload = JSON.parse((request?.[1] as RequestInit).body as string) as {
+        appearance: { font_size_admin_heading: number; font_size_admin_heading_mobile: number };
+      };
+      expect(payload.appearance.font_size_admin_heading).toBe(22);
+      expect(payload.appearance.font_size_admin_heading_mobile).toBe(16);
     });
   });
 

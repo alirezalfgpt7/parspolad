@@ -76,6 +76,11 @@ describe('MegaMenuAdminPage', () => {
                 ],
               },
             ],
+          }, {
+            id: 2,
+            key: 'footer',
+            title_fa: 'منوی پایین صفحه',
+            items: [],
           }],
         }
       : { data: {} }));
@@ -133,12 +138,17 @@ describe('MegaMenuAdminPage', () => {
   it('opens the mobile quick menu settings from its own mega-menu tab', async () => {
     render(<MegaMenuAdminPage />);
 
+    const navigation = await screen.findByRole('navigation', { name: 'بخش‌های مدیریت منو' });
+    const tablist = within(navigation).getByRole('tablist');
+    expect(within(tablist).getAllByRole('tab')).toHaveLength(3);
+    expect(within(tablist).getByRole('tab', { name: 'منوی سربرگ' })).toBeTruthy();
+    expect(within(tablist).getByRole('tab', { name: 'منوی پایین صفحه' })).toBeTruthy();
     fireEvent.click(await screen.findByRole('tab', { name: 'منوی فوری موبایل' }));
 
     fireEvent.click(await screen.findByRole('button', { name: 'بازکردن خانه' }));
     expect(await screen.findByRole('combobox', { name: 'لینک خانه' })).toBeTruthy();
 
-    fireEvent.click(screen.getByRole('tab', { name: 'مگا منوی سایت' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'منوی سربرگ' }));
     fireEvent.click(screen.getByRole('tab', { name: 'منوی فوری موبایل' }));
     expect(await screen.findByRole('combobox', { name: 'لینک خانه' })).toBeTruthy();
     expect(mocks.apiRequest.mock.calls.filter(([path]) => path === '/admin/mobile-quick-nav')).toHaveLength(1);
@@ -159,7 +169,7 @@ describe('MegaMenuAdminPage', () => {
     const englishName = screen.getByRole('textbox', { name: /English name/ });
     fireEvent.change(englishName, { target: { value: 'Start' } });
 
-    fireEvent.click(screen.getByRole('tab', { name: 'مگا منوی سایت' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'منوی سربرگ' }));
     fireEvent.click(screen.getByRole('tab', { name: 'منوی فوری موبایل' }));
 
     expect((screen.getByRole('textbox', { name: /English name/ }) as HTMLInputElement).value).toBe('Start');

@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiRequest } from '../../services/api.ts';
@@ -90,7 +90,8 @@ describe('ProductsAdminPage', () => {
       </MemoryRouter>,
     );
 
-    fireEvent.click(await screen.findByRole('button', { name: `ویرایش ${product.name_fa}` }));
+    const productCard = await screen.findByRole('article');
+    fireEvent.click(within(productCard).getByRole('button', { name: `ویرایش ${product.name_fa}` }));
     expect(await screen.findByText('گالری تصاویر محصول')).toBeTruthy();
     expect((screen.getByLabelText('تصویر گالری 1') as HTMLInputElement).value).toBe(product.images[0]);
     expect((screen.getByLabelText('ویدئوی محصول 1') as HTMLInputElement).value).toBe(product.videos[0]);
@@ -127,6 +128,9 @@ describe('ProductsAdminPage', () => {
 
     expect(await screen.findByRole('columnheader', { name: 'تصویر محصول' })).toBeTruthy();
     expect(screen.getByRole('columnheader', { name: 'عنوان محصول' })).toBeTruthy();
-    expect(await screen.findByRole('img', { name: product.name_fa })).toBeTruthy();
+    const productCard = await screen.findByRole('article');
+    expect(within(productCard).getByRole('img', { name: product.name_fa })).toBeTruthy();
+    expect(within(productCard).getByText(product.category_fa)).toBeTruthy();
+    expect(within(productCard).getByText(product.model_code)).toBeTruthy();
   });
 });

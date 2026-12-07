@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { NotificationRecipientsAdminPage } from './NotificationRecipientsAdminPage.tsx';
 
@@ -43,5 +43,35 @@ describe('NotificationRecipientsAdminPage', () => {
     });
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'افزودن مخاطب' })).toBeNull());
     expect(dialog).toBeTruthy();
+  });
+
+  it('renders the email and phone directory as mobile record cards', async () => {
+    mocks.apiRequest.mockImplementation((path: string) => {
+      if (path.startsWith('/admin/notification-recipients?')) {
+        return Promise.resolve({
+          data: [{
+            id: 11,
+            name: 'واحد فروش',
+            email: 'sales@example.test',
+            phone: '02112345678',
+            group_id: 2,
+            group: { id: 2, name_fa: 'فروش', name_en: 'Sales' },
+            is_active: true,
+          }],
+          meta: { last_page: 1 },
+          groups: [{ id: 2, name_fa: 'فروش', name_en: 'Sales' }],
+        });
+      }
+      return Promise.resolve({});
+    });
+
+    render(<NotificationRecipientsAdminPage />);
+
+    const card = await screen.findByRole('article');
+    expect(card.textContent).toContain('واحد فروش');
+    expect(card.textContent).toContain('sales@example.test');
+    expect(card.textContent).toContain('02112345678');
+    expect(card.textContent).toContain('فروش');
+    expect(within(card).getByRole('button', { name: 'ویرایش واحد فروش' })).toBeTruthy();
   });
 });

@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
-import { BellRing, Check, Mail, MessageSquareText, RotateCcw } from 'lucide-react';
+import { BellRing, Check, Mail, MessageSquareText, RotateCcw, Search } from 'lucide-react';
 import { apiRequest } from '../../services/api.ts';
 import { RichTextEditor } from '../../components/ui/RichTextEditor.tsx';
+import { SearchableSelect } from '../../components/ui/SearchableSelect.tsx';
 
 interface NotificationRecipient {
   id: number;
@@ -50,6 +51,7 @@ export const NotificationEventsPanel: React.FC<NotificationEventsPanelProps> = (
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [activeEventKey, setActiveEventKey] = useState('');
+  const [recipientSearch, setRecipientSearch] = useState('');
   const [savingEvent, setSavingEvent] = useState(false);
 
   const load = async () => {
@@ -74,6 +76,14 @@ export const NotificationEventsPanel: React.FC<NotificationEventsPanelProps> = (
 
   const activeEvent = data?.events.find((event) => event.key === activeEventKey);
   const activeRecipients = data?.recipients.filter((recipient) => recipient.is_active) ?? [];
+  const recipientQuery = recipientSearch.trim().toLocaleLowerCase();
+  const matchingRecipients = activeRecipients.filter((recipient) => [
+    recipient.name,
+    recipient.email ?? '',
+    recipient.phone ?? '',
+    recipient.group?.name_fa ?? '',
+  ].join(' ').toLocaleLowerCase().includes(recipientQuery));
+  const visibleRecipients = matchingRecipients.slice(0, 100);
 
   const updateEventRule = (patch: Partial<NotificationEventRule>) => {
     if (!activeEvent) return;
@@ -134,23 +144,29 @@ export const NotificationEventsPanel: React.FC<NotificationEventsPanelProps> = (
           </div>
         </div>
 
-        <div className="grid gap-4 lg:grid-cols-[minmax(13rem,0.75fr)_minmax(0,1.5fr)]">
-          <nav aria-label="انتخاب رویداد" className="flex gap-2 overflow-x-auto lg:flex-col lg:overflow-visible">
-            {data.events.map((event) => (
-              <button
-                key={event.key}
-                type="button"
-                onClick={() => setActiveEventKey(event.key)}
-                aria-pressed={activeEventKey === event.key}
-                className={`min-w-52 rounded-xl border p-3 text-start transition lg:min-w-0 ${activeEventKey === event.key ? 'border-(--theme-primary) bg-(--theme-primary)/8' : 'border-(--theme-border) bg-(--theme-surface) hover:bg-(--theme-surface-muted)'}`}
-              >
-                <span className="block text-xs font-bold text-(--theme-text)">{event.label_fa}</span>
-                <span className="mt-1 block text-[11px] leading-5 text-(--theme-text-muted)">{event.description_fa}</span>
-              </button>
-            ))}
-          </nav>
-
+        <div className="grid items-end gap-3 md:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]">
+          <SearchableSelect
+            ariaLabel="انتخاب رویداد"
+            value={activeEventKey}
+            onChange={(key) => {
+              setActiveEventKey(key);
+              setRecipientSearch('');
+            }}
+            options={data.events.map((event) => ({
+              value: event.key,
+              label: event.label_fa,
+              sublabel: event.description_fa,
+            }))}
+            placeholder="رویداد را انتخاب کنید..."
+          />
           {activeEvent && (
+            <p className="rounded-xl border border-(--theme-border) bg-(--theme-surface) p-3 text-xs leading-6 text-(--theme-text-muted)">
+              {activeEvent.description_fa}
+            </p>
+          )}
+        </div>
+
+        {activeEvent && (
             <div className="min-w-0 space-y-4 rounded-xl border border-(--theme-border) bg-(--theme-surface) p-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
@@ -171,19 +187,76 @@ export const NotificationEventsPanel: React.FC<NotificationEventsPanelProps> = (
                   <MessageSquareText className="h-4 w-4 text-(--theme-primary-ink)" /> ارسال از طریق پیامک
                 </label>
               </div>
-              <label className="block space-y-1.5 text-xs font-semibold text-(--theme-text)">
-                <span>مخاطبان این رویداد</span>
-                <select
-                  multiple
-                  value={activeEvent.rule.recipient_ids.map(String)}
-                  onChange={(event) => updateEventRule({ recipient_ids: Array.from(event.target.selectedOptions, (option) => Number(option.value)) })}
-                  className={`${inputClass} min-h-28`}
+              <div className="space-y-2 text-xs">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-semibold text-(--theme-text)">مخاطبان این رویداد</span>
+                  <div className="flex items-center gap-3">
+                    <span className="text-(--theme-text-muted)" aria-live="polite">
+                      {activeEvent.rule.recipient_ids.length} انتخاب‌شده
+                    </span>
+                    {activeEvent.rule.recipient_ids.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => updateEventRule({ recipient_ids: [] })}
+                        className="font-semibold text-(--theme-link) hover:underline"
+                      >
+                        پاک‌کردن انتخاب‌ها
+                      </button>
+                    )}
+                  </div>
+                </div>
+                <label className="relative block">
+                  <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-(--theme-text-muted)" />
+                  <input
+                    type="search"
+                    value={recipientSearch}
+                    onChange={(event) => setRecipientSearch(event.target.value)}
+                    aria-label="جست‌وجوی مخاطبان رویداد"
+                    placeholder="جست‌وجوی نام، ایمیل، شماره یا گروه..."
+                    className={`${inputClass} ps-9`}
+                  />
+                </label>
+                <div
+                  role="group"
                   aria-label="انتخاب مخاطبان رویداد"
+                  className="max-h-60 space-y-1 overflow-y-auto rounded-xl border border-(--theme-border) bg-(--theme-surface-muted) p-2"
                 >
-                  {activeRecipients.map((recipient) => <option key={recipient.id} value={recipient.id}>{recipient.name}{recipient.group?.name_fa ? ` — ${recipient.group.name_fa}` : ''}</option>)}
-                </select>
-                <span className="block font-normal text-(--theme-text-muted)">برای انتخاب چند مخاطب از Ctrl یا Command استفاده کنید. فقط مخاطبان فعال نمایش داده می‌شوند.</span>
-              </label>
+                  {visibleRecipients.length === 0 ? (
+                    <p className="p-3 text-center text-(--theme-text-muted)">مخاطبی پیدا نشد.</p>
+                  ) : visibleRecipients.map((recipient) => {
+                    const checked = activeEvent.rule.recipient_ids.includes(recipient.id);
+                    return (
+                      <label
+                        key={recipient.id}
+                        className="flex cursor-pointer items-start gap-2 rounded-lg p-2 hover:bg-(--theme-surface)"
+                      >
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={() => updateEventRule({
+                            recipient_ids: checked
+                              ? activeEvent.rule.recipient_ids.filter((id) => id !== recipient.id)
+                              : [...activeEvent.rule.recipient_ids, recipient.id],
+                          })}
+                          aria-label={`مخاطب ${recipient.name}`}
+                          className="mt-0.5 h-4 w-4 shrink-0 accent-(--theme-primary)"
+                        />
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate font-semibold text-(--theme-text)">{recipient.name}</span>
+                          <span className="mt-0.5 flex flex-wrap gap-x-3 text-[10px] font-normal text-(--theme-text-muted)">
+                            {recipient.group?.name_fa && <span>{recipient.group.name_fa}</span>}
+                            {recipient.email && <span dir="ltr">{recipient.email}</span>}
+                            {recipient.phone && <span dir="ltr">{recipient.phone}</span>}
+                          </span>
+                        </span>
+                      </label>
+                    );
+                  })}
+                </div>
+                <span className="block text-[11px] font-normal text-(--theme-text-muted)">
+                  فقط مخاطبان فعال نمایش داده می‌شوند. {matchingRecipients.length > 100 && `بیش از ۱۰۰ مورد پیدا شد؛ برای محدودکردن نتایج جست‌وجو کنید.`}
+                </span>
+              </div>
               {activeEvent.rule.email_enabled && (
                 <div className="grid gap-3">
                   <label className="space-y-1.5 text-xs font-semibold text-(--theme-text)">
@@ -221,8 +294,7 @@ export const NotificationEventsPanel: React.FC<NotificationEventsPanelProps> = (
                 <label className="block space-y-1.5 text-xs font-semibold text-(--theme-text)"><span>متن پیامک</span><textarea rows={3} value={activeEvent.rule.sms_body} onChange={(event) => updateEventRule({ sms_body: event.target.value })} className={`${inputClass} resize-y`} /></label>
               )}
             </div>
-          )}
-        </div>
+        )}
       </section>
     </div>
   );
