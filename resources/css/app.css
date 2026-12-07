@@ -288,6 +288,10 @@
   -webkit-backdrop-filter: saturate(165%) blur(16px);
 }
 
+.public-info-bar--mobile-only {
+  display: none;
+}
+
 .public-info-bar .public-info-phone {
   color: var(--theme-header-text);
 }
@@ -680,6 +684,10 @@ body {
 }
 
 @media (max-width: 1023px) {
+  .public-info-bar--mobile-only {
+    display: block;
+  }
+
   .public-info-bar {
     padding-block-start: max(0.35rem, env(safe-area-inset-top));
   }

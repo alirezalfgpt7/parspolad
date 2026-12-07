@@ -92,6 +92,16 @@ describe('PublicInfoBar icon colors', () => {
     expect(container.querySelector('.public-info-bar')?.getAttribute('dir')).toBe('ltr');
   });
 
+  it('marks the shared info bar as mobile-only when used on secondary public pages', () => {
+    const { container } = render(
+      <MemoryRouter>
+        <PublicInfoBar mobileOnly />
+      </MemoryRouter>,
+    );
+
+    expect(container.querySelector('.public-info-bar')?.classList.contains('public-info-bar--mobile-only')).toBe(true);
+  });
+
   it('reuses active configured social links in the footer with footer theme colors', () => {
     render(<PublicSocialLinks variant="footer" className="mobile-social-links" />);
 

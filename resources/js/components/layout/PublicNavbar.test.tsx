@@ -95,6 +95,19 @@ describe('PublicNavbar', () => {
     expect(brandLink?.className).toContain('flex-1');
   });
 
+  it('reserves mobile search, theme, and language controls for the shared info bar', () => {
+    const { container } = render(
+      <MemoryRouter initialEntries={['/about']}>
+        <PublicNavbar />
+      </MemoryRouter>,
+    );
+
+    const desktopTools = container.querySelector('.public-navbar-desktop-tools');
+    expect(desktopTools?.classList.contains('hidden')).toBe(true);
+    expect(desktopTools?.classList.contains('lg:flex')).toBe(true);
+    expect(screen.queryByRole('button', { name: 'جستجو' })).toBeNull();
+  });
+
   it('keeps submenu items compact and lets the pointer move from the navbar into the menu', () => {
     vi.useFakeTimers();
     mocks.bootstrap = {

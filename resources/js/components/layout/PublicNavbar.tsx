@@ -232,28 +232,22 @@ export const PublicNavbar: React.FC = () => {
                   onTriggerSearch={(initialQuery) => setSearchOpen(true, initialQuery)}
                 />
               </div>
-              <button
-                type="button"
-                onClick={() => setSearchOpen(true)}
-                className="effect-navbar-control inline-flex h-8 w-8 items-center justify-center lg:hidden"
-                aria-label={language === 'fa' ? 'جستجو' : 'Search'}
-              >
-                <Search className="h-4 w-4" aria-hidden="true" />
-              </button>
-              <ThemeModeToggle
-                dark={effectiveColorMode === 'dark'}
-                onToggle={toggleColorMode}
-                compact
-                label={language === 'fa' ? 'تغییر حالت روشن/تاریک' : 'Toggle light/dark mode'}
-              />
-              <button
-                type="button"
-                onClick={() => setLanguage(language === 'fa' ? 'en' : 'fa')}
-                className="effect-navbar-control inline-flex h-8 w-8 items-center justify-center"
-                aria-label={language === 'fa' ? 'Switch to English' : 'Change language to Persian'}
-              >
-                <Globe className="h-4 w-4" aria-hidden="true" />
-              </button>
+              <div className="public-navbar-desktop-tools hidden items-center gap-2 lg:flex">
+                <ThemeModeToggle
+                  dark={effectiveColorMode === 'dark'}
+                  onToggle={toggleColorMode}
+                  compact
+                  label={language === 'fa' ? 'تغییر حالت روشن/تاریک' : 'Toggle light/dark mode'}
+                />
+                <button
+                  type="button"
+                  onClick={() => setLanguage(language === 'fa' ? 'en' : 'fa')}
+                  className="effect-navbar-control inline-flex h-8 w-8 items-center justify-center"
+                  aria-label={language === 'fa' ? 'Switch to English' : 'Change language to Persian'}
+                >
+                  <Globe className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </div>
             </>
           )}
           {!user && (

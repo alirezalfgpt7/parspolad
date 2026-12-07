@@ -28,7 +28,11 @@ function getIconColorStyle(
   } as React.CSSProperties;
 }
 
-export const PublicInfoBar: React.FC = () => {
+interface PublicInfoBarProps {
+  mobileOnly?: boolean;
+}
+
+export const PublicInfoBar: React.FC<PublicInfoBarProps> = ({ mobileOnly = false }) => {
   const { bootstrap, language, colorMode, previewMode, toggleColorMode, setLanguage, setSearchOpen } = useAppStore();
   const { isPWA, exitApp } = usePWAInstall();
   const effectiveColorMode = previewMode || colorMode;
@@ -47,7 +51,7 @@ export const PublicInfoBar: React.FC = () => {
   return (
     <>
     <div
-      className="public-info-bar"
+      className={`public-info-bar${mobileOnly ? ' public-info-bar--mobile-only' : ''}`}
       dir={language === 'fa' ? 'rtl' : 'ltr'}
       style={{ color: 'var(--theme-header-text)' }}
     >
