@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\V1\LiveChatController;
 use App\Http\Controllers\Api\V1\MediaDownloadController;
 use App\Http\Controllers\Api\V1\MediaPreviewController;
 use App\Http\Controllers\Api\V1\MediaThumbnailController;
+use App\Http\Controllers\Api\V1\MobileQuickNavController;
 use App\Http\Controllers\Api\V1\NotificationEventController;
 use App\Http\Controllers\Api\V1\PhotoAlbumController;
 use App\Http\Controllers\Api\V1\ProductController;
@@ -119,6 +120,8 @@ Route::prefix('v1')->middleware(MaintenanceMode::class)->group(function (): void
             Route::put('/sliders/{slider}/slides', [AdminContentController::class, 'updateSlides']);
             Route::get('/menus', [AdminContentController::class, 'menus'])->middleware('permission:menus.manage');
             Route::put('/menus/{menu}', [AdminContentController::class, 'updateMenu']);
+            Route::get('/mobile-quick-nav', [MobileQuickNavController::class, 'show'])->middleware('permission:menus.manage');
+            Route::put('/mobile-quick-nav', [MobileQuickNavController::class, 'update'])->middleware('permission:menus.manage');
             Route::get('/settings', [SettingsController::class, 'show'])->middleware('permission:settings.manage');
             Route::get('/media', [AdminResourceController::class, 'media'])->middleware('permission:media.manage');
             Route::get('/media/categories', [AdminResourceController::class, 'mediaCategories'])->middleware('permission:media.manage');

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ChevronDown, GripVertical, PanelBottom, PanelTop, Plus, Save, Trash2 } from 'lucide-react';
+import { ChevronDown, GripVertical, PanelBottom, PanelTop, Plus, Save, Smartphone, Trash2 } from 'lucide-react';
 import { apiRequest } from '../../services/api.ts';
 import { useAppStore } from '../../store/useAppStore.ts';
 import type { Menu, MenuItem } from '../../types/index.ts';
@@ -9,6 +9,7 @@ import { DynamicLucideIcon, LUCIDE_ICON_REGISTRY } from '../../components/ui/Luc
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog.tsx';
 import { AdminPageHeader } from '../../components/admin/AdminPageHeader.tsx';
 import { AnimatedTabsEffect } from '../../components/effects/index.ts';
+import { MobileQuickNavSettings } from '../../components/admin/MobileQuickNavSettings.tsx';
 
 const menuItemAccents = [
   {
@@ -48,6 +49,7 @@ const reorderItems = (items: MenuItem[], fromIndex: number, toIndex: number): Me
 
 export const MegaMenuAdminPage: React.FC = () => {
   const { fetchBootstrap, addToast } = useAppStore();
+  const [activeTab, setActiveTab] = useState<'mega_menu' | 'mobile_quick_nav'>('mega_menu');
   const [menus, setMenus] = useState<Menu[]>([]);
   const [selectedMenuId, setSelectedMenuId] = useState<number>(1);
   const [expandedItems, setExpandedItems] = useState<Set<number>>(() => new Set());
@@ -221,9 +223,9 @@ export const MegaMenuAdminPage: React.FC = () => {
       <AdminPageHeader
         icon={PanelTop}
         eyebrow="Navigation & mega menu"
-        title="مدیریت مگا منو و منوهای هدر/فوتر"
-        description="زیرمنوها در مگا منوی سایت به‌شکل فهرست متنی نمایش داده می‌شوند؛ با رفتن نشانگر یا فوکوس روی هر مورد، تصویر و توضیح همان مورد در پیش‌نمایش دیده می‌شود. برای تغییر ترتیب، دستگیره کنار آیتم را بکشید و سپس منو را ذخیره کنید."
-        actions={(
+        title="مدیریت منوهای سایت"
+        description="منوهای هدر و فوتر، مگا منو و نوار فوری موبایل را از این بخش مدیریت کنید."
+        actions={activeTab === 'mega_menu' ? (
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
@@ -242,9 +244,34 @@ export const MegaMenuAdminPage: React.FC = () => {
               <span>ذخیره منو</span>
             </button>
           </div>
-        )}
+        ) : undefined}
       />
 
+      <AnimatedTabsEffect
+        ariaLabel="بخش‌های مدیریت منو"
+        className="theme-aligned-tabs"
+        activeId={activeTab}
+        onChange={(value) => setActiveTab(value as typeof activeTab)}
+        items={[
+          {
+            id: 'mega_menu',
+            label: 'مگا منوی سایت',
+            description: 'منوهای هدر و فوتر',
+            icon: <PanelTop className="h-4 w-4" />,
+          },
+          {
+            id: 'mobile_quick_nav',
+            label: 'منوی فوری موبایل',
+            description: 'آیکن‌ها و لینک‌های نوار موبایل',
+            icon: <Smartphone className="h-4 w-4" />,
+          },
+        ]}
+      />
+
+      {activeTab === 'mobile_quick_nav' ? (
+        <MobileQuickNavSettings menus={menus} />
+      ) : (
+        <>
       <AnimatedTabsEffect
         ariaLabel="انتخاب منوی اصلی"
         activeId={String(selectedMenuId)}
@@ -488,6 +515,8 @@ export const MegaMenuAdminPage: React.FC = () => {
             );
           })}
         </div>
+      )}
+        </>
       )}
     </div>
   );

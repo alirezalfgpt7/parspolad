@@ -11,6 +11,8 @@ import {
   Plus,
 } from 'lucide-react';
 import { useAppStore } from '../../store/useAppStore.ts';
+import type { MobileQuickNavItem } from '../../types/index.ts';
+import { DEFAULT_MOBILE_QUICK_NAV } from '../../utils/mobileQuickNav.ts';
 import { DynamicLucideIcon, LUCIDE_ICON_REGISTRY } from '../ui/LucideIconMap.tsx';
 import './HomeQuickNav.css';
 
@@ -72,17 +74,6 @@ const items: QuickNavItem[] = [
   },
 ];
 
-const DEFAULT_MOBILE_QUICK_NAV = [
-  { id: 'home', label_fa: 'خانه', label_en: 'Home', icon: 'Home', href: '/', is_active: true, sort_order: 0 },
-  { id: 'projects', label_fa: 'پروژه‌ها', label_en: 'Projects', icon: 'FolderKanban', href: '/projects', is_active: true, sort_order: 1 },
-  { id: 'products', label_fa: 'تجهیزات', label_en: 'Equipment', icon: 'Boxes', href: '/machinery', is_active: true, sort_order: 2 },
-  { id: 'organization', label_fa: 'ساختار', label_en: 'Organization', icon: 'Building2', href: '/org-chart', is_active: true, sort_order: 3 },
-  { id: 'contact', label_fa: 'تماس', label_en: 'Contact', icon: 'Phone', href: '/contact', is_active: true, sort_order: 4 },
-  { id: 'about', label_fa: 'درباره ما', label_en: 'About', icon: 'Eye', href: '/about', is_active: true, sort_order: 5 },
-  { id: 'services', label_fa: 'خدمات', label_en: 'Services', icon: 'Wrench', href: '/services', is_active: true, sort_order: 6 },
-  { id: 'news', label_fa: 'اخبار', label_en: 'News', icon: 'FileCheck2', href: '/news', is_active: true, sort_order: 7 },
-];
-
 const QUICK_NAV_ROUTE_ICONS: Record<string, string> = {
   '/': 'Home',
   '/projects': 'FolderKanban',
@@ -97,7 +88,7 @@ const QUICK_NAV_ROUTE_ICONS: Record<string, string> = {
 
 const LEGACY_QUICK_NAV_ICONS = new Set(['House', 'BriefcaseBusiness', 'Shield', 'ShieldCheck']);
 
-const getMobileQuickNavIcon = (item: (typeof DEFAULT_MOBILE_QUICK_NAV)[number]): string => {
+const getMobileQuickNavIcon = (item: MobileQuickNavItem): string => {
   const path = item.href.split(/[?#]/, 1)[0].replace(/\/+$/, '') || '/';
   const recommendedIcon = QUICK_NAV_ROUTE_ICONS[path];
   if (path === '/') return 'Home';
@@ -223,6 +214,14 @@ export const HomeQuickNav: React.FC = () => {
   const hasMountedCrestRef = useRef(false);
 
   const navigateMobile = (event: React.MouseEvent<HTMLAnchorElement>, href: string) => {
+    if (
+      !href.startsWith('/#')
+      && !href.startsWith('#')
+      && (!href.startsWith('/') || href.startsWith('//'))
+    ) {
+      return;
+    }
+
     event.preventDefault();
     setMoreMenuOpen(false);
     if (href.startsWith('/#')) {
@@ -429,10 +428,10 @@ export const HomeQuickNav: React.FC = () => {
   const wavePath = buildNeonWavePath(barWidth, animatedCrestX);
   const crestPercent = Math.min(92, Math.max(8, (animatedCrestX / Math.max(1, barWidth)) * 100));
 
-  const renderMobileLink = (item: (typeof DEFAULT_MOBILE_QUICK_NAV)[number]) => {
+  const renderMobileLink = (item: MobileQuickNavItem) => {
     const active = isMobileHrefActive(item.href);
     const isRaised = activeCrestKey === item.id;
-    const label = isFa ? item.label_fa : item.label_en;
+    const label = (isFa ? item.label_fa : item.label_en)?.trim() ?? '';
     const iconName = getMobileQuickNavIcon(item);
 
     return (
@@ -446,13 +445,13 @@ export const HomeQuickNav: React.FC = () => {
         data-active={active}
         data-crest={isRaised}
         aria-current={active ? 'page' : undefined}
-        aria-label={label}
+        aria-label={label || item.href}
         onClick={(event) => navigateMobile(event, item.href)}
       >
         <span className="home-mobile-quick-nav-icon" data-icon={iconName}>
           <DynamicLucideIcon name={iconName} fallback="Compass" className="h-4 w-4" />
         </span>
-        <span className="home-mobile-quick-nav-title">{label}</span>
+        {label && <span className="home-mobile-quick-nav-title">{label}</span>}
       </a>
     );
   };
@@ -481,7 +480,7 @@ export const HomeQuickNav: React.FC = () => {
               <div className="home-mobile-quick-nav-more-grid">
                 {overflowItems.map((item, index) => {
                   const active = isMobileHrefActive(item.href);
-                  const label = isFa ? item.label_fa : item.label_en;
+                  const label = (isFa ? item.label_fa : item.label_en)?.trim() ?? '';
                   const iconName = getMobileQuickNavIcon(item);
                   return (
                     <a
@@ -491,13 +490,14 @@ export const HomeQuickNav: React.FC = () => {
                       className="home-mobile-quick-nav-more-item"
                       data-active={active}
                       aria-current={active ? 'page' : undefined}
+                      aria-label={label || item.href}
                       style={{ animationDelay: `${index * 28}ms` }}
                       onClick={(event) => navigateMobile(event, item.href)}
                     >
                       <span className="home-mobile-quick-nav-icon" data-icon={iconName}>
                         <DynamicLucideIcon name={iconName} fallback="Compass" className="h-4 w-4" />
                       </span>
-                      <span className="home-mobile-quick-nav-more-title">{label}</span>
+                      {label && <span className="home-mobile-quick-nav-more-title">{label}</span>}
                     </a>
                   );
                 })}

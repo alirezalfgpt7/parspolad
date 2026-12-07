@@ -860,8 +860,8 @@ export interface CaptchaContent {
 
 export interface MobileQuickNavItem {
   id: string;
-  label_fa: string;
-  label_en: string;
+  label_fa: string | null;
+  label_en: string | null;
   icon: string;
   href: string;
   is_active: boolean;

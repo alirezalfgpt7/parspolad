@@ -106,6 +106,59 @@ it('saves custom social links and publishes them in the public bootstrap', funct
         ->assertJsonValidationErrors('site.social_links.0.icon_color');
 });
 
+it('saves mobile quick navigation with optional labels and publishes the selected order', function (): void {
+    $token = $this->postJson('/api/v1/auth/login', loginPayloadWithCaptcha($this))
+        ->assertOk()
+        ->json('token');
+
+    $items = [
+        [
+            'id' => 'icon-only-home',
+            'label_fa' => '',
+            'label_en' => null,
+            'icon' => 'Home',
+            'href' => '/',
+            'is_active' => true,
+            'sort_order' => 8,
+        ],
+        [
+            'id' => 'contact-link',
+            'label_fa' => 'تماس',
+            'label_en' => 'Contact',
+            'icon' => 'Phone',
+            'href' => '/contact',
+            'is_active' => true,
+            'sort_order' => 2,
+        ],
+    ];
+
+    $this->withToken($token)->putJson('/api/v1/admin/mobile-quick-nav', [
+        'items' => $items,
+    ])->assertOk()
+        ->assertJsonPath('data.0.label_fa', null)
+        ->assertJsonPath('data.0.label_en', null)
+        ->assertJsonPath('data.1.sort_order', 1);
+
+    $this->withToken($token)->getJson('/api/v1/admin/mobile-quick-nav')
+        ->assertOk()
+        ->assertJsonPath('data.0.href', '/')
+        ->assertJsonPath('data.1.href', '/contact');
+
+    $this->getJson('/api/v1/bootstrap')
+        ->assertOk()
+        ->assertJsonPath('site.mobile_quick_nav.0.label_fa', null)
+        ->assertJsonPath('site.mobile_quick_nav.0.icon', 'Home')
+        ->assertJsonPath('site.mobile_quick_nav.1.href', '/contact');
+
+    $this->withToken($token)->putJson('/api/v1/admin/mobile-quick-nav', [
+        'items' => array_map(
+            static fn (array $item): array => [...$item, 'is_active' => false],
+            $items,
+        ),
+    ])->assertUnprocessable()
+        ->assertJsonValidationErrors('items');
+});
+
 it('publishes the selected animated sidebar logo in bootstrap settings', function (): void {
     $token = $this->postJson('/api/v1/auth/login', loginPayloadWithCaptcha($this))
         ->assertOk()

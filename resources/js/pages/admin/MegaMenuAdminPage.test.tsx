@@ -128,6 +128,15 @@ describe('MegaMenuAdminPage', () => {
     expect(listbox.parentElement?.style.position).toBe('fixed');
   });
 
+  it('opens the mobile quick menu settings from its own mega-menu tab', async () => {
+    render(<MegaMenuAdminPage />);
+
+    fireEvent.click(await screen.findByRole('tab', { name: 'منوی فوری موبایل' }));
+
+    expect(await screen.findByRole('combobox', { name: 'لینک خانه' })).toBeTruthy();
+    expect(mocks.apiRequest).toHaveBeenCalledWith('/admin/mobile-quick-nav', expect.any(Object));
+  });
+
   it('reorders submenu items by dragging within their parent menu item', async () => {
     render(<MegaMenuAdminPage />);
     fireEvent.click(await screen.findByRole('button', { name: 'بازکردن محصولات' }));

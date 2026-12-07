@@ -100,6 +100,33 @@ describe('HomeQuickNav', () => {
       .querySelector('.home-mobile-quick-nav-icon')?.getAttribute('data-icon')).toBe('FolderKanban');
   });
 
+  it('renders icon-only links when their localized menu name is empty, including overflow items', () => {
+    useAppStore.setState({
+      bootstrap: {
+        site: {
+          mobile_quick_nav: [
+            { id: 'home', label_fa: '', label_en: null, icon: 'Home', href: '/', is_active: true, sort_order: 0 },
+            { id: 'projects', label_fa: 'پروژه‌ها', label_en: 'Projects', icon: 'FolderKanban', href: '/projects', is_active: true, sort_order: 1 },
+            { id: 'products', label_fa: 'تجهیزات', label_en: 'Equipment', icon: 'Boxes', href: '/machinery', is_active: true, sort_order: 2 },
+            { id: 'contact', label_fa: 'تماس', label_en: 'Contact', icon: 'Phone', href: '/contact', is_active: true, sort_order: 3 },
+            { id: 'about', label_fa: '', label_en: null, icon: 'Eye', href: '/about', is_active: true, sort_order: 4 },
+            { id: 'services', label_fa: 'خدمات', label_en: 'Services', icon: 'Wrench', href: '/services', is_active: true, sort_order: 5 },
+          ],
+        },
+      } as BootstrapPayload,
+    });
+
+    render(<HomeQuickNav />);
+    const bar = screen.getByRole('navigation', { name: 'منوی سریع موبایل' });
+    const homeLink = within(bar).getByRole('link', { name: '/' });
+    expect(homeLink.querySelector('.home-mobile-quick-nav-title')).toBeNull();
+
+    fireEvent.click(within(bar).getByRole('button', { name: 'سایر بخش‌ها' }));
+    const morePanel = screen.getByRole('region', { name: 'سایر بخش‌های منوی سریع' });
+    const aboutLink = within(morePanel).getByRole('link', { name: '/about' });
+    expect(aboutLink.querySelector('.home-mobile-quick-nav-more-title')).toBeNull();
+  });
+
   it('navigates directly on tap, shifts the active crest, and closes the overflow drawer when an overflow link is clicked', () => {
     render(<HomeQuickNav />);
     const bar = screen.getByRole('navigation', { name: 'منوی سریع موبایل' });

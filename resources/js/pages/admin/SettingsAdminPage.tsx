@@ -17,14 +17,13 @@ import {
   Share2,
   ShieldAlert,
   ScrollText,
-  Smartphone,
   Trash2,
   type LucideIcon,
 } from 'lucide-react';
 import { apiRequest } from '../../services/api.ts';
 import { AdminPageHeader } from '../../components/admin/AdminPageHeader.tsx';
 import { useAppStore } from '../../store/useAppStore.ts';
-import type { MobileQuickNavItem, SiteSettings, SocialLinkSetting, SmsProvider } from '../../types/index.ts';
+import type { SiteSettings, SocialLinkSetting, SmsProvider } from '../../types/index.ts';
 import { MediaUrlField } from '../../components/ui/MediaUrlField.tsx';
 import { SearchableSelect } from '../../components/ui/SearchableSelect.tsx';
 import { PagePreloader } from '../../components/common/PagePreloader.tsx';
@@ -39,7 +38,7 @@ import {
   DEFAULT_INFO_BAR_ICON_HOVER_COLOR,
 } from '../../utils/brandingDefaults.ts';
 
-type SettingsTabId = 'company' | 'social' | 'mobile_nav' | 'email' | 'sms' | 'events' | 'map_seo' | 'backup' | 'logs';
+type SettingsTabId = 'company' | 'social' | 'email' | 'sms' | 'events' | 'map_seo' | 'backup' | 'logs';
 
 const settingsTabs: Array<{
   id: SettingsTabId;
@@ -51,7 +50,6 @@ const settingsTabs: Array<{
 }> = [
   { id: 'company', label: 'اطلاعات شرکت و لوگو', labelEn: 'Company & branding', description: 'هویت و اطلاعات سازمانی', descriptionEn: 'Company identity and information', icon: Building2 },
   { id: 'social', label: 'نوار تماس و شبکه‌های اجتماعی', labelEn: 'Contact & social links', description: 'راه‌های ارتباطی سایت', descriptionEn: 'Website contact channels', icon: Share2 },
-  { id: 'mobile_nav', label: 'منوی فوری موبایل', labelEn: 'Mobile quick menu', description: 'منوی کشویی قابل تنظیم در موبایل', descriptionEn: 'Configurable mobile slide-out navigation', icon: Smartphone },
   { id: 'email', label: 'تنظیمات ایمیل (SMTP)', labelEn: 'Email (SMTP)', description: 'پیکربندی و آزمون ارسال ایمیل', descriptionEn: 'Configure and test email delivery', icon: Mail },
   { id: 'sms', label: 'تنظیمات پنل پیامک (SMS)', labelEn: 'SMS provider', description: 'سرویس و ارسال پیامک', descriptionEn: 'SMS provider configuration', icon: MessageSquareText },
   { id: 'events', label: 'ایونت‌های اعلان', labelEn: 'Notification events', description: 'قواعد اطلاع‌رسانی رویدادها', descriptionEn: 'Notification rules for system events', icon: BellRing },
@@ -64,7 +62,6 @@ const englishSettingsSections: Record<string, [string, string]> = {
   'اطلاعات شرکت و لوگو': ['Company information & logos', 'Manage company name, slogan, contact details, and visual identity.'],
   'نوار تماس و شبکه‌های اجتماعی': ['Contact bar & social links', 'Configure the contact channels and social links shown on the website.'],
   'نگهداری لاگ‌های فعالیت': ['Activity log retention', 'Choose how long activity reports remain in the system.'],
-  'منوی فوری موبایل': ['Mobile quick menu', 'Configure the mobile slide-out menu shown on public pages and the homepage.'],
   'تنظیمات ایمیل (SMTP)': ['Email settings (SMTP)', 'Configure email delivery and send a test message. Event templates are managed separately.'],
   'تنظیمات پنل پیامک': ['SMS provider settings', 'Configure the SMS provider; automatic event messages are controlled separately.'],
   'نقشه، سئو و تنظیمات سایت': ['Map, SEO & site settings', 'Configure factory location, search engine information, and public site behavior.'],
@@ -209,30 +206,6 @@ function getLegacySocialLinks(settings: SiteSettings): SocialLinkSetting[] {
   });
 }
 
-const DEFAULT_MOBILE_QUICK_NAV: MobileQuickNavItem[] = [
-  { id: 'home', label_fa: 'خانه', label_en: 'Home', icon: 'Home', href: '/', is_active: true, sort_order: 0 },
-  { id: 'projects', label_fa: 'پروژه‌ها', label_en: 'Projects', icon: 'FolderKanban', href: '/projects', is_active: true, sort_order: 1 },
-  { id: 'products', label_fa: 'تجهیزات', label_en: 'Equipment', icon: 'Boxes', href: '/machinery', is_active: true, sort_order: 2 },
-  { id: 'organization', label_fa: 'ساختار', label_en: 'Organization', icon: 'Building2', href: '/org-chart', is_active: true, sort_order: 3 },
-  { id: 'contact', label_fa: 'تماس', label_en: 'Contact', icon: 'Phone', href: '/contact', is_active: true, sort_order: 4 },
-  { id: 'about', label_fa: 'درباره ما', label_en: 'About', icon: 'Eye', href: '/about', is_active: true, sort_order: 5 },
-  { id: 'services', label_fa: 'خدمات', label_en: 'Services', icon: 'Wrench', href: '/services', is_active: true, sort_order: 6 },
-  { id: 'news', label_fa: 'اخبار', label_en: 'News', icon: 'FileCheck2', href: '/news', is_active: true, sort_order: 7 },
-];
-
-const normalizeMobileQuickNav = (items: MobileQuickNavItem[] | undefined): MobileQuickNavItem[] => {
-  if (!Array.isArray(items)) return DEFAULT_MOBILE_QUICK_NAV;
-
-  const legacyIds = ['home', 'projects', 'products', 'organization', 'contact'];
-  const itemIds = items.map((item) => item.id);
-  const isLegacyDefault = itemIds.length === legacyIds.length
-    && legacyIds.every((id) => itemIds.includes(id));
-
-  return isLegacyDefault
-    ? [...items, ...DEFAULT_MOBILE_QUICK_NAV.slice(5)]
-    : items;
-};
-
 export const SettingsAdminPage: React.FC = () => {
   const { addToast, fetchBootstrap, token, user, logout, language } = useAppStore();
   const [settings, setSettings] = useState<SiteSettings | null>(null);
@@ -308,7 +281,6 @@ export const SettingsAdminPage: React.FC = () => {
                 ? link.hover_color
                 : DEFAULT_INFO_BAR_ICON_HOVER_COLOR,
             })),
-            mobile_quick_nav: normalizeMobileQuickNav(r.data.site.mobile_quick_nav),
           },
           media: {
             ...r.data.media,
@@ -396,14 +368,6 @@ export const SettingsAdminPage: React.FC = () => {
               info_bar_phone_icon_color: settings.site.info_bar_phone_icon_color || DEFAULT_INFO_BAR_ICON_COLOR,
               info_bar_phone_hover_color: settings.site.info_bar_phone_hover_color || DEFAULT_INFO_BAR_ICON_HOVER_COLOR,
               social_links: settings.site.social_links ?? [],
-            },
-          };
-        case 'mobile_nav':
-          return {
-            site: {
-              mobile_quick_nav: (settings.site.mobile_quick_nav ?? DEFAULT_MOBILE_QUICK_NAV)
-                .map((item, index) => ({ ...item, sort_order: index }))
-                .slice(0, 12),
             },
           };
         case 'email':
@@ -964,144 +928,6 @@ export const SettingsAdminPage: React.FC = () => {
               className="max-w-md"
           />
         </EffectTabPanel>
-        </SettingsSection>
-      )}
-
-      {tab === 'mobile_nav' && (
-        <SettingsSection
-          title="منوی فوری موبایل"
-          description="منوی کشویی قابل تنظیم در موبایل"
-          icon={Smartphone}
-        >
-          <EffectTabPanel className="space-y-4 p-5">
-            <p className="text-xs leading-6 text-(--theme-text-muted)">
-              این منوی کشویی از لبهٔ چپ در همهٔ صفحات عمومی، از جمله صفحهٔ خانه، در حالت موبایل نمایش داده می‌شود؛ منوی فوری کناری دسکتاپ جداگانه باقی می‌ماند.
-            </p>
-            <div className="space-y-3">
-              {(settings.site.mobile_quick_nav ?? DEFAULT_MOBILE_QUICK_NAV).map((item, index) => (
-                <div key={item.id} className="grid gap-3 rounded-xl border border-(--theme-border) bg-(--theme-surface-muted) p-3 md:grid-cols-[auto_minmax(8rem,1fr)_minmax(8rem,1fr)_minmax(10rem,1.4fr)_minmax(8rem,1fr)_auto]">
-                  <label className="flex items-center justify-center">
-                    <input
-                      type="checkbox"
-                      checked={item.is_active}
-                      onChange={(event) => {
-                        const next = [...(settings.site.mobile_quick_nav ?? DEFAULT_MOBILE_QUICK_NAV)];
-                        next[index] = { ...item, is_active: event.target.checked };
-                        setSettings({ ...settings, site: { ...settings.site, mobile_quick_nav: next } });
-                      }}
-                      className="h-4 w-4 accent-(--theme-primary)"
-                      aria-label={`فعال بودن ${item.label_fa}`}
-                    />
-                  </label>
-                  <input
-                    value={item.label_fa}
-                    onChange={(event) => {
-                      const next = [...(settings.site.mobile_quick_nav ?? DEFAULT_MOBILE_QUICK_NAV)];
-                      next[index] = { ...item, label_fa: event.target.value };
-                      setSettings({ ...settings, site: { ...settings.site, mobile_quick_nav: next } });
-                    }}
-                    placeholder="نام فارسی"
-                    className="rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text)"
-                  />
-                  <input
-                    dir="ltr"
-                    value={item.label_en}
-                    onChange={(event) => {
-                      const next = [...(settings.site.mobile_quick_nav ?? DEFAULT_MOBILE_QUICK_NAV)];
-                      next[index] = { ...item, label_en: event.target.value };
-                      setSettings({ ...settings, site: { ...settings.site, mobile_quick_nav: next } });
-                    }}
-                    placeholder="English name"
-                    className="rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text)"
-                  />
-                  <SearchableSelect
-                    ariaLabel={`آیکن ${item.label_fa}`}
-                    value={item.icon}
-                    onChange={(icon) => {
-                      const next = [...(settings.site.mobile_quick_nav ?? DEFAULT_MOBILE_QUICK_NAV)];
-                      next[index] = { ...item, icon };
-                      setSettings({ ...settings, site: { ...settings.site, mobile_quick_nav: next } });
-                    }}
-                    options={Object.entries(LUCIDE_ICON_REGISTRY).map(([name, entry]) => ({ value: name, label: entry.label }))}
-                    compact
-                    portal
-                  />
-                  <input
-                    dir="ltr"
-                    value={item.href}
-                    onChange={(event) => {
-                      const next = [...(settings.site.mobile_quick_nav ?? DEFAULT_MOBILE_QUICK_NAV)];
-                      next[index] = { ...item, href: event.target.value };
-                      setSettings({ ...settings, site: { ...settings.site, mobile_quick_nav: next } });
-                    }}
-                    placeholder="/projects"
-                    className="rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text)"
-                  />
-                  <div className="flex items-center justify-end gap-1">
-                    <button
-                      type="button"
-                      disabled={index === 0}
-                      onClick={() => {
-                        const next = [...(settings.site.mobile_quick_nav ?? DEFAULT_MOBILE_QUICK_NAV)];
-                        [next[index - 1], next[index]] = [next[index], next[index - 1]];
-                        setSettings({ ...settings, site: { ...settings.site, mobile_quick_nav: next } });
-                      }}
-                      className="rounded-md p-2 text-(--theme-text-muted) disabled:opacity-30"
-                      aria-label="بالا بردن آیتم"
-                    >
-                      <ChevronUp className="h-4 w-4" />
-                    </button>
-                    <button
-                      type="button"
-                      disabled={index === (settings.site.mobile_quick_nav ?? DEFAULT_MOBILE_QUICK_NAV).length - 1}
-                      onClick={() => {
-                        const next = [...(settings.site.mobile_quick_nav ?? DEFAULT_MOBILE_QUICK_NAV)];
-                        [next[index + 1], next[index]] = [next[index], next[index + 1]];
-                        setSettings({ ...settings, site: { ...settings.site, mobile_quick_nav: next } });
-                      }}
-                      className="rounded-md p-2 text-(--theme-text-muted) disabled:opacity-30"
-                      aria-label="پایین آوردن آیتم"
-                    >
-                      <ChevronDown className="h-4 w-4" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const next = (settings.site.mobile_quick_nav ?? DEFAULT_MOBILE_QUICK_NAV).filter((_, itemIndex) => itemIndex !== index);
-                        setSettings({ ...settings, site: { ...settings.site, mobile_quick_nav: next } });
-                      }}
-                      className="rounded-md p-2 text-red-600"
-                      aria-label={`حذف ${item.label_fa}`}
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-            {(settings.site.mobile_quick_nav ?? DEFAULT_MOBILE_QUICK_NAV).length < 12 && (
-              <button
-                type="button"
-                onClick={() => {
-                  const next = [...(settings.site.mobile_quick_nav ?? DEFAULT_MOBILE_QUICK_NAV)];
-                  next.push({
-                    id: `item-${Date.now()}`,
-                    label_fa: 'آیتم جدید',
-                    label_en: 'New item',
-                    icon: 'Compass',
-                    href: '/',
-                    is_active: true,
-                    sort_order: next.length,
-                  });
-                  setSettings({ ...settings, site: { ...settings.site, mobile_quick_nav: next } });
-                }}
-                className="inline-flex items-center gap-2 rounded-lg border border-(--theme-border) px-3 py-2 text-xs font-semibold text-(--theme-primary-ink)"
-              >
-                <Plus className="h-4 w-4" />
-                افزودن آیتم
-              </button>
-            )}
-          </EffectTabPanel>
         </SettingsSection>
       )}
 
