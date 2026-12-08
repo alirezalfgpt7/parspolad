@@ -23,7 +23,7 @@ class ProductController extends Controller
         $filters = $request->validate([
             'q' => ['sometimes', 'nullable', 'string', 'max:120'],
             'per_page' => ['sometimes', 'integer', 'between:1,100'],
-            'sort_by' => ['sometimes', Rule::in(['name_fa', 'category_fa', 'model_code', 'id'])],
+            'sort_by' => ['sometimes', Rule::in(['name_fa', 'name_en', 'category_fa', 'category_en', 'model_code', 'id'])],
             'sort_order' => ['sometimes', Rule::in(['asc', 'desc'])],
         ]);
         $query = Product::query()->with('category');

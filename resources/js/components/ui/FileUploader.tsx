@@ -40,6 +40,15 @@ const comparableMediaUrl = (url: string): string => mediaUrl(url.replace(/#video
 const MAX_MEDIA_UPLOAD_BYTES = 25 * 1024 * 1024;
 const DIRECT_UPLOAD_MAX_BYTES = 5 * 1024 * 1024;
 const UPLOAD_CHUNK_BYTES = 1024 * 1024;
+const englishVideoThumbnailMessages: Record<string, string> = {
+  'در حال بارگیری مبدل مرورگر (فقط بار اول)...': 'Loading the browser converter (first use only)...',
+  'در حال بررسی امکان ساخت پیش‌نمایش با مرورگر...': 'Checking whether the browser can create a preview...',
+  'این کدک در مرورگر قابل‌پخش نیست؛ در حال آماده‌سازی مبدل جایگزین...': 'This codec cannot play in the browser; preparing an alternative converter...',
+  'در حال ساخت تصویر پیش‌نمایش ویدئو...': 'Creating video preview...',
+  'مرورگر فعلی از ساخت پیش‌نمایش ویدئو پشتیبانی نمی‌کند.': 'This browser cannot create a video preview.',
+  'ساخت تصویر پیش‌نمایش ناموفق بود؛ احتمالاً کدک داخلی MP4/WebM پشتیبانی نمی‌شود.': 'Could not create the video preview; the MP4/WebM codec may not be supported.',
+  'خروجی تصویر پیش‌نمایش معتبر نیست.': 'The generated preview image is invalid.',
+};
 const IMAGE_FILE_EXTENSIONS = new Set(['.png', '.jpg', '.jpeg', '.webp', '.gif', '.svg', '.ico']);
 const VIDEO_FILE_EXTENSIONS = new Set(['.mp4', '.webm', '.ogg', '.mov']);
 
@@ -58,7 +67,7 @@ const initialMediaLibraryFilter = (accept: string): MediaLibraryFilter => {
 export const FileUploader: React.FC<FileUploaderProps> = ({
   folder = 'uploads',
   accept = '.pdf,.docx,.xlsx,.dwg,.zip,.mp4,.webm,.jpg,.jpeg,.png,.webp,.gif',
-  label = 'انتخاب یا رها کردن فایل (JPG, PNG, WEBP, GIF, MP4, WEBM, PDF, DOCX, ZIP)',
+  label,
   currentUrl,
   variant = 'dropzone',
   showLibraryButton = true,
@@ -67,10 +76,19 @@ export const FileUploader: React.FC<FileUploaderProps> = ({
   presets = [],
   onUploaded,
 }) => {
+  const language = useAppStore((state) => state.language);
+  const isEnglish = language === 'en';
+  const text = (persian: string, english: string) => isEnglish ? english : persian;
+  const uploadLabel = label
+    ? isEnglish && label === 'تغییر تصویر پروفایل' ? 'Change profile picture' : label
+    : text(
+      'انتخاب یا رها کردن فایل (JPG, PNG, WEBP, GIF, MP4, WEBM, PDF, DOCX, ZIP)',
+      'Choose or drop a file (JPG, PNG, WEBP, GIF, MP4, WEBM, PDF, DOCX, ZIP)',
+    );
   const inputRef = useRef<HTMLInputElement>(null);
   const uploadLock = useRef(false);
   const [uploading, setUploading] = useState(false);
-  const [uploadStatus, setUploadStatus] = useState('در حال آپلود و اعتبارسنجی فایل...');
+  const [uploadStatus, setUploadStatus] = useState(text('در حال آپلود و اعتبارسنجی فایل...', 'Uploading and validating file...'));
   const [uploadedName, setUploadedName] = useState<string | null>(null);
   const [localPreview, setLocalPreview] = useState<string>('');
   const [libraryOpen, setLibraryOpen] = useState(false);
@@ -109,10 +127,10 @@ export const FileUploader: React.FC<FileUploaderProps> = ({
     || acceptedTypes.includes('video/*')
     || acceptedTypes.some((type) => VIDEO_FILE_EXTENSIONS.has(type));
   const libraryFilterOptions: Array<{ value: MediaLibraryFilter; label: string }> = [
-    { value: 'all', label: 'همه فایل‌های سازگار' },
+    { value: 'all', label: text('همه فایل‌های سازگار', 'All compatible files') },
   ];
-  if (supportsImages) libraryFilterOptions.push({ value: 'images', label: 'تصاویر' });
-  if (supportsVideos) libraryFilterOptions.push({ value: 'videos', label: 'ویدئوها' });
+  if (supportsImages) libraryFilterOptions.push({ value: 'images', label: text('تصاویر', 'Images') });
+  if (supportsVideos) libraryFilterOptions.push({ value: 'videos', label: text('ویدئوها', 'Videos') });
   const matchesAccept = (item: Pick<MediaFile, 'url' | 'extension' | 'mime_type'>): boolean => {
     if (acceptedTypes.length === 0 || acceptedTypes.includes('*')) return true;
     const extension = (item.extension || item.url.split(/[?#]/, 1)[0].split('.').pop() || '')
@@ -135,7 +153,7 @@ export const FileUploader: React.FC<FileUploaderProps> = ({
       setLibraryPage(page);
       setLibraryLastPage(response.meta.last_page);
     } catch (error) {
-      addToast('error', error instanceof Error ? error.message : 'دریافت کتابخانهٔ رسانه ناموفق بود.');
+      addToast('error', error instanceof Error ? error.message : text('دریافت کتابخانهٔ رسانه ناموفق بود.', 'Failed to load the media library.'));
     } finally {
       setLibraryLoading(false);
     }
@@ -165,7 +183,7 @@ export const FileUploader: React.FC<FileUploaderProps> = ({
           thumbnail_url: undefined,
         };
       } catch (error) {
-        addToast('error', error instanceof Error ? error.message : 'به‌روزرسانی دسترسی رسانه ناموفق بود.');
+        addToast('error', error instanceof Error ? error.message : text('به‌روزرسانی دسترسی رسانه ناموفق بود.', 'Failed to update media access.'));
         return;
       } finally {
         setLibraryLoading(false);
@@ -194,7 +212,7 @@ export const FileUploader: React.FC<FileUploaderProps> = ({
       onClick={() => void confirmLibrarySelection()}
       className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-lg bg-(--theme-btn-bg) px-4 py-2 text-xs font-bold text-(--theme-btn-text) transition hover:bg-(--theme-btn-hover) disabled:cursor-not-allowed disabled:opacity-50"
     >
-      استفاده از فایل انتخاب‌شده
+      {text('استفاده از فایل انتخاب‌شده', 'Use selected file')}
     </button>
   );
 
@@ -202,24 +220,24 @@ export const FileUploader: React.FC<FileUploaderProps> = ({
     <Modal
       open={libraryOpen}
       onClose={() => setLibraryOpen(false)}
-      title="انتخاب فایل از کتابخانه رسانه"
+      title={text('انتخاب فایل از کتابخانه رسانه', 'Select a file from the media library')}
       size="lg"
     >
       <div className="space-y-4">
         <p className="rounded-lg border border-(--theme-primary)/20 bg-(--theme-surface-muted) px-3 py-2 text-xs leading-6 text-(--theme-text-muted)">
-          دکمهٔ «انتخاب این فایل» را زیر پیش‌نمایش بزنید؛ سپس با دکمهٔ تأیید بالا یا پایین، فایل را در این بخش قرار دهید.
+          {text('دکمهٔ «انتخاب این فایل» را زیر پیش‌نمایش بزنید؛ سپس با دکمهٔ تأیید بالا یا پایین، فایل را در این بخش قرار دهید.', 'Choose a file below its preview, then confirm above or below to use it here.')}
         </p>
         <div className="flex justify-end">{confirmLibraryButton}</div>
         {(publicOnly || requiresAuth) && (
           <p className="rounded-lg bg-(--theme-surface-muted) px-3 py-2 text-xs leading-5 text-(--theme-text-muted)">
-            پس از انتخاب، دسترسی رسانه مطابق نوع این بخش تنظیم می‌شود.
+            {text('پس از انتخاب، دسترسی رسانه مطابق نوع این بخش تنظیم می‌شود.', 'After selection, media access will match this section’s requirements.')}
           </p>
         )}
         {libraryFilterOptions.length > 1 && (
           <div className="flex min-w-0 items-center gap-3 text-xs font-semibold text-(--theme-text-muted)">
-            <span>نمایش</span>
+            <span>{text('نمایش', 'Show')}</span>
             <SearchableSelect
-              ariaLabel="نوع فایل‌های کتابخانه"
+              ariaLabel={text('نوع فایل‌های کتابخانه', 'Media library file type')}
               value={libraryFilter}
               onChange={(value) => {
                 const nextFilter = value as MediaLibraryFilter;
@@ -254,12 +272,12 @@ export const FileUploader: React.FC<FileUploaderProps> = ({
           </div>
         )}
         {libraryLoading ? (
-          <p role="status" className="py-8 text-center text-xs text-(--theme-text-muted)">در حال بارگذاری رسانه...</p>
+          <p role="status" className="py-8 text-center text-xs text-(--theme-text-muted)">{text('در حال بارگذاری رسانه...', 'Loading media...')}</p>
         ) : (
           <>
             {mediaItems.filter(matchesAccept).length === 0 ? (
               <p className="py-8 text-center text-xs text-(--theme-text-muted)">
-                فایل سازگاری در این صفحه پیدا نشد؛ صفحه‌های دیگر را بررسی یا فایل را آپلود کنید.
+                {text('فایل سازگاری در این صفحه پیدا نشد؛ صفحه‌های دیگر را بررسی یا فایل را آپلود کنید.', 'No compatible files on this page. Check other pages or upload a file.')}
               </p>
             ) : (
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -286,7 +304,7 @@ export const FileUploader: React.FC<FileUploaderProps> = ({
                       </div>
                       <button
                         type="button"
-                        aria-label={`انتخاب فایل ${filename}`}
+                        aria-label={`${text('انتخاب فایل', 'Select file')} ${filename}`}
                         aria-pressed={pendingLibraryMedia?.id === item.id}
                         onClick={() => setPendingLibraryMedia(item)}
                         className={`mt-2 inline-flex min-h-9 w-full items-center justify-center gap-1 rounded-lg border px-2 py-1 text-[10px] font-bold transition ${
@@ -296,7 +314,7 @@ export const FileUploader: React.FC<FileUploaderProps> = ({
                         }`}
                       >
                         {pendingLibraryMedia?.id === item.id && <Check className="h-3 w-3" aria-hidden="true" />}
-                        {pendingLibraryMedia?.id === item.id ? 'انتخاب‌شده' : 'انتخاب این فایل'}
+                        {pendingLibraryMedia?.id === item.id ? text('انتخاب‌شده', 'Selected') : text('انتخاب این فایل', 'Select this file')}
                       </button>
                     </div>
                   );
@@ -319,14 +337,14 @@ export const FileUploader: React.FC<FileUploaderProps> = ({
                     )}
                   </div>
                   <div className="min-w-0">
-                    <p className="text-[10px] font-semibold text-(--theme-text-muted)">فایل انتخاب‌شده</p>
+                    <p className="text-[10px] font-semibold text-(--theme-text-muted)">{text('فایل انتخاب‌شده', 'Selected file')}</p>
                     <p className="truncate text-xs font-bold text-(--theme-text)" title={pendingLibraryMedia.name}>
                       {pendingLibraryMedia.name}
                     </p>
                   </div>
                 </div>
               ) : (
-                <p className="text-xs text-(--theme-text-muted)">هنوز فایلی انتخاب نشده است.</p>
+                <p className="text-xs text-(--theme-text-muted)">{text('هنوز فایلی انتخاب نشده است.', 'No file selected yet.')}</p>
               )}
               {confirmLibraryButton}
             </div>
@@ -368,7 +386,9 @@ export const FileUploader: React.FC<FileUploaderProps> = ({
       form.append('folder', folder);
       form.append('total_bytes', String(file.size));
       form.append('requires_auth', String(targetRequiresAuth));
-      setUploadStatus(`در حال بارگذاری بخش ${chunkIndex + 1} از ${chunkCount}...`);
+      setUploadStatus(isEnglish
+        ? `Uploading chunk ${chunkIndex + 1} of ${chunkCount}...`
+        : `در حال بارگذاری بخش ${chunkIndex + 1} از ${chunkCount}...`);
 
       const response = await apiMultipartRequest<{ data?: MediaFile }>(
         '/admin/media/upload-chunk',
@@ -378,7 +398,7 @@ export const FileUploader: React.FC<FileUploaderProps> = ({
     }
 
     if (!uploadedMedia) {
-      throw new Error('پاسخ نهایی بارگذاری فایل ناقص است؛ فایل را دوباره بارگذاری کنید.');
+      throw new Error(text('پاسخ نهایی بارگذاری فایل ناقص است؛ فایل را دوباره بارگذاری کنید.', 'The file upload did not complete. Please upload the file again.'));
     }
 
     return uploadedMedia;
@@ -387,7 +407,7 @@ export const FileUploader: React.FC<FileUploaderProps> = ({
   const handleFile = async (file?: File) => {
     if (!file || uploadLock.current) return;
     if (file.size > MAX_MEDIA_UPLOAD_BYTES) {
-      addToast('error', 'حداکثر حجم مجاز فایل ۲۵ مگابایت است.');
+      addToast('error', text('حداکثر حجم مجاز فایل ۲۵ مگابایت است.', 'The maximum allowed file size is 25 MB.'));
       return;
     }
     uploadLock.current = true;
@@ -400,27 +420,29 @@ export const FileUploader: React.FC<FileUploaderProps> = ({
     }
     setUploading(true);
     try {
-      setUploadStatus('در حال آپلود و اعتبارسنجی فایل...');
+      setUploadStatus(text('در حال آپلود و اعتبارسنجی فایل...', 'Uploading and validating file...'));
       let media = await uploadFile(file);
       let previewWarning: string | null = null;
       if (media.mime_type === 'video/mp4' || media.mime_type === 'video/webm') {
         media = { ...media, thumbnail_url: `/api/v1/media/${media.id}/thumbnail` };
         try {
           const { createVideoPosterInBrowser } = await import('../../services/browserVideoThumbnail.ts');
-          const poster = await createVideoPosterInBrowser(file, setUploadStatus);
+          const poster = await createVideoPosterInBrowser(file, (status) => {
+            setUploadStatus(isEnglish ? englishVideoThumbnailMessages[status] || status : status);
+          });
           const form = new FormData();
           form.append('file', poster);
           form.append('variant', 'poster');
           await apiMultipartRequest(`/admin/media/${media.id}/thumbnail`, form);
         } catch (error) {
           previewWarning = error instanceof Error
-            ? error.message
-            : 'ساخت تصویر پیش‌نمایش ویدئو در این مرورگر ناموفق بود.';
+            ? isEnglish ? englishVideoThumbnailMessages[error.message] || error.message : error.message
+            : text('ساخت تصویر پیش‌نمایش ویدئو در این مرورگر ناموفق بود.', 'Could not create a video preview in this browser.');
         }
       } else if (['image/jpeg', 'image/png', 'image/webp'].includes(media.mime_type)) {
         media = { ...media, thumbnail_url: `/api/v1/media/${media.id}/thumbnail` };
         try {
-          setUploadStatus('در حال ساخت تصویر بندانگشتی...');
+          setUploadStatus(text('در حال ساخت تصویر بندانگشتی...', 'Creating thumbnail...'));
           const { createImageThumbnailInBrowser } = await import('../../services/browserImageThumbnail.ts');
           const thumbnail = await createImageThumbnailInBrowser(file);
           const form = new FormData();
@@ -430,19 +452,19 @@ export const FileUploader: React.FC<FileUploaderProps> = ({
         } catch (error) {
           previewWarning = error instanceof Error
             ? error.message
-            : 'ساخت تصویر بندانگشتی در این مرورگر ناموفق بود.';
+            : text('ساخت تصویر بندانگشتی در این مرورگر ناموفق بود.', 'Could not create a thumbnail in this browser.');
         }
       }
       setUploadedName(file.name);
-      addToast('success', `فایل «${file.name}» با موفقیت آپلود شد.`);
+      addToast('success', isEnglish ? `File “${file.name}” uploaded successfully.` : `فایل «${file.name}» با موفقیت آپلود شد.`);
       if (previewWarning) {
-        addToast('info', `فایل ذخیره شد اما پیش‌نمایش کوچک ساخته نشد: ${previewWarning}`);
+        addToast('info', isEnglish ? `File saved, but its thumbnail could not be created: ${previewWarning}` : `فایل ذخیره شد اما پیش‌نمایش کوچک ساخته نشد: ${previewWarning}`);
       }
       onUploaded(media.url, media);
       setSelectedMedia(media);
       clearLocalPreview();
     } catch (err) {
-      addToast('error', err instanceof Error ? err.message : 'خطا در آپلود فایل');
+      addToast('error', err instanceof Error ? err.message : text('خطا در آپلود فایل', 'File upload failed.'));
     } finally {
       uploadLock.current = false;
       setUploading(false);
@@ -469,9 +491,9 @@ export const FileUploader: React.FC<FileUploaderProps> = ({
             type="button"
             disabled={uploading}
             onClick={() => inputRef.current?.click()}
-            aria-label={uploading ? 'در حال آپلود تصویر پروفایل' : label}
+            aria-label={uploading ? text('در حال آپلود تصویر پروفایل', 'Uploading profile picture') : uploadLabel}
             aria-busy={uploading}
-            title={label}
+            title={uploadLabel}
             className="grid h-8 w-8 place-items-center rounded-full border-2 border-(--theme-card-surface) bg-(--theme-primary) text-(--theme-primary-foreground) shadow-md transition hover:bg-(--theme-primary-hover) disabled:cursor-wait disabled:opacity-70"
           >
             <Camera className="h-4 w-4" aria-hidden="true" />
@@ -481,8 +503,8 @@ export const FileUploader: React.FC<FileUploaderProps> = ({
               type="button"
               disabled={uploading}
               onClick={openLibrary}
-              aria-label="انتخاب از کتابخانه رسانه"
-              title="انتخاب از کتابخانه رسانه"
+              aria-label={text('انتخاب از کتابخانه رسانه', 'Choose from media library')}
+              title={text('انتخاب از کتابخانه رسانه', 'Choose from media library')}
               className="grid h-8 w-8 place-items-center rounded-full border-2 border-(--theme-card-surface) bg-(--theme-surface) text-(--theme-accent-ink) shadow-md transition hover:opacity-85 disabled:opacity-50"
             >
               <FolderOpen className="h-4 w-4" aria-hidden="true" />
@@ -504,9 +526,9 @@ export const FileUploader: React.FC<FileUploaderProps> = ({
                 <MediaLibraryPreview item={selectedMedia} />
               ) : isVideoMediaUrl(previewUrl) ? (
                 videoPreviewFailed ? (
-                  <div className="flex flex-col items-center gap-1 px-1 text-center text-(--theme-text-muted)" aria-label="پیش‌نمایش ویدئو موجود نیست">
+                  <div className="flex flex-col items-center gap-1 px-1 text-center text-(--theme-text-muted)" aria-label={text('پیش‌نمایش ویدئو موجود نیست', 'Video preview unavailable')}>
                     <Film className="h-5 w-5" aria-hidden="true" />
-                    <span className="text-[9px]">فایل ویدئو قابل پخش نیست</span>
+                    <span className="text-[9px]">{text('فایل ویدئو قابل پخش نیست', 'Video cannot be played')}</span>
                   </div>
                 ) : (
                   <video
@@ -523,7 +545,7 @@ export const FileUploader: React.FC<FileUploaderProps> = ({
                   </video>
                 )
               ) : isImagePreview(previewUrl) ? (
-                <ZeroBrokenImage src={previewUrl} alt="پیش‌نمایش" className="h-full w-full object-cover" />
+                <ZeroBrokenImage src={previewUrl} alt={text('پیش‌نمایش', 'Preview')} className="h-full w-full object-cover" />
               ) : (
                 <FileText className="h-5 w-5 text-(--theme-text-muted)" />
               )}
@@ -535,7 +557,7 @@ export const FileUploader: React.FC<FileUploaderProps> = ({
                 ) : (
                   <ImageIcon className="h-3.5 w-3.5 text-(--theme-primary-ink)" />
                 )}
-                <span>پیش‌نمایش فایل فعلی</span>
+                <span>{text('پیش‌نمایش فایل فعلی', 'Current file preview')}</span>
               </div>
               <div dir="ltr" className="mt-0.5 truncate font-mono text-[11px] text-(--theme-text-muted)">
                 {previewUrl}
@@ -575,7 +597,7 @@ export const FileUploader: React.FC<FileUploaderProps> = ({
               <Upload className="h-5 w-5 text-(--theme-text-muted)" />
             )}
             <p className="text-xs font-medium text-(--theme-text)">
-              {uploading ? <InlineLoader label={uploadStatus} /> : uploadedName || label}
+              {uploading ? <InlineLoader label={uploadStatus} /> : uploadedName || uploadLabel}
             </p>
           </div>
           {showLibraryButton && (
@@ -583,11 +605,11 @@ export const FileUploader: React.FC<FileUploaderProps> = ({
               type="button"
               disabled={uploading}
               onClick={openLibrary}
-              aria-label="انتخاب از کتابخانه رسانه"
+              aria-label={text('انتخاب از کتابخانه رسانه', 'Choose from media library')}
               className="inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-(--theme-border) bg-(--theme-surface) px-3 py-1.5 text-xs font-semibold text-(--theme-text) transition hover:border-(--theme-primary) hover:text-(--theme-primary-ink) disabled:cursor-not-allowed disabled:opacity-50 sm:self-stretch"
             >
               <FolderOpen className="h-3.5 w-3.5 text-(--theme-accent-ink)" aria-hidden="true" />
-              انتخاب از کتابخانه رسانه
+              {text('انتخاب از کتابخانه رسانه', 'Choose from media library')}
             </button>
           )}
         </div>

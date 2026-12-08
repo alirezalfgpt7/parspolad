@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Globe, Mail, MapPin, Phone, Search, UserCheck } from 'lucide-react';
+import { Building2, Globe, Mail, MapPin, Phone, Search, UserCheck } from 'lucide-react';
 import { useAppStore } from '../../store/useAppStore.ts';
 import { BrandLogo } from '../common/BrandLogo.tsx';
 import { PublicSocialLinks } from '../common/PublicSocialLinks.tsx';
@@ -169,15 +169,64 @@ export const PublicFooter: React.FC = () => {
         </div>
 
         <div
-          className="mt-10 flex flex-col items-center justify-between gap-3 border-t pt-6 text-xs sm:flex-row"
+          className="mt-10 grid items-center gap-5 border-t pt-6 text-xs lg:grid-cols-[1fr_auto]"
           style={{ borderColor: 'var(--theme-footer-border)', color: 'var(--theme-footer-muted)' }}
         >
-          <p>{language === 'fa' ? company?.footer_note_fa : company?.footer_note_en}</p>
-          <div className="flex items-center gap-4">
-            <Link to="/sitemap" className="hover:text-(--theme-footer-text) hover:underline">{language === 'fa' ? 'نقشه سایت' : 'Sitemap'}</Link>
-            <a href="/sitemap.xml" target="_blank" rel="noreferrer" className="hover:text-(--theme-footer-text) hover:underline">XML</a>
-            <Link to="/legal" className="hover:text-(--theme-footer-text) hover:underline">{language === 'fa' ? 'حریم خصوصی' : 'Privacy'}</Link>
+          <div className="flex flex-col items-center gap-3 sm:flex-row sm:justify-between">
+            <div className="space-y-1 text-center sm:text-start">
+              <p>
+                {language === 'fa'
+                  ? `© ${new Date().getFullYear()}${company?.name_fa ? ` ${company.name_fa} ·` : ''} تمامی حقوق محفوظ است.`
+                  : `© ${new Date().getFullYear()}${company?.name_en ? ` ${company.name_en} ·` : ''} All rights reserved.`}
+              </p>
+              {(language === 'fa' ? company?.footer_note_fa : company?.footer_note_en) && (
+                <p>{language === 'fa' ? company?.footer_note_fa : company?.footer_note_en}</p>
+              )}
+            </div>
+            <div className="flex items-center gap-4">
+              <Link to="/sitemap" className="hover:text-(--theme-footer-text) hover:underline">{language === 'fa' ? 'نقشه سایت' : 'Sitemap'}</Link>
+              <a href="/sitemap.xml" target="_blank" rel="noreferrer" className="hover:text-(--theme-footer-text) hover:underline">XML</a>
+              <Link to="/legal" className="hover:text-(--theme-footer-text) hover:underline">{language === 'fa' ? 'حریم خصوصی' : 'Privacy'}</Link>
+            </div>
           </div>
+
+          <a
+            href="tel:+989196600545"
+            dir={language === 'fa' ? 'rtl' : 'ltr'}
+            aria-label={language === 'fa'
+              ? 'تماس با علیرضا لباف، شرکت رازان پویا، +989196600545'
+              : 'Call Alireza Labaf at Razan Pouya Company, +989196600545'}
+            className="group relative mx-auto flex w-full max-w-sm items-center gap-2.5 overflow-hidden rounded-xl border px-3 py-2.5 text-start shadow-sm transition duration-300 hover:-translate-y-0.5 hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--theme-footer-accent) lg:mx-0"
+            style={{
+              borderColor: 'var(--theme-footer-border)',
+              backgroundColor: 'var(--theme-footer-surface)',
+              color: 'var(--theme-footer-text)',
+            }}
+          >
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute -end-8 -top-10 h-20 w-20 rounded-full opacity-10 blur-2xl transition-opacity group-hover:opacity-30"
+              style={{ backgroundColor: 'var(--theme-footer-accent)' }}
+            />
+            <span
+              className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-lg"
+              style={{
+                backgroundColor: 'var(--theme-footer-bg)',
+                color: 'var(--theme-footer-accent)',
+              }}
+            >
+              <Building2 aria-hidden="true" className="h-4 w-4" />
+            </span>
+            <span className="relative min-w-0 flex-1">
+              <span className="block truncate text-sm font-extrabold">
+                {language === 'fa' ? 'رازان پویا · علیرضا لباف' : 'Razan Pouya · Alireza Labaf'}
+              </span>
+              <span dir="ltr" className="mt-1 flex items-center gap-1.5 text-xs" style={{ color: 'var(--theme-footer-muted)' }}>
+                <Phone aria-hidden="true" className="h-3 w-3" />
+                <span dir="ltr" className="font-semibold tabular-nums">+989196600545</span>
+              </span>
+            </span>
+          </a>
         </div>
       </div>
     </footer>

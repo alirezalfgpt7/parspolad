@@ -55,6 +55,13 @@ const STUDIO_TAB_LABELS: Record<StudioTab, string> = {
   pages: 'صفحات سیستمی',
   preloader: 'تنظیمات پریلودر',
 };
+const STUDIO_TAB_LABELS_EN: Record<StudioTab, string> = {
+  login: 'Login and registration',
+  fonts: 'Fonts',
+  logos: 'Logos',
+  pages: 'System pages',
+  preloader: 'Preloader',
+};
 
 const SYSTEM_PAGE_CARDS: Array<{ key: string; label: string; hasBadge?: boolean; hasCta?: boolean }> = [
   { key: 'maintenance', label: 'صفحه حالت تعمیرات فنی' },
@@ -62,6 +69,12 @@ const SYSTEM_PAGE_CARDS: Array<{ key: string; label: string; hasBadge?: boolean;
   { key: 'error_403', label: 'صفحه خطای ۴۰۳ (عدم دسترسی)', hasCta: true },
   { key: 'error_500', label: 'صفحه خطای ۵۰۰ (سرور)', hasCta: true },
 ];
+const SYSTEM_PAGE_LABELS_EN: Record<string, string> = {
+  maintenance: 'Maintenance page',
+  error_404: '404 error page (not found)',
+  error_403: '403 error page (access denied)',
+  error_500: '500 error page (server error)',
+};
 
 type LogoEditorKey = LogoPlacement | 'default_image';
 
@@ -77,6 +90,18 @@ const LOGO_FIELDS: Array<{ key: LogoEditorKey; label: string; hint: string }> = 
   { key: 'seo_share', label: 'تصویر اشتراک‌گذاری (SEO / OpenGraph)', hint: 'تصویر پیش‌فرض در تلگرام، لینکدین و موتورهای جستجو (PNG/JPG)' },
   { key: 'default_image', label: 'تصویر پیش‌فرض محتوای بدون تصویر', hint: 'این تصویر جایگزین محتوای فاقد تصویر در تمام صفحات عمومی و مدیریتی است.' },
 ];
+const LOGO_FIELD_COPY_EN: Record<LogoEditorKey, { label: string; hint: string }> = {
+  navbar: { label: 'Top navbar logo', hint: 'Shown in the header on all public pages. PNG, GIF, and MP4 are supported.' },
+  footer: { label: 'Site footer logo', hint: 'Shown in the footer introduction column.' },
+  admin_sidebar: { label: 'Admin sidebar logo', hint: 'Changes only the logo at the top of the sidebar; the preloader is configured separately.' },
+  login: { label: 'Login page logo', hint: 'Shown on the login card.' },
+  register: { label: 'Registration page logo', hint: 'Shown on the back of the 3D flip card or the registration page.' },
+  preloader: { label: 'Preloader logo / animation', hint: 'Used only by the preloader and does not change the sidebar logo.' },
+  about: { label: 'Animated About page logo', hint: 'Shown in the About page header (for example, logo-3d.mp4).' },
+  favicon: { label: 'Browser tab icon (favicon)', hint: 'Small PNG or GIF shown in the browser tab.' },
+  seo_share: { label: 'Social sharing image (SEO / Open Graph)', hint: 'Default image for messaging apps, LinkedIn, and search engines (PNG/JPG).' },
+  default_image: { label: 'Default image for content without an image', hint: 'Used for content without an image across public and admin pages.' },
+};
 
 type FontSettingKey = Exclude<keyof AppearanceSettings, `font_size_${string}` | 'base_font_size'>;
 type FontSizeSettingKey = Extract<keyof AppearanceSettings, `font_size_${string}`>;
@@ -104,6 +129,24 @@ const FONT_SLOTS: Array<{
   { id: 'font_sidebar_advanced', key: 'font_sidebar_advanced', sizeKey: 'font_size_sidebar_advanced', mobileSizeKey: 'font_size_sidebar_advanced_mobile', label: 'سایدبار پیشرفتهٔ پنل', description: 'حالت منوی بازشوندهٔ پنل مدیریت' },
   { id: 'card_title', sizeKey: 'font_size_card_title', mobileSizeKey: 'font_size_card_title_mobile', label: 'عنوان کارت‌ها', description: 'اندازهٔ عنوان کارت‌های چرخشی محصولات، پروژه‌ها، خدمات و مقالات' },
 ];
+const FONT_SLOT_COPY_EN: Record<FontSlotId, { label: string; description: string }> = {
+  font_site: { label: 'Public page body text', description: 'Main text on internal public pages' },
+  font_site_heading: { label: 'Public page headings', description: 'Titles and headings on internal pages' },
+  font_landing: { label: 'Home page body text', description: 'Text in home page sections' },
+  font_landing_heading: { label: 'Home page headings', description: 'Headings in home page sections' },
+  font_login: { label: 'Login and registration text', description: 'Authentication forms and pages' },
+  font_login_heading: { label: 'Login and registration headings', description: 'Titles on authentication pages' },
+  font_admin: { label: 'Admin panel text', description: 'Main text on admin pages' },
+  font_admin_heading: { label: 'Admin panel headings', description: 'Admin page titles and headings' },
+  font_navbar: { label: 'Site top navigation', description: 'Main menu and header text' },
+  font_footer: { label: 'Site footer', description: 'Text at the bottom of public pages' },
+  font_sidebar_simple: { label: 'Simple admin sidebar', description: 'Grouped menu and side submenu' },
+  font_sidebar_advanced: { label: 'Advanced admin sidebar', description: 'Expandable admin menu' },
+  card_title: { label: 'Card titles', description: 'Titles on product, project, service, and article cards' },
+};
+
+const getStudioTabLabel = (tab: StudioTab, isEnglish: boolean) =>
+  isEnglish ? STUDIO_TAB_LABELS_EN[tab] : STUDIO_TAB_LABELS[tab];
 
 const TextField: React.FC<{
   label: string;
@@ -124,7 +167,10 @@ const TextField: React.FC<{
 );
 
 export const LoginAppearanceAdminPage: React.FC = () => {
-  const { addToast, fetchBootstrap, setPreviewBranding } = useAppStore();
+  const { addToast, fetchBootstrap, setPreviewBranding, language } = useAppStore();
+  const isEnglish = language === 'en';
+  const text = (fa: string, en: string) => isEnglish ? en : fa;
+  const localizedValue = (fa: string, en?: string) => isEnglish ? en || fa : fa;
   const [tab, setTab] = useState<StudioTab>('login');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -162,7 +208,7 @@ export const LoginAppearanceAdminPage: React.FC = () => {
       })
       .catch((error: unknown) => {
         if (!active) return;
-        addToast('error', error instanceof Error ? error.message : 'بارگذاری تنظیمات ناموفق بود.');
+        addToast('error', error instanceof Error ? error.message : text('بارگذاری تنظیمات ناموفق بود.', 'Failed to load settings.'));
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -206,7 +252,7 @@ export const LoginAppearanceAdminPage: React.FC = () => {
           payload = { appearance: appearanceCfg };
           break;
         case 'logos':
-          if (!siteSettings) throw new Error('اطلاعات تنظیمات سایت هنوز بارگذاری نشده است.');
+          if (!siteSettings) throw new Error(text('اطلاعات تنظیمات سایت هنوز بارگذاری نشده است.', 'Site settings have not loaded yet.'));
           payload = {
             company: {
               ...siteSettings.company,
@@ -244,9 +290,9 @@ export const LoginAppearanceAdminPage: React.FC = () => {
         pages_config: pagesConfig,
         preloader: preloaderCfg,
       });
-      addToast('success', `تنظیمات «${STUDIO_TAB_LABELS[tab]}» ذخیره و منتشر شد.`);
+      addToast('success', text(`تنظیمات «${STUDIO_TAB_LABELS[tab]}» ذخیره و منتشر شد.`, `${getStudioTabLabel(tab, true)} settings saved and published.`));
     } catch (error: unknown) {
-      addToast('error', error instanceof Error ? error.message : 'ذخیره تنظیمات با خطا مواجه شد.');
+      addToast('error', error instanceof Error ? error.message : text('ذخیره تنظیمات با خطا مواجه شد.', 'Failed to save settings.'));
     } finally {
       setSaving(false);
     }
@@ -273,11 +319,14 @@ export const LoginAppearanceAdminPage: React.FC = () => {
         setPreloaderCfg({ ...DEFAULT_PRELOADER_SETTINGS });
         break;
     }
-    addToast('info', `تنظیمات تب «${STUDIO_TAB_LABELS[tab]}» به پیش‌فرض برگشت؛ برای ثبت، ذخیره همین تب را بزنید.`);
+    addToast('info', text(
+      `تنظیمات تب «${STUDIO_TAB_LABELS[tab]}» به پیش‌فرض برگشت؛ برای ثبت، ذخیره همین تب را بزنید.`,
+      `${getStudioTabLabel(tab, true)} settings have been reset. Save this tab to apply the defaults.`,
+    ));
   };
 
   if (loading) {
-    return <PagePreloader label="در حال بارگذاری استودیو ظاهر و لاگین..." />;
+    return <PagePreloader label={text('در حال بارگذاری استودیو ظاهر و لاگین...', 'Loading appearance and login studio...')} />;
   }
 
   return (
@@ -285,8 +334,8 @@ export const LoginAppearanceAdminPage: React.FC = () => {
       <AdminPageHeader
         icon={Sparkles}
         eyebrow="Appearance & authentication studio"
-        title="تنظیمات لاگین و تنظیمات ظاهری"
-        description="مدیریت ورود و ثبت‌نام، فونت‌ها، لوگوهای ثابت و متحرک و متون صفحات سیستمی؛ تنظیم رنگ‌بندی در استودیو هویت بصری انجام می‌شود."
+        title={text('تنظیمات لاگین و تنظیمات ظاهری', 'Login and appearance settings')}
+        description={text('مدیریت ورود و ثبت‌نام، فونت‌ها، لوگوهای ثابت و متحرک و متون صفحات سیستمی؛ تنظیم رنگ‌بندی در استودیو هویت بصری انجام می‌شود.', 'Manage login and registration, fonts, static and animated logos, and system page text. Configure colors in the visual identity studio.')}
         actions={(
           <>
             <button
@@ -295,7 +344,7 @@ export const LoginAppearanceAdminPage: React.FC = () => {
               className="inline-flex items-center gap-1.5 rounded-xl border border-(--theme-border) bg-(--theme-surface) px-3.5 py-2.5 text-xs font-semibold text-(--theme-text) hover:bg-(--theme-surface-muted)"
             >
               <RotateCcw className="h-4 w-4" />
-              <span>بازنشانی همین تب</span>
+              <span>{text('بازنشانی همین تب', 'Reset this tab')}</span>
             </button>
             <EffectAction
               type="button"
@@ -305,7 +354,7 @@ export const LoginAppearanceAdminPage: React.FC = () => {
               className="inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-xs font-bold shadow-md disabled:opacity-60"
             >
               <Save className="h-4 w-4" />
-              <span>{saving ? 'در حال ذخیره...' : `ذخیره و انتشار «${STUDIO_TAB_LABELS[tab]}»`}</span>
+              <span>{saving ? text('در حال ذخیره...', 'Saving...') : `${text('ذخیره و انتشار', 'Save and publish')} «${getStudioTabLabel(tab, isEnglish)}»`}</span>
             </EffectAction>
           </>
         )}
@@ -314,15 +363,15 @@ export const LoginAppearanceAdminPage: React.FC = () => {
       {/* Effect 022 Animated Tabs */}
       <div className="w-full min-w-0 pb-1">
         <AnimatedTabsEffect
-          ariaLabel="تب‌های تنظیمات ظاهری"
+          ariaLabel={text('تب‌های تنظیمات ظاهری', 'Appearance settings tabs')}
           activeId={tab}
           onChange={(next) => setTab(next as StudioTab)}
           items={[
-            { id: 'login', label: 'لاگین و ثبت‌نام', icon: <ShieldCheck className="h-4 w-4" /> },
-            { id: 'fonts', label: 'فونت کل بخش‌ها', icon: <Type className="h-4 w-4" /> },
-            { id: 'logos', label: 'لوگوها و فایل‌های متحرک', icon: <ImageIcon className="h-4 w-4" /> },
-            { id: 'pages', label: 'صفحات سیستمی', icon: <FileText className="h-4 w-4" /> },
-            { id: 'preloader', label: 'تنظیمات پریلودر', icon: <LoaderCircle className="h-4 w-4" /> },
+            { id: 'login', label: getStudioTabLabel('login', isEnglish), icon: <ShieldCheck className="h-4 w-4" /> },
+            { id: 'fonts', label: text('فونت کل بخش‌ها', 'Fonts for all sections'), icon: <Type className="h-4 w-4" /> },
+            { id: 'logos', label: text('لوگوها و فایل‌های متحرک', 'Logos and animated media'), icon: <ImageIcon className="h-4 w-4" /> },
+            { id: 'pages', label: getStudioTabLabel('pages', isEnglish), icon: <FileText className="h-4 w-4" /> },
+            { id: 'preloader', label: text('تنظیمات پریلودر', 'Preloader settings'), icon: <LoaderCircle className="h-4 w-4" /> },
           ]}
         />
       </div>
@@ -334,34 +383,34 @@ export const LoginAppearanceAdminPage: React.FC = () => {
             {/* Texts */}
             <details className="group rounded-2xl border border-(--theme-card-border) bg-(--theme-card-surface) shadow-(--theme-card-shadow)">
               <summary className="flex cursor-pointer list-none items-center justify-between gap-3 p-5 text-sm font-extrabold text-(--theme-text) [&::-webkit-details-marker]:hidden">
-                <span>متون صفحه ورود و احراز هویت دوعاملی (FA / EN)</span>
+                <span>{text('متون صفحه ورود و احراز هویت دوعاملی (FA / EN)', 'Login and two-factor authentication text (FA / EN)')}</span>
                 <ChevronDown className="h-4 w-4 shrink-0 transition-transform group-open:rotate-180" aria-hidden="true" />
               </summary>
               <div className="px-5 pb-5">
               <div className="grid gap-3 sm:grid-cols-2">
-                <TextField label="برچسب امنیتی (فارسی)" value={loginCfg.badge_text_fa} onChange={(v) => setLoginCfg({ ...loginCfg, badge_text_fa: v })} />
+                <TextField label={text('برچسب امنیتی (فارسی)', 'Security badge (Persian)')} value={loginCfg.badge_text_fa} onChange={(v) => setLoginCfg({ ...loginCfg, badge_text_fa: v })} />
                 <TextField label="Badge Text (EN)" dir="ltr" value={loginCfg.badge_text_en} onChange={(v) => setLoginCfg({ ...loginCfg, badge_text_en: v })} />
-                <TextField label="تیتر ورود (فارسی)" value={loginCfg.title_fa} onChange={(v) => setLoginCfg({ ...loginCfg, title_fa: v })} />
+                <TextField label={text('تیتر ورود (فارسی)', 'Login title (Persian)')} value={loginCfg.title_fa} onChange={(v) => setLoginCfg({ ...loginCfg, title_fa: v })} />
                 <TextField label="Login Title (EN)" dir="ltr" value={loginCfg.title_en} onChange={(v) => setLoginCfg({ ...loginCfg, title_en: v })} />
-                <TextField label="زیرتیتر ورود (فارسی)" value={loginCfg.subtitle_fa} onChange={(v) => setLoginCfg({ ...loginCfg, subtitle_fa: v })} />
+                <TextField label={text('زیرتیتر ورود (فارسی)', 'Login subtitle (Persian)')} value={loginCfg.subtitle_fa} onChange={(v) => setLoginCfg({ ...loginCfg, subtitle_fa: v })} />
                 <TextField label="Login Subtitle (EN)" dir="ltr" value={loginCfg.subtitle_en} onChange={(v) => setLoginCfg({ ...loginCfg, subtitle_en: v })} />
-                <TextField label="عنوان فرم 2FA (فارسی)" value={loginCfg.two_factor_title_fa} onChange={(v) => setLoginCfg({ ...loginCfg, two_factor_title_fa: v })} />
+                <TextField label={text('عنوان فرم 2FA (فارسی)', '2FA form title (Persian)')} value={loginCfg.two_factor_title_fa} onChange={(v) => setLoginCfg({ ...loginCfg, two_factor_title_fa: v })} />
                 <TextField label="2FA Title (EN)" dir="ltr" value={loginCfg.two_factor_title_en} onChange={(v) => setLoginCfg({ ...loginCfg, two_factor_title_en: v })} />
-                <TextField label="راهنمای 2FA (فارسی)" value={loginCfg.two_factor_hint_fa} onChange={(v) => setLoginCfg({ ...loginCfg, two_factor_hint_fa: v })} />
+                <TextField label={text('راهنمای 2FA (فارسی)', '2FA instructions (Persian)')} value={loginCfg.two_factor_hint_fa} onChange={(v) => setLoginCfg({ ...loginCfg, two_factor_hint_fa: v })} />
                 <TextField label="2FA Hint (EN)" dir="ltr" value={loginCfg.two_factor_hint_en} onChange={(v) => setLoginCfg({ ...loginCfg, two_factor_hint_en: v })} />
-                <TextField label="برچسب ایمیل (فارسی)" value={loginCfg.email_label_fa} onChange={(v) => setLoginCfg({ ...loginCfg, email_label_fa: v })} />
+                <TextField label={text('برچسب ایمیل (فارسی)', 'Email label (Persian)')} value={loginCfg.email_label_fa} onChange={(v) => setLoginCfg({ ...loginCfg, email_label_fa: v })} />
                 <TextField label="Email Label (EN)" dir="ltr" value={loginCfg.email_label_en} onChange={(v) => setLoginCfg({ ...loginCfg, email_label_en: v })} />
-                <TextField label="مثال ایمیل (فارسی)" dir="ltr" value={loginCfg.email_placeholder_fa} onChange={(v) => setLoginCfg({ ...loginCfg, email_placeholder_fa: v })} />
+                <TextField label={text('مثال ایمیل (فارسی)', 'Email placeholder (Persian)')} dir="ltr" value={loginCfg.email_placeholder_fa} onChange={(v) => setLoginCfg({ ...loginCfg, email_placeholder_fa: v })} />
                 <TextField label="Email Placeholder (EN)" dir="ltr" value={loginCfg.email_placeholder_en} onChange={(v) => setLoginCfg({ ...loginCfg, email_placeholder_en: v })} />
-                <TextField label="برچسب رمز عبور (فارسی)" value={loginCfg.password_label_fa} onChange={(v) => setLoginCfg({ ...loginCfg, password_label_fa: v })} />
+                <TextField label={text('برچسب رمز عبور (فارسی)', 'Password label (Persian)')} value={loginCfg.password_label_fa} onChange={(v) => setLoginCfg({ ...loginCfg, password_label_fa: v })} />
                 <TextField label="Password Label (EN)" dir="ltr" value={loginCfg.password_label_en} onChange={(v) => setLoginCfg({ ...loginCfg, password_label_en: v })} />
-                <TextField label="دکمه ورود (فارسی)" value={loginCfg.submit_text_fa} onChange={(v) => setLoginCfg({ ...loginCfg, submit_text_fa: v })} />
+                <TextField label={text('دکمه ورود (فارسی)', 'Login button (Persian)')} value={loginCfg.submit_text_fa} onChange={(v) => setLoginCfg({ ...loginCfg, submit_text_fa: v })} />
                 <TextField label="Submit Button (EN)" dir="ltr" value={loginCfg.submit_text_en} onChange={(v) => setLoginCfg({ ...loginCfg, submit_text_en: v })} />
-                <TextField label="دکمه تایید 2FA (فارسی)" value={loginCfg.two_factor_submit_fa} onChange={(v) => setLoginCfg({ ...loginCfg, two_factor_submit_fa: v })} />
+                <TextField label={text('دکمه تایید 2FA (فارسی)', '2FA submit button (Persian)')} value={loginCfg.two_factor_submit_fa} onChange={(v) => setLoginCfg({ ...loginCfg, two_factor_submit_fa: v })} />
                 <TextField label="2FA Submit (EN)" dir="ltr" value={loginCfg.two_factor_submit_en} onChange={(v) => setLoginCfg({ ...loginCfg, two_factor_submit_en: v })} />
-                <TextField label="لینک ثبت‌نام جدید (فارسی)" value={loginCfg.register_cta_fa} onChange={(v) => setLoginCfg({ ...loginCfg, register_cta_fa: v })} />
+                <TextField label={text('لینک ثبت‌نام جدید (فارسی)', 'Registration link (Persian)')} value={loginCfg.register_cta_fa} onChange={(v) => setLoginCfg({ ...loginCfg, register_cta_fa: v })} />
                 <TextField label="Register Link (EN)" dir="ltr" value={loginCfg.register_cta_en} onChange={(v) => setLoginCfg({ ...loginCfg, register_cta_en: v })} />
-                <TextField label="بازگشت به سایت (فارسی)" value={loginCfg.back_home_fa} onChange={(v) => setLoginCfg({ ...loginCfg, back_home_fa: v })} />
+                <TextField label={text('بازگشت به سایت (فارسی)', 'Back to site (Persian)')} value={loginCfg.back_home_fa} onChange={(v) => setLoginCfg({ ...loginCfg, back_home_fa: v })} />
                 <TextField label="Back to Site (EN)" dir="ltr" value={loginCfg.back_home_en} onChange={(v) => setLoginCfg({ ...loginCfg, back_home_en: v })} />
               </div>
               </div>
@@ -370,22 +419,22 @@ export const LoginAppearanceAdminPage: React.FC = () => {
             {/* Register Texts */}
             <details className="group rounded-2xl border border-(--theme-card-border) bg-(--theme-card-surface) shadow-(--theme-card-shadow)">
               <summary className="flex cursor-pointer list-none items-center justify-between gap-3 p-5 text-sm font-extrabold text-(--theme-text) [&::-webkit-details-marker]:hidden">
-                <span>متون فرم ثبت‌نام (کارت چرخشی پشتی / Register)</span>
+                <span>{text('متون فرم ثبت‌نام (کارت چرخشی پشتی / Register)', 'Registration form text (reverse side of flip card)')}</span>
                 <ChevronDown className="h-4 w-4 shrink-0 transition-transform group-open:rotate-180" aria-hidden="true" />
               </summary>
               <div className="px-5 pb-5">
               <div className="grid gap-3 sm:grid-cols-2">
-                <TextField label="تیتر ثبت‌نام (فارسی)" value={loginCfg.register_title_fa} onChange={(v) => setLoginCfg({ ...loginCfg, register_title_fa: v })} />
+                <TextField label={text('تیتر ثبت‌نام (فارسی)', 'Registration title (Persian)')} value={loginCfg.register_title_fa} onChange={(v) => setLoginCfg({ ...loginCfg, register_title_fa: v })} />
                 <TextField label="Register Title (EN)" dir="ltr" value={loginCfg.register_title_en} onChange={(v) => setLoginCfg({ ...loginCfg, register_title_en: v })} />
-                <TextField label="زیرتیتر ثبت‌نام (فارسی)" value={loginCfg.register_subtitle_fa} onChange={(v) => setLoginCfg({ ...loginCfg, register_subtitle_fa: v })} />
+                <TextField label={text('زیرتیتر ثبت‌نام (فارسی)', 'Registration subtitle (Persian)')} value={loginCfg.register_subtitle_fa} onChange={(v) => setLoginCfg({ ...loginCfg, register_subtitle_fa: v })} />
                 <TextField label="Register Subtitle (EN)" dir="ltr" value={loginCfg.register_subtitle_en} onChange={(v) => setLoginCfg({ ...loginCfg, register_subtitle_en: v })} />
-                <TextField label="برچسب نام و نام خانوادگی" value={loginCfg.register_name_label_fa} onChange={(v) => setLoginCfg({ ...loginCfg, register_name_label_fa: v })} />
+                <TextField label={text('برچسب نام و نام خانوادگی', 'Full name label (Persian)')} value={loginCfg.register_name_label_fa} onChange={(v) => setLoginCfg({ ...loginCfg, register_name_label_fa: v })} />
                 <TextField label="Full Name Label (EN)" dir="ltr" value={loginCfg.register_name_label_en} onChange={(v) => setLoginCfg({ ...loginCfg, register_name_label_en: v })} />
-                <TextField label="برچسب شماره تماس" value={loginCfg.register_phone_label_fa} onChange={(v) => setLoginCfg({ ...loginCfg, register_phone_label_fa: v })} />
+                <TextField label={text('برچسب شماره تماس', 'Phone label (Persian)')} value={loginCfg.register_phone_label_fa} onChange={(v) => setLoginCfg({ ...loginCfg, register_phone_label_fa: v })} />
                 <TextField label="Phone Label (EN)" dir="ltr" value={loginCfg.register_phone_label_en} onChange={(v) => setLoginCfg({ ...loginCfg, register_phone_label_en: v })} />
-                <TextField label="دکمه ثبت‌نام (فارسی)" value={loginCfg.register_submit_fa} onChange={(v) => setLoginCfg({ ...loginCfg, register_submit_fa: v })} />
+                <TextField label={text('دکمه ثبت‌نام (فارسی)', 'Registration button (Persian)')} value={loginCfg.register_submit_fa} onChange={(v) => setLoginCfg({ ...loginCfg, register_submit_fa: v })} />
                 <TextField label="Register Submit (EN)" dir="ltr" value={loginCfg.register_submit_en} onChange={(v) => setLoginCfg({ ...loginCfg, register_submit_en: v })} />
-                <TextField label="لینک بازگشت به ورود (فارسی)" value={loginCfg.login_cta_fa} onChange={(v) => setLoginCfg({ ...loginCfg, login_cta_fa: v })} />
+                <TextField label={text('لینک بازگشت به ورود (فارسی)', 'Sign-in link (Persian)')} value={loginCfg.login_cta_fa} onChange={(v) => setLoginCfg({ ...loginCfg, login_cta_fa: v })} />
                 <TextField label="Sign In Link (EN)" dir="ltr" value={loginCfg.login_cta_en} onChange={(v) => setLoginCfg({ ...loginCfg, login_cta_en: v })} />
               </div>
               </div>
@@ -394,29 +443,29 @@ export const LoginAppearanceAdminPage: React.FC = () => {
             {/* Icons & Visual Colors & Effect Toggles */}
             <details className="group rounded-2xl border border-(--theme-card-border) bg-(--theme-card-surface) shadow-(--theme-card-shadow)">
               <summary className="flex cursor-pointer list-none items-center justify-between gap-3 p-5 text-sm font-extrabold text-(--theme-text) [&::-webkit-details-marker]:hidden">
-                <span>آیکون‌های لاگین، رنگ‌بندی اختصاصی و افکت‌ها</span>
+                <span>{text('آیکون‌های لاگین، رنگ‌بندی اختصاصی و افکت‌ها', 'Login icons, custom colors, and effects')}</span>
                 <ChevronDown className="h-4 w-4 shrink-0 transition-transform group-open:rotate-180" aria-hidden="true" />
               </summary>
               <div className="px-5 pb-5">
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                <IconPicker label="آیکون برچسب امنیتی" value={loginCfg.badge_icon} onChange={(v) => setLoginCfg({ ...loginCfg, badge_icon: v })} />
-                <IconPicker label="آیکون ایمیل" value={loginCfg.email_icon} onChange={(v) => setLoginCfg({ ...loginCfg, email_icon: v })} />
-                <IconPicker label="آیکون رمز عبور" value={loginCfg.password_icon} onChange={(v) => setLoginCfg({ ...loginCfg, password_icon: v })} />
-                <IconPicker label="آیکون دکمه ورود" value={loginCfg.submit_icon} onChange={(v) => setLoginCfg({ ...loginCfg, submit_icon: v })} />
-                <IconPicker label="آیکون ثبت‌نام" value={loginCfg.register_icon} onChange={(v) => setLoginCfg({ ...loginCfg, register_icon: v })} />
-                <IconPicker label="آیکون 2FA" value={loginCfg.two_factor_icon} onChange={(v) => setLoginCfg({ ...loginCfg, two_factor_icon: v })} />
-                <IconPicker label="آیکون کپچا" value={loginCfg.captcha_icon} onChange={(v) => setLoginCfg({ ...loginCfg, captcha_icon: v })} />
-                <IconPicker label="آیکون بازگشت" value={loginCfg.back_icon} onChange={(v) => setLoginCfg({ ...loginCfg, back_icon: v })} />
+                <IconPicker label={text('آیکون برچسب امنیتی', 'Security badge icon')} value={loginCfg.badge_icon} onChange={(v) => setLoginCfg({ ...loginCfg, badge_icon: v })} />
+                <IconPicker label={text('آیکون ایمیل', 'Email icon')} value={loginCfg.email_icon} onChange={(v) => setLoginCfg({ ...loginCfg, email_icon: v })} />
+                <IconPicker label={text('آیکون رمز عبور', 'Password icon')} value={loginCfg.password_icon} onChange={(v) => setLoginCfg({ ...loginCfg, password_icon: v })} />
+                <IconPicker label={text('آیکون دکمه ورود', 'Login button icon')} value={loginCfg.submit_icon} onChange={(v) => setLoginCfg({ ...loginCfg, submit_icon: v })} />
+                <IconPicker label={text('آیکون ثبت‌نام', 'Registration icon')} value={loginCfg.register_icon} onChange={(v) => setLoginCfg({ ...loginCfg, register_icon: v })} />
+                <IconPicker label={text('آیکون 2FA', '2FA icon')} value={loginCfg.two_factor_icon} onChange={(v) => setLoginCfg({ ...loginCfg, two_factor_icon: v })} />
+                <IconPicker label={text('آیکون کپچا', 'CAPTCHA icon')} value={loginCfg.captcha_icon} onChange={(v) => setLoginCfg({ ...loginCfg, captcha_icon: v })} />
+                <IconPicker label={text('آیکون بازگشت', 'Back icon')} value={loginCfg.back_icon} onChange={(v) => setLoginCfg({ ...loginCfg, back_icon: v })} />
               </div>
 
               <div className="mt-5 grid gap-3 border-t border-(--theme-border) pt-4 sm:grid-cols-5">
                 {(
                   [
-                    ['backdrop_color', 'پس‌زمینه کل صفحه'],
-                    ['card_bg_color', 'پس‌زمینه کارت شیشه‌ای'],
-                    ['accent_color', 'رنگ دکمه و تاکید'],
-                    ['text_color', 'رنگ متون'],
-                    ['input_bg_color', 'پس‌زمینه ورودی‌ها'],
+                    ['backdrop_color', text('پس‌زمینه کل صفحه', 'Page background')],
+                    ['card_bg_color', text('پس‌زمینه کارت شیشه‌ای', 'Glass card background')],
+                    ['accent_color', text('رنگ دکمه و تاکید', 'Button and accent color')],
+                    ['text_color', text('رنگ متون', 'Text color')],
+                    ['input_bg_color', text('پس‌زمینه ورودی‌ها', 'Input background')],
                   ] as const
                 ).map(([key, lbl]) => (
                   <label key={key} className="space-y-1 text-xs">
@@ -443,10 +492,10 @@ export const LoginAppearanceAdminPage: React.FC = () => {
               <div className="mt-4 grid gap-3 border-t border-(--theme-border) pt-4 sm:grid-cols-2">
                 {(
                   [
-                    ['enable_3d_flip', 'چرخش سه‌بعدی ورود / ثبت‌نام (Effect 083)'],
-                    ['show_decorative_cube', 'مکعب شیشه‌ای سه‌بعدی (Effect 028)'],
-                    ['enable_particles', 'ذرات تعاملی شبکه (Effect 051)'],
-                    ['enable_bg_slideshow', 'اسلایدشو نرم پس‌زمینه (Effect 041)'],
+                    ['enable_3d_flip', text('چرخش سه‌بعدی ورود / ثبت‌نام (Effect 083)', '3D login/registration flip (Effect 083)')],
+                    ['show_decorative_cube', text('مکعب شیشه‌ای سه‌بعدی (Effect 028)', '3D glass cube (Effect 028)')],
+                    ['enable_particles', text('ذرات تعاملی شبکه (Effect 051)', 'Interactive network particles (Effect 051)')],
+                    ['enable_bg_slideshow', text('اسلایدشو نرم پس‌زمینه (Effect 041)', 'Smooth background slideshow (Effect 041)')],
                   ] as const
                 ).map(([key, lbl]) => (
                   <label key={key} className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-(--theme-border) bg-(--theme-surface-muted) p-3 text-xs font-semibold text-(--theme-text)">
@@ -468,21 +517,21 @@ export const LoginAppearanceAdminPage: React.FC = () => {
           <div className="space-y-4 xl:col-span-5">
             <div className="sticky top-20 rounded-2xl border border-(--theme-card-border) bg-(--theme-card-surface) p-4 shadow-(--theme-card-shadow)">
               <div className="mb-3 flex items-center justify-between">
-                <span className="text-xs font-extrabold text-(--theme-text)">پیش‌نمایش زنده فرم لاگین و ثبت‌نام</span>
+                <span className="text-xs font-extrabold text-(--theme-text)">{text('پیش‌نمایش زنده فرم لاگین و ثبت‌نام', 'Live login and registration preview')}</span>
                 <div className="flex gap-1">
                   <button
                     type="button"
                     onClick={() => setPreviewFlip('login')}
                     className={`rounded-lg px-2.5 py-1 text-[11px] font-bold transition-colors ${previewFlip === 'login' ? 'bg-(--theme-primary) text-(--theme-primary-foreground)' : 'bg-(--theme-surface-muted) text-(--theme-text)'}`}
                   >
-                    نمای ورود
+                    {text('نمای ورود', 'Login preview')}
                   </button>
                   <button
                     type="button"
                     onClick={() => setPreviewFlip('register')}
                     className={`rounded-lg px-2.5 py-1 text-[11px] font-bold transition-colors ${previewFlip === 'register' ? 'bg-(--theme-primary) text-(--theme-primary-foreground)' : 'bg-(--theme-surface-muted) text-(--theme-text)'}`}
                   >
-                    نمای ثبت‌نام
+                    {text('نمای ثبت‌نام', 'Registration preview')}
                   </button>
                 </div>
               </div>
@@ -508,7 +557,7 @@ export const LoginAppearanceAdminPage: React.FC = () => {
                           className="h-full w-full"
                         />
                       </div>
-                      <span className="text-xs font-extrabold">پارس پولاد آقایی</span>
+                      <span className="text-xs font-extrabold">{isEnglish ? 'Pars Poolad Aghaee' : 'پارس پولاد آقایی'}</span>
                     </div>
                     {loginCfg.show_decorative_cube && (
                       <DecorativeCube size="sm" className="h-9 w-9 rounded-lg border border-white/10 bg-white/5" />
@@ -519,24 +568,24 @@ export const LoginAppearanceAdminPage: React.FC = () => {
                     <div className="space-y-3">
                       <div className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-1 text-[10px]">
                         <DynamicLucideIcon name={loginCfg.badge_icon} className="h-3 w-3" />
-                        <span>{loginCfg.badge_text_fa}</span>
+                        <span>{localizedValue(loginCfg.badge_text_fa, loginCfg.badge_text_en)}</span>
                       </div>
                       <h3 style={{ fontFamily: FONT_CSS_MAP[appearanceCfg.font_login_heading] }} className="text-base font-extrabold">
-                        <EffectText inverse>{loginCfg.title_fa}</EffectText>
+                        <EffectText inverse>{localizedValue(loginCfg.title_fa, loginCfg.title_en)}</EffectText>
                       </h3>
-                      <p className="text-[11px] opacity-75">{loginCfg.subtitle_fa}</p>
+                      <p className="text-[11px] opacity-75">{localizedValue(loginCfg.subtitle_fa, loginCfg.subtitle_en)}</p>
 
                       <div className="space-y-2 pt-1 text-[11px]">
                         <div className="flex items-center gap-1.5 opacity-85">
                           <DynamicLucideIcon name={loginCfg.email_icon} className="h-3.5 w-3.5" />
-                          <span>{loginCfg.email_label_fa}</span>
+                          <span>{localizedValue(loginCfg.email_label_fa, loginCfg.email_label_en)}</span>
                         </div>
                         <div className="rounded-lg border border-white/15 px-3 py-2 text-[11px] opacity-60" style={{ backgroundColor: loginCfg.input_bg_color }}>
-                          {loginCfg.email_placeholder_fa}
+                          {localizedValue(loginCfg.email_placeholder_fa, loginCfg.email_placeholder_en)}
                         </div>
                         <div className="flex items-center gap-1.5 opacity-85">
                           <DynamicLucideIcon name={loginCfg.password_icon} className="h-3.5 w-3.5" />
-                          <span>{loginCfg.password_label_fa}</span>
+                          <span>{localizedValue(loginCfg.password_label_fa, loginCfg.password_label_en)}</span>
                         </div>
                         <div className="rounded-lg border border-white/15 px-3 py-2 text-[11px] opacity-60" style={{ backgroundColor: loginCfg.input_bg_color }}>
                           ••••••••
@@ -551,31 +600,31 @@ export const LoginAppearanceAdminPage: React.FC = () => {
                         }}
                       >
                         <DynamicLucideIcon name={loginCfg.submit_icon} className="h-3.5 w-3.5" />
-                        <span>{loginCfg.submit_text_fa}</span>
+                        <span>{localizedValue(loginCfg.submit_text_fa, loginCfg.submit_text_en)}</span>
                       </div>
                       <div className="flex items-center justify-between pt-2 text-[10px] opacity-75">
                         <span className="inline-flex items-center gap-1">
                           <DynamicLucideIcon name={loginCfg.register_icon} className="h-3 w-3" />
-                          {loginCfg.register_cta_fa}
+                          {localizedValue(loginCfg.register_cta_fa, loginCfg.register_cta_en)}
                         </span>
                         <span className="inline-flex items-center gap-1">
                           <DynamicLucideIcon name={loginCfg.back_icon} className="h-3 w-3" />
-                          {loginCfg.back_home_fa}
+                          {localizedValue(loginCfg.back_home_fa, loginCfg.back_home_en)}
                         </span>
                       </div>
                     </div>
                   ) : (
                     <div className="space-y-3">
                       <h3 style={{ fontFamily: FONT_CSS_MAP[appearanceCfg.font_login_heading] }} className="text-base font-extrabold">
-                        {loginCfg.register_title_fa}
+                        {localizedValue(loginCfg.register_title_fa, loginCfg.register_title_en)}
                       </h3>
-                      <p className="text-[11px] opacity-75">{loginCfg.register_subtitle_fa}</p>
+                      <p className="text-[11px] opacity-75">{localizedValue(loginCfg.register_subtitle_fa, loginCfg.register_subtitle_en)}</p>
                       <div className="space-y-2 text-[11px]">
-                        <div>{loginCfg.register_name_label_fa}</div>
+                        <div>{localizedValue(loginCfg.register_name_label_fa, loginCfg.register_name_label_en)}</div>
                         <div className="h-8 rounded-lg border border-white/15" style={{ backgroundColor: loginCfg.input_bg_color }} />
-                        <div>{loginCfg.email_label_fa}</div>
+                        <div>{localizedValue(loginCfg.email_label_fa, loginCfg.email_label_en)}</div>
                         <div className="h-8 rounded-lg border border-white/15" style={{ backgroundColor: loginCfg.input_bg_color }} />
-                        <div>{loginCfg.register_phone_label_fa}</div>
+                        <div>{localizedValue(loginCfg.register_phone_label_fa, loginCfg.register_phone_label_en)}</div>
                         <div className="h-8 rounded-lg border border-white/15" style={{ backgroundColor: loginCfg.input_bg_color }} />
                       </div>
                       <div
@@ -586,7 +635,7 @@ export const LoginAppearanceAdminPage: React.FC = () => {
                         }}
                       >
                         <DynamicLucideIcon name={loginCfg.register_icon} className="h-3.5 w-3.5" />
-                        <span>{loginCfg.register_submit_fa}</span>
+                        <span>{localizedValue(loginCfg.register_submit_fa, loginCfg.register_submit_en)}</span>
                       </div>
                     </div>
                   )}
@@ -605,22 +654,22 @@ export const LoginAppearanceAdminPage: React.FC = () => {
               <div className="flex items-center gap-2">
                 <Type className="h-5 w-5 text-(--theme-primary-ink)" />
                 <div>
-                  <h2 className="text-base font-extrabold text-(--theme-text)">تنظیم فونت و اندازهٔ بخش‌های برنامه</h2>
-                  <p className="text-xs text-(--theme-text-muted)">بخش موردنظر را انتخاب کنید؛ هر تنظیم جداگانه ذخیره و در همان بخش اعمال می‌شود.</p>
+                  <h2 className="text-base font-extrabold text-(--theme-text)">{text('تنظیم فونت و اندازهٔ بخش‌های برنامه', 'Configure fonts and sizes across the application')}</h2>
+                  <p className="text-xs text-(--theme-text-muted)">{text('بخش موردنظر را انتخاب کنید؛ هر تنظیم جداگانه ذخیره و در همان بخش اعمال می‌شود.', 'Choose a section. Each setting is saved separately and applied to that section.')}</p>
                 </div>
               </div>
             </div>
 
             <SearchableSelect
-              label="انتخاب بخش برای تنظیم"
+              label={text('انتخاب بخش برای تنظیم', 'Choose a section to configure')}
               value={selectedFontSlot}
               onChange={(value) => setSelectedFontSlot(value as FontSlotId | '')}
               options={FONT_SLOTS.map((slot) => ({
                 value: slot.id,
-                label: slot.label,
-                sublabel: slot.description,
+                label: isEnglish ? FONT_SLOT_COPY_EN[slot.id].label : slot.label,
+                sublabel: isEnglish ? FONT_SLOT_COPY_EN[slot.id].description : slot.description,
               }))}
-              placeholder="بدون انتخاب"
+              placeholder={text('بدون انتخاب', 'No selection')}
               allowClear
               compact
               className="max-w-2xl"
@@ -639,14 +688,14 @@ export const LoginAppearanceAdminPage: React.FC = () => {
                   <div className="grid gap-4 lg:grid-cols-2">
                     {fontKey && (
                       <SearchableSelect
-                        label={`خانوادهٔ فونت · ${slot.label}`}
+                        label={`${text('خانوادهٔ فونت', 'Font family')} · ${isEnglish ? FONT_SLOT_COPY_EN[slot.id].label : slot.label}`}
                         value={appearanceCfg[fontKey]}
                         onChange={(value) => {
                           setAppearanceCfg({ ...appearanceCfg, [fontKey]: value as FontFamilyKey });
                         }}
                         options={BUNDLED_FONTS.map((font) => ({
                           value: font.key,
-                          label: font.label_fa,
+                          label: isEnglish ? font.label_en : font.label_fa,
                           style: { fontFamily: FONT_CSS_MAP[font.key] },
                         }))}
                         compact
@@ -654,7 +703,7 @@ export const LoginAppearanceAdminPage: React.FC = () => {
                     )}
                     <label className="block space-y-2">
                       <span className="flex items-center justify-between text-[11px] font-semibold text-(--theme-text-muted)">
-                        <span>اندازهٔ متن · دسکتاپ</span>
+                        <span>{text('اندازهٔ متن · دسکتاپ', 'Text size · desktop')}</span>
                         <output className="font-bold text-(--theme-text)">{fontSize}px</output>
                       </span>
                       <input
@@ -663,7 +712,7 @@ export const LoginAppearanceAdminPage: React.FC = () => {
                         max={48}
                         step={1}
                         value={fontSize}
-                        aria-label={`اندازهٔ فونت · ${slot.label} · دسکتاپ`}
+                        aria-label={`${text('اندازهٔ فونت', 'Font size')} · ${isEnglish ? FONT_SLOT_COPY_EN[slot.id].label : slot.label} · ${text('دسکتاپ', 'desktop')}`}
                         onChange={(event) => setAppearanceCfg({
                           ...appearanceCfg,
                           [slot.sizeKey]: Number(event.target.value),
@@ -677,7 +726,7 @@ export const LoginAppearanceAdminPage: React.FC = () => {
                     </label>
                     <label className="block space-y-2">
                       <span className="flex items-center justify-between text-[11px] font-semibold text-(--theme-text-muted)">
-                        <span>اندازهٔ متن · موبایل</span>
+                        <span>{text('اندازهٔ متن · موبایل', 'Text size · mobile')}</span>
                         <output className="font-bold text-(--theme-text)">{mobileFontSize}px</output>
                       </span>
                       <input
@@ -686,7 +735,7 @@ export const LoginAppearanceAdminPage: React.FC = () => {
                         max={48}
                         step={1}
                         value={mobileFontSize}
-                        aria-label={`اندازهٔ فونت موبایل · ${slot.label}`}
+                        aria-label={`${text('اندازهٔ فونت موبایل', 'Mobile font size')} · ${isEnglish ? FONT_SLOT_COPY_EN[slot.id].label : slot.label}`}
                         onChange={(event) => setAppearanceCfg({
                           ...appearanceCfg,
                           [mobileSizeKey]: Number(event.target.value),
@@ -706,7 +755,9 @@ export const LoginAppearanceAdminPage: React.FC = () => {
                       fontSize: `${fontSize}px`,
                     }}
                   >
-                    {fontMeta?.sample || 'عنوان کارت‌ها'} — ۱۲۳۴۵۶۷۸۹۰
+                    {isEnglish
+                      ? 'Precision wellhead and downhole engineering — 1234567890'
+                      : `${fontMeta?.sample || 'عنوان کارت‌ها'} — ۱۲۳۴۵۶۷۸۹۰`}
                   </p>
                 </div>
               );
@@ -720,20 +771,23 @@ export const LoginAppearanceAdminPage: React.FC = () => {
       {tab === 'logos' && (
         <section className="space-y-4 rounded-2xl border border-(--theme-card-border) bg-(--theme-card-surface) p-5 shadow-(--theme-card-shadow)">
           <SearchableSelect
-            label="انتخاب نوع لوگو یا فایل متحرک برای ویرایش"
+            label={text('انتخاب نوع لوگو یا فایل متحرک برای ویرایش', 'Select a logo or animated media to edit')}
             value={selectedLogoKey}
             onChange={(value) => setSelectedLogoKey(value as LogoEditorKey | '')}
-            options={LOGO_FIELDS.map((field) => ({ value: field.key, label: field.label }))}
-            placeholder="بدون انتخاب"
+            options={LOGO_FIELDS.map((field) => ({ value: field.key, label: isEnglish ? LOGO_FIELD_COPY_EN[field.key].label : field.label }))}
+            placeholder={text('بدون انتخاب', 'No selection')}
             allowClear
             compact
             className="max-w-xl"
           />
-          {LOGO_FIELDS.filter((field) => field.key === selectedLogoKey).map((field) => (
+          {LOGO_FIELDS.filter((field) => field.key === selectedLogoKey).map((field) => {
+            const fieldLabel = isEnglish ? LOGO_FIELD_COPY_EN[field.key].label : field.label;
+            const fieldHint = isEnglish ? LOGO_FIELD_COPY_EN[field.key].hint : field.hint;
+            return (
             <div key={field.key} className="space-y-2 rounded-xl border border-(--theme-border) bg-(--theme-surface-muted) p-4">
               {field.key === 'default_image' ? (
                 <MediaUrlField
-                  label={field.label}
+                  label={fieldLabel}
                   value={siteSettings?.media?.default_image_url || DEFAULT_SITE_IMAGE_URL}
                   onChange={(url) => {
                     setSiteSettings((current) => current ? {
@@ -743,16 +797,16 @@ export const LoginAppearanceAdminPage: React.FC = () => {
                   }}
                   folder="default-images"
                   placeholder={DEFAULT_SITE_IMAGE_URL}
-                  hint={field.hint}
+                  hint={fieldHint}
                 />
               ) : (
                 <MediaUrlField
-                  label={field.label}
+                  label={fieldLabel}
                   value={logosCfg[field.key]}
                   onChange={(url) => setLogosCfg({ ...logosCfg, [field.key]: url })}
                   folder="logos"
                   showAnimatedPresets
-                  hint={field.hint}
+                  hint={fieldHint}
                 />
               )}
               {field.key === 'preloader' && logosCfg.preloader && logosCfg.preloader !== logosCfg.admin_sidebar && (
@@ -761,11 +815,12 @@ export const LoginAppearanceAdminPage: React.FC = () => {
                   onClick={() => setLogosCfg({ ...logosCfg, admin_sidebar: logosCfg.preloader })}
                   className="rounded-lg border border-(--theme-primary-ink)/30 px-3 py-2 text-[11px] font-semibold text-(--theme-primary-ink) hover:bg-(--theme-primary)/8"
                 >
-                  استفاده از این لوگو در سایدبار هم
+                  {text('استفاده از این لوگو در سایدبار هم', 'Use this logo in the sidebar too')}
                 </button>
               )}
             </div>
-          ))}
+            );
+          })}
 
           <div className="flex justify-end">
             <button
@@ -775,7 +830,7 @@ export const LoginAppearanceAdminPage: React.FC = () => {
               className="inline-flex items-center justify-center gap-2 rounded-xl bg-(--theme-btn-bg) px-4 py-2.5 text-xs font-bold text-(--theme-btn-text) transition-colors hover:bg-(--theme-btn-hover) disabled:opacity-60"
             >
               <Save className="h-4 w-4" />
-              {saving ? 'در حال ذخیره...' : 'ذخیره و انتشار لوگوها'}
+              {saving ? text('در حال ذخیره...', 'Saving...') : text('ذخیره و انتشار لوگوها', 'Save and publish logos')}
             </button>
           </div>
         </section>
@@ -786,14 +841,14 @@ export const LoginAppearanceAdminPage: React.FC = () => {
         <div className="space-y-6">
           {/* System Pages */}
           <section className="rounded-2xl border border-(--theme-card-border) bg-(--theme-card-surface) p-5 shadow-(--theme-card-shadow)">
-            <h2 className="mb-4 text-base font-extrabold text-(--theme-text)">متون و لوگوی صفحات سیستمی</h2>
+            <h2 className="mb-4 text-base font-extrabold text-(--theme-text)">{text('متون و لوگوی صفحات سیستمی', 'System page text and logos')}</h2>
             <div className="space-y-4">
               <SearchableSelect
-                label="انتخاب صفحه برای ویرایش"
+                label={text('انتخاب صفحه برای ویرایش', 'Select a page to edit')}
                 value={selectedSystemPageKey}
                 onChange={setSelectedSystemPageKey}
-                options={SYSTEM_PAGE_CARDS.map((card) => ({ value: card.key, label: card.label }))}
-                placeholder="بدون انتخاب"
+                options={SYSTEM_PAGE_CARDS.map((card) => ({ value: card.key, label: isEnglish ? SYSTEM_PAGE_LABELS_EN[card.key] : card.label }))}
+                placeholder={text('بدون انتخاب', 'No selection')}
                 allowClear
                 compact
                 className="max-w-xl"
@@ -803,29 +858,29 @@ export const LoginAppearanceAdminPage: React.FC = () => {
                 return (
                   <div key={card.key} className="space-y-3 rounded-xl border border-(--theme-border) bg-(--theme-surface-muted) p-4">
                     <div className="flex items-center justify-between">
-                      <h3 className="text-xs font-extrabold text-(--theme-primary-ink)">{card.label}</h3>
+                      <h3 className="text-xs font-extrabold text-(--theme-primary-ink)">{isEnglish ? SYSTEM_PAGE_LABELS_EN[card.key] : card.label}</h3>
                       <span className="font-mono text-[10px] text-(--theme-text-muted)">{card.key}</span>
                     </div>
                     <div className="grid gap-2.5 sm:grid-cols-2">
-                      <TextField label="تیتر (فارسی)" value={entry.title_fa || ''} onChange={(v) => updatePageOverride(card.key, { title_fa: v })} />
+                      <TextField label={text('تیتر (فارسی)', 'Title (Persian)')} value={entry.title_fa || ''} onChange={(v) => updatePageOverride(card.key, { title_fa: v })} />
                       <TextField label="Title (EN)" dir="ltr" value={entry.title_en || ''} onChange={(v) => updatePageOverride(card.key, { title_en: v })} />
-                      <TextField label="توضیحات (فارسی)" value={entry.subtitle_fa || ''} onChange={(v) => updatePageOverride(card.key, { subtitle_fa: v })} />
+                      <TextField label={text('توضیحات (فارسی)', 'Description (Persian)')} value={entry.subtitle_fa || ''} onChange={(v) => updatePageOverride(card.key, { subtitle_fa: v })} />
                       <TextField label="Subtitle (EN)" dir="ltr" value={entry.subtitle_en || ''} onChange={(v) => updatePageOverride(card.key, { subtitle_en: v })} />
                       {card.hasBadge && (
                         <>
-                          <TextField label="نشان (Badge FA)" value={entry.badge_fa || ''} onChange={(v) => updatePageOverride(card.key, { badge_fa: v })} />
+                          <TextField label={text('نشان (Badge FA)', 'Badge (Persian)')} value={entry.badge_fa || ''} onChange={(v) => updatePageOverride(card.key, { badge_fa: v })} />
                           <TextField label="Badge (EN)" dir="ltr" value={entry.badge_en || ''} onChange={(v) => updatePageOverride(card.key, { badge_en: v })} />
                         </>
                       )}
                       {card.hasCta && (
                         <>
-                          <TextField label="متن دکمه (فارسی)" value={entry.cta_fa || ''} onChange={(v) => updatePageOverride(card.key, { cta_fa: v })} />
+                          <TextField label={text('متن دکمه (فارسی)', 'Button label (Persian)')} value={entry.cta_fa || ''} onChange={(v) => updatePageOverride(card.key, { cta_fa: v })} />
                           <TextField label="Button Label (EN)" dir="ltr" value={entry.cta_en || ''} onChange={(v) => updatePageOverride(card.key, { cta_en: v })} />
                         </>
                       )}
                     </div>
                     <MediaUrlField
-                      label="لوگو / تصویر این صفحه"
+                      label={text('لوگو / تصویر این صفحه', 'Page logo / image')}
                       value={entry.logo_url || ''}
                       onChange={(url) => updatePageOverride(card.key, { logo_url: url })}
                       showAnimatedPresets

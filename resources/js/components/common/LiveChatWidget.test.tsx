@@ -66,6 +66,7 @@ describe('LiveChatWidget FAQs', () => {
     const launcherContainer = launcher.parentElement;
     expect(launcher.getAttribute('aria-expanded')).toBe('false');
     expect(launcher.className).toContain('live-chat-toggle');
+    expect(launcher.className).toContain('rounded-full');
     expect(launcher.querySelector('.live-chat-toggle-ring')).toBeTruthy();
     expect(launcher.querySelector('.live-chat-toggle-core')).toBeTruthy();
     expect(launcherContainer?.className).toContain('items-start');

@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
   apiRequest: vi.fn(),
   fetchBootstrap: vi.fn().mockResolvedValue(undefined),
   bootstrap: null as unknown,
+  language: 'fa' as 'fa' | 'en',
 }));
 
 vi.mock('../../services/api.ts', () => ({
@@ -21,7 +22,7 @@ vi.mock('../../store/useAppStore.ts', () => ({
       addToast: mocks.addToast,
       bootstrap: mocks.bootstrap,
       fetchBootstrap: mocks.fetchBootstrap,
-      language: 'fa',
+      language: mocks.language,
     };
     return selector ? selector(state) : state;
   },
@@ -50,6 +51,7 @@ describe('ContentCmsAdminPage', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    mocks.language = 'fa';
     mocks.bootstrap = {
       menus: [{
         key: 'header',
@@ -113,7 +115,7 @@ describe('ContentCmsAdminPage', () => {
     expect(screen.getByRole('button', { name: 'ذخیره تغییرات صفحه' }).parentElement?.getAttribute('dir')).toBe('ltr');
 
     fireEvent.click(screen.getByText('محتوای صفحه', { selector: 'span' }));
-    await screen.findByRole('textbox', { name: 'محتوای صفحه' });
+    await screen.findByRole('textbox', { name: 'محتوای صفحه (فارسی)' });
     expect(screen.queryByText('از فهرست برای ساخت تیتر استفاده کنید؛ محتوای چسبانده‌شده پیش از ثبت پاک‌سازی می‌شود.')).toBeNull();
   });
 
@@ -125,6 +127,7 @@ describe('ContentCmsAdminPage', () => {
         page(3, 'home-spotlight', 'تولید بومی تجهیزات'),
       ],
     });
+
     render(
       <MemoryRouter>
         <ContentCmsAdminPage />
@@ -145,6 +148,33 @@ describe('ContentCmsAdminPage', () => {
     const pageOptions = screen.getAllByRole('option').map((option) => option.textContent);
     expect(pageOptions).toHaveLength(1);
     expect(pageOptions[0]).toContain('درباره ما');
+  });
+
+  it('localizes the dynamic-pages editor and exposes English page content', async () => {
+    mocks.language = 'en';
+    mocks.apiRequest.mockResolvedValueOnce({
+      data: [
+        { ...page(2, 'about', 'درباره ما'), title_en: 'About', subtitle_en: 'Company overview', content_en: '<p>About us</p>' },
+      ],
+    });
+    render(
+      <MemoryRouter>
+        <ContentCmsAdminPage />
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByRole('heading', { name: 'Website content management' })).toBeTruthy();
+    const pageSelect = await screen.findByRole('combobox', { name: 'Select a public page' });
+    fireEvent.click(pageSelect);
+    fireEvent.click(await screen.findByRole('option', { name: /About/ }));
+
+    fireEvent.click(screen.getByText('Page heading and introduction'));
+    expect(screen.getByLabelText('Page intro title (Persian)')).toBeTruthy();
+    expect(screen.getByLabelText('Page intro title (English)')).toBeTruthy();
+
+    fireEvent.click(screen.getByText('Page content', { selector: 'span' }));
+    expect(await screen.findByRole('textbox', { name: 'Page content (Persian)' })).toBeTruthy();
+    expect(screen.getByRole('textbox', { name: 'Page content (English)' })).toBeTruthy();
   });
 
   it('starts without a selected page and allows clearing the selection', async () => {

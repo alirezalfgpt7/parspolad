@@ -10,7 +10,8 @@ import { AdminPageHeader } from '../../components/admin/AdminPageHeader.tsx';
 const LOG_PAGE_SIZES = [5, 10, 20, 50] as const;
 
 export const ReportsLogsAdminPage: React.FC = () => {
-  const { addToast, user } = useAppStore();
+  const { addToast, user, language } = useAppStore();
+  const isEnglish = language === 'en';
   const [logs, setLogs] = useState<ActivityLog[]>([]);
   const [page, setPage] = useState(1);
   const [lastPage, setLastPage] = useState(1);
@@ -43,14 +44,16 @@ export const ReportsLogsAdminPage: React.FC = () => {
       addToast(
         'success',
         logMaintenanceAction === 'prune'
-          ? `${response.deleted} لاگ قدیمی‌تر از ${response.retention_months} ماه حذف شد.`
-          : `${response.deleted} لاگ ریست شد.`,
+          ? isEnglish
+            ? `${response.deleted} logs older than ${response.retention_months} months were deleted.`
+            : `${response.deleted} لاگ قدیمی‌تر از ${response.retention_months} ماه حذف شد.`
+          : isEnglish ? `${response.deleted} logs were reset.` : `${response.deleted} لاگ ریست شد.`,
       );
       setLogMaintenanceAction(null);
       setPage(1);
       setLogsRefreshVersion((version) => version + 1);
     } catch (error) {
-      addToast('error', error instanceof Error ? error.message : 'پاک‌سازی لاگ‌ها ناموفق بود.');
+      addToast('error', error instanceof Error ? error.message : isEnglish ? 'Log cleanup failed.' : 'پاک‌سازی لاگ‌ها ناموفق بود.');
     } finally {
       setMaintainingLogs(false);
     }
@@ -77,7 +80,7 @@ export const ReportsLogsAdminPage: React.FC = () => {
       })
       .catch((error: unknown) => {
         if (active && requestId === logsRequest.current) {
-          addToast('error', error instanceof Error ? error.message : 'دریافت گزارش فعالیت‌ها ناموفق بود.');
+          addToast('error', error instanceof Error ? error.message : isEnglish ? 'Failed to load activity logs.' : 'دریافت گزارش فعالیت‌ها ناموفق بود.');
         }
       })
       .finally(() => {
@@ -98,18 +101,18 @@ export const ReportsLogsAdminPage: React.FC = () => {
       a.download = 'parspolad-activity-logs.xlsx';
       a.click();
       URL.revokeObjectURL(url);
-      addToast('success', 'گزارش اکسل لاگ‌ها دانلود شد.');
+      addToast('success', isEnglish ? 'Activity log spreadsheet downloaded.' : 'گزارش اکسل لاگ‌ها دانلود شد.');
     } catch (error) {
-      addToast('error', error instanceof Error ? error.message : 'دانلود فایل گزارش ناموفق بود.');
+      addToast('error', error instanceof Error ? error.message : isEnglish ? 'Failed to download the report.' : 'دانلود فایل گزارش ناموفق بود.');
     }
   };
 
   const cols: Column<ActivityLog>[] = [
-    { key: 'user', hideable: true, header: 'کاربر', render: (l) => <span className="font-semibold text-(--theme-text)">{l.user_name}</span> },
-    { key: 'action', sortKey: 'description', header: 'رویداد', render: (l) => <span className="font-mono text-xs text-(--theme-primary-ink)">{l.action}</span> },
-    { key: 'subject', hideable: true, header: 'بخش / موضوع', render: (l) => <span>{l.subject_type} · {l.subject_label}</span> },
+    { key: 'user', hideable: true, header: isEnglish ? 'User' : 'کاربر', render: (l) => <span className="font-semibold text-(--theme-text)">{l.user_name}</span> },
+    { key: 'action', sortKey: 'description', header: isEnglish ? 'Event' : 'رویداد', render: (l) => <span className="font-mono text-xs text-(--theme-primary-ink)">{l.action}</span> },
+    { key: 'subject', hideable: true, header: isEnglish ? 'Section / subject' : 'بخش / موضوع', render: (l) => <span>{l.subject_type} · {l.subject_label}</span> },
     { key: 'ip', hideable: true, header: 'IP', render: (l) => <span className="font-mono text-xs">{l.ip_address}</span> },
-    { key: 'date', sortKey: 'created_at', hideable: true, header: 'زمان', render: (l) => <span className="text-xs text-(--theme-text-muted)">{new Date(l.created_at).toLocaleString('fa-IR')}</span> },
+    { key: 'date', sortKey: 'created_at', hideable: true, header: isEnglish ? 'Date and time' : 'زمان', render: (l) => <span className="text-xs text-(--theme-text-muted)">{new Date(l.created_at).toLocaleString(isEnglish ? 'en-US' : 'fa-IR')}</span> },
   ];
 
   return (
@@ -117,13 +120,13 @@ export const ReportsLogsAdminPage: React.FC = () => {
       <AdminPageHeader
         icon={FileSpreadsheet}
         eyebrow="Reports & activity logs"
-        title="لاگ فعالیت‌های سیستم"
-        description="مشاهده، خروجی اکسل و پاک‌سازی لاگ‌های فعالیت سیستم"
+        title={isEnglish ? 'System activity logs' : 'لاگ فعالیت‌های سیستم'}
+        description={isEnglish ? 'View, export, and clean up system activity logs.' : 'مشاهده، خروجی اکسل و پاک‌سازی لاگ‌های فعالیت سیستم'}
         actions={(
           <div className="grid w-full grid-cols-1 gap-2 sm:grid-cols-2">
           <button type="button" onClick={() => void exportLogs()} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-(--theme-border) bg-(--theme-surface) px-3.5 py-2.5 text-center text-xs font-semibold text-(--theme-text) transition hover:border-(--theme-primary)/40 hover:bg-(--theme-surface-muted) focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--theme-primary) focus-visible:ring-offset-2">
             <FileSpreadsheet className="h-4 w-4" />
-            <span>خروجی اکسل لاگ‌ها</span>
+            <span>{isEnglish ? 'Export logs to Excel' : 'خروجی اکسل لاگ‌ها'}</span>
           </button>
           {isSuperAdmin && (
             <>
@@ -133,7 +136,7 @@ export const ReportsLogsAdminPage: React.FC = () => {
                 className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-amber-500/40 bg-amber-50/60 px-3.5 py-2.5 text-center text-xs font-semibold text-amber-800 transition hover:bg-amber-100 dark:bg-amber-950/20 dark:text-amber-300 dark:hover:bg-amber-950/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:ring-offset-2"
               >
                 <Eraser className="h-4 w-4" />
-                <span>پاک‌سازی لاگ‌های منقضی</span>
+                <span>{isEnglish ? 'Prune expired logs' : 'پاک‌سازی لاگ‌های منقضی'}</span>
               </button>
               <button
                 type="button"
@@ -141,7 +144,7 @@ export const ReportsLogsAdminPage: React.FC = () => {
                 className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-red-700 px-3.5 py-2.5 text-center text-xs font-semibold text-white shadow-sm transition hover:bg-red-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:ring-offset-2"
               >
                 <Trash2 className="h-4 w-4" />
-                <span>ریست همه لاگ‌ها</span>
+                <span>{isEnglish ? 'Reset all logs' : 'ریست همه لاگ‌ها'}</span>
               </button>
             </>
           )}
@@ -153,7 +156,7 @@ export const ReportsLogsAdminPage: React.FC = () => {
         data={logs}
         columns={cols}
         rowKey={(log) => log.id}
-        tableLabel="گزارش فعالیت‌های سیستم"
+        tableLabel={isEnglish ? 'System activity report' : 'گزارش فعالیت‌های سیستم'}
         pageSize={perPage}
         pageSizeOptions={LOG_PAGE_SIZES}
         onPageSizeChange={(size) => {
@@ -169,8 +172,8 @@ export const ReportsLogsAdminPage: React.FC = () => {
           setSearch(value);
           setPage(1);
         }}
-        searchPlaceholder="جست‌وجوی کاربر یا رویداد..."
-        searchLabel="جست‌وجو در گزارش فعالیت"
+        searchPlaceholder={isEnglish ? 'Search users or events...' : 'جست‌وجوی کاربر یا رویداد...'}
+        searchLabel={isEnglish ? 'Search activity logs' : 'جست‌وجو در گزارش فعالیت'}
         sortBy={sortBy}
         sortDirection={sortOrder}
         onSortChange={(field, direction) => {
@@ -179,19 +182,29 @@ export const ReportsLogsAdminPage: React.FC = () => {
           setPage(1);
         }}
         loading={logsLoading}
-        emptyText={appliedSearch ? 'رویدادی با این جست‌وجو پیدا نشد.' : 'گزارش فعالیتی برای نمایش وجود ندارد.'}
+        emptyText={appliedSearch
+          ? isEnglish ? 'No events match this search.' : 'رویدادی با این جست‌وجو پیدا نشد.'
+          : isEnglish ? 'There are no activity logs to display.' : 'گزارش فعالیتی برای نمایش وجود ندارد.'}
       />
       <ConfirmDialog
         open={logMaintenanceAction !== null}
         onClose={() => setLogMaintenanceAction(null)}
         onConfirm={() => void maintainLogs()}
-        title={logMaintenanceAction === 'reset' ? 'ریست کامل لاگ‌های فعالیت' : 'پاک‌سازی لاگ‌های منقضی'}
+        title={logMaintenanceAction === 'reset'
+          ? isEnglish ? 'Reset all activity logs' : 'ریست کامل لاگ‌های فعالیت'
+          : isEnglish ? 'Prune expired logs' : 'پاک‌سازی لاگ‌های منقضی'}
         message={
           logMaintenanceAction === 'reset'
-            ? 'همه لاگ‌های فعالیت برای همیشه حذف می‌شوند. این عملیات فقط برای سوپر ادمین است و قابل بازگشت نیست.'
-            : 'لاگ‌های قدیمی‌تر از مدت نگهداری انتخاب‌شده در تنظیمات حذف می‌شوند. ادامه می‌دهید؟'
+            ? isEnglish
+              ? 'All activity logs will be permanently deleted. This action is only available to super admins and cannot be undone.'
+              : 'همه لاگ‌های فعالیت برای همیشه حذف می‌شوند. این عملیات فقط برای سوپر ادمین است و قابل بازگشت نیست.'
+            : isEnglish
+              ? 'Logs older than the retention period configured in settings will be deleted. Continue?'
+              : 'لاگ‌های قدیمی‌تر از مدت نگهداری انتخاب‌شده در تنظیمات حذف می‌شوند. ادامه می‌دهید؟'
         }
-        confirmLabel={logMaintenanceAction === 'reset' ? 'حذف همه لاگ‌ها' : 'پاک‌سازی لاگ‌های منقضی'}
+        confirmLabel={logMaintenanceAction === 'reset'
+          ? isEnglish ? 'Delete all logs' : 'حذف همه لاگ‌ها'
+          : isEnglish ? 'Prune expired logs' : 'پاک‌سازی لاگ‌های منقضی'}
         loading={maintainingLogs}
       />
     </div>

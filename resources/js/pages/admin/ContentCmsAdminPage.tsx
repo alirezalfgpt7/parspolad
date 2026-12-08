@@ -92,6 +92,8 @@ const publicPagePaths: Record<string, string> = {
 
 export const ContentCmsAdminPage: React.FC = () => {
   const { addToast, bootstrap, fetchBootstrap, language } = useAppStore();
+  const isEnglish = language === 'en';
+  const text = (persian: string, english: string) => isEnglish ? english : persian;
   const [tab, setTab] = useState<Tab>('pages');
   const [pages, setPages] = useState<PageContent[]>([]);
   const [editPage, setEditPage] = useState<PageContent | null>(null);
@@ -171,9 +173,9 @@ export const ContentCmsAdminPage: React.FC = () => {
       });
       await fetchBootstrap();
       await load();
-      addToast('success', 'تنظیمات سئوی صفحهٔ اصلی ذخیره شد.');
+      addToast('success', text('تنظیمات سئوی صفحهٔ اصلی ذخیره شد.', 'Homepage SEO settings saved.'));
     } catch (error) {
-      addToast('error', error instanceof Error ? error.message : 'ذخیرهٔ سئوی صفحهٔ اصلی ناموفق بود.');
+      addToast('error', error instanceof Error ? error.message : text('ذخیرهٔ سئوی صفحهٔ اصلی ناموفق بود.', 'Failed to save homepage SEO settings.'));
     } finally {
       setSavingHomeSeo(false);
     }
@@ -196,10 +198,10 @@ export const ContentCmsAdminPage: React.FC = () => {
         body: JSON.stringify(updatedPage),
       });
       setHomeSpotlightPage(updatedPage);
-      addToast('success', 'انتساب و تنظیمات سکشن‌های خانه ذخیره شد.');
+      addToast('success', text('انتساب و تنظیمات سکشن‌های خانه ذخیره شد.', 'Homepage section assignments and settings saved.'));
       await load();
     } catch (error) {
-      addToast('error', error instanceof Error ? error.message : 'ذخیرهٔ انتساب سکشن‌ها ناموفق بود.');
+      addToast('error', error instanceof Error ? error.message : text('ذخیرهٔ انتساب سکشن‌ها ناموفق بود.', 'Failed to save section assignments.'));
     } finally {
       setSavingPage(false);
     }
@@ -207,7 +209,7 @@ export const ContentCmsAdminPage: React.FC = () => {
 
   useEffect(() => {
     load().catch((error: unknown) => {
-      addToast('error', error instanceof Error ? error.message : 'دریافت صفحات ناموفق بود.');
+      addToast('error', error instanceof Error ? error.message : text('دریافت صفحات ناموفق بود.', 'Failed to load pages.'));
     });
   }, []);
 
@@ -216,12 +218,15 @@ export const ContentCmsAdminPage: React.FC = () => {
       <AdminPageHeader
         icon={LayoutGrid}
         eyebrow="Website content"
-        title="مدیریت محتوای سایت"
-        description="محتوای مسیرهای عمومی موجود و سکشن‌های صفحهٔ خانه را در بخش‌های جداگانه مدیریت کنید."
+        title={text('مدیریت محتوای سایت', 'Website content management')}
+        description={text(
+          'محتوای مسیرهای عمومی موجود و سکشن‌های صفحهٔ خانه را در بخش‌های جداگانه مدیریت کنید.',
+          'Manage existing public pages and homepage sections in separate areas.',
+        )}
       />
 
       <AnimatedTabsEffect
-        ariaLabel="بخش‌های محتوای سایت"
+        ariaLabel={text('بخش‌های محتوای سایت', 'Website content sections')}
         activeId={tab}
         onChange={(next) => setTab(next as Tab)}
         items={tabs.map((item) => ({
@@ -235,8 +240,8 @@ export const ContentCmsAdminPage: React.FC = () => {
         <div className="space-y-4">
           <div className="max-w-2xl">
             <SearchableSelect
-              label="انتخاب صفحهٔ عمومی"
-              placeholder="جست‌وجو و انتخاب صفحه..."
+              label={text('انتخاب صفحهٔ عمومی', 'Select a public page')}
+              placeholder={text('جست‌وجو و انتخاب صفحه...', 'Search and select a page...')}
               value={editPage ? String(editPage.id) : ''}
               allowClear
               onChange={(id) => {
@@ -249,7 +254,7 @@ export const ContentCmsAdminPage: React.FC = () => {
               }}
               options={orderedPages.map((page) => ({
                 value: String(page.id),
-                label: page.title_fa,
+                label: isEnglish ? page.title_en || page.title_fa : page.title_fa,
                 sublabel: `/${page.slug}`,
               }))}
             />
@@ -264,20 +269,20 @@ export const ContentCmsAdminPage: React.FC = () => {
                     rel="noreferrer"
                     className="inline-flex items-center gap-1 text-[11px] font-bold text-(--theme-link) hover:underline"
                   >
-                    مشاهدهٔ صفحهٔ عمومی <ArrowUpRight className="h-3 w-3" />
+                    {text('مشاهدهٔ صفحهٔ عمومی', 'View public page')} <ArrowUpRight className="h-3 w-3" />
                   </Link>
                 </div>
               )}
               {!isHomeSpotlight && (
                 <CollapsibleThemeCard
-                  title="عنوان و توضیحات سربرگ"
+                  title={text('عنوان و توضیحات سربرگ', 'Page heading and introduction')}
                   icon={FileText}
                   defaultOpen={false}
                   lazyContent
                 >
                   <div className="grid gap-3 sm:grid-cols-2">
                     <label className="space-y-1.5 text-xs font-semibold text-(--theme-text)">
-                      عنوان سربرگ معرفی (فارسی)
+                      {text('عنوان سربرگ معرفی (فارسی)', 'Page intro title (Persian)')}
                       <input value={editPage.title_fa} onChange={(e) => setEditPage({ ...editPage, title_fa: e.target.value })} className="w-full rounded-xl border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm font-bold text-(--theme-input-text) placeholder:text-(--theme-placeholder)" />
                     </label>
                     <label className="space-y-1.5 text-xs font-semibold text-(--theme-text)">
@@ -285,7 +290,7 @@ export const ContentCmsAdminPage: React.FC = () => {
                       <input dir="ltr" value={editPage.title_en} onChange={(e) => setEditPage({ ...editPage, title_en: e.target.value })} className="w-full rounded-xl border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm font-bold text-(--theme-input-text) placeholder:text-(--theme-placeholder)" />
                     </label>
                     <label className="space-y-1.5 text-xs font-semibold text-(--theme-text)">
-                      توضیح کوتاه سربرگ (فارسی)
+                      {text('توضیح کوتاه سربرگ (فارسی)', 'Page intro subtitle (Persian)')}
                       <input value={editPage.subtitle_fa || ''} onChange={(e) => setEditPage({ ...editPage, subtitle_fa: e.target.value })} className="w-full rounded-xl border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-xs text-(--theme-input-text) placeholder:text-(--theme-placeholder)" />
                     </label>
                     <label className="space-y-1.5 text-xs font-semibold text-(--theme-text)">
@@ -297,19 +302,19 @@ export const ContentCmsAdminPage: React.FC = () => {
               )}
               {!isHomeSpotlight && (
                 <CollapsibleThemeCard
-                  title="ظاهر و تایپوگرافی همین صفحه"
+                  title={text('ظاهر و تایپوگرافی همین صفحه', 'Page appearance and typography')}
                   icon={Type}
                   defaultOpen={false}
                   lazyContent
                 >
                 <div className="space-y-5">
                   <div className="space-y-2">
-                    <p className="text-xs font-bold text-(--theme-text)">پیش‌نمایش زنده</p>
+                    <p className="text-xs font-bold text-(--theme-text)">{text('پیش‌نمایش زنده', 'Live preview')}</p>
                     <div data-testid="dynamic-page-typography-preview" className="min-w-0 overflow-hidden rounded-xl border border-(--theme-border) bg-(--theme-surface-muted) p-2">
                       <CmsPageHeader
-                        title={editPage.title_fa}
-                        subtitle={editPage.subtitle_fa}
-                        badge={getPageMetadataText('badge_fa', bootstrap?.pages_config?.[editPage.slug]?.badge_fa || '') || 'معرفی بخش'}
+                        title={isEnglish ? editPage.title_en || editPage.title_fa : editPage.title_fa}
+                        subtitle={isEnglish ? editPage.subtitle_en || editPage.subtitle_fa : editPage.subtitle_fa}
+                        badge={getPageMetadataText(isEnglish ? 'badge_en' : 'badge_fa', bootstrap?.pages_config?.[editPage.slug]?.[isEnglish ? 'badge_en' : 'badge_fa'] || '') || text('معرفی بخش', 'Section overview')}
                         logoUrl={getPageMetadataText('logo_url', bootstrap?.pages_config?.[editPage.slug]?.logo_url || '')}
                         settings={titleSettings}
                         typography={pageTypographyOverrides}
@@ -318,10 +323,12 @@ export const ContentCmsAdminPage: React.FC = () => {
                         previewContent={(
                           <div
                             className="cms-rich-content mt-2 max-h-12 overflow-hidden text-xs leading-5"
-                            dir="rtl"
-                            style={{ ...cmsPageProseStyle(resolvedPageTypography), textAlign: 'right' }}
+                            dir={isEnglish ? 'ltr' : 'rtl'}
+                            style={{ ...cmsPageProseStyle(resolvedPageTypography), textAlign: isEnglish ? 'left' : 'right' }}
                             dangerouslySetInnerHTML={{
-                              __html: sanitizeHtml(editPage.content_fa || '<p>پیش‌نمایش متن این صفحه</p>'),
+                              __html: sanitizeHtml(isEnglish
+                                ? editPage.content_en || editPage.content_fa || `<p>${text('پیش‌نمایش متن این صفحه', 'Page text preview')}</p>`
+                                : editPage.content_fa || '<p>پیش‌نمایش متن این صفحه</p>'),
                             }}
                           />
                         )}
@@ -331,12 +338,12 @@ export const ContentCmsAdminPage: React.FC = () => {
                   <div className="space-y-4">
                     <div className="grid gap-3 sm:grid-cols-2">
                       <ColorPicker
-                        label="رنگ عنوان این صفحه"
+                        label={text('رنگ عنوان این صفحه', 'Page title color')}
                         value={resolvedPageTypography.title_color}
                         onChange={(title_color) => updatePageTypography({ title_color })}
                       />
                       <ColorPicker
-                        label="رنگ زیرعنوان این صفحه"
+                        label={text('رنگ زیرعنوان این صفحه', 'Page subtitle color')}
                         value={resolvedPageTypography.subtitle_color}
                         onChange={(subtitle_color) => updatePageTypography({ subtitle_color })}
                       />
@@ -355,11 +362,11 @@ export const ContentCmsAdminPage: React.FC = () => {
                           }}
                           className="h-4 w-4 accent-(--theme-primary)"
                         />
-                        همگام با رنگ متن تم
+                        {text('همگام با رنگ متن تم', 'Use theme text color')}
                       </label>
                       {pageTypographyOverrides.content_color && (
                         <ColorPicker
-                          label="رنگ متن اصلی این صفحه"
+                          label={text('رنگ متن اصلی این صفحه', 'Page body text color')}
                           value={resolvedPageTypography.content_color}
                           onChange={(content_color) => updatePageTypography({ content_color })}
                         />
@@ -367,21 +374,21 @@ export const ContentCmsAdminPage: React.FC = () => {
                     </div>
                     <div className="grid gap-4 sm:grid-cols-3">
                       <PageTypographyRange
-                        label="اندازه عنوان"
+                        label={text('اندازه عنوان', 'Title size')}
                         value={resolvedPageTypography.title_font_size}
                         min={18}
                         max={56}
                         onChange={(title_font_size) => updatePageTypography({ title_font_size })}
                       />
                       <PageTypographyRange
-                        label="اندازه زیرعنوان"
+                        label={text('اندازه زیرعنوان', 'Subtitle size')}
                         value={resolvedPageTypography.subtitle_font_size}
                         min={12}
                         max={28}
                         onChange={(subtitle_font_size) => updatePageTypography({ subtitle_font_size })}
                       />
                       <PageTypographyRange
-                        label="اندازه متن اصلی"
+                        label={text('اندازه متن اصلی', 'Body text size')}
                         value={resolvedPageTypography.content_font_size}
                         min={12}
                         max={28}
@@ -392,17 +399,17 @@ export const ContentCmsAdminPage: React.FC = () => {
                       {([
                         {
                           key: 'title_font_family',
-                          label: 'فونت عنوان',
+                          label: text('فونت عنوان', 'Title font'),
                           value: pageTypographyOverrides.title_font_family ?? 'inherit',
                         },
                         {
                           key: 'subtitle_font_family',
-                          label: 'فونت زیرعنوان',
+                          label: text('فونت زیرعنوان', 'Subtitle font'),
                           value: pageTypographyOverrides.subtitle_font_family ?? 'inherit',
                         },
                         {
                           key: 'content_font_family',
-                          label: 'فونت متن اصلی',
+                          label: text('فونت متن اصلی', 'Body text font'),
                           value: pageTypographyOverrides.content_font_family ?? 'inherit',
                         },
                       ] as const).map(({ key, label, value }) => (
@@ -415,7 +422,7 @@ export const ContentCmsAdminPage: React.FC = () => {
                             { value: 'inherit', label: 'همگام با تنظیمات عمومی' },
                             ...BUNDLED_FONTS.map((font) => ({
                               value: font.key,
-                              label: font.label_fa,
+                              label: isEnglish ? font.label_en : font.label_fa,
                               style: { fontFamily: FONT_CSS_MAP[font.key] },
                             })),
                           ]}
@@ -428,7 +435,7 @@ export const ContentCmsAdminPage: React.FC = () => {
                       onClick={() => updatePageMetadataValue('cms_typography', null)}
                       className="rounded-lg border border-(--theme-border) px-3 py-2 text-xs font-semibold text-(--theme-text-muted) transition hover:border-(--theme-primary) hover:text-(--theme-primary-ink) disabled:cursor-not-allowed disabled:opacity-50"
                     >
-                      بازگشت تایپوگرافی به تنظیمات عمومی
+                      {text('بازگشت تایپوگرافی به تنظیمات عمومی', 'Reset typography to global settings')}
                     </button>
                   </div>
                 </div>
@@ -436,15 +443,15 @@ export const ContentCmsAdminPage: React.FC = () => {
               )}
               {!isHomeSpotlight && (
                 <CollapsibleThemeCard
-                  title="نشان و لوگوی سربرگ این صفحه"
-                  description="نشان و لوگوی اختصاصی سربرگ این صفحه را تنظیم کنید."
+                  title={text('نشان و لوگوی سربرگ این صفحه', 'Page badge and header logo')}
+                  description={text('نشان و لوگوی اختصاصی سربرگ این صفحه را تنظیم کنید.', 'Configure this page’s custom badge and header logo.')}
                   icon={PanelTop}
                   defaultOpen={false}
                   lazyContent
                 >
                   <div className="grid gap-3 sm:grid-cols-2">
                     <label className="space-y-1.5 text-xs font-semibold text-(--theme-text)">
-                      نشان صفحه (فارسی)
+                      {text('نشان صفحه (فارسی)', 'Page badge (Persian)')}
                       <input
                         value={getPageMetadataText('badge_fa', bootstrap?.pages_config?.[editPage.slug]?.badge_fa || '')}
                         onChange={(event) => updatePageMetadata('badge_fa', event.target.value)}
@@ -462,7 +469,7 @@ export const ContentCmsAdminPage: React.FC = () => {
                     </label>
                     <div className="sm:col-span-2">
                       <MediaUrlField
-                        label="لوگوی اختصاصی سربرگ (ثابت یا متحرک)"
+                        label={text('لوگوی اختصاصی سربرگ (ثابت یا متحرک)', 'Custom header logo (static or animated)')}
                         value={getPageMetadataText('logo_url', bootstrap?.pages_config?.[editPage.slug]?.logo_url || '')}
                         onChange={(url) => updatePageMetadata('logo_url', url)}
                         folder="logos"
@@ -474,26 +481,29 @@ export const ContentCmsAdminPage: React.FC = () => {
               )}
               {editPage.slug === 'about' && (
                 <CollapsibleThemeCard
-                  title="تصویر و اسناد صفحهٔ دربارهٔ ما"
-                  description="تصویر و فایل‌های مرتبط با معرفی شرکت را مدیریت کنید."
+                  title={text('تصویر و اسناد صفحهٔ دربارهٔ ما', 'About page image and documents')}
+                  description={text('تصویر و فایل‌های مرتبط با معرفی شرکت را مدیریت کنید.', 'Manage the image and files used to introduce the company.')}
                   icon={PanelTop}
                   defaultOpen={false}
                   lazyContent
                 >
                   <MediaUrlField
-                    label="تصویر اصلی صفحهٔ دربارهٔ ما"
+                    label={text('تصویر اصلی صفحهٔ دربارهٔ ما', 'Main About page image')}
                     value={getPageMetadataText('image_url')}
                     onChange={(url) => updatePageMetadata('image_url', url)}
                     folder="pages"
                     accept=".jpg,.jpeg,.png,.webp,.gif"
                     placeholder="/images/factory.jpg"
-                    hint="برای حذف تصویر، دکمهٔ پاک‌کردن کنار نشانی فایل را بزنید."
+                    hint={text('برای حذف تصویر، دکمهٔ پاک‌کردن کنار نشانی فایل را بزنید.', 'To remove the image, use the clear button next to its file URL.')}
                   />
                   <div className="grid gap-4 xl:grid-cols-2">
                     {([1, 2] as const).map((index) => (
                       <div key={index} className="space-y-3 rounded-xl border border-(--theme-border) bg-(--theme-surface) p-3">
                         <MediaUrlField
-                          label={index === 1 ? 'فهرست ماشین‌آلات و تجهیزات تولیدی' : 'فهرست تجهیزات آزمایشگاه و کنترل کیفیت'}
+                          label={text(
+                            index === 1 ? 'فهرست ماشین‌آلات و تجهیزات تولیدی' : 'فهرست تجهیزات آزمایشگاه و کنترل کیفیت',
+                            index === 1 ? 'Production machinery and equipment list' : 'Laboratory and quality-control equipment list',
+                          )}
                           value={getPageMetadataText(`download_${index}_url`)}
                           onChange={(url) => updatePageMetadata(`download_${index}_url`, url)}
                           folder="documents"
@@ -502,7 +512,7 @@ export const ContentCmsAdminPage: React.FC = () => {
                         />
                         <div className="grid gap-2 sm:grid-cols-2">
                           <label className="space-y-1 text-[11px] font-semibold text-(--theme-text)">
-                            عنوان فایل (فارسی)
+                            {text('عنوان فایل (فارسی)', 'File title (Persian)')}
                             <input
                               value={getPageMetadataText(`download_${index}_label_fa`)}
                               onChange={(event) => updatePageMetadata(`download_${index}_label_fa`, event.target.value)}
@@ -525,13 +535,13 @@ export const ContentCmsAdminPage: React.FC = () => {
                 </CollapsibleThemeCard>
               )}
               <CollapsibleThemeCard
-                title="تصویر کاور و پیش‌نمایش شبکه‌های اجتماعی"
+                title={text('تصویر کاور و پیش‌نمایش شبکه‌های اجتماعی', 'Social sharing cover image')}
                 icon={PanelTop}
                 defaultOpen={false}
                 lazyContent
               >
                 <MediaUrlField
-                  label="تصویر کاور / پیش‌نمایش صفحه (Meta Image)"
+                  label={text('تصویر کاور / پیش‌نمایش صفحه (Meta Image)', 'Page cover / social preview image')}
                   value={editPage.meta_image || ''}
                   onChange={(url) => setEditPage({ ...editPage, meta_image: url })}
                   folder="pages"
@@ -540,15 +550,15 @@ export const ContentCmsAdminPage: React.FC = () => {
                 />
               </CollapsibleThemeCard>
               <CollapsibleThemeCard
-                title="تنظیمات SEO این صفحه"
-                description="در صورت خالی بودن، عنوان و زیرعنوان صفحه و تنظیمات عمومی سایت به‌صورت خودکار استفاده می‌شوند."
+                title={text('تنظیمات SEO این صفحه', 'Page SEO settings')}
+                description={text('در صورت خالی بودن، عنوان و زیرعنوان صفحه و تنظیمات عمومی سایت به‌صورت خودکار استفاده می‌شوند.', 'When left blank, the page title, subtitle, and global site settings are used automatically.')}
                 icon={Sparkles}
                 defaultOpen={false}
                 lazyContent
               >
                 <div className="grid gap-3 sm:grid-cols-2">
                   <label className="space-y-1.5 text-xs font-semibold text-(--theme-text)">
-                    عنوان SEO (فارسی)
+                    {text('عنوان SEO (فارسی)', 'SEO title (Persian)')}
                     <input
                       value={editPage.meta_title || ''}
                       onChange={(event) => setEditPage({ ...editPage, meta_title: event.target.value })}
@@ -565,7 +575,7 @@ export const ContentCmsAdminPage: React.FC = () => {
                     />
                   </label>
                   <label className="space-y-1.5 text-xs font-semibold text-(--theme-text)">
-                    توضیحات SEO (فارسی)
+                    {text('توضیحات SEO (فارسی)', 'SEO description (Persian)')}
                     <textarea
                       rows={3}
                       value={editPage.meta_description || ''}
@@ -585,7 +595,7 @@ export const ContentCmsAdminPage: React.FC = () => {
                   </label>
                 </div>
                 <label className="block space-y-1.5 text-xs font-semibold text-(--theme-text)">
-                  Canonical URL (اختیاری)
+                  {text('Canonical URL (اختیاری)', 'Canonical URL (optional)')}
                   <input
                     dir="ltr"
                     value={editPage.canonical_url || ''}
@@ -597,16 +607,23 @@ export const ContentCmsAdminPage: React.FC = () => {
               </CollapsibleThemeCard>
               {!isHomeSpotlight && (
                 <CollapsibleThemeCard
-                  title="محتوای صفحه"
+                  title={text('محتوای صفحه', 'Page content')}
                   icon={FileText}
                   defaultOpen={false}
                   lazyContent
                 >
-                  <RichTextEditor
-                    label="محتوای صفحه"
-                    value={editPage.content_fa}
-                    onChange={(html) => setEditPage({ ...editPage, content_fa: html })}
-                  />
+                  <div className="grid gap-4 xl:grid-cols-2">
+                    <RichTextEditor
+                      label={text('محتوای صفحه (فارسی)', 'Page content (Persian)')}
+                      value={editPage.content_fa}
+                      onChange={(html) => setEditPage({ ...editPage, content_fa: html })}
+                    />
+                    <RichTextEditor
+                      label={text('محتوای صفحه (انگلیسی)', 'Page content (English)')}
+                      value={editPage.content_en || ''}
+                      onChange={(html) => setEditPage({ ...editPage, content_en: html })}
+                    />
+                  </div>
                 </CollapsibleThemeCard>
               )}
               <div dir="ltr" className="flex justify-start">
@@ -618,10 +635,10 @@ export const ContentCmsAdminPage: React.FC = () => {
                     setSavingPage(true);
                     try {
                       await apiRequest(`/admin/pages/${editPage.id}`, { method: 'PUT', body: JSON.stringify(editPage) });
-                      addToast('success', 'صفحه ذخیره شد.');
+                      addToast('success', text('صفحه ذخیره شد.', 'Page saved.'));
                       await load();
                     } catch (error) {
-                      addToast('error', error instanceof Error ? error.message : 'ذخیره صفحه ناموفق بود.');
+                      addToast('error', error instanceof Error ? error.message : text('ذخیره صفحه ناموفق بود.', 'Failed to save page.'));
                     } finally {
                       setSavingPage(false);
                     }
@@ -629,7 +646,7 @@ export const ContentCmsAdminPage: React.FC = () => {
                   className="inline-flex items-center gap-1.5 rounded-xl bg-(--theme-btn-bg) px-4 py-2 text-xs font-semibold text-(--theme-btn-text) transition hover:bg-(--theme-btn-hover) disabled:opacity-60"
                 >
                   <Save className="h-4 w-4" />
-                  <span>{savingPage ? 'در حال ذخیره...' : 'ذخیره تغییرات صفحه'}</span>
+                  <span>{savingPage ? text('در حال ذخیره...', 'Saving...') : text('ذخیره تغییرات صفحه', 'Save page changes')}</span>
                 </button>
               </div>
             </div>
@@ -640,21 +657,24 @@ export const ContentCmsAdminPage: React.FC = () => {
       {tab === 'home' && (
         <section className="space-y-4">
           <CollapsibleThemeCard
-            title="سئوی صفحهٔ اصلی"
-            description="عنوان، توضیحات و تصویر اشتراک‌گذاری صفحهٔ اصلی؛ این تنظیمات با سکشن‌های خانه جدا هستند."
+            title={text('سئوی صفحهٔ اصلی', 'Homepage SEO')}
+            description={text(
+              'عنوان، توضیحات و تصویر اشتراک‌گذاری صفحهٔ اصلی؛ این تنظیمات با سکشن‌های خانه جدا هستند.',
+              'Configure the homepage title, description, and social-sharing image separately from its sections.',
+            )}
             icon={Sparkles}
             defaultOpen={false}
             lazyContent
           >
             {!homePage ? (
               <p role="alert" className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-(--theme-text)">
-                رکورد سئوی صفحهٔ اصلی پیدا نشد.
+                {text('رکورد سئوی صفحهٔ اصلی پیدا نشد.', 'Homepage SEO record was not found.')}
               </p>
             ) : (
               <div className="space-y-4">
                 <div className="grid gap-3 sm:grid-cols-2">
                   <label className="space-y-1.5 text-xs font-semibold text-(--theme-text)">
-                    عنوان SEO صفحهٔ اصلی (فارسی)
+                    {text('عنوان SEO صفحهٔ اصلی (فارسی)', 'Homepage SEO title (Persian)')}
                     <input
                       value={homePage.meta_title || ''}
                       onChange={(event) => setHomePage({ ...homePage, meta_title: event.target.value })}
@@ -671,7 +691,7 @@ export const ContentCmsAdminPage: React.FC = () => {
                     />
                   </label>
                   <label className="space-y-1.5 text-xs font-semibold text-(--theme-text)">
-                    توضیحات SEO صفحهٔ اصلی (فارسی)
+                    {text('توضیحات SEO صفحهٔ اصلی (فارسی)', 'Homepage SEO description (Persian)')}
                     <textarea
                       rows={3}
                       value={homePage.meta_description || ''}
@@ -691,14 +711,14 @@ export const ContentCmsAdminPage: React.FC = () => {
                   </label>
                 </div>
                 <MediaUrlField
-                  label="تصویر اشتراک‌گذاری صفحهٔ اصلی"
+                  label={text('تصویر اشتراک‌گذاری صفحهٔ اصلی', 'Homepage social-sharing image')}
                   value={homePage.meta_image || ''}
                   onChange={(url) => setHomePage({ ...homePage, meta_image: url })}
                   folder="pages"
                   accept=".jpg,.jpeg,.png,.webp,.gif"
                 />
                 <label className="block space-y-1.5 text-xs font-semibold text-(--theme-text)">
-                  Canonical URL صفحهٔ اصلی (اختیاری)
+                  {text('Canonical URL صفحهٔ اصلی (اختیاری)', 'Homepage canonical URL (optional)')}
                   <input
                     dir="ltr"
                     value={homePage.canonical_url || ''}
@@ -715,21 +735,27 @@ export const ContentCmsAdminPage: React.FC = () => {
                     className="inline-flex items-center gap-2 rounded-xl bg-(--theme-btn-bg) px-4 py-2.5 text-xs font-bold text-(--theme-btn-text) disabled:opacity-60"
                   >
                     <Save className="h-4 w-4" />
-                    {savingHomeSeo ? 'در حال ذخیره...' : 'ذخیرهٔ سئوی صفحهٔ اصلی'}
+                    {savingHomeSeo ? text('در حال ذخیره...', 'Saving...') : text('ذخیرهٔ سئوی صفحهٔ اصلی', 'Save homepage SEO')}
                   </button>
                 </div>
               </div>
             )}
           </CollapsibleThemeCard>
           <CollapsibleThemeCard
-            title="تنظیمات و محتوای سکشن‌های خانه"
-            description="برای هر سکشن متن، ظاهر، وضعیت نمایش، منبع و تعداد رکوردها را تنظیم کنید."
+            title={text('تنظیمات و محتوای سکشن‌های خانه', 'Homepage section content and settings')}
+            description={text(
+              'برای هر سکشن متن، ظاهر، وضعیت نمایش، منبع و تعداد رکوردها را تنظیم کنید.',
+              'Configure copy, appearance, visibility, content source, and item limits for each section.',
+            )}
             defaultOpen={false}
             lazyContent
           >
             {!homeSpotlightPage ? (
               <p className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-(--theme-text)">
-                صفحهٔ «تولید بومی تجهیزات حیاتی نفت و گاز» پیدا نشد؛ ابتدا رکورد صفحهٔ خانه را در بخش صفحات ایجاد یا بازیابی کنید.
+                {text(
+                  'صفحهٔ «تولید بومی تجهیزات حیاتی نفت و گاز» پیدا نشد؛ ابتدا رکورد صفحهٔ خانه را در بخش صفحات ایجاد یا بازیابی کنید.',
+                  'The homepage content record was not found. Create or restore it in the Dynamic pages section first.',
+                )}
               </p>
             ) : (
               <>
@@ -750,11 +776,11 @@ export const ContentCmsAdminPage: React.FC = () => {
                       disabled={savingHomepageConfig}
                       onClick={() => {
                         setHomePageConfig({ ...DEFAULT_PAGES_CONFIG.home_spotlight });
-                        addToast('info', 'تنظیمات ظاهری خانه به مقادیر پیش‌فرض برگشت؛ برای ثبت، ذخیره را بزنید.');
+                        addToast('info', text('تنظیمات ظاهری خانه به مقادیر پیش‌فرض برگشت؛ برای ثبت، ذخیره را بزنید.', 'Homepage appearance reset to defaults. Save to apply the changes.'));
                       }}
                       className="me-2 rounded-xl border border-(--theme-border) px-4 py-2.5 text-xs font-semibold text-(--theme-text-muted) disabled:opacity-60"
                     >
-                      بازگردانی پیش‌فرض‌ها
+                      {text('بازگردانی پیش‌فرض‌ها', 'Restore defaults')}
                     </button>
                     <button
                       type="button"
@@ -774,9 +800,9 @@ export const ContentCmsAdminPage: React.FC = () => {
                           });
                           await load();
                           await fetchBootstrap();
-                          addToast('success', 'تنظیمات متن و ظاهر بخش‌های خانه ذخیره شد.');
+                          addToast('success', text('تنظیمات متن و ظاهر بخش‌های خانه ذخیره شد.', 'Homepage copy and appearance settings saved.'));
                         } catch (error) {
-                          addToast('error', error instanceof Error ? error.message : 'ذخیرهٔ تنظیمات بخش‌های خانه ناموفق بود.');
+                          addToast('error', error instanceof Error ? error.message : text('ذخیرهٔ تنظیمات بخش‌های خانه ناموفق بود.', 'Failed to save homepage section settings.'));
                         } finally {
                           setSavingHomepageConfig(false);
                           setSavingPage(false);
@@ -785,7 +811,7 @@ export const ContentCmsAdminPage: React.FC = () => {
                       className="inline-flex items-center gap-2 rounded-xl bg-(--theme-btn-bg) px-4 py-2.5 text-xs font-bold text-(--theme-btn-text) disabled:opacity-60"
                     >
                       <Save className="h-4 w-4" />
-                      {savingHomepageConfig ? 'در حال ذخیره...' : 'ذخیرهٔ متن و ظاهر سکشن‌ها'}
+                      {savingHomepageConfig ? text('در حال ذخیره...', 'Saving...') : text('ذخیرهٔ متن و ظاهر سکشن‌ها', 'Save section copy and appearance')}
                     </button>
                   </div>
                 </div>
@@ -806,7 +832,7 @@ export const ContentCmsAdminPage: React.FC = () => {
                     className="inline-flex items-center gap-2 rounded-xl bg-(--theme-btn-bg) px-4 py-2.5 text-xs font-bold text-(--theme-btn-text) disabled:opacity-60"
                   >
                     <Save className="h-4 w-4" />
-                    {savingPage ? 'در حال ذخیره...' : 'ذخیرهٔ تنظیمات بخش‌های خانه'}
+                    {savingPage ? text('در حال ذخیره...', 'Saving...') : text('ذخیرهٔ تنظیمات بخش‌های خانه', 'Save homepage section settings')}
                   </button>
                 </div>
               </>
@@ -814,18 +840,21 @@ export const ContentCmsAdminPage: React.FC = () => {
           </CollapsibleThemeCard>
 
           <CollapsibleThemeCard
-            title="انتساب محتوا به سکشن‌های خانه"
-            description="سکشن انتخاب‌شده در پنل بالا، تنظیمات و فهرست موارد قابل‌انتساب را در این بخش تعیین می‌کند."
+            title={text('انتساب محتوا به سکشن‌های خانه', 'Assign content to homepage sections')}
+            description={text(
+              'سکشن انتخاب‌شده در پنل بالا، تنظیمات و فهرست موارد قابل‌انتساب را در این بخش تعیین می‌کند.',
+              'Configure the selected section and assign its content items here.',
+            )}
             defaultOpen={false}
             lazyContent
           >
             {!homeContentSection ? (
               <p className="rounded-xl border border-dashed border-(--theme-border) p-4 text-sm text-(--theme-text-muted)">
-                برای تنظیم نمایش یا انتخاب دستی محتوا، ابتدا یک سکشن را در پنل بالایی انتخاب کنید.
+                {text('برای تنظیم نمایش یا انتخاب دستی محتوا، ابتدا یک سکشن را در پنل بالایی انتخاب کنید.', 'Select a section above to configure its visibility or manually assign content.')}
               </p>
             ) : !homepageContentSectionMap[homeContentSection] ? (
               <p className="rounded-xl border border-(--theme-border) bg-(--theme-surface-muted) p-4 text-sm leading-6 text-(--theme-text-muted)">
-                بخش معرفی از فیلدهای محتوایی پنل بالایی مدیریت می‌شود و رکوردهای لیستی برای انتساب ندارد.
+                {text('بخش معرفی از فیلدهای محتوایی پنل بالایی مدیریت می‌شود و رکوردهای لیستی برای انتساب ندارد.', 'The introduction section is managed above and has no list records to assign.')}
               </p>
             ) : null}
             {homepageContentSectionMap[homeContentSection] && (
@@ -847,7 +876,7 @@ export const ContentCmsAdminPage: React.FC = () => {
                 className="inline-flex items-center gap-2 rounded-xl bg-(--theme-btn-bg) px-4 py-2.5 text-xs font-bold text-(--theme-btn-text) disabled:opacity-60"
               >
                 <Save className="h-4 w-4" />
-                {savingPage ? 'در حال ذخیره...' : 'ذخیرهٔ انتساب و تنظیمات سکشن‌ها'}
+                {savingPage ? text('در حال ذخیره...', 'Saving...') : text('ذخیرهٔ انتساب و تنظیمات سکشن‌ها', 'Save section assignments and settings')}
               </button>
             </div>
           </CollapsibleThemeCard>

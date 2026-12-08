@@ -20,6 +20,8 @@ type MediaSort = 'newest' | 'largest';
 
 export const MediaLibraryPage: React.FC = () => {
   const { addToast, language } = useAppStore();
+  const isEnglish = language === 'en';
+  const text = (persian: string, english: string) => isEnglish ? english : persian;
   const [files, setFiles] = useState<MediaFile[]>([]);
   const [page, setPage] = useState(1);
   const [lastPage, setLastPage] = useState(1);
@@ -91,7 +93,7 @@ export const MediaLibraryPage: React.FC = () => {
       setTotal(response.meta.total);
     } catch (error) {
       if (sequence === loadSequence.current) {
-        addToast('error', error instanceof Error ? error.message : 'بارگذاری رسانه‌ها ناموفق بود.');
+        addToast('error', error instanceof Error ? error.message : text('بارگذاری رسانه‌ها ناموفق بود.', 'Failed to load media files.'));
       }
     } finally {
       if (sequence === loadSequence.current) setLoading(false);
@@ -109,7 +111,7 @@ export const MediaLibraryPage: React.FC = () => {
 
   useEffect(() => {
     loadCategories().catch((error: unknown) => {
-      addToast('error', error instanceof Error ? error.message : 'بارگذاری گروه‌های رسانه ناموفق بود.');
+      addToast('error', error instanceof Error ? error.message : text('بارگذاری گروه‌های رسانه ناموفق بود.', 'Failed to load media categories.'));
     });
   }, []);
 
@@ -150,7 +152,7 @@ export const MediaLibraryPage: React.FC = () => {
       } catch (error) {
         if (!active) return;
         failed += 1;
-        if (!firstError) firstError = error instanceof Error ? error.message : 'خطای نامشخص';
+        if (!firstError) firstError = error instanceof Error ? error.message : text('خطای نامشخص', 'Unknown error');
         updateProgress();
       }
     };
@@ -190,17 +192,21 @@ export const MediaLibraryPage: React.FC = () => {
       } catch (error) {
         if (!active) return;
         failed += 1;
-        if (!firstError) firstError = error instanceof Error ? error.message : 'خطای نامشخص';
+        if (!firstError) firstError = error instanceof Error ? error.message : text('خطای نامشخص', 'Unknown error');
       } finally {
         if (!active) return;
         setThumbnailRepair({ running: false, repaired, failed, missingSource });
         if (repaired > 0) setThumbnailRefreshVersion((current) => current + 1);
         const errors = [];
         if (failed > 0) {
-          errors.push(`ساخت پیش‌نمایش برای ${failed} تصویر ناموفق بود${firstError ? `: ${firstError}` : '.'}`);
+          errors.push(isEnglish
+            ? `Failed to create previews for ${failed.toLocaleString('en-US')} images${firstError ? `: ${firstError}` : '.'}`
+            : `ساخت پیش‌نمایش برای ${failed.toLocaleString('fa-IR')} تصویر ناموفق بود${firstError ? `: ${firstError}` : '.'}`);
         }
         if (missingSource > 0) {
-          errors.push(`فایل اصلی ${missingSource} تصویر در فضای ذخیره‌سازی پیدا نشد.`);
+          errors.push(isEnglish
+            ? `Could not find the original files for ${missingSource.toLocaleString('en-US')} images in storage.`
+            : `فایل اصلی ${missingSource.toLocaleString('fa-IR')} تصویر در فضای ذخیره‌سازی پیدا نشد.`);
         }
         if (errors.length > 0) addToast('error', errors.join(' '));
       }
@@ -220,9 +226,9 @@ export const MediaLibraryPage: React.FC = () => {
       await apiRequest(`/admin/media/${deleteFile.id}`, { method: 'DELETE' });
       setDeleteFile(null);
       load();
-      addToast('success', 'فایل از کتابخانه رسانه حذف شد.');
+      addToast('success', text('فایل از کتابخانه رسانه حذف شد.', 'File removed from the media library.'));
     } catch (error) {
-      addToast('error', error instanceof Error ? error.message : 'حذف فایل ناموفق بود.');
+      addToast('error', error instanceof Error ? error.message : text('حذف فایل ناموفق بود.', 'Failed to delete file.'));
     } finally {
       setDeleting(false);
     }
@@ -247,9 +253,9 @@ export const MediaLibraryPage: React.FC = () => {
   const copyMediaUrl = async (url: string) => {
     try {
       await navigator.clipboard.writeText(url);
-      addToast('success', 'آدرس فایل کپی شد.');
+      addToast('success', text('آدرس فایل کپی شد.', 'File URL copied.'));
     } catch (error) {
-      addToast('error', error instanceof Error ? error.message : 'کپی آدرس فایل ناموفق بود.');
+      addToast('error', error instanceof Error ? error.message : text('کپی آدرس فایل ناموفق بود.', 'Failed to copy file URL.'));
     }
   };
 
@@ -263,7 +269,7 @@ export const MediaLibraryPage: React.FC = () => {
       || editForm.alt_text_en.length > 255
       || editForm.description.length > 5000
     ) {
-      addToast('error', 'نام فایل الزامی است و طول نام یا توضیحات از حد مجاز بیشتر است.');
+      addToast('error', text('نام فایل الزامی است و طول نام یا توضیحات از حد مجاز بیشتر است.', 'A file name is required and the name or description exceeds the allowed length.'));
       return;
     }
     setSavingMetadata(true);
@@ -274,9 +280,9 @@ export const MediaLibraryPage: React.FC = () => {
       });
       setEditingFile(null);
       await load();
-      addToast('success', 'مشخصات و اطلاعات سئوی فایل ذخیره شد.');
+      addToast('success', text('مشخصات و اطلاعات سئوی فایل ذخیره شد.', 'File details and SEO information saved.'));
     } catch (error) {
-      addToast('error', error instanceof Error ? error.message : 'ذخیره مشخصات فایل ناموفق بود.');
+      addToast('error', error instanceof Error ? error.message : text('ذخیره مشخصات فایل ناموفق بود.', 'Failed to save file details.'));
     } finally {
       setSavingMetadata(false);
     }
@@ -286,7 +292,7 @@ export const MediaLibraryPage: React.FC = () => {
     event.preventDefault();
     const name = categoryName.trim();
     if (!name || name.length > 100) {
-      addToast('error', 'نام گروه الزامی است و نباید بیشتر از ۱۰۰ نویسه باشد.');
+      addToast('error', text('نام گروه الزامی است و نباید بیشتر از ۱۰۰ نویسه باشد.', 'A category name is required and must be 100 characters or fewer.'));
       return;
     }
 
@@ -297,20 +303,20 @@ export const MediaLibraryPage: React.FC = () => {
           method: 'PUT',
           body: JSON.stringify({ name_fa: name, name_en: categoryNameEn.trim() || null }),
         });
-        addToast('success', 'نام گروه رسانه تغییر کرد.');
+        addToast('success', text('نام گروه رسانه تغییر کرد.', 'Media category updated.'));
       } else {
         await apiRequest('/admin/media/categories', {
           method: 'POST',
           body: JSON.stringify({ name_fa: name, name_en: categoryNameEn.trim() || null, sort_order: categories.length + 1 }),
         });
-        addToast('success', 'گروه رسانه ایجاد شد.');
+        addToast('success', text('گروه رسانه ایجاد شد.', 'Media category created.'));
       }
       setCategoryName('');
       setCategoryNameEn('');
       setEditingCategory(null);
       await loadCategories();
     } catch (error) {
-      addToast('error', error instanceof Error ? error.message : 'ذخیره گروه رسانه ناموفق بود.');
+      addToast('error', error instanceof Error ? error.message : text('ذخیره گروه رسانه ناموفق بود.', 'Failed to save media category.'));
     } finally {
       setSavingCategory(false);
     }
@@ -327,9 +333,9 @@ export const MediaLibraryPage: React.FC = () => {
         setCategoryFilter('all');
         setPage(1);
       }
-      addToast('success', 'گروه رسانه حذف شد.');
+      addToast('success', text('گروه رسانه حذف شد.', 'Media category deleted.'));
     } catch (error) {
-      addToast('error', error instanceof Error ? error.message : 'حذف گروه رسانه ناموفق بود.');
+      addToast('error', error instanceof Error ? error.message : text('حذف گروه رسانه ناموفق بود.', 'Failed to delete media category.'));
     } finally {
       setDeletingCategory(false);
     }
@@ -340,12 +346,19 @@ export const MediaLibraryPage: React.FC = () => {
       <AdminPageHeader
         icon={ImageIcon}
         eyebrow="Media library"
-        title="کتابخانه رسانه"
-        description="مدیریت متمرکز فایل‌های بارگذاری‌شده در فضای ذخیره‌سازی سایت."
+        title={text('کتابخانه رسانه', 'Media library')}
+        description={text('مدیریت متمرکز فایل‌های بارگذاری‌شده در فضای ذخیره‌سازی سایت.', 'Manage files uploaded to the website storage.')}
       />
       <div id="media-library-panel" role="tabpanel" className="space-y-6">
       <div className="rounded-2xl border border-(--theme-card-border) bg-(--theme-card-surface) p-5 shadow-(--theme-card-shadow)">
-        <FileUploader folder="uploads" onUploaded={() => load()} />
+        <FileUploader
+          folder="uploads"
+          label={text(
+            'انتخاب یا رها کردن فایل (JPG, PNG, WEBP, GIF, MP4, WEBM, PDF, DOCX, ZIP)',
+            'Choose or drop a file (JPG, PNG, WEBP, GIF, MP4, WEBM, PDF, DOCX, ZIP)',
+          )}
+          onUploaded={() => load()}
+        />
       </div>
 
       {(thumbnailRepair.running || thumbnailRepair.repaired > 0 || thumbnailRepair.failed > 0 || thumbnailRepair.missingSource > 0) && (
@@ -353,8 +366,12 @@ export const MediaLibraryPage: React.FC = () => {
           {thumbnailRepair.running && <LoaderCircle className="h-4 w-4 shrink-0 animate-spin" />}
           <span>
             {thumbnailRepair.running
-              ? `در حال بررسی و ساخت پیش‌نمایش تصاویر؛ ${thumbnailRepair.repaired.toLocaleString('fa-IR')} ساخته شد.`
-              : `${thumbnailRepair.repaired.toLocaleString('fa-IR')} پیش‌نمایش ساخته شد${thumbnailRepair.failed ? `، ${thumbnailRepair.failed.toLocaleString('fa-IR')} مورد ناموفق` : ''}${thumbnailRepair.missingSource ? `، فایل اصلی ${thumbnailRepair.missingSource.toLocaleString('fa-IR')} تصویر پیدا نشد` : ''}.`}
+              ? (isEnglish
+                ? `Checking images and creating previews; ${thumbnailRepair.repaired.toLocaleString('en-US')} created.`
+                : `در حال بررسی و ساخت پیش‌نمایش تصاویر؛ ${thumbnailRepair.repaired.toLocaleString('fa-IR')} ساخته شد.`)
+              : isEnglish
+                ? `${thumbnailRepair.repaired.toLocaleString('en-US')} previews created${thumbnailRepair.failed ? `, ${thumbnailRepair.failed.toLocaleString('en-US')} failed` : ''}${thumbnailRepair.missingSource ? `, original files missing for ${thumbnailRepair.missingSource.toLocaleString('en-US')} images` : ''}.`
+                : `${thumbnailRepair.repaired.toLocaleString('fa-IR')} پیش‌نمایش ساخته شد${thumbnailRepair.failed ? `، ${thumbnailRepair.failed.toLocaleString('fa-IR')} مورد ناموفق` : ''}${thumbnailRepair.missingSource ? `، فایل اصلی ${thumbnailRepair.missingSource.toLocaleString('fa-IR')} تصویر پیدا نشد` : ''}.`}
           </span>
         </div>
       )}
@@ -362,32 +379,32 @@ export const MediaLibraryPage: React.FC = () => {
       <div className="grid items-end gap-3 xl:grid-cols-[minmax(0,1fr)_auto]">
         <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
           <SearchableSelect
-              label="نوع فایل"
+              label={text('نوع فایل', 'File type')}
               value={typeFilter}
               onChange={(value) => {
                 setTypeFilter(value as MediaTypeFilter);
                 setPage(1);
               }}
               options={[
-                { value: 'all', label: 'همهٔ فایل‌ها' },
-                { value: 'images', label: 'تصاویر' },
-                { value: 'gifs', label: 'GIF متحرک' },
-                { value: 'videos', label: 'ویدئوها' },
-                { value: 'documents', label: 'اسناد و آرشیوها' },
-                { value: 'other', label: 'سایر فایل‌ها' },
+                { value: 'all', label: text('همهٔ فایل‌ها', 'All files') },
+                { value: 'images', label: text('تصاویر', 'Images') },
+                { value: 'gifs', label: text('GIF متحرک', 'Animated GIFs') },
+                { value: 'videos', label: text('ویدئوها', 'Videos') },
+                { value: 'documents', label: text('اسناد و آرشیوها', 'Documents and archives') },
+                { value: 'other', label: text('سایر فایل‌ها', 'Other files') },
               ]}
               compact
           />
           <SearchableSelect
-              label="گروه رسانه"
+              label={text('گروه رسانه', 'Media category')}
               value={categoryFilter}
               onChange={(value) => {
                 setCategoryFilter(value);
                 setPage(1);
               }}
               options={[
-                { value: 'all', label: 'همهٔ گروه‌ها' },
-                { value: 'unassigned', label: 'بدون گروه' },
+                { value: 'all', label: text('همهٔ گروه‌ها', 'All categories') },
+                { value: 'unassigned', label: text('بدون گروه', 'Unassigned') },
                 ...categories.map((category) => ({
                   value: String(category.id),
                   label: localizedText(language, category.name_fa, category.name_en),
@@ -396,28 +413,28 @@ export const MediaLibraryPage: React.FC = () => {
               compact
           />
           <SearchableSelect
-              label="مرتب‌سازی"
+              label={text('مرتب‌سازی', 'Sort by')}
               value={sort}
               onChange={(value) => {
                 setSort(value as MediaSort);
                 setPage(1);
               }}
               options={[
-                { value: 'newest', label: 'جدیدترین ابتدا' },
-                { value: 'largest', label: 'بزرگ‌ترین ابتدا' },
+                { value: 'newest', label: text('جدیدترین ابتدا', 'Newest first') },
+                { value: 'largest', label: text('بزرگ‌ترین ابتدا', 'Largest first') },
               ]}
               compact
           />
         </div>
         <div className="flex flex-wrap items-center gap-3 xl:justify-end">
-          <span className="text-xs text-(--theme-text-muted)">{total.toLocaleString('fa-IR')} فایل</span>
+          <span className="text-xs text-(--theme-text-muted)">{total.toLocaleString(isEnglish ? 'en-US' : 'fa-IR')} {text('فایل', 'files')}</span>
           <button
             type="button"
             onClick={() => setManageCategories(true)}
             className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-(--theme-border) px-3 py-2 text-xs font-semibold text-(--theme-text) transition hover:bg-(--theme-surface-muted)"
           >
             <FolderPlus className="h-4 w-4" aria-hidden="true" />
-            مدیریت گروه‌ها
+            {text('مدیریت گروه‌ها', 'Manage categories')}
           </button>
         </div>
       </div>
@@ -425,11 +442,11 @@ export const MediaLibraryPage: React.FC = () => {
       {loading ? (
         <div className="flex items-center justify-center gap-2 rounded-2xl border border-(--theme-card-border) p-10 text-sm text-(--theme-text-muted)">
           <LoaderCircle className="h-4 w-4 animate-spin" />
-          در حال بارگذاری صفحهٔ رسانه‌ها...
+          {text('در حال بارگذاری صفحهٔ رسانه‌ها...', 'Loading media...')}
         </div>
       ) : files.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-(--theme-card-border) p-10 text-center text-sm text-(--theme-text-muted)">
-          فایلی در این دسته‌بندی پیدا نشد.
+          {text('فایلی در این دسته‌بندی پیدا نشد.', 'No files found in this category.')}
         </div>
       ) : (
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
@@ -447,7 +464,7 @@ export const MediaLibraryPage: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => openPreview(f)}
-                      aria-label={`نمایش فایل اصلی ${f.name}`}
+                      aria-label={`${text('نمایش فایل اصلی', 'View original file')} ${f.name}`}
                       className="h-full w-full"
                     >
                       <MediaThumbnail
@@ -480,7 +497,7 @@ export const MediaLibraryPage: React.FC = () => {
                 <div className="mt-1 truncate font-mono text-[11px] text-(--theme-text-muted)" dir="ltr">{f.url}</div>
                 {(f.alt_text || f.description) && (
                   <div className="mt-2 space-y-1 text-[11px] text-(--theme-text-muted)">
-                    {f.alt_text && <p className="truncate">Alt: {f.alt_text}</p>}
+                    {f.alt_text && <p className="truncate">Alt: {localizedText(language, f.alt_text, f.alt_text_en)}</p>}
                     {f.description && <p className="line-clamp-2">{f.description}</p>}
                   </div>
                 )}
@@ -495,12 +512,12 @@ export const MediaLibraryPage: React.FC = () => {
                     body: JSON.stringify({ requires_auth: !f.requires_auth }),
                   });
                   load();
-                  addToast('info', 'سطح دسترسی دانلود فایل تغییر کرد.');
+                  addToast('info', text('سطح دسترسی دانلود فایل تغییر کرد.', 'File download access updated.'));
                 }}
                 className="inline-flex items-center gap-1 text-xs font-medium text-(--theme-text-muted) hover:text-(--theme-text)"
               >
                 {f.requires_auth ? <Lock className="h-3.5 w-3.5 text-amber-600" /> : <Unlock className="h-3.5 w-3.5 text-emerald-600" />}
-                <span>{f.requires_auth ? 'نیازمند ورود' : 'دانلود عمومی'}</span>
+                <span>{f.requires_auth ? text('نیازمند ورود', 'Login required') : text('دانلود عمومی', 'Public download')}</span>
               </button>
 
               <div className="flex items-center gap-2">
@@ -508,7 +525,7 @@ export const MediaLibraryPage: React.FC = () => {
                   type="button"
                   onClick={() => openEdit(f)}
                   className="rounded-lg p-1.5 text-(--theme-text-muted) hover:bg-(--theme-surface-muted) hover:text-(--theme-primary-ink)"
-                  aria-label={`ویرایش مشخصات ${f.name}`}
+                  aria-label={`${text('ویرایش مشخصات', 'Edit details for')} ${f.name}`}
                 >
                   <Pencil className="h-3.5 w-3.5" />
                 </button>
@@ -518,7 +535,7 @@ export const MediaLibraryPage: React.FC = () => {
                     void copyMediaUrl(f.url);
                   }}
                   className="rounded-lg p-1.5 text-(--theme-text-muted) hover:bg-(--theme-surface-muted) hover:text-(--theme-text)"
-                  title="کپی آدرس"
+                  title={text('کپی آدرس', 'Copy URL')}
                 >
                   <Copy className="h-3.5 w-3.5" />
                 </button>
@@ -526,7 +543,7 @@ export const MediaLibraryPage: React.FC = () => {
                   type="button"
                   onClick={() => setDeleteFile(f)}
                   className="rounded-lg p-1.5 text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/40"
-                  aria-label={`حذف ${f.name}`}
+                  aria-label={`${text('حذف', 'Delete')} ${f.name}`}
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                 </button>
@@ -535,7 +552,7 @@ export const MediaLibraryPage: React.FC = () => {
                 open={Boolean(deleteFile)}
                 onClose={() => setDeleteFile(null)}
                 onConfirm={confirmDelete}
-                message="این فایل از کتابخانه پنهان می‌شود و فایل ذخیره‌شده برای حذف فیزیکی پاک نمی‌شود. ادامه می‌دهید؟"
+                message={text('این فایل از کتابخانه پنهان می‌شود و فایل ذخیره‌شده برای حذف فیزیکی پاک نمی‌شود. ادامه می‌دهید؟', 'This file will be hidden from the library but will remain in storage. Continue?')}
                 loading={deleting}
               />
             </div>
@@ -548,19 +565,19 @@ export const MediaLibraryPage: React.FC = () => {
       <TabbedFormModal
         open={Boolean(editingFile)}
         onClose={() => setEditingFile(null)}
-        title="ویرایش مشخصات رسانه و سئو"
+        title={text('ویرایش مشخصات رسانه و سئو', 'Edit media details and SEO')}
         tabs={[
-          { id: 'file', label: 'اطلاعات فایل', icon: <FileText className="h-4 w-4" /> },
-          { id: 'seo', label: 'دسترس‌پذیری و توضیحات', icon: <Search className="h-4 w-4" /> },
+          { id: 'file', label: text('اطلاعات فایل', 'File details'), icon: <FileText className="h-4 w-4" /> },
+          { id: 'seo', label: text('دسترس‌پذیری و توضیحات', 'Accessibility and description'), icon: <Search className="h-4 w-4" /> },
         ]}
         onSubmit={saveMetadata}
-        submitLabel="ذخیره مشخصات"
+        submitLabel={text('ذخیره مشخصات', 'Save details')}
         saving={savingMetadata}
       >
         <TabbedFormPanel id="file">
           <div className="space-y-4">
           <label className="block space-y-1">
-            <span className="text-xs font-semibold text-(--theme-text)">پیوند فایل در کتابخانه</span>
+            <span className="text-xs font-semibold text-(--theme-text)">{text('پیوند فایل در کتابخانه', 'File URL in library')}</span>
             <div className="flex items-center gap-2">
               <input
                 readOnly
@@ -576,18 +593,18 @@ export const MediaLibraryPage: React.FC = () => {
                     rel="noreferrer"
                     className="shrink-0 rounded-xl border border-(--theme-border) px-3 py-2 text-xs font-semibold text-(--theme-link) hover:bg-(--theme-surface-muted)"
                   >
-                    باز کردن
+                    {text('باز کردن', 'Open')}
                   </a>
                   <button
                     type="button"
                     onClick={() => {
                       void navigator.clipboard.writeText(editingFile.url).then(
-                        () => addToast('success', 'پیوند فایل کپی شد.'),
-                        (error: unknown) => addToast('error', error instanceof Error ? error.message : 'کپی پیوند فایل ناموفق بود.'),
+                        () => addToast('success', text('پیوند فایل کپی شد.', 'File URL copied.')),
+                        (error: unknown) => addToast('error', error instanceof Error ? error.message : text('کپی پیوند فایل ناموفق بود.', 'Failed to copy file URL.')),
                       );
                     }}
                     className="shrink-0 rounded-xl border border-(--theme-border) p-2 text-(--theme-text) hover:bg-(--theme-surface-muted)"
-                    aria-label="کپی پیوند فایل"
+                    aria-label={text('کپی پیوند فایل', 'Copy file URL')}
                   >
                     <Copy className="h-4 w-4" />
                   </button>
@@ -596,7 +613,7 @@ export const MediaLibraryPage: React.FC = () => {
             </div>
           </label>
           <label className="block space-y-1">
-            <span className="text-xs font-semibold text-(--theme-text)">نام فایل در کتابخانه</span>
+            <span className="text-xs font-semibold text-(--theme-text)">{text('نام فایل در کتابخانه', 'File name in library')}</span>
             <input
               required
               maxLength={255}
@@ -606,7 +623,7 @@ export const MediaLibraryPage: React.FC = () => {
             />
           </label>
           <label className="block space-y-1">
-            <span className="text-xs font-semibold text-(--theme-text)">گروه رسانه</span>
+            <span className="text-xs font-semibold text-(--theme-text)">{text('گروه رسانه', 'Media category')}</span>
             <select
               value={editForm.category_id ?? ''}
               onChange={(event) => setEditForm({
@@ -615,7 +632,7 @@ export const MediaLibraryPage: React.FC = () => {
               })}
               className="w-full rounded-xl border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text)"
             >
-              <option value="">بدون گروه</option>
+              <option value="">{text('بدون گروه', 'Unassigned')}</option>
               {categories.map((category) => (
                 <option key={category.id} value={category.id}>{localizedText(language, category.name_fa, category.name_en)}</option>
               ))}
@@ -626,17 +643,17 @@ export const MediaLibraryPage: React.FC = () => {
         <TabbedFormPanel id="seo">
           <div className="space-y-4">
           <label className="block space-y-1">
-            <span className="text-xs font-semibold text-(--theme-text)">متن جایگزین تصویر (Alt)</span>
+            <span className="text-xs font-semibold text-(--theme-text)">{text('متن جایگزین تصویر (Alt)', 'Image alt text')}</span>
             <input
               maxLength={255}
               value={editForm.alt_text}
               onChange={(event) => setEditForm({ ...editForm, alt_text: event.target.value })}
-              placeholder="توصیف کوتاه و دقیق تصویر برای دسترس‌پذیری و موتورهای جستجو"
+              placeholder={text('توصیف کوتاه و دقیق تصویر برای دسترس‌پذیری و موتورهای جستجو', 'A concise, accurate image description for accessibility and search engines')}
               className="w-full rounded-xl border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder)"
             />
           </label>
           <label className="block space-y-1">
-            <span className="text-xs font-semibold text-(--theme-text)">English image alt text</span>
+            <span className="text-xs font-semibold text-(--theme-text)">{text('English image alt text', 'English image alt text')}</span>
             <input
               maxLength={255}
               dir="ltr"
@@ -647,13 +664,13 @@ export const MediaLibraryPage: React.FC = () => {
             />
           </label>
           <label className="block space-y-1">
-            <span className="text-xs font-semibold text-(--theme-text)">توضیحات تصویر</span>
+            <span className="text-xs font-semibold text-(--theme-text)">{text('توضیحات تصویر', 'Image description')}</span>
             <textarea
               maxLength={5000}
               rows={4}
               value={editForm.description}
               onChange={(event) => setEditForm({ ...editForm, description: event.target.value })}
-              placeholder="شرح تصویر یا اطلاعات تکمیلی برای استفاده در محتوای سایت"
+              placeholder={text('شرح تصویر یا اطلاعات تکمیلی برای استفاده در محتوای سایت', 'Image details or additional information for website content')}
               className="w-full rounded-xl border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder)"
             />
           </label>
@@ -668,26 +685,26 @@ export const MediaLibraryPage: React.FC = () => {
           setCategoryName('');
           setCategoryNameEn('');
         }}
-        title="مدیریت گروه‌های رسانه"
+        title={text('مدیریت گروه‌های رسانه', 'Manage media categories')}
         size="md"
       >
         <div className="space-y-5">
           <form onSubmit={saveCategory} className="flex flex-col gap-3 sm:flex-row">
             <label className="min-w-0 flex-1 space-y-1">
               <span className="text-xs font-semibold text-(--theme-text)">
-                {editingCategory ? 'نام جدید گروه' : 'نام گروه جدید'}
+                {editingCategory ? text('نام جدید گروه', 'New category name') : text('نام گروه جدید', 'New category name')}
               </span>
               <input
                 required
                 maxLength={100}
                 value={categoryName}
                 onChange={(event) => setCategoryName(event.target.value)}
-                placeholder="برای نمونه: کاتالوگ‌ها"
+                placeholder={text('برای نمونه: کاتالوگ‌ها', 'For example: Catalogs')}
                 className="w-full rounded-xl border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text)"
               />
             </label>
             <label className="min-w-0 flex-1 space-y-1">
-              <span className="text-xs font-semibold text-(--theme-text)">نام انگلیسی (اختیاری)</span>
+              <span className="text-xs font-semibold text-(--theme-text)">{text('نام انگلیسی (اختیاری)', 'English name (optional)')}</span>
               <input
                 maxLength={100}
                 dir="ltr"
@@ -702,7 +719,7 @@ export const MediaLibraryPage: React.FC = () => {
               disabled={savingCategory}
               className="min-h-10 self-end rounded-xl bg-(--theme-btn-bg) px-4 py-2 text-sm font-semibold text-(--theme-btn-text) disabled:opacity-60"
             >
-              {savingCategory ? 'در حال ذخیره...' : editingCategory ? 'ذخیره تغییر' : 'افزودن گروه'}
+              {savingCategory ? text('در حال ذخیره...', 'Saving...') : editingCategory ? text('ذخیره تغییر', 'Save changes') : text('افزودن گروه', 'Add category')}
             </button>
           </form>
           {editingCategory && (
@@ -715,16 +732,16 @@ export const MediaLibraryPage: React.FC = () => {
               }}
               className="text-xs font-semibold text-(--theme-link) underline"
             >
-              لغو ویرایش
+              {text('لغو ویرایش', 'Cancel editing')}
             </button>
           )}
           <div className="max-h-72 space-y-2 overflow-y-auto">
             {categories.map((category) => (
               <div key={category.id} className="flex items-center gap-3 rounded-xl border border-(--theme-border) p-3">
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-semibold text-(--theme-text)">{category.name_fa}</p>
+                  <p className="truncate text-sm font-semibold text-(--theme-text)">{localizedText(language, category.name_fa, category.name_en)}</p>
                   <p className="mt-1 text-[11px] text-(--theme-text-muted)">
-                    {Number(category.media_files_count ?? 0).toLocaleString('fa-IR')} فایل
+                    {Number(category.media_files_count ?? 0).toLocaleString(isEnglish ? 'en-US' : 'fa-IR')} {text('فایل', 'files')}
                   </p>
                 </div>
                 <button
@@ -735,7 +752,7 @@ export const MediaLibraryPage: React.FC = () => {
                     setCategoryNameEn(category.name_en || '');
                   }}
                   className="rounded-lg p-2 text-(--theme-text-muted) hover:bg-(--theme-surface-muted) hover:text-(--theme-primary-ink)"
-                  aria-label={`ویرایش گروه ${category.name_fa}`}
+                  aria-label={`${text('ویرایش گروه', 'Edit category')} ${localizedText(language, category.name_fa, category.name_en)}`}
                 >
                   <Pencil className="h-4 w-4" />
                 </button>
@@ -743,7 +760,7 @@ export const MediaLibraryPage: React.FC = () => {
                   type="button"
                   onClick={() => setDeleteCategory(category)}
                   className="rounded-lg p-2 text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/40"
-                  aria-label={`حذف گروه ${category.name_fa}`}
+                  aria-label={`${text('حذف گروه', 'Delete category')} ${localizedText(language, category.name_fa, category.name_en)}`}
                 >
                   <Trash2 className="h-4 w-4" />
                 </button>
@@ -756,7 +773,7 @@ export const MediaLibraryPage: React.FC = () => {
         open={Boolean(deleteCategory)}
         onClose={() => setDeleteCategory(null)}
         onConfirm={confirmDeleteCategory}
-        message="گروه رسانه حذف شود؟ گروهی که به فایل‌ها اختصاص داده شده باشد حذف نخواهد شد."
+        message={text('گروه رسانه حذف شود؟ گروهی که به فایل‌ها اختصاص داده شده باشد حذف نخواهد شد.', 'Delete this category? Categories assigned to files cannot be deleted.')}
         loading={deletingCategory}
       />
       <Modal
@@ -765,7 +782,7 @@ export const MediaLibraryPage: React.FC = () => {
           setPreviewFile(null);
           setVideoPreviewFailed(false);
         }}
-        title={previewFile ? getMediaFilenameParts(previewFile.name, previewFile.extension).filename : 'پیش‌نمایش رسانه'}
+        title={previewFile ? getMediaFilenameParts(previewFile.name, previewFile.extension).filename : text('پیش‌نمایش رسانه', 'Media preview')}
         size="xl"
       >
         {previewFile && (
@@ -785,7 +802,7 @@ export const MediaLibraryPage: React.FC = () => {
                     />
                   </div>
                   <div className="rounded-xl bg-amber-50 p-4 text-sm leading-6 text-amber-900 dark:bg-amber-950/30 dark:text-amber-100">
-                    مرورگر کُدک این ویدئو را پخش نمی‌کند. فایل اصلی و پسوند آن بدون تغییر نگهداری شده است.
+                    {text('مرورگر کُدک این ویدئو را پخش نمی‌کند. فایل اصلی و پسوند آن بدون تغییر نگهداری شده است.', 'Your browser cannot play this video codec. The original file and extension have been preserved.')}
                   </div>
                 </div>
               )
@@ -800,8 +817,8 @@ export const MediaLibraryPage: React.FC = () => {
               />
             : <img
               src={mediaUrl(previewFile.preview_url || previewFile.url)}
-              alt={previewFile.alt_text || previewFile.name}
-              onError={() => addToast('error', 'فایل اصلی تصویر در فضای ذخیره‌سازی پیدا نشد.')}
+              alt={localizedText(language, previewFile.alt_text, previewFile.alt_text_en) || previewFile.name}
+              onError={() => addToast('error', text('فایل اصلی تصویر در فضای ذخیره‌سازی پیدا نشد.', 'The original image could not be found in storage.'))}
               className="mx-auto max-h-[75vh] max-w-full object-contain"
             />
         )}

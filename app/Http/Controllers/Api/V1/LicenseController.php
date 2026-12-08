@@ -29,7 +29,7 @@ class LicenseController extends Controller
             'q' => ['sometimes', 'nullable', 'string', 'max:120'],
             'per_page' => ['sometimes', 'integer', 'min:1', 'max:50'],
             'page' => ['sometimes', 'integer', 'min:1'],
-            'sort_by' => ['sometimes', 'in:code,title_fa,issuer_fa,issue_date,category'],
+            'sort_by' => ['sometimes', 'in:code,title_fa,title_en,issuer_fa,issuer_en,issue_date,category'],
             'sort_dir' => ['sometimes', 'in:asc,desc'],
         ]);
         $query = License::query();

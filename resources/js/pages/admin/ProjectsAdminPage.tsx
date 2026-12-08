@@ -16,6 +16,7 @@ import { z } from 'zod';
 import { AdminPageHeader } from '../../components/admin/AdminPageHeader.tsx';
 import { TabbedFormModal, TabbedFormPanel } from '../../components/admin/TabbedFormModal.tsx';
 import { Link } from 'react-router-dom';
+import { localizedText } from '../../utils/i18n.ts';
 
 const projectFormSchema = z.object({
   slug: z.string().max(160).nullish(),
@@ -68,7 +69,7 @@ interface PaginatedResponse<T> {
 
 type ProjectListRow = Pick<
   Project,
-  'id' | 'slug' | 'title_fa' | 'category_id' | 'category' | 'client_name_fa' |
+  'id' | 'slug' | 'title_fa' | 'title_en' | 'category_id' | 'category' | 'client_name_fa' | 'client_name_en' |
   'contract_number' | 'year' | 'status' | 'cover_image'
 >;
 
@@ -76,7 +77,9 @@ const PROJECT_PAGE_SIZES = [5, 10, 20, 50] as const;
 const CATEGORY_PAGE_SIZE = 8;
 
 export const ProjectsAdminPage: React.FC = () => {
-  const { addToast, fetchBootstrap } = useAppStore();
+  const { addToast, fetchBootstrap, language } = useAppStore();
+  const isEnglish = language === 'en';
+  const text = (persian: string, english: string) => isEnglish ? english : persian;
   const [projects, setProjects] = useState<ProjectListRow[]>([]);
   const [page, setPage] = useState(1);
   const [lastPage, setLastPage] = useState(1);
@@ -313,10 +316,10 @@ export const ProjectsAdminPage: React.FC = () => {
 
   const renderProjectActions = (project: ProjectListRow) => (
     <div className="flex items-center gap-2">
-      <button type="button" onClick={() => openProjectEditor(project)} className="rounded-lg p-2 text-(--theme-text-muted) hover:bg-(--theme-surface-muted) hover:text-(--theme-text)" aria-label={`ویرایش ${project.title_fa}`}>
+      <button type="button" onClick={() => openProjectEditor(project)} className="rounded-lg p-2 text-(--theme-text-muted) hover:bg-(--theme-surface-muted) hover:text-(--theme-text)" aria-label={`${isEnglish ? 'Edit' : 'ویرایش'} ${localizedText(language, project.title_fa, project.title_en)}`}>
         <Pencil className="h-4 w-4" />
       </button>
-      <button type="button" onClick={() => setDeleteId(project.id)} className="rounded-lg p-2 text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40" aria-label={`حذف ${project.title_fa}`}>
+      <button type="button" onClick={() => setDeleteId(project.id)} className="rounded-lg p-2 text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40" aria-label={`${isEnglish ? 'Delete' : 'حذف'} ${localizedText(language, project.title_fa, project.title_en)}`}>
         <Trash2 className="h-4 w-4" />
       </button>
     </div>
@@ -325,40 +328,40 @@ export const ProjectsAdminPage: React.FC = () => {
   const cols: Column<ProjectListRow>[] = [
     {
       key: 'image',
-      header: 'تصویر پروژه',
+      header: isEnglish ? 'Project image' : 'تصویر پروژه',
       align: 'center',
       className: 'w-24',
       render: (p) => (
         <div className="mx-auto h-9 w-12 overflow-hidden rounded-md bg-(--theme-surface-muted)">
-          <ZeroBrokenImage src={p.cover_image} alt={p.title_fa} className="h-full w-full object-cover" />
+          <ZeroBrokenImage src={p.cover_image} alt={localizedText(language, p.title_fa, p.title_en)} className="h-full w-full object-cover" />
         </div>
       ),
     },
     {
       key: 'title',
-      sortKey: 'title_fa',
-      header: 'عنوان پروژه',
+      sortKey: isEnglish ? 'title_en' : 'title_fa',
+      header: isEnglish ? 'Project title' : 'عنوان پروژه',
       className: 'min-w-[220px]',
-      render: (p) => <span className="font-semibold text-(--theme-text)">{p.title_fa}</span>,
+      render: (p) => <span className="font-semibold text-(--theme-text)">{localizedText(language, p.title_fa, p.title_en)}</span>,
     },
     {
       key: 'category',
       hideable: true,
-      header: 'دسته فنی',
+      header: isEnglish ? 'Technical category' : 'دسته فنی',
       className: 'min-w-[140px]',
       render: (p) => p.category ? (
         <span className="inline-flex max-w-48 items-center gap-2 rounded-full border border-(--theme-border) bg-(--theme-surface-muted) px-2.5 py-1 text-xs font-medium text-(--theme-text)">
           <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: p.category.color }} />
-          <span className="truncate">{p.category.name_fa}</span>
+          <span className="truncate">{localizedText(language, p.category.name_fa, p.category.name_en)}</span>
         </span>
-      ) : <span className="text-(--theme-text-muted)">بدون دسته</span>,
+      ) : <span className="text-(--theme-text-muted)">{isEnglish ? 'Uncategorized' : 'بدون دسته'}</span>,
     },
-    { key: 'client', sortKey: 'client_name_fa', hideable: true, header: 'کارفرما', className: 'hidden md:table-cell', render: (p) => <span>{p.client_name_fa}</span> },
-    { key: 'contract', sortKey: 'contract_number', hideable: true, header: 'شماره قرارداد', className: 'hidden lg:table-cell', render: (p) => <span className="font-mono text-xs">{p.contract_number}</span> },
-    { key: 'year', sortKey: 'year', hideable: true, header: 'سال', className: 'hidden sm:table-cell', render: (p) => <span>{p.year}</span> },
+    { key: 'client', sortKey: isEnglish ? 'client_name_en' : 'client_name_fa', hideable: true, header: isEnglish ? 'Client' : 'کارفرما', className: 'hidden md:table-cell', render: (p) => <span>{localizedText(language, p.client_name_fa, p.client_name_en)}</span> },
+    { key: 'contract', sortKey: 'contract_number', hideable: true, header: isEnglish ? 'Contract number' : 'شماره قرارداد', className: 'hidden lg:table-cell', render: (p) => <span className="font-mono text-xs">{p.contract_number}</span> },
+    { key: 'year', sortKey: 'year', hideable: true, header: isEnglish ? 'Year' : 'سال', className: 'hidden sm:table-cell', render: (p) => <span>{p.year}</span> },
     {
       key: 'actions',
-      header: 'عملیات',
+      header: isEnglish ? 'Actions' : 'عملیات',
       className: 'whitespace-nowrap',
       render: renderProjectActions,
     },
@@ -367,7 +370,10 @@ export const ProjectsAdminPage: React.FC = () => {
   const projectCategoryOptions = [
     ...(editing?.category ? [editing.category] : []),
     ...categoryOptions.filter((category) => category.id !== editing?.category?.id),
-  ].map((category) => ({ value: String(category.id), label: category.name_fa }));
+  ].map((category) => ({
+    value: String(category.id),
+    label: localizedText(language, category.name_fa, category.name_en),
+  }));
 
   return (
     <div className="space-y-6">
@@ -383,7 +389,7 @@ export const ProjectsAdminPage: React.FC = () => {
               className="inline-flex items-center gap-1.5 rounded-lg border border-(--theme-border) bg-(--theme-surface) px-3 py-2 text-xs font-semibold text-(--theme-primary-ink) hover:bg-(--theme-surface-muted)"
             >
               <ArrowUpRight className="h-3.5 w-3.5" />
-              <span>دسته‌بندی‌ها</span>
+              <span>{text('دسته‌بندی‌ها', 'Categories')}</span>
             </Link>
             <button
               type="button"
@@ -391,7 +397,7 @@ export const ProjectsAdminPage: React.FC = () => {
               className="inline-flex items-center gap-1.5 rounded-lg bg-(--theme-btn-bg) px-4 py-2 text-xs font-semibold text-(--theme-btn-text) hover:bg-(--theme-btn-hover)"
             >
               <Plus className="h-4 w-4" />
-              <span>پروژه جدید</span>
+              <span>{text('پروژه جدید', 'New project')}</span>
             </button>
           </div>
         )}
@@ -401,7 +407,7 @@ export const ProjectsAdminPage: React.FC = () => {
         data={projects}
         columns={cols}
         rowKey={(project) => project.id}
-        tableLabel="فهرست پروژه‌ها"
+        tableLabel={isEnglish ? 'Projects list' : 'فهرست پروژه‌ها'}
         pageSize={perPage}
         pageSizeOptions={PROJECT_PAGE_SIZES}
         onPageSizeChange={(size) => {
@@ -416,8 +422,8 @@ export const ProjectsAdminPage: React.FC = () => {
         onSearchChange={(value) => {
           setProjectSearch(value);
         }}
-        searchPlaceholder="جست‌وجوی عنوان، دسته، کارفرما یا قرارداد..."
-        searchLabel="جست‌وجوی پروژه‌ها"
+        searchPlaceholder={isEnglish ? 'Search title, category, client, or contract...' : 'جست‌وجوی عنوان، دسته، کارفرما یا قرارداد...'}
+        searchLabel={isEnglish ? 'Search projects' : 'جست‌وجوی پروژه‌ها'}
         sortBy={projectSortBy}
         sortDirection={projectSortOrder}
         onSortChange={(field, direction) => {
@@ -426,32 +432,34 @@ export const ProjectsAdminPage: React.FC = () => {
           setPage(1);
         }}
         loading={loading}
-        emptyText={appliedProjectSearch ? 'پروژه‌ای با این جست‌وجو پیدا نشد.' : 'هنوز پروژه‌ای ثبت نشده است.'}
+        emptyText={appliedProjectSearch
+          ? isEnglish ? 'No projects match this search.' : 'پروژه‌ای با این جست‌وجو پیدا نشد.'
+          : isEnglish ? 'No projects have been added yet.' : 'هنوز پروژه‌ای ثبت نشده است.'}
         mobileRenderer={(project, visibleColumnKeys) => {
           const visibleColumns = new Set(visibleColumnKeys);
           return (
             <AdminMobileRecordCard
-              title={visibleColumns.has('title') ? project.title_fa : undefined}
+              title={visibleColumns.has('title') ? localizedText(language, project.title_fa, project.title_en) : undefined}
               subtitle={<span className="font-mono">#{project.id}</span>}
               image={visibleColumns.has('image') && (
-                <ZeroBrokenImage src={project.cover_image} alt={project.title_fa} className="h-full w-full object-cover" />
+                <ZeroBrokenImage src={project.cover_image} alt={localizedText(language, project.title_fa, project.title_en)} className="h-full w-full object-cover" />
               )}
               badge={visibleColumns.has('category') && project.category && (
                 <span className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-(--theme-border) bg-(--theme-surface-muted) px-2 py-1 text-[10px] text-(--theme-text)">
                   <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: project.category.color }} />
-                  <span className="truncate">{project.category.name_fa}</span>
+                  <span className="truncate">{localizedText(language, project.category.name_fa, project.category.name_en)}</span>
                 </span>
               )}
               actions={visibleColumns.has('actions') ? renderProjectActions(project) : undefined}
               fields={[
-                ...(visibleColumns.has('client') ? [{ key: 'client', label: 'کارفرما', value: project.client_name_fa }] : []),
+                ...(visibleColumns.has('client') ? [{ key: 'client', label: isEnglish ? 'Client' : 'کارفرما', value: localizedText(language, project.client_name_fa, project.client_name_en) }] : []),
                 ...(visibleColumns.has('contract') ? [{
                   key: 'contract',
-                  label: 'شماره قرارداد',
+                  label: isEnglish ? 'Contract number' : 'شماره قرارداد',
                   value: project.contract_number,
                   valueClassName: 'mt-1 truncate font-mono text-xs text-(--theme-text)',
                 }] : []),
-                ...(visibleColumns.has('year') ? [{ key: 'year', label: 'سال', value: project.year }] : []),
+                ...(visibleColumns.has('year') ? [{ key: 'year', label: isEnglish ? 'Year' : 'سال', value: project.year }] : []),
               ]}
             />
           );
@@ -461,37 +469,39 @@ export const ProjectsAdminPage: React.FC = () => {
       <TabbedFormModal
         open={Boolean(editing) || editingLoading}
         onClose={closeProjectEditor}
-        title={editingLoading ? 'بارگذاری پروژه' : editing?.id ? 'ویرایش پروژه' : 'افزودن پروژه جدید'}
+        title={editingLoading
+          ? text('بارگذاری پروژه', 'Loading project')
+          : editing?.id ? text('ویرایش پروژه', 'Edit project') : text('افزودن پروژه جدید', 'Add new project')}
         tabs={[
-          { id: 'details', label: 'اطلاعات پروژه', icon: <ClipboardList className="h-4 w-4" /> },
-          { id: 'gallery', label: 'گالری و ویدئو', icon: <Images className="h-4 w-4" /> },
-          { id: 'documents', label: 'مدارک', icon: <Files className="h-4 w-4" /> },
+          { id: 'details', label: text('اطلاعات پروژه', 'Project details'), icon: <ClipboardList className="h-4 w-4" /> },
+          { id: 'gallery', label: text('گالری و ویدئو', 'Gallery & video'), icon: <Images className="h-4 w-4" /> },
+          { id: 'documents', label: text('مدارک', 'Documents'), icon: <Files className="h-4 w-4" /> },
         ]}
         onSubmit={saveProject}
-        submitLabel="ذخیره پروژه"
-        loadingContent={editingLoading ? <div className="py-12 text-center text-sm text-(--theme-text-muted)" role="status">در حال بارگذاری جزئیات پروژه...</div> : undefined}
+        submitLabel={text('ذخیره پروژه', 'Save project')}
+        loadingContent={editingLoading ? <div className="py-12 text-center text-sm text-(--theme-text-muted)" role="status">{text('در حال بارگذاری جزئیات پروژه...', 'Loading project details...')}</div> : undefined}
       >
         {editing && !editingLoading && (
           <>
             <TabbedFormPanel id="details">
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <label className="mb-1 block text-xs font-medium text-(--theme-text)">عنوان فارسی پروژه</label>
+                <label className="mb-1 block text-xs font-medium text-(--theme-text)">{text('عنوان فارسی پروژه', 'Project title (Persian)')}</label>
                 <input required value={editing.title_fa || ''} onChange={(e) => setEditing({ ...editing, title_fa: e.target.value })} className="w-full rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none focus:border-(--theme-primary)" />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-medium text-(--theme-text)">عنوان انگلیسی</label>
+                <label className="mb-1 block text-xs font-medium text-(--theme-text)">{text('عنوان انگلیسی', 'Project title (English)')}</label>
                 <input required dir="ltr" value={editing.title_en || ''} onChange={(e) => setEditing({ ...editing, title_en: e.target.value })} className="w-full rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none focus:border-(--theme-primary)" />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-medium text-(--theme-text)">شناسهٔ لینک پروژه (slug)</label>
+                <label className="mb-1 block text-xs font-medium text-(--theme-text)">{text('شناسهٔ لینک پروژه (slug)', 'Project URL slug')}</label>
                 <input dir="ltr" value={editing.slug || ''} onChange={(e) => setEditing({ ...editing, slug: e.target.value })} className="w-full rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none focus:border-(--theme-primary)" />
                 <p dir="ltr" className="mt-1 text-xs text-(--theme-text-muted)">/projects/{editing.slug || ':slug'}</p>
               </div>
             </div>
             <div className="grid gap-4 sm:grid-cols-3">
               <SearchableSelect
-                label="دسته فنی"
+                label={text('دسته فنی', 'Technical category')}
                 options={projectCategoryOptions}
                 value={String(editing.category_id || '')}
                 onChange={(v) => {
@@ -507,40 +517,63 @@ export const ProjectsAdminPage: React.FC = () => {
                 searchLoading={categoryOptionsLoading}
               />
               <div>
-                <label className="mb-1 block text-xs font-medium text-(--theme-text)">کارفرما</label>
+                <label className="mb-1 block text-xs font-medium text-(--theme-text)">{text('کارفرما', 'Client')}</label>
                 <input required value={editing.client_name_fa || ''} onChange={(e) => setEditing({ ...editing, client_name_fa: e.target.value })} className="w-full rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none focus:border-(--theme-primary)" />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-medium text-(--theme-text)">کارفرما (انگلیسی)</label>
+                <label className="mb-1 block text-xs font-medium text-(--theme-text)">{text('کارفرما (انگلیسی)', 'Client (English)')}</label>
                 <input required dir="ltr" value={editing.client_name_en || ''} onChange={(e) => setEditing({ ...editing, client_name_en: e.target.value })} className="w-full rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none focus:border-(--theme-primary)" />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-medium text-(--theme-text)">شماره قرارداد</label>
+                <label className="mb-1 block text-xs font-medium text-(--theme-text)">{text('شماره قرارداد', 'Contract number')}</label>
                 <input required dir="ltr" value={editing.contract_number || ''} onChange={(e) => setEditing({ ...editing, contract_number: e.target.value })} className="w-full rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none focus:border-(--theme-primary)" />
               </div>
             </div>
-            <div className="grid gap-4 sm:grid-cols-3">
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               <div>
-                <label className="mb-1 block text-xs font-medium text-(--theme-text)">سال اجرا</label>
+                <label className="mb-1 block text-xs font-medium text-(--theme-text)">{text('سال اجرا', 'Project year')}</label>
                 <input type="number" value={editing.year || 1404} onChange={(e) => setEditing({ ...editing, year: Number(e.target.value) })} className="w-full rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none focus:border-(--theme-primary)" />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-medium text-(--theme-text)">موقعیت جغرافیایی</label>
+                <label className="mb-1 block text-xs font-medium text-(--theme-text)">{text('موقعیت جغرافیایی (فارسی)', 'Location (Persian)')}</label>
                 <input value={editing.location_fa || ''} onChange={(e) => setEditing({ ...editing, location_fa: e.target.value })} className="w-full rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none focus:border-(--theme-primary)" />
               </div>
+              <div>
+                <label className="mb-1 block text-xs font-medium text-(--theme-text)">{text('موقعیت جغرافیایی (انگلیسی)', 'Location (English)')}</label>
+                <input dir="ltr" value={editing.location_en || ''} onChange={(e) => setEditing({ ...editing, location_en: e.target.value })} className="w-full rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none focus:border-(--theme-primary)" />
+              </div>
               <SearchableSelect
-                label="وضعیت"
-                options={[{ value: 'in_progress', label: 'در حال اجرا' }, { value: 'completed', label: 'تکمیل‌شده' }, { value: 'contracted', label: 'قرارداد شده' }]}
+                label={text('وضعیت', 'Status')}
+                options={[
+                  { value: 'in_progress', label: text('در حال اجرا', 'In progress') },
+                  { value: 'completed', label: text('تکمیل‌شده', 'Completed') },
+                  { value: 'contracted', label: text('قرارداد شده', 'Contracted') },
+                  { value: 'planned', label: text('برنامه‌ریزی‌شده', 'Planned') },
+                ]}
                 value={editing.status || 'in_progress'}
                 onChange={(v) => setEditing({ ...editing, status: v as ProjectStatus })}
               />
             </div>
-            <div>
-              <label className="mb-1 block text-xs font-medium text-(--theme-text)">خلاصه و شرح فنی</label>
-              <textarea rows={3} value={editing.summary_fa || ''} onChange={(e) => setEditing({ ...editing, summary_fa: e.target.value, description_fa: e.target.value })} className="w-full rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none focus:border-(--theme-primary)" />
+            <div className="grid gap-4 sm:grid-cols-2">
+              <label className="space-y-1 text-xs font-semibold text-(--theme-text)">
+                {text('نوع قرارداد (فارسی)', 'Contract type (Persian)')}
+                <input value={editing.contract_type_fa || ''} onChange={(e) => setEditing({ ...editing, contract_type_fa: e.target.value })} className="w-full rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none focus:border-(--theme-primary)" />
+              </label>
+              <label className="space-y-1 text-xs font-semibold text-(--theme-text)">
+                {text('نوع قرارداد (انگلیسی)', 'Contract type (English)')}
+                <input dir="ltr" value={editing.contract_type_en || ''} onChange={(e) => setEditing({ ...editing, contract_type_en: e.target.value })} className="w-full rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none focus:border-(--theme-primary)" />
+              </label>
+              <label className="space-y-1 text-xs font-semibold text-(--theme-text)">
+                {text('خلاصه فنی (فارسی)', 'Technical summary (Persian)')}
+                <textarea rows={3} value={editing.summary_fa || ''} onChange={(e) => setEditing({ ...editing, summary_fa: e.target.value, description_fa: e.target.value })} className="w-full rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none focus:border-(--theme-primary)" />
+              </label>
+              <label className="space-y-1 text-xs font-semibold text-(--theme-text)">
+                {text('خلاصه فنی (انگلیسی)', 'Technical summary (English)')}
+                <textarea dir="ltr" rows={3} value={editing.summary_en || ''} onChange={(e) => setEditing({ ...editing, summary_en: e.target.value, description_en: e.target.value })} className="w-full rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none focus:border-(--theme-primary)" />
+              </label>
             </div>
             <MediaUrlField
-              label="تصویر کاور یا مدرک فنی پروژه"
+              label={text('تصویر کاور یا مدرک فنی پروژه', 'Project cover image or technical document')}
               value={editing.cover_image || ''}
               onChange={(url) => setEditing({ ...editing, cover_image: url })}
               folder="projects"
@@ -550,20 +583,20 @@ export const ProjectsAdminPage: React.FC = () => {
             <TabbedFormPanel id="gallery">
             <section className="space-y-3 rounded-xl border border-(--theme-border) bg-(--theme-surface-muted) p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="text-sm font-bold text-(--theme-text)">گالری تصاویر پروژه</h3>
+                <h3 className="text-sm font-bold text-(--theme-text)">{text('گالری تصاویر پروژه', 'Project image gallery')}</h3>
                 <button
                   type="button"
                   onClick={() => setEditing({ ...editing, images: [...(editing.images || []), ''] })}
                   className="rounded-lg border border-(--theme-border) bg-(--theme-surface) px-3 py-1.5 text-xs font-semibold text-(--theme-text) hover:border-(--theme-primary)"
                 >
-                  افزودن تصویر
+                  {text('افزودن تصویر', 'Add image')}
                 </button>
               </div>
               {(editing.images || []).map((image, index) => (
                 <div key={`image-${index}`} className="flex items-start gap-2">
                   <div className="min-w-0 flex-1">
                     <MediaUrlField
-                      label={`تصویر گالری ${index + 1}`}
+                      label={`${text('تصویر گالری', 'Gallery image')} ${index + 1}`}
                       value={image}
                       onChange={(url) => setEditing({
                         ...editing,
@@ -576,7 +609,7 @@ export const ProjectsAdminPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setEditing({ ...editing, images: (editing.images || []).filter((_, itemIndex) => itemIndex !== index) })}
-                    aria-label={`حذف تصویر گالری ${index + 1}`}
+                    aria-label={`${text('حذف تصویر گالری', 'Delete gallery image')} ${index + 1}`}
                     className="mt-8 rounded-lg border border-(--theme-border) p-2 text-(--theme-text-muted) hover:text-red-600"
                   >
                     <Trash2 className="h-4 w-4" />
@@ -588,20 +621,20 @@ export const ProjectsAdminPage: React.FC = () => {
             <TabbedFormPanel id="gallery">
             <section className="space-y-3 rounded-xl border border-(--theme-border) bg-(--theme-surface-muted) p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="text-sm font-bold text-(--theme-text)">ویدئوهای پروژه</h3>
+                <h3 className="text-sm font-bold text-(--theme-text)">{text('ویدئوهای پروژه', 'Project videos')}</h3>
                 <button
                   type="button"
                   onClick={() => setEditing({ ...editing, videos: [...(editing.videos || []), ''] })}
                   className="rounded-lg border border-(--theme-border) bg-(--theme-surface) px-3 py-1.5 text-xs font-semibold text-(--theme-text) hover:border-(--theme-primary)"
                 >
-                  افزودن ویدئو
+                  {text('افزودن ویدئو', 'Add video')}
                 </button>
               </div>
               {(editing.videos || []).map((video, index) => (
                 <div key={`video-${index}`} className="flex items-start gap-2">
                   <div className="min-w-0 flex-1">
                     <MediaUrlField
-                      label={`ویدئوی پروژه ${index + 1}`}
+                      label={`${text('ویدئوی پروژه', 'Project video')} ${index + 1}`}
                       value={video}
                       onChange={(url) => setEditing({
                         ...editing,
@@ -614,7 +647,7 @@ export const ProjectsAdminPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setEditing({ ...editing, videos: (editing.videos || []).filter((_, itemIndex) => itemIndex !== index) })}
-                    aria-label={`حذف ویدئوی پروژه ${index + 1}`}
+                    aria-label={`${text('حذف ویدئوی پروژه', 'Delete project video')} ${index + 1}`}
                     className="mt-8 rounded-lg border border-(--theme-border) p-2 text-(--theme-text-muted) hover:text-red-600"
                   >
                     <Trash2 className="h-4 w-4" />
@@ -626,7 +659,7 @@ export const ProjectsAdminPage: React.FC = () => {
             <TabbedFormPanel id="documents">
             <section className="space-y-3 rounded-xl border border-(--theme-border) bg-(--theme-surface-muted) p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="text-sm font-bold text-(--theme-text)">مدارک و مستندات قابل دانلود</h3>
+                <h3 className="text-sm font-bold text-(--theme-text)">{text('مدارک و مستندات قابل دانلود', 'Downloadable documents')}</h3>
                 <button
                   type="button"
                   onClick={() => setEditing({
@@ -641,14 +674,14 @@ export const ProjectsAdminPage: React.FC = () => {
                   })}
                   className="rounded-lg border border-(--theme-border) bg-(--theme-surface) px-3 py-1.5 text-xs font-semibold text-(--theme-text) hover:border-(--theme-primary)"
                 >
-                  افزودن مدرک
+                  {text('افزودن مدرک', 'Add document')}
                 </button>
               </div>
               {(editing.documents || []).map((document, index) => (
                 <div key={`document-${document.id ?? index}`} className="space-y-3 rounded-lg border border-(--theme-border) bg-(--theme-surface) p-3">
                   <div className="grid gap-3 sm:grid-cols-2">
                     <label className="space-y-1 text-xs font-semibold text-(--theme-text)">
-                      عنوان مدرک (فارسی)
+                      {text('عنوان مدرک (فارسی)', 'Document title (Persian)')}
                       <input
                         value={document.title_fa}
                         onChange={(event) => setEditing({
@@ -671,7 +704,7 @@ export const ProjectsAdminPage: React.FC = () => {
                       />
                     </label>
                     <MediaUrlField
-                      label={`فایل مدرک ${index + 1}`}
+                      label={`${text('فایل مدرک', 'Document file')} ${index + 1}`}
                       value={document.file_url}
                       onChange={(url) => setEditing({
                         ...editing,
@@ -682,7 +715,7 @@ export const ProjectsAdminPage: React.FC = () => {
                       requiresAuth={Boolean(document.requires_auth)}
                     />
                     <label className="space-y-1 text-xs font-semibold text-(--theme-text)">
-                      نوع فایل
+                      {text('نوع فایل', 'File type')}
                       <input
                         dir="ltr"
                         value={document.file_type}
@@ -705,7 +738,7 @@ export const ProjectsAdminPage: React.FC = () => {
                         })}
                         className="h-4 w-4 accent-(--theme-primary)"
                       />
-                      فقط برای کاربران واردشده
+                      {text('فقط برای کاربران واردشده', 'Authenticated users only')}
                     </label>
                     <button
                       type="button"
@@ -727,27 +760,27 @@ export const ProjectsAdminPage: React.FC = () => {
       <TabbedFormModal
         open={Boolean(catModal)}
         onClose={() => setCatModal(null)}
-        title="مدیریت دسته‌بندی فنی"
-        tabs={[{ id: 'category', label: 'اطلاعات دسته‌بندی', icon: <FolderKanban className="h-4 w-4" /> }]}
+        title={text('مدیریت دسته‌بندی فنی', 'Manage technical categories')}
+        tabs={[{ id: 'category', label: text('اطلاعات دسته‌بندی', 'Category details'), icon: <FolderKanban className="h-4 w-4" /> }]}
         onSubmit={saveCategory}
-        submitLabel="ذخیره دسته‌بندی"
+        submitLabel={text('ذخیره دسته‌بندی', 'Save category')}
       >
         {catModal && (
           <TabbedFormPanel id="category">
             <div>
-              <label className="mb-1 block text-xs font-medium text-(--theme-text)">نام فارسی دسته</label>
+              <label className="mb-1 block text-xs font-medium text-(--theme-text)">{text('نام فارسی دسته', 'Category name (Persian)')}</label>
               <input required value={catModal.name_fa || ''} onChange={(e) => setCatModal({ ...catModal, name_fa: e.target.value })} className="w-full rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none focus:border-(--theme-primary)" />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-(--theme-text)">نام انگلیسی</label>
+              <label className="mb-1 block text-xs font-medium text-(--theme-text)">{text('نام انگلیسی', 'Category name (English)')}</label>
               <input dir="ltr" value={catModal.name_en || ''} onChange={(e) => setCatModal({ ...catModal, name_en: e.target.value })} className="w-full rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none focus:border-(--theme-primary)" />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-(--theme-text)">شناسهٔ لینک دسته (slug)</label>
+              <label className="mb-1 block text-xs font-medium text-(--theme-text)">{text('شناسهٔ لینک دسته (slug)', 'Category URL slug')}</label>
               <input dir="ltr" required value={catModal.slug || ''} onChange={(e) => setCatModal({ ...catModal, slug: e.target.value })} className="w-full rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none focus:border-(--theme-primary)" />
               <p dir="ltr" className="mt-1 text-xs text-(--theme-text-muted)">/projects?category={catModal.slug || '<slug>'}</p>
             </div>
-            <ColorPicker label="رنگ دسته فنی" value={catModal.color || '#B91C1C'} onChange={(c) => setCatModal({ ...catModal, color: c })} />
+            <ColorPicker label={text('رنگ دسته فنی', 'Category color')} value={catModal.color || '#B91C1C'} onChange={(c) => setCatModal({ ...catModal, color: c })} />
           </TabbedFormPanel>
         )}
       </TabbedFormModal>
@@ -755,7 +788,7 @@ export const ProjectsAdminPage: React.FC = () => {
       <ConfirmDialog
         open={Boolean(deleteId)}
         onClose={() => setDeleteId(null)}
-        message="آیا از حذف این پروژه اطمینان دارید؟"
+        message={text('آیا از حذف این پروژه اطمینان دارید؟', 'Are you sure you want to delete this project?')}
         onConfirm={confirmDeleteProject}
         loading={deletingProject}
       />

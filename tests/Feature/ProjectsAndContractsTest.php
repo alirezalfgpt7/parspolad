@@ -98,6 +98,19 @@ it('sorts administrative projects by an allowed field and direction', function (
         ->assertJsonPath('data.1.id', $second->id);
 });
 
+it('sorts administrative projects by the English title', function (): void {
+    $token = $this->postJson('/api/v1/auth/login', loginPayloadWithCaptcha($this))
+        ->assertOk()->json('token');
+    $first = Project::factory()->create(['title_en' => 'EnglishSortUnique A']);
+    $second = Project::factory()->create(['title_en' => 'EnglishSortUnique B']);
+
+    $this->withToken($token)
+        ->getJson('/api/v1/admin/projects?q=EnglishSortUnique&sort_by=title_en&sort_order=asc')
+        ->assertOk()
+        ->assertJsonPath('data.0.id', $first->id)
+        ->assertJsonPath('data.1.id', $second->id);
+});
+
 it('searches administrative projects by category and returns a lean paginated row', function (): void {
     $token = $this->postJson('/api/v1/auth/login', loginPayloadWithCaptcha($this))
         ->assertOk()->json('token');
@@ -111,6 +124,9 @@ it('searches administrative projects by category and returns a lean paginated ro
     $project = Project::factory()->create([
         'category_id' => $category->id,
         'title_fa' => 'پروژه با شرح طولانی',
+        'title_en' => 'Project with a long description',
+        'client_name_fa' => 'کارفرمای نمونه',
+        'client_name_en' => 'Sample client',
         'description_fa' => str_repeat('شرح فنی ', 100),
     ]);
 
@@ -119,7 +135,10 @@ it('searches administrative projects by category and returns a lean paginated ro
         ->assertOk()
         ->assertJsonCount(1, 'data')
         ->assertJsonPath('data.0.id', $project->id)
+        ->assertJsonPath('data.0.title_en', 'Project with a long description')
+        ->assertJsonPath('data.0.client_name_en', 'Sample client')
         ->assertJsonPath('data.0.category.name_fa', $category->name_fa)
+        ->assertJsonPath('data.0.category.name_en', $category->name_en)
         ->assertJsonPath('meta.per_page', 1)
         ->assertJsonPath('meta.total', 1)
         ->assertJsonMissingPath('data.0.description_fa');
@@ -363,7 +382,9 @@ it('creates and edits product images, videos, and downloadable documents', funct
 
     $this->withToken($token)->getJson('/api/v1/admin/products?q='.urlencode('PPA-MEDIA-1'))
         ->assertOk()
-        ->assertJsonPath('data.0.slug', 'product-media-editor-test');
+        ->assertJsonPath('data.0.slug', 'product-media-editor-test')
+        ->assertJsonPath('data.0.name_en', 'Product with media')
+        ->assertJsonPath('data.0.category_en', 'Wellhead equipment');
 
     $productId = $created->json('data.id');
     $this->withToken($token)->putJson("/api/v1/admin/products/{$productId}", [

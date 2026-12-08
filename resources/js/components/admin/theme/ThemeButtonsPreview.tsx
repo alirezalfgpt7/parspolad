@@ -3,6 +3,7 @@ import { EffectAction } from '../../effects/EffectAction.tsx';
 import type { ThemeButtonEffect, ThemePalette } from '../../../types/index.ts';
 import { pickReadableForeground } from '../../../utils/themeContrast.ts';
 import { CollapsibleThemeCard } from './CollapsibleThemeCard.tsx';
+import { useAppStore } from '../../../store/useAppStore.ts';
 
 const effectClasses: Record<ThemeButtonEffect, Array<'shimmer' | 'liquid' | 'glow'>> = {
   shimmer: ['shimmer'],
@@ -27,13 +28,14 @@ export const ThemeButtonsPreview: React.FC<ThemeButtonsPreviewProps> = ({
   palette,
   selectedEffect,
 }) => {
+  const isEnglish = useAppStore((state) => state.language === 'en');
   const actionText = pickReadableForeground(palette.buttonBg, palette.buttonText, 4.5);
   const primaryText = pickReadableForeground(palette.primary, '#FFFFFF', 4.5);
 
   return (
     <CollapsibleThemeCard
-      title="پیش‌نمایش دکمه‌ها"
-      description="دو افکت داخلی در کنار اکشن انتخاب‌شده؛ بدون وابستگی به CDN."
+      title={isEnglish ? 'Button preview' : 'پیش‌نمایش دکمه‌ها'}
+      description={isEnglish ? 'Compare built-in effects with the selected action; no CDN required.' : 'دو افکت داخلی در کنار اکشن انتخاب‌شده؛ بدون وابستگی به CDN.'}
     >
       <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-(--theme-border) bg-(--theme-surface-muted) p-4">
         <EffectAction
@@ -42,7 +44,7 @@ export const ThemeButtonsPreview: React.FC<ThemeButtonsPreviewProps> = ({
           style={{ backgroundColor: palette.buttonBg, color: actionText }}
           className="theme-action-preview px-5 py-2.5 text-xs font-bold shadow-lg"
         >
-          اکشن اصلی
+          {isEnglish ? 'Primary action' : 'اکشن اصلی'}
         </EffectAction>
         <EffectAction
           type="button"
@@ -50,10 +52,15 @@ export const ThemeButtonsPreview: React.FC<ThemeButtonsPreviewProps> = ({
           style={{ backgroundColor: palette.primary, color: primaryText }}
           className="theme-action-preview px-5 py-2.5 text-xs font-bold shadow-lg"
         >
-          موج مایع
+          {isEnglish ? 'Liquid wave' : 'موج مایع'}
         </EffectAction>
         <span className="ms-auto text-[10px] font-medium text-(--theme-text-muted)">
-          منتخب: {effectLabels[selectedEffect]}
+          {isEnglish ? 'Selected:' : 'منتخب:'} {isEnglish ? ({
+            shimmer: 'Shimmer',
+            liquid: 'Liquid wave',
+            glow: 'Glow',
+            plain: 'Plain',
+          }[selectedEffect]) : effectLabels[selectedEffect]}
         </span>
       </div>
     </CollapsibleThemeCard>

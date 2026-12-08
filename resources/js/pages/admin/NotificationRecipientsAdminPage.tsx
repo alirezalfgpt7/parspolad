@@ -51,6 +51,9 @@ const BUTTON_CLASS = 'inline-flex min-h-9 items-center justify-center gap-2 roun
 
 export const NotificationRecipientsAdminPage: React.FC = () => {
   const addToast = useAppStore((state) => state.addToast);
+  const language = useAppStore((state) => state.language);
+  const isEnglish = language === 'en';
+  const text = (persian: string, english: string) => isEnglish ? english : persian;
   const [recipients, setRecipients] = useState<NotificationRecipient[]>([]);
   const [groups, setGroups] = useState<RecipientGroup[]>([]);
   const [form, setForm] = useState<RecipientForm>(EMPTY_FORM);
@@ -68,7 +71,7 @@ export const NotificationRecipientsAdminPage: React.FC = () => {
       setGroups(list.groups);
       setSelectedIds([]);
     } catch (error) {
-      addToast('error', error instanceof Error ? error.message : 'دریافت دفترچهٔ مخاطبان ناموفق بود.');
+      addToast('error', error instanceof Error ? error.message : text('دریافت دفترچهٔ مخاطبان ناموفق بود.', 'Failed to load the recipient directory.'));
     } finally {
       setLoading(false);
     }
@@ -107,64 +110,64 @@ export const NotificationRecipientsAdminPage: React.FC = () => {
           body: JSON.stringify(form),
         },
       );
-      addToast('success', editingId ? 'مخاطب ویرایش شد.' : 'مخاطب به دفترچه اضافه شد.');
+      addToast('success', editingId ? text('مخاطب ویرایش شد.', 'Recipient updated.') : text('مخاطب به دفترچه اضافه شد.', 'Recipient added.'));
       setFormOpen(false);
       setEditingId(null);
       setForm(EMPTY_FORM);
       await load();
     } catch (error) {
-      addToast('error', error instanceof Error ? error.message : 'ذخیرهٔ مخاطب ناموفق بود.');
+      addToast('error', error instanceof Error ? error.message : text('ذخیرهٔ مخاطب ناموفق بود.', 'Failed to save recipient.'));
     } finally {
       setSaving(false);
     }
   };
 
   const deleteRecipient = async (recipient: NotificationRecipient) => {
-    if (!window.confirm(`مخاطب «${recipient.name}» حذف شود؟`)) return;
+    if (!window.confirm(text(`مخاطب «${recipient.name}» حذف شود؟`, `Delete recipient “${recipient.name}”?`))) return;
     try {
       await apiRequest(`/admin/notification-recipients/${recipient.id}`, { method: 'DELETE' });
-      addToast('success', 'مخاطب حذف شد.');
+      addToast('success', text('مخاطب حذف شد.', 'Recipient deleted.'));
       await load();
     } catch (error) {
-      addToast('error', error instanceof Error ? error.message : 'حذف مخاطب ناموفق بود.');
+      addToast('error', error instanceof Error ? error.message : text('حذف مخاطب ناموفق بود.', 'Failed to delete recipient.'));
     }
   };
 
   const bulkAction = async (action: 'activate' | 'deactivate' | 'delete') => {
     if (selectedIds.length === 0) return;
-    if (action === 'delete' && !window.confirm(`حذف ${selectedIds.length} مخاطب انتخاب‌شده؟`)) return;
+    if (action === 'delete' && !window.confirm(text(`حذف ${selectedIds.length} مخاطب انتخاب‌شده؟`, `Delete ${selectedIds.length} selected recipients?`))) return;
     try {
       await apiRequest('/admin/notification-recipients/bulk', {
         method: 'POST',
         body: JSON.stringify({ ids: selectedIds, action }),
       });
-      addToast('success', 'عملیات گروهی انجام شد.');
+      addToast('success', text('عملیات گروهی انجام شد.', 'Bulk action completed.'));
       await load();
     } catch (error) {
-      addToast('error', error instanceof Error ? error.message : 'عملیات گروهی ناموفق بود.');
+      addToast('error', error instanceof Error ? error.message : text('عملیات گروهی ناموفق بود.', 'Bulk action failed.'));
     }
   };
 
   const columns: Column<NotificationRecipient>[] = [
-    { key: 'name', header: 'نام', sortValue: (recipient) => recipient.name, render: (recipient) => <span className="font-semibold">{recipient.name}</span> },
-    { key: 'group', header: 'گروه', sortValue: (recipient) => recipient.group?.name_fa ?? '', render: (recipient) => recipient.group?.name_fa || '—' },
-    { key: 'email', header: 'ایمیل', sortValue: (recipient) => recipient.email ?? '', render: (recipient) => <span dir="ltr" className="inline-block text-start">{recipient.email || '—'}</span> },
-    { key: 'phone', header: 'شماره تماس', sortValue: (recipient) => recipient.phone ?? '', render: (recipient) => <span dir="ltr" className="inline-block text-start">{recipient.phone || '—'}</span> },
+    { key: 'name', header: text('نام', 'Name'), sortValue: (recipient) => recipient.name, render: (recipient) => <span className="font-semibold">{recipient.name}</span> },
+    { key: 'group', header: text('گروه', 'Group'), sortValue: (recipient) => isEnglish ? recipient.group?.name_en ?? '' : recipient.group?.name_fa ?? '', render: (recipient) => (isEnglish ? recipient.group?.name_en : recipient.group?.name_fa) || '—' },
+    { key: 'email', header: text('ایمیل', 'Email'), sortValue: (recipient) => recipient.email ?? '', render: (recipient) => <span dir="ltr" className="inline-block text-start">{recipient.email || '—'}</span> },
+    { key: 'phone', header: text('شماره تماس', 'Phone'), sortValue: (recipient) => recipient.phone ?? '', render: (recipient) => <span dir="ltr" className="inline-block text-start">{recipient.phone || '—'}</span> },
     {
       key: 'status',
-      header: 'وضعیت',
+      header: text('وضعیت', 'Status'),
       sortValue: (recipient) => Number(recipient.is_active),
       render: (recipient) => <span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${recipient.is_active ? 'bg-emerald-500/10 text-emerald-700' : 'bg-(--theme-surface-muted) text-(--theme-text-muted)'}`}>
-        {recipient.is_active ? 'فعال' : 'غیرفعال'}
+        {recipient.is_active ? text('فعال', 'Active') : text('غیرفعال', 'Inactive')}
       </span>,
     },
     {
       key: 'actions',
-      header: 'عملیات',
+      header: text('عملیات', 'Actions'),
       hideable: false,
       render: (recipient) => <div className="flex items-center justify-center gap-1">
-        <button type="button" onClick={() => edit(recipient)} className={BUTTON_CLASS} aria-label={`ویرایش ${recipient.name}`}><Pencil className="h-3.5 w-3.5" /></button>
-        <button type="button" onClick={() => void deleteRecipient(recipient)} className={`${BUTTON_CLASS} text-red-600`} aria-label={`حذف ${recipient.name}`}><Trash2 className="h-3.5 w-3.5" /></button>
+        <button type="button" onClick={() => edit(recipient)} className={BUTTON_CLASS} aria-label={`${text('ویرایش', 'Edit')} ${recipient.name}`}><Pencil className="h-3.5 w-3.5" /></button>
+        <button type="button" onClick={() => void deleteRecipient(recipient)} className={`${BUTTON_CLASS} text-red-600`} aria-label={`${text('حذف', 'Delete')} ${recipient.name}`}><Trash2 className="h-3.5 w-3.5" /></button>
       </div>,
     },
   ];
@@ -174,16 +177,16 @@ export const NotificationRecipientsAdminPage: React.FC = () => {
       <AdminPageHeader
         icon={Users}
         eyebrow="Notification recipients"
-        title="دفترچهٔ ایمیل و شماره‌ها"
-        description="اطلاعات تماس را دسته‌بندی، ویرایش و با عملیات گروهی مدیریت کنید."
+        title={text('دفترچهٔ ایمیل و شماره‌ها', 'Email & phone directory')}
+        description={text('اطلاعات تماس را دسته‌بندی، ویرایش و با عملیات گروهی مدیریت کنید.', 'Organize, edit, and bulk-manage contact information.')}
       />
       <section className="space-y-4 rounded-2xl border border-(--theme-card-border) bg-(--theme-card-surface) p-4 shadow-(--theme-card-shadow) sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-sm font-bold text-(--theme-text)">مخاطبان سازمان</h2>
-            <p className="mt-1 text-xs text-(--theme-text-muted)">برای ثبت هر مخاطب، دست‌کم یک ایمیل یا شمارهٔ تماس وارد کنید.</p>
+            <h2 className="text-sm font-bold text-(--theme-text)">{text('مخاطبان سازمان', 'Organization contacts')}</h2>
+            <p className="mt-1 text-xs text-(--theme-text-muted)">{text('برای ثبت هر مخاطب، دست‌کم یک ایمیل یا شمارهٔ تماس وارد کنید.', 'Each recipient must have at least an email address or phone number.')}</p>
           </div>
-          <button type="button" onClick={resetForm} className={BUTTON_CLASS}><Plus className="h-4 w-4" /> مخاطب تازه</button>
+          <button type="button" onClick={resetForm} className={BUTTON_CLASS}><Plus className="h-4 w-4" /> {text('مخاطب تازه', 'New recipient')}</button>
         </div>
         <Modal
           open={formOpen}
@@ -193,26 +196,26 @@ export const NotificationRecipientsAdminPage: React.FC = () => {
             setEditingId(null);
             setForm(EMPTY_FORM);
           }}
-          title={editingId ? 'ویرایش مخاطب' : 'افزودن مخاطب'}
+          title={editingId ? text('ویرایش مخاطب', 'Edit recipient') : text('افزودن مخاطب', 'Add recipient')}
           size="md"
         >
         <form onSubmit={(event) => void save(event)} className="grid gap-3 sm:grid-cols-2">
-          <input required value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} placeholder="نام مخاطب" aria-label="نام مخاطب" className={INPUT_CLASS} />
-          <input dir="ltr" type="email" value={form.email} onChange={(event) => setForm({ ...form, email: event.target.value })} placeholder="ایمیل" aria-label="ایمیل مخاطب" className={INPUT_CLASS} />
-          <input dir="ltr" value={form.phone} onChange={(event) => setForm({ ...form, phone: event.target.value })} placeholder="شماره تماس" aria-label="شماره تماس مخاطب" className={INPUT_CLASS} />
+          <input required value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} placeholder={text('نام مخاطب', 'Recipient name')} aria-label={text('نام مخاطب', 'Recipient name')} className={INPUT_CLASS} />
+          <input dir="ltr" type="email" value={form.email} onChange={(event) => setForm({ ...form, email: event.target.value })} placeholder={text('ایمیل', 'Email')} aria-label={text('ایمیل مخاطب', 'Recipient email')} className={INPUT_CLASS} />
+          <input dir="ltr" value={form.phone} onChange={(event) => setForm({ ...form, phone: event.target.value })} placeholder={text('شماره تماس', 'Phone number')} aria-label={text('شماره تماس مخاطب', 'Recipient phone')} className={INPUT_CLASS} />
           <SearchableSelect
-            ariaLabel="گروه مخاطب"
+            ariaLabel={text('گروه مخاطب', 'Recipient group')}
             value={form.group_id}
             onChange={(group_id) => setForm({ ...form, group_id })}
-            options={[{ value: '', label: 'بدون گروه' }, ...groups.map((group) => ({ value: String(group.id), label: group.name_fa }))]}
+            options={[{ value: '', label: text('بدون گروه', 'No group') }, ...groups.map((group) => ({ value: String(group.id), label: (isEnglish ? group.name_en : group.name_fa) || group.name_fa }))]}
             compact
           />
           <div className="flex flex-wrap items-center gap-2">
-            <label className="flex items-center gap-2 text-xs text-(--theme-text)"><input type="checkbox" checked={form.is_active} onChange={(event) => setForm({ ...form, is_active: event.target.checked })} className="h-4 w-4 accent-(--theme-primary)" /> فعال</label>
+            <label className="flex items-center gap-2 text-xs text-(--theme-text)"><input type="checkbox" checked={form.is_active} onChange={(event) => setForm({ ...form, is_active: event.target.checked })} className="h-4 w-4 accent-(--theme-primary)" /> {text('فعال', 'Active')}</label>
             <button type="submit" disabled={saving} className="inline-flex min-h-9 items-center gap-2 rounded-lg bg-(--theme-btn-bg) px-3 py-2 text-xs font-semibold text-(--theme-btn-text) hover:bg-(--theme-btn-hover) disabled:opacity-50">
-              {saving ? 'در حال ذخیره...' : editingId ? 'ذخیره ویرایش' : 'افزودن'}
+              {saving ? text('در حال ذخیره...', 'Saving...') : editingId ? text('ذخیره ویرایش', 'Save changes') : text('افزودن', 'Add')}
             </button>
-            <button type="button" onClick={() => setFormOpen(false)} disabled={saving} className={BUTTON_CLASS}>انصراف</button>
+            <button type="button" onClick={() => setFormOpen(false)} disabled={saving} className={BUTTON_CLASS}>{text('انصراف', 'Cancel')}</button>
           </div>
         </form>
         </Modal>
@@ -220,21 +223,23 @@ export const NotificationRecipientsAdminPage: React.FC = () => {
         <DataTable
           data={recipients}
           columns={columns}
-          searchKeys={[(recipient) => [recipient.name, recipient.group?.name_fa ?? '', recipient.email ?? '', recipient.phone ?? ''].join(' ')]}
-          tableLabel="دفترچهٔ ایمیل و شماره‌ها"
+          searchKeys={[(recipient) => [recipient.name, recipient.group?.name_fa ?? '', recipient.group?.name_en ?? '', recipient.email ?? '', recipient.phone ?? ''].join(' ')]}
+          searchLabel={text('جست‌وجو در مخاطبان', 'Search recipients')}
+          searchPlaceholder={text('جست‌وجوی نام، گروه، ایمیل یا شماره...', 'Search name, group, email, or phone...')}
+          tableLabel={text('دفترچهٔ ایمیل و شماره‌ها', 'Email & phone directory')}
           headerVariant="primary"
           rowKey={(recipient) => recipient.id}
           selectedRowKeys={selectedIds}
           onSelectedRowKeysChange={(keys) => setSelectedIds(keys.filter((key): key is number => typeof key === 'number'))}
-          selectionLabel={(recipient) => `انتخاب ${recipient.name}`}
-          selectAllLabel="انتخاب همهٔ مخاطبان"
-          emptyText={loading ? 'در حال دریافت مخاطبان...' : 'هنوز مخاطبی ثبت نشده است.'}
+          selectionLabel={(recipient) => `${text('انتخاب', 'Select')} ${recipient.name}`}
+          selectAllLabel={text('انتخاب همهٔ مخاطبان', 'Select all recipients')}
+          emptyText={loading ? text('در حال دریافت مخاطبان...', 'Loading recipients...') : text('هنوز مخاطبی ثبت نشده است.', 'No recipients added yet.')}
           pageSizeOptions={[5, 10, 20, 50]}
           actions={selectedIds.length > 0 ? <>
-            <span className="self-center text-xs text-(--theme-text-muted)">{selectedIds.length} انتخاب‌شده</span>
-            <button type="button" onClick={() => void bulkAction('activate')} className={BUTTON_CLASS}>فعال‌سازی</button>
-            <button type="button" onClick={() => void bulkAction('deactivate')} className={BUTTON_CLASS}>غیرفعال‌سازی</button>
-            <button type="button" onClick={() => void bulkAction('delete')} className={`${BUTTON_CLASS} text-red-600`}><Trash2 className="h-3.5 w-3.5" /> حذف گروهی</button>
+            <span className="self-center text-xs text-(--theme-text-muted)">{selectedIds.length} {text('انتخاب‌شده', 'selected')}</span>
+            <button type="button" onClick={() => void bulkAction('activate')} className={BUTTON_CLASS}>{text('فعال‌سازی', 'Activate')}</button>
+            <button type="button" onClick={() => void bulkAction('deactivate')} className={BUTTON_CLASS}>{text('غیرفعال‌سازی', 'Deactivate')}</button>
+            <button type="button" onClick={() => void bulkAction('delete')} className={`${BUTTON_CLASS} text-red-600`}><Trash2 className="h-3.5 w-3.5" /> {text('حذف گروهی', 'Delete selected')}</button>
           </> : undefined}
           mobileRenderer={(recipient, visibleColumnKeys) => {
             const visibleColumns = new Set(visibleColumnKeys);
@@ -259,7 +264,7 @@ export const NotificationRecipientsAdminPage: React.FC = () => {
                       type="button"
                       onClick={() => edit(recipient)}
                       className="rounded-lg p-2 text-(--theme-text-muted) hover:bg-(--theme-surface-muted)"
-                      aria-label={`ویرایش ${recipient.name}`}
+                      aria-label={`${text('ویرایش', 'Edit')} ${recipient.name}`}
                     >
                       <Pencil className="h-4 w-4" />
                     </button>
@@ -267,7 +272,7 @@ export const NotificationRecipientsAdminPage: React.FC = () => {
                       type="button"
                       onClick={() => void deleteRecipient(recipient)}
                       className="rounded-lg p-2 text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30"
-                      aria-label={`حذف ${recipient.name}`}
+                      aria-label={`${text('حذف', 'Delete')} ${recipient.name}`}
                     >
                       <Trash2 className="h-4 w-4" />
                     </button>
@@ -276,12 +281,12 @@ export const NotificationRecipientsAdminPage: React.FC = () => {
                 fields={[
                   ...(visibleColumns.has('group') ? [{
                     key: 'group',
-                    label: 'گروه',
-                    value: recipient.group?.name_fa || '—',
+                    label: text('گروه', 'Group'),
+                    value: (isEnglish ? recipient.group?.name_en : recipient.group?.name_fa) || '—',
                   }] : []),
                   ...(visibleColumns.has('phone') ? [{
                     key: 'phone',
-                    label: 'شماره تماس',
+                    label: text('شماره تماس', 'Phone'),
                     value: <span dir="ltr" className="inline-block text-start">{recipient.phone || '—'}</span>,
                   }] : []),
                 ]}

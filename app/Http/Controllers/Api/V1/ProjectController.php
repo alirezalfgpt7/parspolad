@@ -123,7 +123,7 @@ class ProjectController extends Controller
             'q' => ['sometimes', 'nullable', 'string', 'max:120'],
             'category_id' => ['sometimes', 'nullable', 'integer', Rule::exists('categories', 'id')->where('category_type', 'projects')],
             'per_page' => ['sometimes', 'integer', 'between:1,100'],
-            'sort_by' => ['sometimes', 'in:title_fa,client_name_fa,contract_number,year'],
+            'sort_by' => ['sometimes', 'in:title_fa,title_en,client_name_fa,client_name_en,contract_number,year'],
             'sort_order' => ['sometimes', 'in:asc,desc'],
         ]);
         $query = Project::query()->with('category:id,slug,name_fa,name_en,icon,color');

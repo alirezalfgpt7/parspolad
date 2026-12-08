@@ -1,8 +1,17 @@
 import React from 'react';
 import { Sparkles, Trash2 } from 'lucide-react';
 import { mediaUrl } from '../../services/api.ts';
+import { useAppStore } from '../../store/useAppStore.ts';
 import { BUILTIN_BRAND_MEDIA_PRESETS, isAnimatedMediaUrl } from '../../utils/brandingDefaults.ts';
 import { FileUploader } from './FileUploader.tsx';
+
+const englishPresetLabels: Record<string, string> = {
+  'لوگوی متحرک سه‌بعدی (MP4)': '3D animated logo (MP4)',
+  'آرم متحرک پیش‌بارگذاری (MP4)': 'Animated preloader logo (MP4)',
+  'لوگوی اصلی شرکت (PNG)': 'Main company logo (PNG)',
+  'لوگوی مربعی کوچک (PNG)': 'Small square logo (PNG)',
+  'ویدیو معرفی کارخانه (MP4)': 'Factory introduction video (MP4)',
+};
 
 interface MediaUrlFieldProps {
   label: string;
@@ -29,6 +38,9 @@ export const MediaUrlField: React.FC<MediaUrlFieldProps> = ({
   requiresAuth = false,
   hint,
 }) => {
+  const language = useAppStore((state) => state.language);
+  const isEnglish = language === 'en';
+  const text = (persian: string, english: string) => isEnglish ? english : persian;
   const isAnimated = isAnimatedMediaUrl(value);
   const acceptedExtensions = accept
     .split(',')
@@ -37,6 +49,10 @@ export const MediaUrlField: React.FC<MediaUrlFieldProps> = ({
   const acceptsDocuments = acceptedExtensions.some((extension) =>
     ['pdf', 'doc', 'docx', 'xls', 'xlsx', 'zip', 'dwg'].includes(extension),
   );
+  const localizedPresets = BUILTIN_BRAND_MEDIA_PRESETS.map((preset) => ({
+    ...preset,
+    label: isEnglish ? englishPresetLabels[preset.label] || preset.label : preset.label,
+  }));
 
   return (
     <div className="space-y-2 rounded-xl border border-(--theme-border) bg-(--theme-surface-muted) p-3">
@@ -45,7 +61,7 @@ export const MediaUrlField: React.FC<MediaUrlFieldProps> = ({
         {isAnimated && (
           <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-700 dark:text-amber-300">
             <Sparkles className="h-3 w-3" />
-            فایل متحرک
+            {text('فایل متحرک', 'Animated media')}
           </span>
         )}
       </div>
@@ -63,8 +79,8 @@ export const MediaUrlField: React.FC<MediaUrlFieldProps> = ({
           <button
             type="button"
             onClick={() => onChange('')}
-            title="پاک کردن"
-            aria-label={`پاک کردن ${label}`}
+            title={text('پاک کردن', 'Clear')}
+            aria-label={`${text('پاک کردن', 'Clear')} ${label}`}
             className="rounded-lg border border-(--theme-border) bg-(--theme-surface) p-1.5 text-(--theme-text-muted) hover:bg-red-500/10 hover:text-red-500"
           >
             <Trash2 className="h-3.5 w-3.5" />
@@ -78,14 +94,16 @@ export const MediaUrlField: React.FC<MediaUrlFieldProps> = ({
         publicOnly={publicOnly}
         requiresAuth={requiresAuth}
         currentUrl={value ? mediaUrl(value) : undefined}
-        label={acceptsDocuments ? 'آپلود کاتالوگ یا سند' : 'آپلود تصویر یا ویدئو'}
-        presets={BUILTIN_BRAND_MEDIA_PRESETS}
+        label={acceptsDocuments
+          ? text('آپلود کاتالوگ یا سند', 'Upload catalog or document')
+          : text('آپلود تصویر یا ویدئو', 'Upload image or video')}
+        presets={localizedPresets}
         onUploaded={(url) => onChange(url)}
       />
 
       {showAnimatedPresets && (
         <div className="flex flex-wrap gap-1.5">
-          {BUILTIN_BRAND_MEDIA_PRESETS.slice(0, 3).map((preset) => (
+          {localizedPresets.slice(0, 3).map((preset) => (
             <button
               key={preset.url}
               type="button"

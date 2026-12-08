@@ -6,6 +6,7 @@ import { ProductsAdminPage } from './ProductsAdminPage.tsx';
 
 const mockApiRequest = vi.hoisted(() => vi.fn());
 const mockAddToast = vi.hoisted(() => vi.fn());
+const mockLanguage = vi.hoisted(() => ({ value: 'fa' }));
 
 vi.mock('../../services/api.ts', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../../services/api.ts')>();
@@ -13,7 +14,7 @@ vi.mock('../../services/api.ts', async (importOriginal) => {
 });
 
 vi.mock('../../store/useAppStore.ts', () => ({
-  useAppStore: () => ({ addToast: mockAddToast }),
+  useAppStore: () => ({ addToast: mockAddToast, language: mockLanguage.value }),
 }));
 
 vi.mock('../../components/ui/MediaUrlField.tsx', () => ({
@@ -53,6 +54,7 @@ describe('ProductsAdminPage', () => {
   });
 
   beforeEach(() => {
+    mockLanguage.value = 'fa';
     mockApiRequest.mockReset();
     mockApiRequest.mockImplementation((path: string) => {
       if (path.startsWith('/admin/products?')) {
@@ -61,7 +63,9 @@ describe('ProductsAdminPage', () => {
             id: product.id,
             slug: product.slug,
             name_fa: product.name_fa,
+            name_en: product.name_en,
             category_fa: product.category_fa,
+            category_en: product.category_en,
             model_code: product.model_code,
             image_url: product.image_url,
           }],
@@ -81,6 +85,7 @@ describe('ProductsAdminPage', () => {
       }
       return Promise.resolve({ data: product });
     });
+
   });
 
   it('loads media relations and exposes add controls for product galleries, videos, and documents', async () => {
@@ -132,5 +137,20 @@ describe('ProductsAdminPage', () => {
     expect(within(productCard).getByRole('img', { name: product.name_fa })).toBeTruthy();
     expect(within(productCard).getByText(product.category_fa)).toBeTruthy();
     expect(within(productCard).getByText(product.model_code)).toBeTruthy();
+  });
+
+  it('shows English product data and English list controls when English is selected', async () => {
+    mockLanguage.value = 'en';
+    render(
+      <MemoryRouter>
+        <ProductsAdminPage />
+      </MemoryRouter>,
+    );
+
+    expect((await screen.findAllByText('Test product')).length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Wellhead equipment').length).toBeGreaterThan(0);
+    expect(screen.getByRole('searchbox', { name: 'Search products' }).getAttribute('placeholder'))
+      .toBe('Search product name, category, or model...');
+    expect(screen.getByRole('button', { name: 'New product' })).toBeTruthy();
   });
 });

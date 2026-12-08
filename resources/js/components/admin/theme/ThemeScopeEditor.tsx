@@ -9,6 +9,7 @@ import type {
 import { CollapsibleThemeCard } from './CollapsibleThemeCard.tsx';
 import { ThemeButtonsPreview } from './ThemeButtonsPreview.tsx';
 import { ThemePaletteEditor } from './ThemePaletteEditor.tsx';
+import { useAppStore } from '../../../store/useAppStore.ts';
 
 export interface ThemeScopeValues {
   palette: ThemePalette;
@@ -48,11 +49,14 @@ const BUTTON_EFFECTS: Array<{ value: ThemeButtonEffect; label: string; descripti
 export const ThemeScopeEditor: React.FC<ThemeScopeEditorProps> = ({
   values,
   onChange,
-}) => (
+}) => {
+  const isEnglish = useAppStore((state) => state.language === 'en');
+  const text = (fa: string, en: string) => isEnglish ? en : fa;
+  return (
   <section className="theme-scope-editor space-y-6">
     <CollapsibleThemeCard
-      title="زبان بصری"
-      description="ساختار کارت‌ها، سطح‌ها و عمق طراحی این بخش"
+      title={text('زبان بصری', 'Visual style')}
+      description={text('ساختار کارت‌ها، سطح‌ها و عمق طراحی این بخش', 'Cards, surfaces, and visual depth for this section')}
       icon={Palette}
     >
       <div className="grid gap-3 md:grid-cols-3">
@@ -69,10 +73,18 @@ export const ThemeScopeEditor: React.FC<ThemeScopeEditorProps> = ({
               <span className="theme-style-preview-card"><i /><i /><b /></span>
             </span>
             <span className="mt-3 flex items-center justify-between gap-2 text-xs font-bold">
-              {style.label}
+              {text(style.label, {
+                industrial: 'Industrial engineering',
+                modern: 'Layered modern',
+                glass: 'Glass',
+              }[style.value])}
               {values.designStyle === style.value && <Check className="h-4 w-4 text-(--theme-primary-ink)" />}
             </span>
-            <span className="mt-1 block min-h-9 text-[10px] leading-5 text-(--theme-text-muted)">{style.description}</span>
+            <span className="mt-1 block min-h-9 text-[10px] leading-5 text-(--theme-text-muted)">{text(style.description, {
+              industrial: 'Strong lines, compact corners, and high contrast',
+              modern: 'Open spacing, soft cards, and balanced depth',
+              glass: 'Translucent surfaces, blur, and floating layers',
+            }[style.value])}</span>
           </button>
         ))}
       </div>
@@ -80,8 +92,8 @@ export const ThemeScopeEditor: React.FC<ThemeScopeEditorProps> = ({
 
     <div className="grid gap-6 xl:grid-cols-2">
       <CollapsibleThemeCard
-        title="فرم دکمه‌ها"
-        description="شکل همهٔ اکشن‌های همین بخش"
+        title={text('فرم دکمه‌ها', 'Button shape')}
+        description={text('شکل همهٔ اکشن‌های همین بخش', 'Shape of actions in this section')}
         icon={MousePointer2}
       >
         <div className="grid grid-cols-3 gap-2">
@@ -98,15 +110,19 @@ export const ThemeScopeEditor: React.FC<ThemeScopeEditorProps> = ({
                 style={{ borderRadius: shape.radius }}
                 aria-hidden="true"
               />
-              <span className="mt-2 block">{shape.label}</span>
+              <span className="mt-2 block">{text(shape.label, {
+                rounded: 'Rounded',
+                pill: 'Pill',
+                square: 'Square',
+              }[shape.value])}</span>
             </button>
           ))}
         </div>
       </CollapsibleThemeCard>
 
       <CollapsibleThemeCard
-        title="افکت دکمه"
-        description="افکت‌های داخلی و بازنویسی‌شده، بدون CDN"
+        title={text('افکت دکمه', 'Button effect')}
+        description={text('افکت‌های داخلی و بازنویسی‌شده، بدون CDN', 'Built-in effects with no CDN dependency')}
         icon={Sparkles}
       >
         <div className="grid grid-cols-2 gap-2">
@@ -118,8 +134,18 @@ export const ThemeScopeEditor: React.FC<ThemeScopeEditorProps> = ({
               onClick={() => onChange({ buttonEffect: effect.value })}
               className="theme-effect-option rounded-xl border border-(--theme-border) bg-(--theme-surface) p-3 text-start text-(--theme-text)"
             >
-              <span className="block text-xs font-bold">{effect.label}</span>
-              <span className="mt-1 block text-[10px] leading-5 text-(--theme-text-muted)">{effect.description}</span>
+              <span className="block text-xs font-bold">{text(effect.label, {
+                shimmer: 'Shimmer',
+                liquid: 'Liquid wave',
+                glow: 'Glow',
+                plain: 'Minimal',
+              }[effect.value])}</span>
+              <span className="mt-1 block text-[10px] leading-5 text-(--theme-text-muted)">{text(effect.description, {
+                shimmer: 'Light reflection on hover',
+                liquid: 'Soft movement in the background layer',
+                glow: 'Subtle glow around the button',
+                plain: 'No button animation',
+              }[effect.value])}</span>
             </button>
           ))}
         </div>
@@ -132,4 +158,5 @@ export const ThemeScopeEditor: React.FC<ThemeScopeEditorProps> = ({
       onChange={(key, value) => onChange({ palette: { ...values.palette, [key]: value } })}
     />
   </section>
-);
+  );
+};

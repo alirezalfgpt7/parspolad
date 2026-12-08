@@ -25,6 +25,7 @@ interface ContentResource {
 interface TransferDataset {
   key: string;
   label: string;
+  label_en?: string;
   kind: 'content' | 'projects' | 'products' | 'contracts' | 'licenses' | 'albums';
   fields?: TransferField[];
 }
@@ -131,14 +132,14 @@ const ALBUM_FIELDS: TransferField[] = [
 }));
 
 const SPECIAL_DATASETS: TransferDataset[] = [
-  { key: 'projects', label: 'مدیریت پروژه‌ها', kind: 'projects', fields: PROJECT_FIELDS },
-  { key: 'products', label: 'مدیریت محصولات', kind: 'products', fields: PRODUCT_FIELDS },
-  { key: 'contracts', label: 'مدیریت قراردادها', kind: 'contracts', fields: CONTRACT_FIELDS },
-  { key: 'licenses', label: 'گواهینامه‌ها', kind: 'licenses', fields: LICENSE_FIELDS },
-  { key: 'albums', label: 'آلبوم تصاویر', kind: 'albums', fields: ALBUM_FIELDS },
-  { key: 'notification-recipients', label: 'دفترچهٔ ایمیل و شماره‌ها', kind: 'content', fields: NOTIFICATION_RECIPIENT_FIELDS },
-  { key: 'machinery', label: 'ماشین‌آلات', kind: 'content' },
-  { key: 'articles', label: 'اخبار و مقالات', kind: 'content' },
+  { key: 'projects', label: 'مدیریت پروژه‌ها', label_en: 'Projects', kind: 'projects', fields: PROJECT_FIELDS },
+  { key: 'products', label: 'مدیریت محصولات', label_en: 'Products', kind: 'products', fields: PRODUCT_FIELDS },
+  { key: 'contracts', label: 'مدیریت قراردادها', label_en: 'Contracts', kind: 'contracts', fields: CONTRACT_FIELDS },
+  { key: 'licenses', label: 'گواهینامه‌ها', label_en: 'Certificates', kind: 'licenses', fields: LICENSE_FIELDS },
+  { key: 'albums', label: 'آلبوم تصاویر', label_en: 'Photo albums', kind: 'albums', fields: ALBUM_FIELDS },
+  { key: 'notification-recipients', label: 'دفترچهٔ ایمیل و شماره‌ها', label_en: 'Email & phone directory', kind: 'content', fields: NOTIFICATION_RECIPIENT_FIELDS },
+  { key: 'machinery', label: 'ماشین‌آلات', label_en: 'Machinery', kind: 'content' },
+  { key: 'articles', label: 'اخبار و مقالات', label_en: 'News & articles', kind: 'content' },
 ];
 
 const PROJECT_COLUMN_ALIASES: Record<string, string[]> = {
@@ -200,8 +201,11 @@ const unwrapRecord = (value: Record<string, unknown>): Record<string, unknown> =
     : value;
 };
 
-const getRecordTitle = (payload: Record<string, unknown>, line: number): string => {
-  for (const key of ['title_fa', 'name_fa', 'question_fa', 'contract_number', 'code']) {
+const getRecordTitle = (payload: Record<string, unknown>, line: number, language: 'fa' | 'en'): string => {
+  const localizedKeys = language === 'en'
+    ? ['title_en', 'name_en', 'question_en', 'contract_number', 'code', 'title_fa', 'name_fa', 'question_fa']
+    : ['title_fa', 'name_fa', 'question_fa', 'contract_number', 'code'];
+  for (const key of localizedKeys) {
     const value = payload[key];
     if (value !== undefined && value !== null && String(value).trim()) return String(value);
   }
@@ -278,7 +282,10 @@ const getExportRows = async (dataset: TransferDataset): Promise<Record<string, u
 };
 
 export const DataTransferAdminPage: React.FC = () => {
-  const { addToast, bootstrap } = useAppStore();
+  const { addToast, bootstrap, language } = useAppStore();
+  const isEnglish = language === 'en';
+  const text = (persian: string, english: string) => isEnglish ? english : persian;
+  const datasetLabel = (dataset: TransferDataset) => isEnglish ? dataset.label_en || dataset.label : dataset.label;
   const [datasets, setDatasets] = useState<TransferDataset[]>(SPECIAL_DATASETS);
   const [datasetKey, setDatasetKey] = useState('projects');
   const [fields, setFields] = useState<TransferField[]>(PROJECT_FIELDS);
@@ -308,12 +315,13 @@ export const DataTransferAdminPage: React.FC = () => {
           .map((resource): TransferDataset => ({
             key: resource.key,
             label: resource.label_fa,
+            label_en: resource.label_en,
             kind: 'content',
           }));
         setDatasets([...SPECIAL_DATASETS, ...contentDatasets]);
       })
       .catch((error: unknown) => {
-        if (active) addToast('error', error instanceof Error ? error.message : 'دریافت بخش‌های قابل انتقال ناموفق بود.');
+        if (active)         addToast('error', error instanceof Error ? error.message : text('دریافت بخش‌های قابل انتقال ناموفق بود.', 'Failed to load transferable sections.'));
       })
       .finally(() => {
         if (active) setLoadingDatasets(false);
@@ -343,7 +351,7 @@ export const DataTransferAdminPage: React.FC = () => {
         if (!active) return;
         setFields([]);
         setSchemaError(true);
-        addToast('error', error instanceof Error ? error.message : 'دریافت ساختار فیلدهای این بخش ناموفق بود.');
+        addToast('error', error instanceof Error ? error.message : text('دریافت ساختار فیلدهای این بخش ناموفق بود.', 'Failed to load this section’s field structure.'));
       })
       .finally(() => {
         if (active) setLoadingFields(false);
@@ -362,7 +370,7 @@ export const DataTransferAdminPage: React.FC = () => {
       XLSX.utils.book_append_sheet(workbook, sheet, 'Template');
       XLSX.writeFile(workbook, `parspolad-${selectedDataset.key}-template.xlsx`);
     } catch (error) {
-      addToast('error', error instanceof Error ? error.message : 'دانلود قالب اکسل ناموفق بود.');
+      addToast('error', error instanceof Error ? error.message : text('دانلود قالب اکسل ناموفق بود.', 'Failed to download the Excel template.'));
     }
   };
 
@@ -379,9 +387,11 @@ export const DataTransferAdminPage: React.FC = () => {
       const workbook = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(workbook, sheet, 'Data');
       XLSX.writeFile(workbook, `parspolad-${selectedDataset.key}.xlsx`);
-      addToast('success', `خروجی ${records.length} رکورد از «${selectedDataset.label}» آماده شد.`);
+      addToast('success', isEnglish
+        ? `Exported ${records.length} records from “${datasetLabel(selectedDataset)}”.`
+        : `خروجی ${records.length} رکورد از «${datasetLabel(selectedDataset)}» آماده شد.`);
     } catch (error) {
-      addToast('error', error instanceof Error ? error.message : 'خروجی اکسل ناموفق بود.');
+      addToast('error', error instanceof Error ? error.message : text('خروجی اکسل ناموفق بود.', 'Excel export failed.'));
     } finally {
       setExporting(false);
     }
@@ -486,14 +496,16 @@ export const DataTransferAdminPage: React.FC = () => {
 
         return {
           line: index + 2,
-          title: getRecordTitle(payload, index + 2),
+          title: getRecordTitle(payload, index + 2, language),
           ...(id ? { id } : {}),
           payload,
           errors,
         };
       });
       setRows(preview);
-      addToast('info', `${preview.length} ردیف بررسی شد؛ ${preview.filter((row) => row.errors.length === 0).length} ردیف آماده ورود است.`);
+      addToast('info', isEnglish
+        ? `${preview.length} rows checked; ${preview.filter((row) => row.errors.length === 0).length} are ready to import.`
+        : `${preview.length} ردیف بررسی شد؛ ${preview.filter((row) => row.errors.length === 0).length} ردیف آماده ورود است.`);
     } catch (error) {
       setRows([]);
       addToast('error', error instanceof Error ? error.message : 'خواندن فایل اکسل ناموفق بود.');
@@ -527,7 +539,9 @@ export const DataTransferAdminPage: React.FC = () => {
     setRows(updatedRows);
     setImporting(false);
     const failed = updatedRows.filter((row) => row.importError).length;
-    addToast(imported > 0 ? 'success' : 'error', `${imported} ردیف وارد شد؛ ${failed} ردیف در ثبت نهایی خطا داشت.`);
+    addToast(imported > 0 ? 'success' : 'error', isEnglish
+      ? `${imported} rows imported; ${failed} rows failed during final save.`
+      : `${imported} ردیف وارد شد؛ ${failed} ردیف در ثبت نهایی خطا داشت.`);
   };
 
   const readyRows = rows.filter((row) => row.errors.length === 0 && !row.imported).length;
@@ -537,19 +551,19 @@ export const DataTransferAdminPage: React.FC = () => {
       <AdminPageHeader
         icon={ArrowLeftRight}
         eyebrow="Excel data transfer"
-        title="ورود و خروج اکسل"
-        description="مدیریت یکپارچه ورود و خروج داده‌های محتوا و دارایی‌های سازمان"
+        title={text('ورود و خروج اکسل', 'Excel import & export')}
+        description={text('مدیریت یکپارچه ورود و خروج داده‌های محتوا و دارایی‌های سازمان', 'Import and export content data and organization assets.')}
       />
 
       <section className="space-y-5 rounded-2xl border border-(--theme-card-border) bg-(--theme-card-surface) p-4 shadow-(--theme-card-shadow) sm:p-6">
         <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
           <div className="min-w-0">
             <SearchableSelect
-              label="بخش موردنظر"
-              options={datasets.map((dataset) => ({ value: dataset.key, label: dataset.label }))}
+              label={text('بخش موردنظر', 'Select a section')}
+              options={datasets.map((dataset) => ({ value: dataset.key, label: datasetLabel(dataset) }))}
               value={datasetKey}
               onChange={setDatasetKey}
-              placeholder="انتخاب بخش..."
+              placeholder={text('انتخاب بخش...', 'Select a section...')}
               disabled={loadingDatasets || importing || exporting || previewing}
               compact
             />
@@ -562,7 +576,7 @@ export const DataTransferAdminPage: React.FC = () => {
               className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-(--theme-border) bg-(--theme-surface) px-4 py-2 text-sm font-semibold text-(--theme-text) hover:border-(--theme-primary)/40 disabled:cursor-not-allowed disabled:opacity-50"
             >
               <ArrowDownToLine className="h-4 w-4" />
-              دانلود قالب
+              {text('دانلود قالب', 'Download template')}
             </button>
             <button
               type="button"
@@ -571,19 +585,20 @@ export const DataTransferAdminPage: React.FC = () => {
               className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-50"
             >
               <FileSpreadsheet className="h-4 w-4" />
-              {exporting ? 'در حال دریافت داده‌ها...' : 'خروجی اکسل'}
+              {exporting ? text('در حال دریافت داده‌ها...', 'Exporting data...') : text('خروجی اکسل', 'Export to Excel')}
             </button>
           </div>
         </div>
 
         <div className="flex flex-col gap-3 rounded-xl border border-(--theme-border) bg-(--theme-surface-muted) p-4 text-sm leading-7 text-(--theme-text-muted) md:flex-row md:items-center md:justify-between">
           <p>
-            قالب از همین صفحه دریافت شود. ستون <code dir="ltr" className="rounded bg-(--theme-surface) px-1.5 py-0.5">id</code> را برای ایجاد رکورد جدید خالی بگذارید؛ با شناسه موجود، رکورد به‌روزرسانی می‌شود.
-            مقادیر آرایه‌ای و ساختاری باید به صورت JSON باشند. فایل‌های xlsx، xls و csv تا ۱۰ مگابایت و حداکثر ۵۰۰ ردیف پشتیبانی می‌شوند.
+            {isEnglish
+              ? <>Download the template here. Leave the <code dir="ltr" className="rounded bg-(--theme-surface) px-1.5 py-0.5">id</code> column empty to create a record; an existing ID updates that record. Array and structured values must be valid JSON. xlsx, xls, and csv files up to 10 MB and 500 rows are supported.</>
+              : <>قالب از همین صفحه دریافت شود. ستون <code dir="ltr" className="rounded bg-(--theme-surface) px-1.5 py-0.5">id</code> را برای ایجاد رکورد جدید خالی بگذارید؛ با شناسه موجود، رکورد به‌روزرسانی می‌شود. مقادیر آرایه‌ای و ساختاری باید به صورت JSON باشند. فایل‌های xlsx، xls و csv تا ۱۰ مگابایت و حداکثر ۵۰۰ ردیف پشتیبانی می‌شوند.</>}
           </p>
           <label className="inline-flex min-h-11 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-xl border border-(--theme-border) bg-(--theme-surface) px-4 py-2 font-semibold text-(--theme-text) transition hover:border-(--theme-primary)/40 focus-within:outline-none focus-within:ring-2 focus-within:ring-(--theme-primary) focus-within:ring-offset-2">
             <Upload className="h-4 w-4" />
-            {previewing ? 'در حال بررسی فایل...' : 'انتخاب فایل اکسل'}
+            {previewing ? text('در حال بررسی فایل...', 'Validating file...') : text('انتخاب فایل اکسل', 'Choose Excel file')}
             <input
               ref={fileInput}
               type="file"
@@ -595,9 +610,9 @@ export const DataTransferAdminPage: React.FC = () => {
           </label>
         </div>
 
-        {loadingFields && <p className="text-sm text-(--theme-text-muted)">در حال دریافت ساختار فیلدها...</p>}
+        {loadingFields && <p className="text-sm text-(--theme-text-muted)">{text('در حال دریافت ساختار فیلدها...', 'Loading field structure...')}</p>}
         {selectedDataset && fields.length > 0 && !loadingFields && (
-          <div className="flex flex-wrap gap-2" aria-label="ستون‌های قالب">
+          <div className="flex flex-wrap gap-2" aria-label={text('ستون‌های قالب', 'Template columns')}>
             {fields.map((field) => (
               <span key={field.name} className="rounded-lg border border-(--theme-border) bg-(--theme-surface) px-2.5 py-1 text-xs text-(--theme-text-muted)" title={field.label_fa}>
                 {field.name}{field.required ? ' *' : ''}
@@ -611,7 +626,7 @@ export const DataTransferAdminPage: React.FC = () => {
         <section className="space-y-4 rounded-2xl border border-(--theme-card-border) bg-(--theme-card-surface) p-4 shadow-(--theme-card-shadow) sm:p-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="text-sm font-bold text-(--theme-text)">
-              پیش‌نمایش {selectedDataset?.label}: {rows.length} ردیف
+              {text('پیش‌نمایش', 'Preview')} {selectedDataset ? datasetLabel(selectedDataset) : ''}: {rows.length} {text('ردیف', 'rows')}
             </div>
             <button
               type="button"
@@ -619,17 +634,19 @@ export const DataTransferAdminPage: React.FC = () => {
               disabled={importing || readyRows === 0}
               className="min-h-10 rounded-lg bg-(--theme-btn-bg) px-4 py-2 text-xs font-semibold text-(--theme-btn-text) hover:bg-(--theme-btn-hover) disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {importing ? `در حال ورود ${importProgress} از ${rows.length}...` : `ثبت ${readyRows} ردیف معتبر`}
+              {importing
+                ? (isEnglish ? `Importing ${importProgress} of ${rows.length}...` : `در حال ورود ${importProgress} از ${rows.length}...`)
+                : (isEnglish ? `Import ${readyRows} valid rows` : `ثبت ${readyRows} ردیف معتبر`)}
             </button>
           </div>
           <div className="overflow-x-auto rounded-xl border border-(--theme-border)">
             <table className="w-full min-w-[680px] text-right text-sm">
               <thead className="bg-(--theme-surface-muted) text-xs text-(--theme-text-muted)">
                 <tr>
-                  <th className="px-3 py-3">ردیف</th>
-                  <th className="px-3 py-3">شناسه</th>
-                  <th className="px-3 py-3">رکورد</th>
-                  <th className="px-3 py-3">وضعیت</th>
+                  <th className="px-3 py-3">{text('ردیف', 'Row')}</th>
+                  <th className="px-3 py-3">{text('شناسه', 'ID')}</th>
+                  <th className="px-3 py-3">{text('رکورد', 'Record')}</th>
+                  <th className="px-3 py-3">{text('وضعیت', 'Status')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-(--theme-border)">
@@ -639,10 +656,12 @@ export const DataTransferAdminPage: React.FC = () => {
                   return (
                     <tr key={row.line} className="align-top">
                       <td className="whitespace-nowrap px-3 py-3 tabular-nums">{row.line}</td>
-                      <td className="px-3 py-3">{row.id ?? 'جدید'}</td>
+                      <td className="px-3 py-3">{row.id ?? text('جدید', 'New')}</td>
                       <td className="max-w-[260px] truncate px-3 py-3" title={row.title}>{row.title}</td>
                       <td className={`min-w-[280px] px-3 py-3 ${success ? 'text-emerald-700 dark:text-emerald-400' : messages.length ? 'text-red-600' : 'text-(--theme-text-muted)'}`}>
-                        {success ? 'با موفقیت ثبت شد' : messages.join(' · ') || (row.id ? 'آماده به‌روزرسانی' : 'آماده ایجاد')}
+                        {success
+                          ? text('با موفقیت ثبت شد', 'Saved successfully')
+                          : messages.join(' · ') || (row.id ? text('آماده به‌روزرسانی', 'Ready to update') : text('آماده ایجاد', 'Ready to create'))}
                       </td>
                     </tr>
                   );

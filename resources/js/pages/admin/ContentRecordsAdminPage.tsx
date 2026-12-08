@@ -53,7 +53,9 @@ interface ContentResource {
   label_fa: string;
   label_en: string;
   description_fa: string;
+  description_en?: string;
   usage_fa: string;
+  usage_en?: string;
   public_path: string | null;
   related_admin_path: string | null;
   count: number;
@@ -99,9 +101,11 @@ const normalizeDateInput = (value: unknown, type: FieldType): string => {
   return value;
 };
 
-const printableValue = (value: unknown): string => {
+const printableValue = (value: unknown, isEnglish = false): string => {
   if (value === null || value === undefined || value === '') return '—';
-  if (typeof value === 'boolean') return value ? 'فعال' : 'غیرفعال';
+  if (typeof value === 'boolean') return value
+    ? isEnglish ? 'Active' : 'فعال'
+    : isEnglish ? 'Inactive' : 'غیرفعال';
   if (Array.isArray(value) || typeof value === 'object') return JSON.stringify(value);
   return String(value);
 };
@@ -178,7 +182,9 @@ interface ContentRecordsAdminPageProps {
   lockedResource?: boolean;
   embedded?: boolean;
   pageTitle?: string;
+  pageTitleEn?: string;
   pageDescription?: string;
+  pageDescriptionEn?: string;
   pageIcon?: LucideIcon;
 }
 
@@ -187,11 +193,14 @@ export const ContentRecordsAdminPage: React.FC<ContentRecordsAdminPageProps> = (
   lockedResource = false,
   embedded = false,
   pageTitle = 'مدیریت داده‌های محتوا',
+  pageTitleEn = 'Content records management',
   pageDescription = 'بخش موردنظر را انتخاب کنید، اطلاعات همان بخش را جست‌وجو و مرتب کنید و فقط در صورت نیاز فرم افزودن یا ویرایش را باز کنید.',
+  pageDescriptionEn = 'Choose a section, search and sort its records, and open the add or edit form only when needed.',
   pageIcon = Database,
 }) => {
   const { addToast, fetchBootstrap, language } = useAppStore();
   const isEnglish = language === 'en';
+  const text = (persian: string, english: string) => isEnglish ? english : persian;
   const [searchParams] = useSearchParams();
   const requestedResource = initialResource ?? searchParams.get('resource');
   const contentResourcesEndpoint = requestedResource
@@ -234,26 +243,26 @@ export const ContentRecordsAdminPage: React.FC<ContentRecordsAdminPageProps> = (
           try {
             JSON.parse(value);
           } catch {
-            context.addIssue({ code: 'custom', message: 'ساختار JSON معتبر نیست.' });
+            context.addIssue({ code: 'custom', message: text('ساختار JSON معتبر نیست.', 'Enter valid JSON.') });
           }
         });
       } else if (field.type === 'number') {
         shape[field.name] = z.union([z.number(), z.string()]).refine(
           (value) => (value === '' && !field.required) || Number.isFinite(Number(value)),
-          'یک عدد معتبر وارد کنید.',
+          text('یک عدد معتبر وارد کنید.', 'Enter a valid number.'),
         );
       } else if (field.type === 'select') {
         shape[field.name] = field.required
-          ? z.string().min(1, 'یک گزینه انتخاب کنید.')
+          ? z.string().min(1, text('یک گزینه انتخاب کنید.', 'Select an option.'))
           : z.string();
       } else {
         shape[field.name] = field.required
-          ? z.string().trim().min(1, 'تکمیل این فیلد الزامی است.')
+          ? z.string().trim().min(1, text('تکمیل این فیلد الزامی است.', 'This field is required.'))
           : z.string();
       }
     }
     return z.object(shape);
-  }, [fields]);
+  }, [fields, isEnglish]);
 
   const {
     register,
@@ -277,7 +286,7 @@ export const ContentRecordsAdminPage: React.FC<ContentRecordsAdminPageProps> = (
         setResource(data.some((item) => item.key === preferred) ? preferred : data[0]?.key ?? '');
       })
       .catch((error: unknown) => {
-        if (active) addToast('error', error instanceof Error ? error.message : 'دریافت بخش‌های محتوا ناموفق بود.');
+        if (active) addToast('error', error instanceof Error ? error.message : text('دریافت بخش‌های محتوا ناموفق بود.', 'Failed to load content sections.'));
       })
       .finally(() => {
         if (active) setLoadingResources(false);
@@ -315,7 +324,7 @@ export const ContentRecordsAdminPage: React.FC<ContentRecordsAdminPageProps> = (
       .catch((error: unknown) => {
         if (active) {
           setFields([]);
-          addToast('error', error instanceof Error ? error.message : 'دریافت ساختار فیلدها ناموفق بود.');
+          addToast('error', error instanceof Error ? error.message : text('دریافت ساختار فیلدها ناموفق بود.', 'Failed to load field definitions.'));
         }
       })
       .finally(() => {
@@ -367,7 +376,7 @@ export const ContentRecordsAdminPage: React.FC<ContentRecordsAdminPageProps> = (
         if (active) {
           setRecords([]);
           setTotal(0);
-          addToast('error', error instanceof Error ? error.message : 'دریافت اطلاعات ناموفق بود.');
+          addToast('error', error instanceof Error ? error.message : text('دریافت اطلاعات ناموفق بود.', 'Failed to load records.'));
         }
       })
       .finally(() => {
@@ -397,7 +406,17 @@ export const ContentRecordsAdminPage: React.FC<ContentRecordsAdminPageProps> = (
   const tableFields = fields;
   const formTabs = CONTENT_FORM_TABS.filter((tab) =>
     fields.some((field) => getContentFormTab(field) === tab.id),
-  );
+  ).map((tab) => ({
+    ...tab,
+    label: isEnglish
+      ? {
+          details: 'Basic information',
+          content: 'Text and content',
+          media: 'Media and files',
+          settings: 'Settings',
+        }[tab.id]
+      : tab.label,
+  }));
   if (formTabs.length === 0) formTabs.push(CONTENT_FORM_TABS[0]);
 
   const openCreate = () => {
@@ -445,7 +464,7 @@ export const ContentRecordsAdminPage: React.FC<ContentRecordsAdminPageProps> = (
     } catch (error) {
       if (requestId === detailRequest.current) {
         closeForm();
-        addToast('error', error instanceof Error ? error.message : 'دریافت جزئیات رکورد ناموفق بود.');
+        addToast('error', error instanceof Error ? error.message : text('دریافت جزئیات رکورد ناموفق بود.', 'Failed to load record details.'));
       }
     } finally {
       if (requestId === detailRequest.current) {
@@ -479,8 +498,8 @@ export const ContentRecordsAdminPage: React.FC<ContentRecordsAdminPageProps> = (
       await fetchBootstrap();
     } catch (error) {
       addToast('error', error instanceof Error
-        ? `رکورد ذخیره شد، اما تازه‌سازی محتوای سایت ناموفق بود: ${error.message}`
-        : 'رکورد ذخیره شد، اما تازه‌سازی محتوای سایت ناموفق بود.');
+        ? text(`رکورد ذخیره شد، اما تازه‌سازی محتوای سایت ناموفق بود: ${error.message}`, `Record saved, but refreshing the site content failed: ${error.message}`)
+        : text('رکورد ذخیره شد، اما تازه‌سازی محتوای سایت ناموفق بود.', 'Record saved, but refreshing the site content failed.'));
     }
   };
 
@@ -532,11 +551,13 @@ export const ContentRecordsAdminPage: React.FC<ContentRecordsAdminPageProps> = (
       setRefreshVersion((version) => version + 1);
       apiRequest<{ data: ContentResource[] }>(contentResourcesEndpoint)
         .then(({ data }) => setResources(data))
-        .catch((error: unknown) => addToast('error', error instanceof Error ? error.message : 'به‌روزرسانی شمارندهٔ بخش‌ها ناموفق بود.'));
-      addToast('success', formMode === 'edit' ? 'تغییرات رکورد ذخیره شد.' : 'رکورد جدید ثبت شد.');
+        .catch((error: unknown) => addToast('error', error instanceof Error ? error.message : text('به‌روزرسانی شمارندهٔ بخش‌ها ناموفق بود.', 'Failed to refresh section counts.')));
+      addToast('success', formMode === 'edit'
+        ? text('تغییرات رکورد ذخیره شد.', 'Record changes saved.')
+        : text('رکورد جدید ثبت شد.', 'New record created.'));
       await refreshPublicContent();
     } catch (error) {
-      addToast('error', error instanceof Error ? error.message : 'ذخیرهٔ اطلاعات ناموفق بود.');
+      addToast('error', error instanceof Error ? error.message : text('ذخیرهٔ اطلاعات ناموفق بود.', 'Failed to save the record.'));
     }
   };
 
@@ -549,11 +570,11 @@ export const ContentRecordsAdminPage: React.FC<ContentRecordsAdminPageProps> = (
       setRefreshVersion((version) => version + 1);
       apiRequest<{ data: ContentResource[] }>(contentResourcesEndpoint)
         .then(({ data }) => setResources(data))
-        .catch((error: unknown) => addToast('error', error instanceof Error ? error.message : 'به‌روزرسانی شمارندهٔ بخش‌ها ناموفق بود.'));
-      addToast('success', 'رکورد حذف شد.');
+        .catch((error: unknown) => addToast('error', error instanceof Error ? error.message : text('به‌روزرسانی شمارندهٔ بخش‌ها ناموفق بود.', 'Failed to refresh section counts.')));
+      addToast('success', text('رکورد حذف شد.', 'Record deleted.'));
       await refreshPublicContent();
     } catch (error) {
-      addToast('error', error instanceof Error ? error.message : 'حذف رکورد ناموفق بود.');
+      addToast('error', error instanceof Error ? error.message : text('حذف رکورد ناموفق بود.', 'Failed to delete the record.'));
     } finally {
       setDeleting(false);
     }
@@ -589,7 +610,7 @@ export const ContentRecordsAdminPage: React.FC<ContentRecordsAdminPageProps> = (
         return <span className="block max-w-[20rem] truncate" title={label}>{label}</span>;
       }
     }
-    return <span className="block max-w-[20rem] truncate" title={printableValue(value)}>{printableValue(value)}</span>;
+    return <span className="block max-w-[20rem] truncate" title={printableValue(value, isEnglish)}>{printableValue(value, isEnglish)}</span>;
   };
 
   const getPublicPath = (record?: ContentRecord): string | null => {
@@ -621,8 +642,8 @@ export const ContentRecordsAdminPage: React.FC<ContentRecordsAdminPageProps> = (
             target="_blank"
             rel="noreferrer"
             className="rounded-lg p-2 text-(--theme-text-muted) transition hover:bg-(--theme-surface-muted) hover:text-(--theme-primary-ink)"
-            aria-label="مشاهدهٔ بخش رکورد در سایت"
-            title="مشاهده در سایت"
+            aria-label={text('مشاهدهٔ بخش رکورد در سایت', 'View record section on the site')}
+            title={text('مشاهده در سایت', 'View on site')}
           >
             <ArrowUpRight className="h-4 w-4" />
           </Link>
@@ -695,13 +716,60 @@ export const ContentRecordsAdminPage: React.FC<ContentRecordsAdminPageProps> = (
 
   return (
     <div className="mx-auto max-w-[1600px] space-y-5">
-      <AdminPageHeader
-        icon={pageIcon}
-        eyebrow="Content workspace"
-        title={pageTitle}
-        description={pageDescription}
-        actionsPlacement={lockedResource ? 'left' : 'default'}
-        actions={(
+      {embedded ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-(--theme-border) px-1 pb-3">
+          <div className="min-w-0">
+            <h2 className="text-base font-bold text-(--theme-text)">
+              {isEnglish ? selectedResource?.label_en || selectedResource?.label_fa : selectedResource?.label_fa}
+            </h2>
+            <p className="mt-1 text-xs text-(--theme-text-muted)">
+              {isEnglish ? selectedResource?.description_en || selectedResource?.description_fa : selectedResource?.description_fa}
+            </p>
+          </div>
+          <div className="flex shrink-0 items-center gap-2">
+            {getPublicPath() && resource !== 'banners' && (
+              <Link
+                to={getPublicPath()!}
+                target="_blank"
+                rel="noreferrer"
+                aria-label={isEnglish ? 'View on site' : 'مشاهده در سایت'}
+                title={isEnglish ? 'View on site' : 'مشاهده در سایت'}
+                className="inline-flex min-h-11 items-center justify-center rounded-xl border border-(--theme-border) bg-(--theme-surface) p-3 text-(--theme-text) transition hover:border-(--theme-primary)/40 hover:bg-(--theme-surface-muted) hover:text-(--theme-primary-ink)"
+              >
+                <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+              </Link>
+            )}
+            {selectedResource?.related_admin_path && (
+              <Link
+                to={selectedResource.related_admin_path}
+                className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-(--theme-border) bg-(--theme-surface) px-3.5 py-2 text-xs font-bold text-(--theme-text) transition hover:border-(--theme-primary)/40 hover:bg-(--theme-surface-muted) hover:text-(--theme-primary-ink)"
+              >
+                {['articles', 'machinery'].includes(selectedResource.key)
+                  ? (isEnglish ? 'Categories' : 'دسته‌بندی')
+                  : (isEnglish ? 'Title & background settings' : 'تنظیمات عنوان و پس‌زمینه')}
+                <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </Link>
+            )}
+            <button
+              type="button"
+              onClick={openCreate}
+              disabled={!resource || loadingSchema || fields.length === 0}
+              aria-label={`${isEnglish ? 'Add' : 'افزودن'} ${isEnglish ? selectedResource?.label_en || selectedResource?.label_fa || 'record' : selectedResource?.label_fa || 'رکورد'}`}
+              title={`${isEnglish ? 'Add' : 'افزودن'} ${isEnglish ? selectedResource?.label_en || selectedResource?.label_fa || 'record' : selectedResource?.label_fa || 'رکورد'}`}
+              className="inline-flex h-11 min-h-11 w-11 items-center justify-center rounded-xl bg-(--theme-btn-bg) p-0 text-(--theme-btn-text) shadow-sm transition hover:bg-(--theme-btn-hover) disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <Plus className="h-5 w-5" aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+      ) : (
+        <AdminPageHeader
+          icon={pageIcon}
+          eyebrow="Content workspace"
+          title={isEnglish ? pageTitleEn : pageTitle}
+          description={isEnglish ? pageDescriptionEn : pageDescription}
+          actionsPlacement={lockedResource ? 'left' : 'default'}
+          actions={(
           <div className={`flex w-full items-end gap-3 lg:w-auto ${lockedResource ? '' : 'lg:min-w-104'}`}>
             {!lockedResource ? (
               <SearchableSelect
@@ -770,8 +838,9 @@ export const ContentRecordsAdminPage: React.FC<ContentRecordsAdminPageProps> = (
               </button>
             </div>
           </div>
-        )}
-      />
+          )}
+        />
+      )}
 
       {loadingResources ? (
         <div className="rounded-2xl border border-(--theme-card-border) bg-(--theme-card-surface) p-12 text-center shadow-(--theme-card-shadow)">
@@ -835,7 +904,9 @@ export const ContentRecordsAdminPage: React.FC<ContentRecordsAdminPageProps> = (
             )}
             mobileRenderer={(record, visibleColumnKeys) => {
               const visibleFieldNames = new Set(visibleColumnKeys);
-              const recordTitle = primaryField ? printableValue(record[primaryField.name]) : `رکورد ${record.id}`;
+              const recordTitle = primaryField
+                ? printableValue(record[primaryField.name], isEnglish)
+                : `${isEnglish ? 'Record' : 'رکورد'} ${record.id}`;
               const imageLabel = featuredImageField
                 ? (isEnglish ? featuredImageField.label_en || featuredImageField.label_fa : featuredImageField.label_fa)
                 : '';
@@ -898,12 +969,14 @@ export const ContentRecordsAdminPage: React.FC<ContentRecordsAdminPageProps> = (
         <>
           {isDuplicating && (
             <p className="text-xs text-(--theme-text-muted)">
-              در حالت ساخت مشابه، شناسه‌های یکتای خالی‌شده را وارد کنید.
+              {text('در حالت ساخت مشابه، شناسه‌های یکتای خالی‌شده را وارد کنید.', 'When duplicating, enter values for any unique fields that were cleared.')}
             </p>
           )}
 
           {fields.length === 0 ? (
-            <div className="py-10 text-center text-sm text-slate-500">ساختار فیلدهای این بخش در دسترس نیست.</div>
+            <div className="py-10 text-center text-sm text-slate-500">
+              {text('ساختار فیلدهای این بخش در دسترس نیست.', 'The field definition for this section is unavailable.')}
+            </div>
           ) : (
             <div className="grid gap-4 sm:grid-cols-2">
               {fields.map((field) => {
@@ -970,7 +1043,7 @@ export const ContentRecordsAdminPage: React.FC<ContentRecordsAdminPageProps> = (
                                 const date = String(watch(field.name) ?? '').split('T')[0] || '';
                                 setValue(field.name, `${date}T${event.target.value}`, { shouldDirty: true, shouldValidate: true });
                               }}
-                              aria-label="زمان انتشار"
+                              aria-label={text('زمان انتشار', 'Publication time')}
                               className="h-11 w-full rounded-xl border border-(--theme-input-border) bg-(--theme-input-bg) px-3 text-sm text-(--theme-input-text)"
                             />
                           )}
@@ -990,7 +1063,7 @@ export const ContentRecordsAdminPage: React.FC<ContentRecordsAdminPageProps> = (
                             type="color"
                             value={colorInputValue}
                             onChange={(event) => setValue(field.name, event.target.value, { shouldDirty: true, shouldValidate: true })}
-                            aria-label="انتخاب رنگ"
+                            aria-label={text('انتخاب رنگ', 'Select color')}
                             className="h-8 w-10 cursor-pointer rounded border-0 bg-transparent p-0"
                           />
                           <input

@@ -5,6 +5,7 @@ import type { LandingHeaderSettings, ThemePalette } from '../../../types/index.t
 import { ensureContrastAgainst } from '../../../utils/themeContrast.ts';
 import { WaveHeroEffect } from '../../effects/WaveHeroEffect.tsx';
 import { CollapsibleThemeCard } from './CollapsibleThemeCard.tsx';
+import { useAppStore } from '../../../store/useAppStore.ts';
 
 interface LandingHeaderSettingsEditorProps {
   settings: LandingHeaderSettings;
@@ -19,6 +20,8 @@ export const LandingHeaderSettingsEditor: React.FC<LandingHeaderSettingsEditorPr
   onChange,
   onPaletteChange,
 }) => {
+  const isEnglish = useAppStore((state) => state.language === 'en');
+  const text = (fa: string, en: string) => isEnglish ? en : fa;
   const isCustomColor = settings.color_source === 'custom';
   const infoBarBackground = isCustomColor ? settings.info_bar_background_color : 'var(--landing-header-bg)';
   const menuBarBackground = isCustomColor ? settings.menu_bar_background_color : 'var(--landing-header-bg)';
@@ -38,19 +41,19 @@ export const LandingHeaderSettingsEditor: React.FC<LandingHeaderSettingsEditorPr
 
   return (
     <CollapsibleThemeCard
-      title="تنظیمات هدر صفحهٔ اصلی"
-      description="ظاهر نوار اطلاعات و منوی بالای لندینگ مستقل از رنگ‌های پنل و صفحات داخلی تنظیم می‌شود."
+      title={text('تنظیمات هدر صفحهٔ اصلی', 'Home page header settings')}
+      description={text('ظاهر نوار اطلاعات و منوی بالای لندینگ مستقل از رنگ‌های پنل و صفحات داخلی تنظیم می‌شود.', 'The landing page information and menu bars are styled independently from the admin panel and internal pages.')}
       className="space-y-5"
     >
       <fieldset className="space-y-3">
-        <legend className="text-xs font-semibold text-(--theme-text)">منبع رنگ نوارها</legend>
+        <legend className="text-xs font-semibold text-(--theme-text)">{text('منبع رنگ نوارها', 'Bar color source')}</legend>
         <p className="text-xs leading-5 text-(--theme-text-muted)">
-          در حالت همگام، هر دو نوار از رنگ‌های هدر پالت لندینگ و حالت روشن/تیرهٔ تم استفاده می‌کنند. حالت دستی فقط همین دو نوار را تغییر می‌دهد و پالت تم را دست‌نخورده نگه می‌دارد. برای خوانایی، کنتراست رنگ نوشته در صورت نیاز خودکار اصلاح می‌شود.
+          {text('در حالت همگام، هر دو نوار از رنگ‌های هدر پالت لندینگ و حالت روشن/تیرهٔ تم استفاده می‌کنند. حالت دستی فقط همین دو نوار را تغییر می‌دهد و پالت تم را دست‌نخورده نگه می‌دارد. برای خوانایی، کنتراست رنگ نوشته در صورت نیاز خودکار اصلاح می‌شود.', 'In synced mode, both bars use the landing palette header colors and the theme light/dark mode. Custom mode changes only these bars and leaves the theme palette unchanged. Text contrast is adjusted automatically when needed for readability.')}
         </p>
         <div className="grid grid-cols-2 gap-2">
           {([
-            { value: 'theme', label: 'همگام با تم' },
-            { value: 'custom', label: 'دستی' },
+            { value: 'theme', label: text('همگام با تم', 'Synced with theme') },
+            { value: 'custom', label: text('دستی', 'Custom') },
           ] as const).map(({ value, label }) => (
             <button
               key={value}
@@ -72,22 +75,22 @@ export const LandingHeaderSettingsEditor: React.FC<LandingHeaderSettingsEditorPr
         {isCustomColor ? (
           <>
             <ColorPicker
-              label="پس‌زمینه نوار اطلاعات"
+              label={text('پس‌زمینه نوار اطلاعات', 'Info bar background')}
               value={settings.info_bar_background_color}
               onChange={(info_bar_background_color) => update({ info_bar_background_color })}
             />
             <ColorPicker
-              label="نوشته نوار اطلاعات"
+              label={text('نوشته نوار اطلاعات', 'Info bar text')}
               value={settings.info_bar_text_color}
               onChange={(info_bar_text_color) => update({ info_bar_text_color })}
             />
             <ColorPicker
-              label="پس‌زمینه نوار منو"
+              label={text('پس‌زمینه نوار منو', 'Menu bar background')}
               value={settings.menu_bar_background_color}
               onChange={(menu_bar_background_color) => update({ menu_bar_background_color })}
             />
             <ColorPicker
-              label="نوشته نوار منو"
+              label={text('نوشته نوار منو', 'Menu bar text')}
               value={settings.menu_bar_text_color}
               onChange={(menu_bar_text_color) => update({ menu_bar_text_color })}
             />
@@ -95,19 +98,19 @@ export const LandingHeaderSettingsEditor: React.FC<LandingHeaderSettingsEditorPr
         ) : (
           <>
             <ColorPicker
-              label="پس‌زمینه هدر پالت لندینگ"
+              label={text('پس‌زمینه هدر پالت لندینگ', 'Landing palette header background')}
               value={palette.headerBg}
               onChange={(headerBg) => onPaletteChange({ ...palette, headerBg })}
             />
             <ColorPicker
-              label="نوشته هدر پالت لندینگ"
+              label={text('نوشته هدر پالت لندینگ', 'Landing palette header text')}
               value={palette.headerText}
               onChange={(headerText) => onPaletteChange({ ...palette, headerText })}
             />
           </>
         )}
         <ColorPicker
-          label="رنگ حاشیه"
+          label={text('رنگ حاشیه', 'Border color')}
           value={settings.border_color}
           onChange={(border_color) => update({ border_color })}
         />
@@ -115,11 +118,11 @@ export const LandingHeaderSettingsEditor: React.FC<LandingHeaderSettingsEditorPr
 
       <div className="grid gap-5 lg:grid-cols-2">
         <fieldset>
-          <legend className="mb-2 text-xs font-semibold text-(--theme-text)">حالت نمایش</legend>
+          <legend className="mb-2 text-xs font-semibold text-(--theme-text)">{text('حالت نمایش', 'Display mode')}</legend>
           <div className="grid grid-cols-2 gap-2">
             {([
-              { value: 'glass', label: 'شیشه‌ای', Icon: GlassWater },
-              { value: 'solid', label: 'یکپارچه', Icon: Square },
+              { value: 'glass', label: text('شیشه‌ای', 'Glass'), Icon: GlassWater },
+              { value: 'solid', label: text('یکپارچه', 'Solid'), Icon: Square },
             ] as const).map(({ value, label, Icon }) => (
               <button
                 key={value}
@@ -140,7 +143,7 @@ export const LandingHeaderSettingsEditor: React.FC<LandingHeaderSettingsEditorPr
 
         <label className="text-xs font-semibold text-(--theme-text)">
           <span className="mb-2 flex items-center justify-between">
-            <span>گردی گوشه‌های هدر</span>
+            <span>{text('گردی گوشه‌های هدر', 'Header corner radius')}</span>
             <span className="font-mono text-(--theme-text-muted)" dir="ltr">{settings.radius}px</span>
           </span>
           <input
@@ -151,14 +154,14 @@ export const LandingHeaderSettingsEditor: React.FC<LandingHeaderSettingsEditorPr
             value={settings.radius}
             onChange={(event) => update({ radius: Number(event.target.value) })}
             className="w-full accent-(--theme-primary)"
-            aria-label="گردی گوشه‌های هدر"
+            aria-label={text('گردی گوشه‌های هدر', 'Header corner radius')}
           />
         </label>
 
         {settings.mode === 'glass' && (
           <label className="text-xs font-semibold text-(--theme-text) lg:col-span-2">
             <span className="mb-2 flex items-center justify-between">
-              <span>شدت محوشدگی شیشه</span>
+              <span>{text('شدت محوشدگی شیشه', 'Glass blur strength')}</span>
               <span className="font-mono text-(--theme-text-muted)" dir="ltr">{settings.blur}px</span>
             </span>
             <input
@@ -169,19 +172,19 @@ export const LandingHeaderSettingsEditor: React.FC<LandingHeaderSettingsEditorPr
               value={settings.blur}
               onChange={(event) => update({ blur: Number(event.target.value) })}
               className="w-full accent-(--theme-primary)"
-              aria-label="شدت محوشدگی هدر"
+              aria-label={text('شدت محوشدگی هدر', 'Header blur strength')}
             />
           </label>
         )}
       </div>
 
       <div className="space-y-3">
-        <h4 className="text-xs font-bold text-(--theme-text)">رنگ موج زیر اسلایدر صفحهٔ اصلی</h4>
+        <h4 className="text-xs font-bold text-(--theme-text)">{text('رنگ موج زیر اسلایدر صفحهٔ اصلی', 'Home page slider wave colors')}</h4>
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           {([
-            { index: 0, label: 'رنگ موج اول' },
-            { index: 1, label: 'رنگ موج دوم' },
-            { index: 2, label: 'رنگ موج سوم' },
+            { index: 0, label: text('رنگ موج اول', 'Wave color 1') },
+            { index: 1, label: text('رنگ موج دوم', 'Wave color 2') },
+            { index: 2, label: text('رنگ موج سوم', 'Wave color 3') },
           ] as const).map(({ index, label }) => (
             <ColorPicker
               key={index}
@@ -195,7 +198,7 @@ export const LandingHeaderSettingsEditor: React.FC<LandingHeaderSettingsEditorPr
             />
           ))}
           <ColorPicker
-            label="رنگ موج پایه"
+            label={text('رنگ موج پایه', 'Base wave color')}
             value={settings.wave_bottom_color}
             onChange={(wave_bottom_color) => update({ wave_bottom_color })}
           />
@@ -208,7 +211,7 @@ export const LandingHeaderSettingsEditor: React.FC<LandingHeaderSettingsEditorPr
           backgroundImage: `linear-gradient(120deg, ${palette.primary} 0%, ${palette.secondary} 54%, ${palette.accent} 100%)`,
         }}
       >
-        <div className="space-y-2" aria-label="پیش‌نمایش هدر صفحه اصلی">
+        <div className="space-y-2" aria-label={text('پیش‌نمایش هدر صفحه اصلی', 'Home page header preview')}>
           <div
             className="flex min-h-9 items-center justify-between gap-4 border px-4 py-2 text-[10px] font-semibold"
             style={{
@@ -218,7 +221,7 @@ export const LandingHeaderSettingsEditor: React.FC<LandingHeaderSettingsEditorPr
               borderRadius: `${settings.radius}px ${settings.radius}px 0 0`,
             }}
           >
-            <span>نوار اطلاعات و راه‌های ارتباطی</span>
+            <span>{text('نوار اطلاعات و راه‌های ارتباطی', 'Information and contact bar')}</span>
             <span>۰۲۱-۱۲۳۴۵۶۷۸</span>
           </div>
           <div
@@ -232,24 +235,24 @@ export const LandingHeaderSettingsEditor: React.FC<LandingHeaderSettingsEditorPr
               WebkitBackdropFilter: settings.mode === 'glass' ? `blur(${settings.blur}px)` : 'none',
             }}
           >
-            <span className="truncate text-xs font-extrabold">پارس پولاد آقایی</span>
+            <span className="truncate text-xs font-extrabold">{isEnglish ? 'Pars Poolad Aghaee' : 'پارس پولاد آقایی'}</span>
             <span className="hidden items-center gap-4 text-[10px] font-semibold sm:flex">
-              <span>خانه</span>
-              <span>پروژه‌ها</span>
-              <span>خدمات</span>
+              <span>{text('خانه', 'Home')}</span>
+              <span>{text('پروژه‌ها', 'Projects')}</span>
+              <span>{text('خدمات', 'Services')}</span>
             </span>
             <span
               className="shrink-0 rounded-lg px-3 py-2 text-[10px] font-bold"
               style={{ backgroundColor: palette.buttonBg, color: palette.buttonText }}
             >
-              درخواست همکاری
+              {text('درخواست همکاری', 'Work with us')}
             </span>
           </div>
         </div>
       </div>
       <div
         className="relative h-24 overflow-hidden rounded-xl border border-(--theme-border) bg-slate-950"
-        aria-label="پیش‌نمایش موج زیر اسلایدر صفحه اصلی"
+        aria-label={text('پیش‌نمایش موج زیر اسلایدر صفحه اصلی', 'Home page slider wave preview')}
       >
         <div className="absolute inset-x-0 bottom-0">
           <WaveHeroEffect

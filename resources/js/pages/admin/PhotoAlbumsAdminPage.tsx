@@ -80,7 +80,9 @@ const createSlug = (value: string): string => value
 const fieldClass = 'w-full rounded-xl border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2.5 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder)';
 
 export const PhotoAlbumsAdminPage: React.FC = () => {
-  const { addToast } = useAppStore();
+  const { addToast, language } = useAppStore();
+  const isEnglish = language === 'en';
+  const text = (persian: string, english: string) => isEnglish ? english : persian;
   const [albums, setAlbums] = useState<PhotoAlbum[]>([]);
   const [albumPage, setAlbumPage] = useState(1);
   const [albumLastPage, setAlbumLastPage] = useState(1);
@@ -113,7 +115,7 @@ export const PhotoAlbumsAdminPage: React.FC = () => {
       setAlbums(response.data);
       setAlbumLastPage(response.meta.last_page);
     } catch (error) {
-      addToast('error', error instanceof Error ? error.message : 'بارگذاری آلبوم‌ها ناموفق بود.');
+      addToast('error', error instanceof Error ? error.message : text('بارگذاری آلبوم‌ها ناموفق بود.', 'Failed to load albums.'));
     } finally {
       setAlbumsLoading(false);
     }
@@ -138,7 +140,7 @@ export const PhotoAlbumsAdminPage: React.FC = () => {
       })
       .catch((error: unknown) => {
         if (sequence === requestSequence.current) {
-          addToast('error', error instanceof Error ? error.message : 'بارگذاری تصاویر کتابخانه ناموفق بود.');
+          addToast('error', error instanceof Error ? error.message : text('بارگذاری تصاویر کتابخانه ناموفق بود.', 'Failed to load library images.'));
         }
       })
       .finally(() => {
@@ -189,7 +191,7 @@ export const PhotoAlbumsAdminPage: React.FC = () => {
       setSlugEdited(true);
       setFormOpen(true);
     } catch (error) {
-      addToast('error', error instanceof Error ? error.message : 'دریافت اطلاعات آلبوم ناموفق بود.');
+      addToast('error', error instanceof Error ? error.message : text('دریافت اطلاعات آلبوم ناموفق بود.', 'Failed to load album details.'));
     } finally {
       setLoadingAlbum(false);
     }
@@ -220,7 +222,7 @@ export const PhotoAlbumsAdminPage: React.FC = () => {
         return next;
       }
       if (current.length >= 60) {
-        addToast('info', 'هر آلبوم حداکثر می‌تواند ۶۰ تصویر داشته باشد.');
+        addToast('info', text('هر آلبوم حداکثر می‌تواند ۶۰ تصویر داشته باشد.', 'An album can contain up to 60 images.'));
         return current;
       }
       const next = [...current, toAlbumMedia(media)];
@@ -256,7 +258,7 @@ export const PhotoAlbumsAdminPage: React.FC = () => {
       || form.description_fa.length > 2000
       || form.description_en.length > 2000
     ) {
-      addToast('error', 'عنوان‌ها، آدرس کوتاه یا توضیحات آلبوم معتبر نیستند.');
+      addToast('error', text('عنوان‌ها، آدرس کوتاه یا توضیحات آلبوم معتبر نیستند.', 'Album titles, slug, or descriptions are invalid.'));
       return;
     }
     if (
@@ -275,11 +277,11 @@ export const PhotoAlbumsAdminPage: React.FC = () => {
       || !Number.isInteger(settings.sideBlur) || settings.sideBlur < 0 || settings.sideBlur > 10
       || settings.curve < 0 || settings.curve > 100 || !matchesStep(settings.curve, 0, 5)
     ) {
-      addToast('error', 'مقادیر ترتیب و تنظیمات نمایش آلبوم باید در بازهٔ مجاز باشند.');
+      addToast('error', text('مقادیر ترتیب و تنظیمات نمایش آلبوم باید در بازهٔ مجاز باشند.', 'Album order and display settings must be within the allowed ranges.'));
       return;
     }
     if (!selectedMedia.length) {
-      addToast('error', 'حداقل یک تصویر از کتابخانه برای آلبوم انتخاب کنید.');
+      addToast('error', text('حداقل یک تصویر از کتابخانه برای آلبوم انتخاب کنید.', 'Select at least one library image for the album.'));
       return;
     }
 
@@ -296,9 +298,9 @@ export const PhotoAlbumsAdminPage: React.FC = () => {
       });
       setFormOpen(false);
       await loadAlbums();
-      addToast('success', editingId ? 'تنظیمات آلبوم ذخیره شد.' : 'آلبوم تصاویر ساخته شد.');
+      addToast('success', editingId ? text('تنظیمات آلبوم ذخیره شد.', 'Album settings saved.') : text('آلبوم تصاویر ساخته شد.', 'Photo album created.'));
     } catch (error) {
-      addToast('error', error instanceof Error ? error.message : 'ذخیره آلبوم ناموفق بود.');
+      addToast('error', error instanceof Error ? error.message : text('ذخیره آلبوم ناموفق بود.', 'Failed to save album.'));
     } finally {
       setSaving(false);
     }
@@ -311,9 +313,9 @@ export const PhotoAlbumsAdminPage: React.FC = () => {
       await apiRequest(`/admin/albums/${deleteAlbum.id}`, { method: 'DELETE' });
       setDeleteAlbum(null);
       await loadAlbums();
-      addToast('success', 'آلبوم حذف شد؛ فایل‌های کتابخانه دست‌نخورده باقی ماندند.');
+      addToast('success', text('آلبوم حذف شد؛ فایل‌های کتابخانه دست‌نخورده باقی ماندند.', 'Album deleted; library files were not affected.'));
     } catch (error) {
-      addToast('error', error instanceof Error ? error.message : 'حذف آلبوم ناموفق بود.');
+      addToast('error', error instanceof Error ? error.message : text('حذف آلبوم ناموفق بود.', 'Failed to delete album.'));
     } finally {
       setDeleting(false);
     }
@@ -324,8 +326,8 @@ export const PhotoAlbumsAdminPage: React.FC = () => {
       <AdminPageHeader
         icon={Images}
         eyebrow="Photo gallery"
-        title="مدیریت آلبوم تصاویر"
-        description="آلبوم‌های عمومی را با تصاویر کتابخانه بسازید و چیدمان، تعداد ردیف و ستون و افکت نمایش آن‌ها را تنظیم کنید."
+        title={text('مدیریت آلبوم تصاویر', 'Photo albums')}
+        description={text('آلبوم‌های عمومی را با تصاویر کتابخانه بسازید و چیدمان، تعداد ردیف و ستون و افکت نمایش آن‌ها را تنظیم کنید.', 'Create public albums from library images and configure their layout, dimensions, and effects.')}
         actions={(
           <button
             type="button"
@@ -333,7 +335,7 @@ export const PhotoAlbumsAdminPage: React.FC = () => {
             className="inline-flex items-center gap-2 rounded-xl bg-(--theme-btn-bg) px-4 py-2.5 text-sm font-bold text-(--theme-btn-text) transition hover:bg-(--theme-btn-hover)"
           >
             <Plus className="h-4 w-4" aria-hidden="true" />
-            آلبوم جدید
+            {text('آلبوم جدید', 'New album')}
           </button>
         )}
       />
@@ -341,7 +343,7 @@ export const PhotoAlbumsAdminPage: React.FC = () => {
       {albumsLoading ? (
         <div className="flex items-center justify-center gap-2 rounded-2xl border border-(--theme-card-border) p-12 text-sm text-(--theme-text-muted)">
           <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" />
-          در حال دریافت آلبوم‌ها...
+          {text('در حال دریافت آلبوم‌ها...', 'Loading albums...')}
         </div>
       ) : albums.length ? (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
@@ -350,25 +352,25 @@ export const PhotoAlbumsAdminPage: React.FC = () => {
               <div className="flex gap-4 p-4">
                 <div className="h-24 w-32 shrink-0 overflow-hidden rounded-xl bg-(--theme-surface-muted)">
                   {album.cover_media_id ? (
-                    <MediaThumbnail mediaId={album.cover_media_id} alt={album.title_fa} isVideo={false} originalUrl={album.cover_url || undefined} />
+                    <MediaThumbnail mediaId={album.cover_media_id} alt={isEnglish ? album.title_en || album.title_fa : album.title_fa} isVideo={false} originalUrl={album.cover_url || undefined} />
                   ) : <Images className="m-auto h-8 w-8 text-(--theme-text-muted)" aria-hidden="true" />}
                 </div>
                 <div className="min-w-0 flex-1">
                   <div className="flex items-start justify-between gap-2">
-                    <h2 className="truncate text-sm font-black text-(--theme-text)">{album.title_fa}</h2>
+                    <h2 className="truncate text-sm font-black text-(--theme-text)">{isEnglish ? album.title_en || album.title_fa : album.title_fa}</h2>
                     <span className={`shrink-0 rounded-full px-2 py-1 text-[10px] font-bold ${album.is_active ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300' : 'bg-(--theme-surface-muted) text-(--theme-text-muted)'}`}>
-                      {album.is_active ? 'منتشرشده' : 'پیش‌نویس'}
+                      {album.is_active ? text('منتشرشده', 'Published') : text('پیش‌نویس', 'Draft')}
                     </span>
                   </div>
                   <p className="mt-1 truncate text-xs text-(--theme-text-muted)" dir="ltr">/albums/{album.slug}</p>
                   <p className="mt-2 text-xs text-(--theme-text-muted)">
-                    {(album.media_count ?? album.media.length).toLocaleString('fa-IR')} تصویر · {album.layout}
+                    {(album.media_count ?? album.media.length).toLocaleString(isEnglish ? 'en-US' : 'fa-IR')} {text('تصویر', 'images')} · {album.layout}
                   </p>
                 </div>
               </div>
               <div className="flex items-center justify-between border-t border-(--theme-border) px-4 py-3">
                 <a href={`/albums/${album.slug}`} target="_blank" rel="noreferrer" className="text-xs font-semibold text-(--theme-link) hover:underline">
-                  مشاهدهٔ صفحه
+                  {text('مشاهدهٔ صفحه', 'View page')}
                 </a>
                 <div className="flex gap-2">
                   <button
@@ -378,13 +380,13 @@ export const PhotoAlbumsAdminPage: React.FC = () => {
                     className="inline-flex items-center gap-1 rounded-lg border border-(--theme-border) px-2.5 py-1.5 text-xs font-semibold text-(--theme-text) hover:bg-(--theme-surface-muted) disabled:opacity-50"
                   >
                     {loadingAlbum ? <LoaderCircle className="h-3.5 w-3.5 animate-spin" /> : <Pencil className="h-3.5 w-3.5" />}
-                    ویرایش
+                    {text('ویرایش', 'Edit')}
                   </button>
                   <button
                     type="button"
                     onClick={() => setDeleteAlbum(album)}
                     className="rounded-lg p-1.5 text-red-600 hover:bg-red-500/10 dark:text-red-400"
-                    aria-label={`حذف آلبوم ${album.title_fa}`}
+                    aria-label={`${text('حذف آلبوم', 'Delete album')} ${isEnglish ? album.title_en || album.title_fa : album.title_fa}`}
                   >
                     <Trash2 className="h-4 w-4" aria-hidden="true" />
                   </button>
@@ -396,8 +398,8 @@ export const PhotoAlbumsAdminPage: React.FC = () => {
       ) : (
         <div className="rounded-2xl border border-dashed border-(--theme-border-strong) bg-(--theme-card-surface) p-12 text-center">
           <Images className="mx-auto h-10 w-10 text-(--theme-text-muted)" aria-hidden="true" />
-          <h2 className="mt-3 text-base font-bold text-(--theme-text)">هنوز آلبومی ساخته نشده است</h2>
-          <p className="mt-1 text-sm text-(--theme-text-muted)">برای شروع، تصاویر عمومی کتابخانه را در یک آلبوم مرتب کنید.</p>
+          <h2 className="mt-3 text-base font-bold text-(--theme-text)">{text('هنوز آلبومی ساخته نشده است', 'No albums have been created yet')}</h2>
+          <p className="mt-1 text-sm text-(--theme-text-muted)">{text('برای شروع، تصاویر عمومی کتابخانه را در یک آلبوم مرتب کنید.', 'Start by arranging public library images into an album.')}</p>
         </div>
       )}
       {!albumsLoading && albums.length > 0 && (
@@ -409,25 +411,25 @@ export const PhotoAlbumsAdminPage: React.FC = () => {
         onClose={() => {
           if (!saving) setFormOpen(false);
         }}
-        title={editingId ? 'ویرایش آلبوم تصاویر' : 'ساخت آلبوم تصاویر'}
+        title={editingId ? text('ویرایش آلبوم تصاویر', 'Edit photo album') : text('ساخت آلبوم تصاویر', 'Create photo album')}
         tabs={[
-          { id: 'details', label: 'اطلاعات آلبوم', icon: <FileText className="h-4 w-4" /> },
-          { id: 'images', label: 'انتخاب تصاویر', icon: <Images className="h-4 w-4" /> },
-          { id: 'layout', label: 'چیدمان و نمایش', icon: <LayoutGrid className="h-4 w-4" /> },
+          { id: 'details', label: text('اطلاعات آلبوم', 'Album details'), icon: <FileText className="h-4 w-4" /> },
+          { id: 'images', label: text('انتخاب تصاویر', 'Select images'), icon: <Images className="h-4 w-4" /> },
+          { id: 'layout', label: text('چیدمان و نمایش', 'Layout & display'), icon: <LayoutGrid className="h-4 w-4" /> },
         ]}
         onSubmit={saveAlbum}
-        submitLabel="ذخیره آلبوم"
+        submitLabel={text('ذخیره آلبوم', 'Save album')}
         saving={saving}
         disabled={selectedMedia.length === 0}
       >
         <TabbedFormPanel id="details">
           <section className="grid gap-4 md:grid-cols-2">
             <label className="space-y-1.5 text-xs font-semibold text-(--theme-text)">
-              <span>عنوان فارسی</span>
+              <span>{text('عنوان فارسی', 'Title (Persian)')}</span>
               <input required maxLength={160} value={form.title_fa} onChange={(event) => updateForm('title_fa', event.target.value)} className={fieldClass} />
             </label>
             <label className="space-y-1.5 text-xs font-semibold text-(--theme-text)">
-              <span>عنوان انگلیسی</span>
+              <span>{text('عنوان انگلیسی', 'Title (English)')}</span>
               <input
                 required
                 maxLength={160}
@@ -440,7 +442,7 @@ export const PhotoAlbumsAdminPage: React.FC = () => {
               />
             </label>
             <label className="space-y-1.5 text-xs font-semibold text-(--theme-text)">
-              <span>آدرس کوتاه صفحه</span>
+              <span>{text('آدرس کوتاه صفحه', 'Page slug')}</span>
               <input
                 required
                 pattern="[a-z0-9]+(?:-[a-z0-9]+)*"
@@ -455,15 +457,15 @@ export const PhotoAlbumsAdminPage: React.FC = () => {
               />
             </label>
             <label className="space-y-1.5 text-xs font-semibold text-(--theme-text)">
-              <span>ترتیب نمایش</span>
+              <span>{text('ترتیب نمایش', 'Display order')}</span>
               <input type="number" min={0} max={100000} value={form.sort_order} onChange={(event) => updateForm('sort_order', Number(event.target.value))} className={fieldClass} />
             </label>
             <label className="space-y-1.5 text-xs font-semibold text-(--theme-text) md:col-span-2">
-              <span>توضیحات فارسی</span>
+              <span>{text('توضیحات فارسی', 'Description (Persian)')}</span>
               <textarea rows={2} maxLength={2000} value={form.description_fa} onChange={(event) => updateForm('description_fa', event.target.value)} className={fieldClass} />
             </label>
             <label className="space-y-1.5 text-xs font-semibold text-(--theme-text) md:col-span-2">
-              <span>توضیحات انگلیسی</span>
+              <span>{text('توضیحات انگلیسی', 'Description (English)')}</span>
               <textarea rows={2} maxLength={2000} value={form.description_en} onChange={(event) => updateForm('description_en', event.target.value)} className={fieldClass} />
             </label>
           </section>
@@ -473,10 +475,10 @@ export const PhotoAlbumsAdminPage: React.FC = () => {
           <section className="space-y-3 rounded-2xl border border-(--theme-border) bg-(--theme-surface-muted)/50 p-4">
             <div className="flex flex-wrap items-end justify-between gap-2">
               <div>
-                <h3 className="text-sm font-black text-(--theme-text)">انتخاب تصاویر از کتابخانه</h3>
-                <p className="mt-1 text-xs text-(--theme-text-muted)">فقط تصاویر اصلی و عمومی کتابخانه قابل انتخاب‌اند؛ فایل‌های در دسترس‌نبودنی غیرفعال هستند. حداکثر ۶۰ تصویر.</p>
+                <h3 className="text-sm font-black text-(--theme-text)">{text('انتخاب تصاویر از کتابخانه', 'Select images from the library')}</h3>
+                <p className="mt-1 text-xs text-(--theme-text-muted)">{text('فقط تصاویر اصلی و عمومی کتابخانه قابل انتخاب‌اند؛ فایل‌های در دسترس‌نبودنی غیرفعال هستند. حداکثر ۶۰ تصویر.', 'Only original, public library images can be selected. Unavailable files are disabled. Up to 60 images.')}</p>
               </div>
-              <span className="text-xs font-bold text-(--theme-primary-ink)">{selectedMedia.length} / 60 انتخاب‌شده</span>
+              <span className="text-xs font-bold text-(--theme-primary-ink)">{selectedMedia.length} / 60 {text('انتخاب‌شده', 'selected')}</span>
             </div>
 
             {selectedMedia.length > 0 && (
@@ -490,10 +492,10 @@ export const PhotoAlbumsAdminPage: React.FC = () => {
                 >
                   <span className="min-w-0">
                     <span className="block truncate text-xs font-bold text-(--theme-text)">
-                      مدیریت تصاویر انتخاب‌شده ({selectedMedia.length})
+                      {text('مدیریت تصاویر انتخاب‌شده', 'Manage selected images')} ({selectedMedia.length})
                     </span>
                     <span className="mt-0.5 block truncate text-[11px] text-(--theme-text-muted)">
-                      کاور: {selectedMedia.find((media) => media.id === form.cover_media_id)?.name || 'انتخاب نشده'}
+                      {text('کاور:', 'Cover:')} {selectedMedia.find((media) => media.id === form.cover_media_id)?.name || text('انتخاب نشده', 'None selected')}
                     </span>
                   </span>
                   <ChevronDown
@@ -515,7 +517,7 @@ export const PhotoAlbumsAdminPage: React.FC = () => {
                             name="album-cover"
                             checked={form.cover_media_id === media.id}
                             onChange={() => updateForm('cover_media_id', media.id)}
-                            aria-label={`انتخاب ${media.name} به‌عنوان کاور`}
+                            aria-label={text(`انتخاب ${media.name} به‌عنوان کاور`, `Select ${media.name} as cover`)}
                           />
                           <span className="truncate">
                             {index + 1}. {media.name}
@@ -525,7 +527,7 @@ export const PhotoAlbumsAdminPage: React.FC = () => {
                           type="button"
                           onClick={() => removeSelected(media.id)}
                           className="shrink-0 rounded p-1 text-red-600 hover:bg-red-50 hover:text-red-700 dark:hover:bg-red-950/30"
-                          aria-label={`حذف ${media.name} از آلبوم`}
+                          aria-label={text(`حذف ${media.name} از آلبوم`, `Remove ${media.name} from album`)}
                         >
                           ×
                         </button>
@@ -539,7 +541,7 @@ export const PhotoAlbumsAdminPage: React.FC = () => {
             {mediaLoading ? (
               <div className="flex items-center justify-center gap-2 p-8 text-sm text-(--theme-text-muted)">
                 <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" />
-                در حال دریافت تصاویر...
+                {text('در حال دریافت تصاویر...', 'Loading images...')}
               </div>
             ) : images.length ? (
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-6">
@@ -553,25 +555,25 @@ export const PhotoAlbumsAdminPage: React.FC = () => {
                       disabled={unavailable || (!selected && selectedMedia.length >= 60)}
                       onClick={() => toggleMedia(image)}
                       className={`relative overflow-hidden rounded-xl border text-start transition ${selected ? 'border-(--theme-primary) ring-2 ring-(--theme-primary)/30' : 'border-(--theme-border)'} disabled:cursor-not-allowed disabled:opacity-45`}
-                      title={unavailable ? 'فایل اصلی در فضای ذخیره‌سازی پیدا نشد.' : image.name}
+                      title={unavailable ? text('فایل اصلی در فضای ذخیره‌سازی پیدا نشد.', 'Original file not found in storage.') : image.name}
                     >
                       <div className="aspect-square bg-(--theme-surface-muted)">
                         <MediaThumbnail mediaId={image.id} alt={image.alt_text || image.name} isVideo={false} originalUrl={image.url} />
                       </div>
                       <span className="block truncate px-2 py-1.5 text-[10px] text-(--theme-text-muted)">{image.name}</span>
                       {selected && <span className="absolute end-2 top-2 grid h-6 w-6 place-items-center rounded-full bg-(--theme-primary) text-(--theme-primary-foreground)"><Check className="h-4 w-4" aria-hidden="true" /></span>}
-                      {unavailable && <span className="absolute inset-0 grid place-items-center bg-black/55 px-2 text-center text-[10px] font-bold text-white">فایل اصلی در دسترس نیست</span>}
+                      {unavailable && <span className="absolute inset-0 grid place-items-center bg-black/55 px-2 text-center text-[10px] font-bold text-white">{text('فایل اصلی در دسترس نیست', 'Original file unavailable')}</span>}
                     </button>
                   );
                 })}
               </div>
             ) : (
               <div className="rounded-xl border border-dashed border-(--theme-border-strong) p-8 text-center text-xs text-(--theme-text-muted)">
-                در کتابخانه تصویر عمومی و قابل استفاده‌ای وجود ندارد.
+                {text('در کتابخانه تصویر عمومی و قابل استفاده‌ای وجود ندارد.', 'No public, usable images are available in the library.')}
               </div>
             )}
             <div className="flex items-center justify-between text-[11px] text-(--theme-text-muted)">
-              <span>{mediaTotal.toLocaleString('fa-IR')} تصویر قابل استفاده در کتابخانه</span>
+              <span>{mediaTotal.toLocaleString(isEnglish ? 'en-US' : 'fa-IR')} {text('تصویر قابل استفاده در کتابخانه', 'usable library images')}</span>
               <Pagination page={mediaPage} lastPage={mediaLastPage} onChange={setMediaPage} />
             </div>
           </section>
@@ -580,83 +582,83 @@ export const PhotoAlbumsAdminPage: React.FC = () => {
         <TabbedFormPanel id="layout">
           <section className="grid gap-4 rounded-2xl border border-(--theme-border) p-4 sm:grid-cols-2 lg:grid-cols-4">
             <SearchableSelect
-              label="حالت نمایش"
+              label={text('حالت نمایش', 'Display layout')}
               value={form.layout}
               onChange={(value) => updateForm('layout', value as AlbumForm['layout'])}
               options={[
-                { value: 'grid', label: 'شبکه‌ای' },
-                { value: 'masonry', label: 'نامنظم (Masonry)' },
-                { value: 'mosaic', label: 'موزاییکی' },
-                { value: 'slider', label: 'اسلایدر' },
-                { value: 'gallery3d', label: 'گالری سه‌بعدی' },
+                { value: 'grid', label: text('شبکه‌ای', 'Grid') },
+                { value: 'masonry', label: 'Masonry' },
+                { value: 'mosaic', label: text('موزاییکی', 'Mosaic') },
+                { value: 'slider', label: 'Slider' },
+                { value: 'gallery3d', label: text('گالری سه‌بعدی', '3D gallery') },
               ]}
             />
             <label className="space-y-1.5 text-xs font-semibold text-(--theme-text)">
-              <span>تعداد ستون‌ها</span>
+              <span>{text('تعداد ستون‌ها', 'Columns')}</span>
               <input type="number" min={2} max={8} value={form.columns} onChange={(event) => updateForm('columns', Number(event.target.value))} className={fieldClass} />
             </label>
             <label className="space-y-1.5 text-xs font-semibold text-(--theme-text)">
-              <span>تعداد ردیف‌های اولیه</span>
+              <span>{text('تعداد ردیف‌های اولیه', 'Initial rows')}</span>
               <input type="number" min={1} max={10} value={form.rows} onChange={(event) => updateForm('rows', Number(event.target.value))} className={fieldClass} />
             </label>
             <SearchableSelect
-              label="افکت تغییر اسلاید"
+              label={text('افکت تغییر اسلاید', 'Slide transition')}
               value={form.transition}
               onChange={(value) => updateForm('transition', value as AlbumForm['transition'])}
               options={[
-                { value: 'fade', label: 'محو شدن' },
-                { value: 'slide', label: 'حرکت' },
-                { value: 'zoom', label: 'بزرگ‌نمایی' },
+                { value: 'fade', label: text('محو شدن', 'Fade') },
+                { value: 'slide', label: text('حرکت', 'Slide') },
+                { value: 'zoom', label: text('بزرگ‌نمایی', 'Zoom') },
               ]}
             />
             <label className="space-y-1.5 text-xs font-semibold text-(--theme-text)">
-              <span>زمان اسلاید (ثانیه)</span>
+              <span>{text('زمان اسلاید (ثانیه)', 'Slide interval (seconds)')}</span>
               <input type="number" min={2.5} max={15} step={0.5} value={form.interval_ms / 1000} onChange={(event) => updateForm('interval_ms', Number(event.target.value) * 1000)} className={fieldClass} />
             </label>
             <SearchableSelect
-              label="افکت تصویر"
+              label={text('افکت تصویر', 'Image effect')}
               value={form.image_effect}
               onChange={(value) => updateForm('image_effect', value as AlbumForm['image_effect'])}
               options={[
-                { value: 'none', label: 'بدون افکت' },
-                { value: 'zoom', label: 'بزرگ‌نمایی' },
-                { value: 'pan', label: 'حرکت آرام' },
+                { value: 'none', label: text('بدون افکت', 'None') },
+                { value: 'zoom', label: text('بزرگ‌نمایی', 'Zoom') },
+                { value: 'pan', label: text('حرکت آرام', 'Slow pan') },
               ]}
             />
             <SearchableSelect
-              label="افکت کارت"
+              label={text('افکت کارت', 'Card effect')}
               value={form.card_effect}
               onChange={(value) => updateForm('card_effect', value as AlbumForm['card_effect'])}
               options={[
-                { value: 'none', label: 'بدون افکت' },
-                { value: 'lift', label: 'برجسته‌شدن' },
-                { value: 'glow', label: 'درخشش' },
+                { value: 'none', label: text('بدون افکت', 'None') },
+                { value: 'lift', label: text('برجسته‌شدن', 'Lift') },
+                { value: 'glow', label: text('درخشش', 'Glow') },
               ]}
             />
             <label className="flex items-center gap-2 self-end rounded-xl border border-(--theme-border) px-3 py-3 text-xs font-semibold text-(--theme-text)">
               <input type="checkbox" checked={form.is_active} onChange={(event) => updateForm('is_active', event.target.checked)} />
-              انتشار عمومی
+              {text('انتشار عمومی', 'Publish publicly')}
             </label>
           </section>
 
           {form.layout === 'gallery3d' && (
             <section className="space-y-4 rounded-2xl border border-(--theme-primary)/25 bg-(--theme-primary)/[0.035] p-4">
               <div>
-                <h3 className="text-sm font-black text-(--theme-text)">تنظیم گالری سه‌بعدی</h3>
+                <h3 className="text-sm font-black text-(--theme-text)">{text('تنظیم گالری سه‌بعدی', '3D gallery settings')}</h3>
                 <p className="mt-1 text-xs leading-6 text-(--theme-text-muted)">
-                  سرعت جابه‌جایی، پخش خودکار و عمق کارت‌ها را برای همین آلبوم تنظیم کنید.
+                  {text('سرعت جابه‌جایی، پخش خودکار و عمق کارت‌ها را برای همین آلبوم تنظیم کنید.', 'Configure transition speed, autoplay, and card depth for this album.')}
                 </p>
               </div>
               <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
                 {([
-                  ['autoplay', 'پخش خودکار'],
-                  ['pauseOnHover', 'توقف هنگام رفتن ماوس روی گالری'],
-                  ['loop', 'چرخش بی‌نهایت'],
-                  ['showArrows', 'نمایش دکمه‌های قبلی و بعدی'],
-                  ['showDots', 'نمایش نشانگر تصاویر'],
-                  ['showCounter', 'نمایش شمارنده'],
-                  ['showCaptions', 'نمایش عنوان و توضیح تصاویر'],
-                  ['lightbox', 'بازکردن تصویر در اندازه بزرگ'],
+                  ['autoplay', text('پخش خودکار', 'Autoplay')],
+                  ['pauseOnHover', text('توقف هنگام رفتن ماوس روی گالری', 'Pause on hover')],
+                  ['loop', text('چرخش بی‌نهایت', 'Infinite loop')],
+                  ['showArrows', text('نمایش دکمه‌های قبلی و بعدی', 'Show previous/next buttons')],
+                  ['showDots', text('نمایش نشانگر تصاویر', 'Show image indicators')],
+                  ['showCounter', text('نمایش شمارنده', 'Show counter')],
+                  ['showCaptions', text('نمایش عنوان و توضیح تصاویر', 'Show image captions')],
+                  ['lightbox', text('بازکردن تصویر در اندازه بزرگ', 'Open images in lightbox')],
                 ] as const).map(([key, label]) => (
                   <label key={key} className="flex min-h-11 items-center gap-2 rounded-xl border border-(--theme-border) bg-(--theme-card-surface) px-3 py-2 text-xs font-semibold text-(--theme-text)">
                     <input
@@ -670,7 +672,7 @@ export const PhotoAlbumsAdminPage: React.FC = () => {
               </div>
               <div className="grid gap-3 sm:grid-cols-3">
                 <label className="space-y-1.5 text-xs font-semibold text-(--theme-text)">
-                  <span>فاصلهٔ پخش خودکار (ثانیه)</span>
+                  <span>{text('فاصلهٔ پخش خودکار (ثانیه)', 'Autoplay interval (seconds)')}</span>
                   <input
                     type="number"
                     min={1}
@@ -682,7 +684,7 @@ export const PhotoAlbumsAdminPage: React.FC = () => {
                   />
                 </label>
                 <label className="space-y-1.5 text-xs font-semibold text-(--theme-text)">
-                  <span>مدت حرکت سه‌بعدی (میلی‌ثانیه)</span>
+                  <span>{text('مدت حرکت سه‌بعدی (میلی‌ثانیه)', '3D transition duration (ms)')}</span>
                   <input
                     type="number"
                     min={100}
@@ -694,7 +696,7 @@ export const PhotoAlbumsAdminPage: React.FC = () => {
                   />
                 </label>
                 <label className="space-y-1.5 text-xs font-semibold text-(--theme-text)">
-                  <span>تعداد کارت‌های کناری</span>
+                  <span>{text('تعداد کارت‌های کناری', 'Visible side cards')}</span>
                   <input
                     type="number"
                     min={1}
@@ -706,34 +708,34 @@ export const PhotoAlbumsAdminPage: React.FC = () => {
                 </label>
               </div>
               <details className="rounded-xl border border-(--theme-border) bg-(--theme-card-surface) p-3">
-                <summary className="cursor-pointer text-xs font-bold text-(--theme-text)">تنظیم اندازه و عمق کارت‌ها</summary>
+                <summary className="cursor-pointer text-xs font-bold text-(--theme-text)">{text('تنظیم اندازه و عمق کارت‌ها', 'Card size & depth')}</summary>
                 <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                   <label className="space-y-1.5 text-xs font-semibold text-(--theme-text)">
-                    <span>عرض کارت (پیکسل)</span>
+                    <span>{text('عرض کارت (پیکسل)', 'Card width (px)')}</span>
                     <input type="number" min={220} max={700} step={20} value={form.gallery3d_settings.cardWidth} onChange={(event) => updateGallery3DSetting('cardWidth', Number(event.target.value))} className={fieldClass} />
                   </label>
                   <label className="space-y-1.5 text-xs font-semibold text-(--theme-text)">
-                    <span>فاصلهٔ کارت‌ها (پیکسل)</span>
+                    <span>{text('فاصلهٔ کارت‌ها (پیکسل)', 'Card gap (px)')}</span>
                     <input type="number" min={0} max={100} step={4} value={form.gallery3d_settings.gap} onChange={(event) => updateGallery3DSetting('gap', Number(event.target.value))} className={fieldClass} />
                   </label>
                   <label className="space-y-1.5 text-xs font-semibold text-(--theme-text)">
-                    <span>پرسپکتیو ({form.gallery3d_settings.perspective}px)</span>
+                    <span>{text('پرسپکتیو', 'Perspective')} ({form.gallery3d_settings.perspective}px)</span>
                     <input type="range" min={500} max={2000} step={100} value={form.gallery3d_settings.perspective} onChange={(event) => updateGallery3DSetting('perspective', Number(event.target.value))} className="w-full accent-(--theme-primary)" />
                   </label>
                   <label className="space-y-1.5 text-xs font-semibold text-(--theme-text)">
-                    <span>مقیاس کارت‌های کناری ({form.gallery3d_settings.sideScale.toFixed(2)})</span>
+                    <span>{text('مقیاس کارت‌های کناری', 'Side card scale')} ({form.gallery3d_settings.sideScale.toFixed(2)})</span>
                     <input type="range" min={0.4} max={1} step={0.05} value={form.gallery3d_settings.sideScale} onChange={(event) => updateGallery3DSetting('sideScale', Number(event.target.value))} className="w-full accent-(--theme-primary)" />
                   </label>
                   <label className="space-y-1.5 text-xs font-semibold text-(--theme-text)">
-                    <span>شفافیت کارت‌های کناری ({form.gallery3d_settings.sideOpacity.toFixed(2)})</span>
+                    <span>{text('شفافیت کارت‌های کناری', 'Side card opacity')} ({form.gallery3d_settings.sideOpacity.toFixed(2)})</span>
                     <input type="range" min={0} max={1} step={0.05} value={form.gallery3d_settings.sideOpacity} onChange={(event) => updateGallery3DSetting('sideOpacity', Number(event.target.value))} className="w-full accent-(--theme-primary)" />
                   </label>
                   <label className="space-y-1.5 text-xs font-semibold text-(--theme-text)">
-                    <span>محو‌شدگی کارت‌های کناری ({form.gallery3d_settings.sideBlur}px)</span>
+                    <span>{text('محو‌شدگی کارت‌های کناری', 'Side card blur')} ({form.gallery3d_settings.sideBlur}px)</span>
                     <input type="range" min={0} max={10} step={1} value={form.gallery3d_settings.sideBlur} onChange={(event) => updateGallery3DSetting('sideBlur', Number(event.target.value))} className="w-full accent-(--theme-primary)" />
                   </label>
                   <label className="space-y-1.5 text-xs font-semibold text-(--theme-text)">
-                    <span>انحنای چیدمان ({form.gallery3d_settings.curve}px)</span>
+                    <span>{text('انحنای چیدمان', 'Layout curve')} ({form.gallery3d_settings.curve}px)</span>
                     <input type="range" min={0} max={100} step={5} value={form.gallery3d_settings.curve} onChange={(event) => updateGallery3DSetting('curve', Number(event.target.value))} className="w-full accent-(--theme-primary)" />
                   </label>
                 </div>
@@ -747,7 +749,10 @@ export const PhotoAlbumsAdminPage: React.FC = () => {
         open={Boolean(deleteAlbum)}
         onClose={() => setDeleteAlbum(null)}
         onConfirm={confirmDelete}
-        message={`آلبوم «${deleteAlbum?.title_fa || ''}» حذف می‌شود؛ فایل‌های اصلی کتابخانه حذف نخواهند شد.`}
+        message={text(
+          `آلبوم «${deleteAlbum?.title_fa || ''}» حذف می‌شود؛ فایل‌های اصلی کتابخانه حذف نخواهند شد.`,
+          `Album “${deleteAlbum?.title_en || deleteAlbum?.title_fa || ''}” will be deleted; original library files will remain.`,
+        )}
         loading={deleting}
       />
     </div>

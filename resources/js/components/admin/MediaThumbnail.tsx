@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Film, Image as ImageIcon } from 'lucide-react';
 import { apiBlob, mediaUrl } from '../../services/api.ts';
+import { useAppStore } from '../../store/useAppStore.ts';
 
 interface MediaThumbnailProps {
   mediaId: number;
@@ -19,6 +20,8 @@ export const MediaThumbnail: React.FC<MediaThumbnailProps> = ({
   thumbnailUrl,
   sourceAvailable,
 }) => {
+  const language = useAppStore((state) => state.language);
+  const isEnglish = language === 'en';
   const containerRef = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(false);
   const [source, setSource] = useState<string | null>(null);
@@ -120,17 +123,19 @@ export const MediaThumbnail: React.FC<MediaThumbnailProps> = ({
         <div
           className="flex flex-col items-center gap-1 text-(--theme-text-muted)"
           aria-label={failed
-            ? sourceAvailable === false ? 'فایل اصلی روی هاست پیدا نشد' : 'پیش‌نمایش موجود نیست'
-            : 'در حال بارگیری بندانگشتی'}
+            ? sourceAvailable === false
+              ? isEnglish ? 'Original file not found on the server' : 'فایل اصلی روی هاست پیدا نشد'
+              : isEnglish ? 'Preview unavailable' : 'پیش‌نمایش موجود نیست'
+            : isEnglish ? 'Loading thumbnail' : 'در حال بارگیری بندانگشتی'}
         >
           {isVideo ? <Film className="h-8 w-8" /> : <ImageIcon className="h-8 w-8" />}
           {failed && (
             <span className="px-1 text-center text-[10px]">
               {sourceAvailable === false
-                ? 'فایل اصلی روی هاست پیدا نشد'
+                ? isEnglish ? 'Original file not found on the server' : 'فایل اصلی روی هاست پیدا نشد'
                 : isVideo
-                  ? 'کدک ویدئو قابل پیش‌نمایش نیست'
-                  : 'پیش‌نمایش موجود نیست'}
+                  ? isEnglish ? 'Video codec cannot be previewed' : 'کدک ویدئو قابل پیش‌نمایش نیست'
+                  : isEnglish ? 'Preview unavailable' : 'پیش‌نمایش موجود نیست'}
             </span>
           )}
         </div>

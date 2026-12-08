@@ -13,6 +13,7 @@ class AdminProjectListResource extends JsonResource
             'id' => $this->id,
             'slug' => $this->slug,
             'title_fa' => $this->title_fa,
+            'title_en' => $this->title_en,
             'category_id' => $this->category_id,
             'category' => $this->whenLoaded('category', fn ($category): ?array => $category
                 ? [
@@ -25,6 +26,7 @@ class AdminProjectListResource extends JsonResource
                 ]
                 : null),
             'client_name_fa' => $this->client_name_fa,
+            'client_name_en' => $this->client_name_en,
             'contract_number' => $this->contract_number,
             'year' => $this->year,
             'status' => $this->status?->value ?? $this->status,

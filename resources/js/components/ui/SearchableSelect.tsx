@@ -189,7 +189,7 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
       >
         {searchLoading ? (
           <li className="px-3 py-3 text-center text-xs text-(--theme-text-muted)" role="status">
-            در حال جست‌وجو...
+            {language === 'fa' ? 'در حال جست‌وجو...' : 'Searching...'}
           </li>
         ) : filtered.length === 0 ? (
           <li className="px-3 py-3 text-center text-xs text-(--theme-text-muted)">
@@ -284,7 +284,7 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
                 }
               }}
               className="rounded p-0.5 text-(--theme-text-muted) hover:bg-(--theme-surface-muted) hover:text-(--theme-text)"
-              aria-label="پاک کردن"
+              aria-label={language === 'fa' ? 'پاک کردن' : 'Clear'}
             >
               <X className="h-3.5 w-3.5" />
             </span>

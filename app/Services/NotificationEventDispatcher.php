@@ -14,48 +14,62 @@ use Illuminate\Support\Facades\Log;
 class NotificationEventDispatcher
 {
     /**
-     * @var array<string, array{label_fa: string, description_fa: string, variables: list<string>}>
+     * @var array<string, array{label_fa: string, label_en: string, description_fa: string, description_en: string, variables: list<string>}>
      */
     public const EVENTS = [
         'user_login' => [
             'label_fa' => 'ورود موفق کاربر',
+            'label_en' => 'Successful user login',
             'description_fa' => 'پس از ورود موفق و صدور توکن کاربر.',
+            'description_en' => 'After a successful login and user token issuance.',
             'variables' => ['name', 'email', 'phone'],
         ],
         'user_registered' => [
             'label_fa' => 'ثبت‌نام کاربر',
+            'label_en' => 'User registration',
             'description_fa' => 'پس از ایجاد حساب کاربری جدید.',
+            'description_en' => 'After a new user account is created.',
             'variables' => ['name', 'email', 'phone'],
         ],
         'contact_request_received' => [
             'label_fa' => 'دریافت پیام یا درخواست',
+            'label_en' => 'New message or request',
             'description_fa' => 'پس از ثبت فرم تماس، استعلام یا تیکت.',
+            'description_en' => 'After a contact form, quote request, or ticket is submitted.',
             'variables' => ['name', 'email', 'phone', 'subject', 'message', 'type', 'tracking_number'],
         ],
         'contact_reply_received' => [
             'label_fa' => 'دریافت پاسخ مشتری',
+            'label_en' => 'Customer reply received',
             'description_fa' => 'پس از ثبت پاسخ تازه توسط مشتری در درخواست پیگیری‌شونده.',
+            'description_en' => 'After a customer submits a reply to a tracked request.',
             'variables' => ['name', 'email', 'phone', 'subject', 'message', 'type', 'tracking_number'],
         ],
         'article_comment_received' => [
             'label_fa' => 'دریافت دیدگاه تازه',
+            'label_en' => 'New article comment',
             'description_fa' => 'پس از ثبت دیدگاه تازه برای مقاله و پیش از بررسی مدیر.',
+            'description_en' => 'After a new article comment is submitted and before admin review.',
             'variables' => ['author_name', 'article_title', 'article_slug', 'comment_id'],
         ],
         'live_chat_started' => [
             'label_fa' => 'شروع گفت‌وگوی آنلاین',
+            'label_en' => 'Live chat started',
             'description_fa' => 'هنگام ایجاد گفت‌وگوی تازه در پشتیبانی آنلاین.',
+            'description_en' => 'When a new live support conversation is created.',
             'variables' => ['name', 'conversation_id'],
         ],
         'live_chat_message_received' => [
             'label_fa' => 'پیام تازه در گفت‌وگوی آنلاین',
+            'label_en' => 'New live chat message',
             'description_fa' => 'پس از ارسال پیام جدید توسط بازدیدکننده.',
+            'description_en' => 'After a visitor sends a new message.',
             'variables' => ['name', 'conversation_id', 'message'],
         ],
     ];
 
     /**
-     * @return list<array{key: string, label_fa: string, description_fa: string, variables: list<string>, rule: array<string, mixed>, default_email_subject: string, default_email_body: string}>
+     * @return list<array{key: string, label_fa: string, label_en: string, description_fa: string, description_en: string, variables: list<string>, rule: array<string, mixed>, default_email_subject: string, default_email_body: string}>
      */
     public function all(): array
     {
@@ -86,7 +100,7 @@ class NotificationEventDispatcher
     }
 
     /**
-     * @param  array{label_fa: string, description_fa: string, variables: list<string>}  $event
+     * @param  array{label_fa: string, label_en: string, description_fa: string, description_en: string, variables: list<string>}  $event
      */
     private function defaultEmailSubject(array $event): string
     {
@@ -94,7 +108,7 @@ class NotificationEventDispatcher
     }
 
     /**
-     * @param  array{label_fa: string, description_fa: string, variables: list<string>}  $event
+     * @param  array{label_fa: string, label_en: string, description_fa: string, description_en: string, variables: list<string>}  $event
      */
     private function defaultEmailBody(array $event): string
     {

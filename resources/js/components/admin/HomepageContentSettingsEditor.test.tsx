@@ -1,10 +1,14 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { defaultHomepageSectionsSettings } from '../../utils/homepageSections.ts';
+import { useAppStore } from '../../store/useAppStore.ts';
 import { HomepageContentSettingsEditor } from './HomepageContentSettingsEditor.tsx';
 
 describe('HomepageContentSettingsEditor', () => {
-  afterEach(cleanup);
+  afterEach(() => {
+    cleanup();
+    useAppStore.setState({ language: 'fa' });
+  });
 
   const spotlightPage = {
     id: 1,
@@ -141,5 +145,27 @@ describe('HomepageContentSettingsEditor', () => {
     rerender(<HomepageContentSettingsEditor {...props} selectedSection="capabilities" />);
     fireEvent.click(screen.getByRole('button', { name: 'بازگشت به تصویرسازی پیش‌فرض' }));
     expect(onChange).toHaveBeenLastCalledWith({ capabilities_background_url: '' });
+  });
+
+  it('localizes homepage section controls and labels in English', () => {
+    useAppStore.setState({ language: 'en' });
+    render(
+      <HomepageContentSettingsEditor
+        settings={{}}
+        onChange={vi.fn()}
+        homeSections={defaultHomepageSectionsSettings()}
+        onHomeSectionsChange={vi.fn()}
+        spotlightPage={spotlightPage}
+        onSpotlightPageChange={vi.fn()}
+        selectedSection="performance"
+        onSectionSelected={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByRole('combobox', { name: 'Select a homepage section' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Performance metrics' })).toBeTruthy();
+    expect(screen.getByLabelText('Show this section on the homepage')).toBeTruthy();
+    expect(screen.getByText('Metrics background image')).toBeTruthy();
+    expect(screen.getByRole('textbox', { name: 'Title (Persian)' })).toBeTruthy();
   });
 });

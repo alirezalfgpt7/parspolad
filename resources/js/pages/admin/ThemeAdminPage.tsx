@@ -17,7 +17,9 @@ import { ensureContrastAgainst, pickReadableForeground } from '../../utils/theme
 import { normalizePublicPageTitleSettings } from '../../utils/themeSettings.ts';
 
 export const ThemeAdminPage: React.FC = () => {
-  const { fetchBootstrap, setPreviewTheme, setColorMode, addToast } = useAppStore();
+  const { fetchBootstrap, setPreviewTheme, setColorMode, addToast, language } = useAppStore();
+  const isEnglish = language === 'en';
+  const text = (fa: string, en: string) => isEnglish ? en : fa;
   const [settings, setSettings] = useState<ThemeSettings | null>(null);
   const [presets, setPresets] = useState<ThemePreset[]>([]);
   const [scope, setScope] = useState<ThemeScope>('admin');
@@ -36,7 +38,7 @@ export const ThemeAdminPage: React.FC = () => {
       .catch((error: unknown) => {
         if (!active) return;
         console.error('Could not load theme studio settings.', error);
-        addToast('error', 'دریافت تنظیمات تم ناموفق بود. اتصال سرور را بررسی کنید.');
+        addToast('error', text('دریافت تنظیمات تم ناموفق بود. اتصال سرور را بررسی کنید.', 'Failed to load theme settings. Check the server connection.'));
       });
 
     return () => {
@@ -189,7 +191,7 @@ export const ThemeAdminPage: React.FC = () => {
       setColorMode('light');
     }
     previewSettings(next, scope, scope === 'site' ? 'light' : null);
-    addToast('info', 'تنظیمات این بخش به تم پیش‌فرض قرمز صنعتی بازگشت.');
+    addToast('info', text('تنظیمات این بخش به تم پیش‌فرض قرمز صنعتی بازگشت.', 'This section has been reset to the Industrial Red default theme.'));
   };
 
   const handleSave = async () => {
@@ -206,10 +208,10 @@ export const ThemeAdminPage: React.FC = () => {
       });
       setPreviewTheme(null);
       await fetchBootstrap();
-      addToast('success', 'تنظیمات مستقل سایت، لندینگ و پنل ذخیره و منتشر شد.');
+      addToast('success', text('تنظیمات مستقل سایت، لندینگ و پنل ذخیره و منتشر شد.', 'Site, landing page, and admin theme settings saved and published.'));
     } catch (error: unknown) {
       console.error('Could not save theme settings.', error);
-      addToast('error', 'ذخیره تنظیمات تم ناموفق بود.');
+      addToast('error', text('ذخیره تنظیمات تم ناموفق بود.', 'Failed to save theme settings.'));
     } finally {
       setSaving(false);
     }
@@ -235,17 +237,17 @@ export const ThemeAdminPage: React.FC = () => {
       });
       setPresets((current) => [...current, response.data]);
       setNewPresetName('');
-      addToast('success', 'ترکیب صفحات عمومی به‌عنوان تم آماده ذخیره شد.');
+      addToast('success', text('ترکیب صفحات عمومی به‌عنوان تم آماده ذخیره شد.', 'The public-site theme preset was saved.'));
     } catch (error: unknown) {
       console.error('Could not create theme preset.', error);
-      addToast('error', 'ساخت تم آماده ناموفق بود.');
+      addToast('error', text('ساخت تم آماده ناموفق بود.', 'Failed to create theme preset.'));
     } finally {
       setCreatingPreset(false);
     }
   };
 
   if (!settings || !scopeValues) {
-    return <PagePreloader label="در حال آماده‌سازی استودیو هویت بصری..." />;
+    return <PagePreloader label={text('در حال آماده‌سازی استودیو هویت بصری...', 'Preparing the visual identity studio...')} />;
   }
 
   return (
@@ -255,8 +257,8 @@ export const ThemeAdminPage: React.FC = () => {
       <ThemeScopeTabs selected={scope} onSelect={handleSelectScope} />
 
       <CollapsibleThemeCard
-        title="کتابچهٔ تم‌های آماده"
-        description="یک ترکیب انتخاب کنید؛ پیش‌نمایش آن روی محدودهٔ فعال اعمال می‌شود."
+        title={text('کتابچهٔ تم‌های آماده', 'Theme presets')}
+        description={text('یک ترکیب انتخاب کنید؛ پیش‌نمایش آن روی محدودهٔ فعال اعمال می‌شود.', 'Choose a preset to preview it in the active scope.')}
         icon={SwatchBook}
       >
         <div className="mb-4 flex justify-end">
@@ -266,7 +268,7 @@ export const ThemeAdminPage: React.FC = () => {
             className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-(--theme-border) bg-(--theme-surface) px-3 text-xs font-bold text-(--theme-text) transition hover:border-(--theme-primary) hover:text-(--theme-primary-ink)"
           >
             <RotateCcw className="h-3.5 w-3.5" />
-            بازگشت به پیش‌فرض قرمز صنعتی
+            {text('بازگشت به پیش‌فرض قرمز صنعتی', 'Reset to Industrial Red default')}
           </button>
         </div>
 
@@ -381,12 +383,12 @@ export const ThemeAdminPage: React.FC = () => {
                 </span>
                 <span className="mt-3 flex items-start justify-between gap-2 text-start">
                   <span className="min-w-0">
-                    <span className="block truncate text-xs font-bold text-(--theme-text)">{preset.name_fa}</span>
-                    <span className="mt-1 block truncate text-[10px] text-(--theme-text-muted)" dir="ltr">{preset.name_en}</span>
+                    <span className="block truncate text-xs font-bold text-(--theme-text)">{isEnglish ? preset.name_en || preset.name_fa : preset.name_fa}</span>
+                    <span className="mt-1 block truncate text-[10px] text-(--theme-text-muted)" dir="ltr">{isEnglish ? preset.name_fa : preset.name_en}</span>
                   </span>
                   {preset.is_default && (
                     <span className="shrink-0 rounded-lg bg-emerald-500/15 px-2 py-0.5 text-[9px] font-bold text-emerald-700 dark:text-emerald-300">
-                      پیش‌فرض
+                      {text('پیش‌فرض', 'Default')}
                     </span>
                   )}
                 </span>
@@ -408,9 +410,9 @@ export const ThemeAdminPage: React.FC = () => {
             className="mt-1 h-4 w-4 accent-(--theme-primary)"
           />
           <span>
-            <span className="block text-xs font-bold text-(--theme-text)">فعال‌سازی تم مستقل لندینگ</span>
+            <span className="block text-xs font-bold text-(--theme-text)">{text('فعال‌سازی تم مستقل لندینگ', 'Enable independent landing page theme')}</span>
             <span className="mt-1 block text-[11px] leading-5 text-(--theme-text-muted)">
-              با خاموش‌کردن این گزینه، صفحهٔ اصلی از تم صفحات عمومی استفاده می‌کند.
+              {text('با خاموش‌کردن این گزینه، صفحهٔ اصلی از تم صفحات عمومی استفاده می‌کند.', 'When disabled, the home page uses the public-site theme.')}
             </span>
           </span>
         </label>
@@ -445,26 +447,26 @@ export const ThemeAdminPage: React.FC = () => {
 
       {scope === 'site' && (
         <CollapsibleThemeCard
-          title="انتخاب و ذخیرهٔ تم عمومی"
-          description="تم پیش‌فرض صفحات عمومی را انتخاب کنید یا ترکیب فعلی را برای استفادهٔ دوباره ذخیره کنید."
+          title={text('انتخاب و ذخیرهٔ تم عمومی', 'Select and save public-site theme')}
+          description={text('تم پیش‌فرض صفحات عمومی را انتخاب کنید یا ترکیب فعلی را برای استفادهٔ دوباره ذخیره کنید.', 'Choose the default public-site theme or save the current combination as a reusable preset.')}
           icon={Palette}
         >
           <div className="grid gap-5 lg:grid-cols-[1fr_auto] lg:items-end">
             <div className="grid gap-4 sm:grid-cols-2">
               <SearchableSelect
-                label="تم آمادهٔ صفحات عمومی"
-                options={presets.map((preset) => ({ value: preset.slug, label: preset.name_fa }))}
+                label={text('تم آمادهٔ صفحات عمومی', 'Public-site theme preset')}
+                options={presets.map((preset) => ({ value: preset.slug, label: isEnglish ? preset.name_en || preset.name_fa : preset.name_fa }))}
                 value={settings.active_preset_slug}
                 onChange={handleSelectPreset}
               />
               <div className="flex items-end gap-2">
                 <label className="min-w-0 flex-1 text-xs font-medium text-(--theme-text)">
-                  ذخیرهٔ ترکیب فعلی
+                  {text('ذخیرهٔ ترکیب فعلی', 'Save current combination')}
                   <input
                     type="text"
                     value={newPresetName}
                     onChange={(event) => setNewPresetName(event.target.value)}
-                    placeholder="نام تم آماده"
+                    placeholder={text('نام تم آماده', 'Preset name')}
                     className="mt-1.5 w-full rounded-xl border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2.5 text-xs text-(--theme-input-text) placeholder:text-(--theme-placeholder)"
                   />
                 </label>
@@ -475,15 +477,15 @@ export const ThemeAdminPage: React.FC = () => {
                   className="theme-secondary-action inline-flex h-10.5 shrink-0 items-center gap-1.5 rounded-xl border border-(--theme-border) bg-(--theme-surface) px-3 text-xs font-semibold text-(--theme-text) transition hover:border-(--theme-primary) hover:text-(--theme-primary-ink) disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   <Plus className="h-4 w-4" />
-                  <span>{creatingPreset ? 'در حال ذخیره' : 'ذخیره'}</span>
+                  <span>{creatingPreset ? text('در حال ذخیره', 'Saving') : text('ذخیره', 'Save')}</span>
                 </button>
               </div>
             </div>
             <SearchableSelect
-              label="حالت پیش‌فرض"
+              label={text('حالت پیش‌فرض', 'Default mode')}
               options={[
-                { value: 'light', label: 'روشن' },
-                { value: 'dark', label: 'تاریک' },
+                { value: 'light', label: text('روشن', 'Light') },
+                { value: 'dark', label: text('تاریک', 'Dark') },
               ]}
               value={settings.default_mode}
               onChange={(value) => {
@@ -509,7 +511,7 @@ export const ThemeAdminPage: React.FC = () => {
           className="inline-flex min-h-11 items-center gap-2 px-5 text-xs font-bold shadow-lg disabled:cursor-wait disabled:opacity-60"
         >
           <Save className="h-4 w-4" />
-          <span>{saving ? 'در حال ذخیره و انتشار...' : 'ذخیره و انتشار تنظیمات'}</span>
+          <span>{saving ? text('در حال ذخیره و انتشار...', 'Saving and publishing...') : text('ذخیره و انتشار تنظیمات', 'Save and publish settings')}</span>
         </EffectAction>
       </div>
     </div>

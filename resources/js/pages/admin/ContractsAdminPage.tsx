@@ -12,6 +12,7 @@ import { InlineLoader } from '../../components/common/InlineLoader.tsx';
 import { AdminPageHeader } from '../../components/admin/AdminPageHeader.tsx';
 import { SearchableSelect } from '../../components/ui/SearchableSelect.tsx';
 import { TabbedFormModal, TabbedFormPanel } from '../../components/admin/TabbedFormModal.tsx';
+import { localizedText } from '../../utils/i18n.ts';
 
 const contractFormSchema = z.object({
   contract_number: z.string().trim().min(1, 'شماره قرارداد الزامی است.').max(120),
@@ -35,19 +36,20 @@ type PaginatedResponse<T> = {
 };
 type ContractListRow = Pick<
   Contract,
-  'id' | 'contract_number' | 'title_fa' | 'client_fa' | 'amount_billion_irr' | 'start_year' | 'end_year' | 'status'
+  'id' | 'contract_number' | 'title_fa' | 'title_en' | 'client_fa' | 'client_en' | 'amount_billion_irr' | 'start_year' | 'end_year' | 'status'
 >;
 const PAGE_SIZES = [5, 10, 20, 50] as const;
 
-const statusLabels: Record<Contract['status'], string> = {
-  active: 'فعال',
-  completed: 'تکمیل‌شده',
-  pending: 'در انتظار',
-  archived: 'بایگانی',
-};
-
 export const ContractsAdminPage: React.FC = () => {
-  const { addToast } = useAppStore();
+  const { addToast, language } = useAppStore();
+  const isEnglish = language === 'en';
+  const text = (persian: string, english: string) => isEnglish ? english : persian;
+  const statusLabels: Record<Contract['status'], string> = {
+    active: text('فعال', 'Active'),
+    completed: text('تکمیل‌شده', 'Completed'),
+    pending: text('در انتظار', 'Pending'),
+    archived: text('بایگانی', 'Archived'),
+  };
   const [contracts, setContracts] = useState<ContractListRow[]>([]);
   const [page, setPage] = useState(1);
   const [lastPage, setLastPage] = useState(1);
@@ -98,7 +100,7 @@ export const ContractsAdminPage: React.FC = () => {
         setTotal(response.meta.total);
       })
       .catch((error: unknown) => {
-        if (active) addToast('error', error instanceof Error ? error.message : 'بارگذاری قراردادها ناموفق بود.');
+        if (active) addToast('error', error instanceof Error ? error.message : text('بارگذاری قراردادها ناموفق بود.', 'Failed to load contracts.'));
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -119,7 +121,7 @@ export const ContractsAdminPage: React.FC = () => {
       if (editRequest.current === requestId) setContractModal(response.data);
     } catch (error) {
       if (editRequest.current === requestId) {
-        addToast('error', error instanceof Error ? error.message : 'بارگذاری جزئیات قرارداد ناموفق بود.');
+        addToast('error', error instanceof Error ? error.message : text('بارگذاری جزئیات قرارداد ناموفق بود.', 'Failed to load contract details.'));
       }
     } finally {
       if (editRequest.current === requestId) setEditorLoading(false);
@@ -137,7 +139,7 @@ export const ContractsAdminPage: React.FC = () => {
     if (!contractModal) return;
     const parsed = contractFormSchema.safeParse(contractModal);
     if (!parsed.success) {
-      addToast('error', parsed.error.issues[0]?.message ?? 'اطلاعات قرارداد معتبر نیست.');
+      addToast('error', parsed.error.issues[0]?.message ?? text('اطلاعات قرارداد معتبر نیست.', 'Contract information is invalid.'));
       return;
     }
     try {
@@ -148,9 +150,9 @@ export const ContractsAdminPage: React.FC = () => {
       setContractModal(null);
       setPage(1);
       setRefresh((current) => current + 1);
-      addToast('success', 'قرارداد ذخیره شد.');
+      addToast('success', text('قرارداد ذخیره شد.', 'Contract saved.'));
     } catch (error) {
-      addToast('error', error instanceof Error ? error.message : 'ذخیره قرارداد ناموفق بود.');
+      addToast('error', error instanceof Error ? error.message : text('ذخیره قرارداد ناموفق بود.', 'Failed to save contract.'));
     }
   };
 
@@ -162,38 +164,47 @@ export const ContractsAdminPage: React.FC = () => {
       setDeleteId(null);
       setPage(1);
       setRefresh((current) => current + 1);
-      addToast('success', 'قرارداد حذف شد.');
+      addToast('success', text('قرارداد حذف شد.', 'Contract deleted.'));
     } catch (error) {
-      addToast('error', error instanceof Error ? error.message : 'حذف قرارداد ناموفق بود.');
+      addToast('error', error instanceof Error ? error.message : text('حذف قرارداد ناموفق بود.', 'Failed to delete contract.'));
     } finally {
       setDeleting(false);
     }
   };
 
   const columns: Column<ContractListRow>[] = [
-    { key: 'number', sortKey: 'contract_number', header: 'شماره قرارداد', className: 'min-w-[140px]', render: (row) => <span dir="ltr" className="font-mono text-xs">{row.contract_number}</span> },
-    { key: 'title', sortKey: 'title_fa', header: 'عنوان قرارداد', className: 'min-w-[180px]', render: (row) => <span className="font-semibold">{row.title_fa}</span> },
-    { key: 'client', sortKey: 'client_fa', hideable: true, header: 'کارفرما', className: 'hidden md:table-cell min-w-[140px]', render: (row) => row.client_fa },
-    { key: 'amount', sortKey: 'amount_billion_irr', hideable: true, header: 'مبلغ (میلیارد ریال)', className: 'hidden lg:table-cell whitespace-nowrap', render: (row) => Number(row.amount_billion_irr).toLocaleString('fa-IR') },
-    { key: 'years', sortKey: 'start_year', hideable: true, header: 'مدت قرارداد', className: 'whitespace-nowrap', render: (row) => row.start_year === null ? (row.end_year ? `تا ${row.end_year}` : 'سال نامشخص') : `${row.start_year}${row.end_year ? ` تا ${row.end_year}` : ' به بعد'}` },
+    { key: 'number', sortKey: 'contract_number', header: text('شماره قرارداد', 'Contract number'), className: 'min-w-[140px]', render: (row) => <span dir="ltr" className="font-mono text-xs">{row.contract_number}</span> },
+    { key: 'title', sortKey: isEnglish ? 'title_en' : 'title_fa', header: text('عنوان قرارداد', 'Contract title'), className: 'min-w-[180px]', render: (row) => <span className="font-semibold">{localizedText(language, row.title_fa, row.title_en)}</span> },
+    { key: 'client', sortKey: isEnglish ? 'client_en' : 'client_fa', hideable: true, header: text('کارفرما', 'Client'), className: 'hidden md:table-cell min-w-[140px]', render: (row) => localizedText(language, row.client_fa, row.client_en) },
+    { key: 'amount', sortKey: 'amount_billion_irr', hideable: true, header: text('مبلغ (میلیارد ریال)', 'Amount (billion IRR)'), className: 'hidden lg:table-cell whitespace-nowrap', render: (row) => Number(row.amount_billion_irr).toLocaleString(isEnglish ? 'en-US' : 'fa-IR') },
+    {
+      key: 'years',
+      sortKey: 'start_year',
+      hideable: true,
+      header: text('مدت قرارداد', 'Contract period'),
+      className: 'whitespace-nowrap',
+      render: (row) => row.start_year === null
+        ? row.end_year ? text(`تا ${row.end_year}`, `Through ${row.end_year}`) : text('سال نامشخص', 'Year unspecified')
+        : `${row.start_year}${row.end_year ? text(` تا ${row.end_year}`, `–${row.end_year}`) : text(' به بعد', ' onward')}`,
+    },
     {
       key: 'status',
       sortKey: 'status',
       hideable: true,
-      header: 'وضعیت',
+      header: text('وضعیت', 'Status'),
       className: 'hidden sm:table-cell whitespace-nowrap',
       render: (row) => <span className="rounded-full bg-(--theme-surface-muted) px-2.5 py-1 text-xs">{statusLabels[row.status]}</span>,
     },
     {
       key: 'actions',
-      header: 'عملیات',
+      header: text('عملیات', 'Actions'),
       className: 'whitespace-nowrap',
       render: (row) => (
         <div className="flex items-center gap-1">
-          <button type="button" onClick={() => openEditor(row)} aria-label={`ویرایش ${row.title_fa}`} className="rounded p-1.5 text-(--theme-text-muted) hover:bg-(--theme-surface-muted) hover:text-(--theme-text)">
+          <button type="button" onClick={() => openEditor(row)} aria-label={`${text('ویرایش', 'Edit')} ${localizedText(language, row.title_fa, row.title_en)}`} className="rounded p-1.5 text-(--theme-text-muted) hover:bg-(--theme-surface-muted) hover:text-(--theme-text)">
             <Pencil className="h-4 w-4" />
           </button>
-          <button type="button" onClick={() => setDeleteId(row.id)} aria-label={`حذف ${row.title_fa}`} className="rounded p-1.5 text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40">
+          <button type="button" onClick={() => setDeleteId(row.id)} aria-label={`${text('حذف', 'Delete')} ${localizedText(language, row.title_fa, row.title_en)}`} className="rounded p-1.5 text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40">
             <Trash2 className="h-4 w-4" />
           </button>
         </div>
@@ -206,8 +217,8 @@ export const ContractsAdminPage: React.FC = () => {
       <AdminPageHeader
         icon={FileSpreadsheet}
         eyebrow="Contracts workspace"
-        title="مدیریت قراردادها"
-        description="جست‌وجو، مرتب‌سازی و مدیریت قراردادها با بارگذاری صفحه‌ای."
+        title={text('مدیریت قراردادها', 'Contracts')}
+        description={text('جست‌وجو، مرتب‌سازی و مدیریت قراردادها با بارگذاری صفحه‌ای.', 'Search, sort, and manage contracts with paginated loading.')}
         actions={(
           <button
             type="button"
@@ -227,7 +238,7 @@ export const ContractsAdminPage: React.FC = () => {
             className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-(--theme-btn-bg) px-5 py-2.5 text-sm font-bold text-(--theme-btn-text) shadow-sm transition hover:bg-(--theme-btn-hover)"
           >
             <Plus className="h-4 w-4" />
-            ثبت قرارداد
+            {text('ثبت قرارداد', 'Add contract')}
           </button>
         )}
       />
@@ -236,7 +247,7 @@ export const ContractsAdminPage: React.FC = () => {
         data={contracts}
         columns={columns}
         rowKey={(row) => row.id}
-        tableLabel="فهرست قراردادها"
+        tableLabel={text('فهرست قراردادها', 'Contracts list')}
         pageSize={perPage}
         pageSizeOptions={PAGE_SIZES}
         onPageSizeChange={(size) => {
@@ -251,8 +262,8 @@ export const ContractsAdminPage: React.FC = () => {
         onSearchChange={(value) => {
           setSearch(value);
         }}
-        searchPlaceholder="جست‌وجوی عنوان، شماره یا کارفرما..."
-        searchLabel="جست‌وجوی قراردادها"
+        searchPlaceholder={text('جست‌وجوی عنوان، شماره یا کارفرما...', 'Search title, number, or client...')}
+        searchLabel={text('جست‌وجوی قراردادها', 'Search contracts')}
         sortBy={sortBy}
         sortDirection={sortDir}
         onSortChange={(field, direction) => {
@@ -261,16 +272,18 @@ export const ContractsAdminPage: React.FC = () => {
           setPage(1);
         }}
         loading={loading}
-        emptyText={appliedSearch ? 'قراردادی با این جست‌وجو پیدا نشد.' : 'هنوز قراردادی ثبت نشده است.'}
+        emptyText={appliedSearch
+          ? text('قراردادی با این جست‌وجو پیدا نشد.', 'No contracts match this search.')
+          : text('هنوز قراردادی ثبت نشده است.', 'No contracts have been added yet.')}
         mobileRenderer={(row, visibleColumnKeys) => {
           const visibleColumns = new Set(visibleColumnKeys);
           const years = row.start_year === null
-            ? row.end_year ? `تا ${row.end_year}` : 'سال نامشخص'
-            : `${row.start_year}${row.end_year ? ` تا ${row.end_year}` : ' به بعد'}`;
+            ? row.end_year ? text(`تا ${row.end_year}`, `Through ${row.end_year}`) : text('سال نامشخص', 'Year unspecified')
+            : `${row.start_year}${row.end_year ? text(` تا ${row.end_year}`, `–${row.end_year}`) : text(' به بعد', ' onward')}`;
 
           return (
             <AdminMobileRecordCard
-              title={visibleColumns.has('title') ? row.title_fa : undefined}
+              title={visibleColumns.has('title') ? localizedText(language, row.title_fa, row.title_en) : undefined}
               subtitle={visibleColumns.has('number') && (
                 <span dir="ltr" className="block text-start font-mono">{row.contract_number}</span>
               )}
@@ -281,22 +294,22 @@ export const ContractsAdminPage: React.FC = () => {
               )}
               actions={visibleColumns.has('actions') && (
                 <>
-                  <button type="button" onClick={() => openEditor(row)} aria-label={`ویرایش ${row.title_fa}`} className="rounded p-1.5 text-(--theme-text-muted) hover:bg-(--theme-surface-muted) hover:text-(--theme-text)">
+                  <button type="button" onClick={() => openEditor(row)} aria-label={`${text('ویرایش', 'Edit')} ${localizedText(language, row.title_fa, row.title_en)}`} className="rounded p-1.5 text-(--theme-text-muted) hover:bg-(--theme-surface-muted) hover:text-(--theme-text)">
                     <Pencil className="h-4 w-4" />
                   </button>
-                  <button type="button" onClick={() => setDeleteId(row.id)} aria-label={`حذف ${row.title_fa}`} className="rounded p-1.5 text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40">
+                  <button type="button" onClick={() => setDeleteId(row.id)} aria-label={`${text('حذف', 'Delete')} ${localizedText(language, row.title_fa, row.title_en)}`} className="rounded p-1.5 text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40">
                     <Trash2 className="h-4 w-4" />
                   </button>
                 </>
               )}
               fields={[
-                ...(visibleColumns.has('client') ? [{ key: 'client', label: 'کارفرما', value: row.client_fa }] : []),
+                ...(visibleColumns.has('client') ? [{ key: 'client', label: text('کارفرما', 'Client'), value: localizedText(language, row.client_fa, row.client_en) }] : []),
                 ...(visibleColumns.has('amount') ? [{
                   key: 'amount',
-                  label: 'مبلغ (میلیارد ریال)',
-                  value: Number(row.amount_billion_irr).toLocaleString('fa-IR'),
+                  label: text('مبلغ (میلیارد ریال)', 'Amount (billion IRR)'),
+                  value: Number(row.amount_billion_irr).toLocaleString(isEnglish ? 'en-US' : 'fa-IR'),
                 }] : []),
-                ...(visibleColumns.has('years') ? [{ key: 'years', label: 'مدت قرارداد', value: years }] : []),
+                ...(visibleColumns.has('years') ? [{ key: 'years', label: text('مدت قرارداد', 'Contract period'), value: years }] : []),
               ]}
             />
           );
@@ -306,65 +319,65 @@ export const ContractsAdminPage: React.FC = () => {
       <TabbedFormModal
         open={Boolean(contractModal) || editorLoading}
         onClose={closeEditor}
-        title={editorLoading ? 'بارگذاری قرارداد' : contractModal?.id ? 'ویرایش قرارداد' : 'ثبت قرارداد جدید'}
+        title={editorLoading ? text('بارگذاری قرارداد', 'Loading contract') : contractModal?.id ? text('ویرایش قرارداد', 'Edit contract') : text('ثبت قرارداد جدید', 'Add new contract')}
         tabs={[
-          { id: 'details', label: 'اطلاعات قرارداد', icon: <FileText className="h-4 w-4" /> },
-          { id: 'terms', label: 'مبلغ و وضعیت', icon: <Settings2 className="h-4 w-4" /> },
-          { id: 'attachment', label: 'شرح و پیوست', icon: <Paperclip className="h-4 w-4" /> },
+          { id: 'details', label: text('اطلاعات قرارداد', 'Contract details'), icon: <FileText className="h-4 w-4" /> },
+          { id: 'terms', label: text('مبلغ و وضعیت', 'Amount & status'), icon: <Settings2 className="h-4 w-4" /> },
+          { id: 'attachment', label: text('شرح و پیوست', 'Scope & attachment'), icon: <Paperclip className="h-4 w-4" /> },
         ]}
         onSubmit={saveContract}
-        submitLabel="ذخیره قرارداد"
-        loadingContent={editorLoading ? <InlineLoader label="در حال دریافت جزئیات قرارداد..." /> : undefined}
+        submitLabel={text('ذخیره قرارداد', 'Save contract')}
+        loadingContent={editorLoading ? <InlineLoader label={text('در حال دریافت جزئیات قرارداد...', 'Loading contract details...')} /> : undefined}
       >
         {contractModal && !editorLoading && (
           <>
             <TabbedFormPanel id="details">
             <label className="block space-y-1 text-xs font-medium text-(--theme-text)">
-              <span className="block">شماره قرارداد *</span>
+              <span className="block">{text('شماره قرارداد *', 'Contract number *')}</span>
               <input required value={contractModal.contract_number || ''} onChange={(event) => setContractModal({ ...contractModal, contract_number: event.target.value })} className="w-full rounded-xl border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text)" />
             </label>
             <label className="block space-y-1 text-xs font-medium text-(--theme-text)">
-              <span className="block">عنوان قرارداد (فارسی) *</span>
+              <span className="block">{text('عنوان قرارداد (فارسی) *', 'Contract title (Persian) *')}</span>
               <input required value={contractModal.title_fa || ''} onChange={(event) => setContractModal({ ...contractModal, title_fa: event.target.value })} className="w-full rounded-xl border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text)" />
             </label>
             <label className="block space-y-1 text-xs font-medium text-(--theme-text)">
-              <span className="block">عنوان قرارداد (انگلیسی) *</span>
+              <span className="block">{text('عنوان قرارداد (انگلیسی) *', 'Contract title (English) *')}</span>
               <input required value={contractModal.title_en || ''} onChange={(event) => setContractModal({ ...contractModal, title_en: event.target.value })} dir="ltr" className="w-full rounded-xl border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text)" />
             </label>
             <label className="block space-y-1 text-xs font-medium text-(--theme-text)">
-              <span className="block">نام کارفرما (فارسی) *</span>
+              <span className="block">{text('نام کارفرما (فارسی) *', 'Client name (Persian) *')}</span>
               <input required value={contractModal.client_fa || ''} onChange={(event) => setContractModal({ ...contractModal, client_fa: event.target.value })} className="w-full rounded-xl border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text)" />
             </label>
             <label className="block space-y-1 text-xs font-medium text-(--theme-text)">
-              <span className="block">نام کارفرما (انگلیسی) *</span>
+              <span className="block">{text('نام کارفرما (انگلیسی) *', 'Client name (English) *')}</span>
               <input required value={contractModal.client_en || ''} onChange={(event) => setContractModal({ ...contractModal, client_en: event.target.value })} dir="ltr" className="w-full rounded-xl border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text)" />
             </label>
             </TabbedFormPanel>
             <TabbedFormPanel id="terms">
             <div className="grid gap-3 sm:grid-cols-2">
               <label className="block space-y-1 text-xs text-(--theme-text-muted)">
-                <span className="block">مبلغ (میلیارد ریال)</span>
+                <span className="block">{text('مبلغ (میلیارد ریال)', 'Amount (billion IRR)')}</span>
                 <input type="number" min={0} value={contractModal.amount_billion_irr ?? 0} onChange={(event) => setContractModal({ ...contractModal, amount_billion_irr: Number(event.target.value) })} className="w-full rounded-xl border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text)" />
               </label>
               <label className="block space-y-1 text-xs text-(--theme-text-muted)">
-                <span className="block">سال شروع (اختیاری)</span>
+                <span className="block">{text('سال شروع (اختیاری)', 'Start year (optional)')}</span>
                 <input type="number" min={1348} max={1450} value={contractModal.start_year ?? ''} onChange={(event) => setContractModal({ ...contractModal, start_year: event.target.value ? Number(event.target.value) : null })} className="w-full rounded-xl border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text)" />
               </label>
               <label className="block space-y-1 text-xs text-(--theme-text-muted)">
-                <span className="block">سال پایان (اختیاری)</span>
+                <span className="block">{text('سال پایان (اختیاری)', 'End year (optional)')}</span>
                 <input type="number" min={1348} max={1450} value={contractModal.end_year ?? ''} onChange={(event) => setContractModal({ ...contractModal, end_year: event.target.value ? Number(event.target.value) : null })} className="w-full rounded-xl border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text)" />
               </label>
               <label className="block space-y-1 text-xs text-(--theme-text-muted)">
-                <span className="block">وضعیت</span>
+                <span className="block">{text('وضعیت', 'Status')}</span>
                 <SearchableSelect
-                  ariaLabel="وضعیت قرارداد"
+                  ariaLabel={text('وضعیت قرارداد', 'Contract status')}
                   value={contractModal.status || 'active'}
                   onChange={(value) => setContractModal({ ...contractModal, status: value as Contract['status'] })}
                   options={[
-                    { value: 'active', label: 'فعال' },
-                    { value: 'completed', label: 'تکمیل‌شده' },
-                    { value: 'pending', label: 'در انتظار' },
-                    { value: 'archived', label: 'بایگانی' },
+                    { value: 'active', label: text('فعال', 'Active') },
+                    { value: 'completed', label: text('تکمیل‌شده', 'Completed') },
+                    { value: 'pending', label: text('در انتظار', 'Pending') },
+                    { value: 'archived', label: text('بایگانی', 'Archived') },
                   ]}
                   compact
                 />
@@ -373,17 +386,17 @@ export const ContractsAdminPage: React.FC = () => {
             </TabbedFormPanel>
             <TabbedFormPanel id="attachment">
             <label className="block space-y-1 text-xs text-(--theme-text-muted)">
-              <span className="block">شرح فارسی قرارداد (اختیاری)</span>
+              <span className="block">{text('شرح فارسی قرارداد (اختیاری)', 'Contract scope (Persian, optional)')}</span>
               <textarea value={contractModal.scope_fa || ''} onChange={(event) => setContractModal({ ...contractModal, scope_fa: event.target.value })} rows={3} className="w-full rounded-xl border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text)" />
             </label>
             <label className="block space-y-1 text-xs text-(--theme-text-muted)">
-              <span className="block">شرح انگلیسی قرارداد (اختیاری)</span>
+              <span className="block">{text('شرح انگلیسی قرارداد (اختیاری)', 'Contract scope (English, optional)')}</span>
               <textarea value={contractModal.scope_en || ''} onChange={(event) => setContractModal({ ...contractModal, scope_en: event.target.value })} dir="ltr" rows={3} className="w-full rounded-xl border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text)" />
             </label>
-            <FileUploader folder="documents" currentUrl={contractModal.document_url || undefined} label="پیوست PDF قرارداد" requiresAuth={contractModal.requires_auth ?? false} onUploaded={(url) => setContractModal({ ...contractModal, document_url: url })} />
+            <FileUploader folder="documents" currentUrl={contractModal.document_url || undefined} label={text('پیوست PDF قرارداد', 'Contract PDF attachment')} requiresAuth={contractModal.requires_auth ?? false} onUploaded={(url) => setContractModal({ ...contractModal, document_url: url })} />
             <label className="flex items-center gap-2 text-xs text-(--theme-text)">
               <input type="checkbox" checked={contractModal.requires_auth ?? false} onChange={(event) => setContractModal({ ...contractModal, requires_auth: event.target.checked })} />
-              فایل قرارداد فقط برای کاربران مجاز قابل دریافت باشد
+              {text('فایل قرارداد فقط برای کاربران مجاز قابل دریافت باشد', 'Restrict the contract file to authorized users')}
             </label>
             </TabbedFormPanel>
           </>
@@ -394,7 +407,7 @@ export const ContractsAdminPage: React.FC = () => {
         open={deleteId !== null}
         onClose={() => setDeleteId(null)}
         onConfirm={confirmDelete}
-        message="آیا از حذف این قرارداد اطمینان دارید؟"
+        message={text('آیا از حذف این قرارداد اطمینان دارید؟', 'Are you sure you want to delete this contract?')}
         loading={deleting}
       />
     </div>

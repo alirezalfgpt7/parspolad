@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { NotificationEventsPanel } from './NotificationEventsPanel.tsx';
+import { useAppStore } from '../../store/useAppStore.ts';
 
 const mocks = vi.hoisted(() => ({ apiRequest: vi.fn(), addToast: vi.fn() }));
 
@@ -13,6 +14,7 @@ describe('NotificationEventsPanel', () => {
   afterEach(() => {
     cleanup();
     vi.clearAllMocks();
+    useAppStore.setState({ language: 'fa' });
   });
 
   it('searches large recipient lists and preserves selected contacts between searches', async () => {
@@ -45,7 +47,9 @@ describe('NotificationEventsPanel', () => {
     const event = {
       key: 'message.created',
       label_fa: 'ثبت پیام',
+      label_en: 'Message created',
       description_fa: 'هنگام ثبت پیام اعلان ارسال شود.',
+      description_en: 'Send a notification when a message is created.',
       variables: [],
       default_email_subject: '',
       default_email_body: '',
@@ -79,5 +83,36 @@ describe('NotificationEventsPanel', () => {
     fireEvent.change(search, { target: { value: 'مخاطب 1' } });
     await waitFor(() => expect(within(recipientGroup).queryByLabelText('مخاطب مخاطب ویژه')).toBeNull());
     expect(screen.getByText('1 انتخاب‌شده')).toBeTruthy();
+  });
+
+  it('renders event and recipient controls in English when English is active', async () => {
+    useAppStore.setState({ language: 'en' });
+    mocks.apiRequest.mockResolvedValue({
+      events: [{
+        key: 'message.created',
+        label_fa: 'ثبت پیام',
+        label_en: 'Message created',
+        description_fa: 'هنگام ثبت پیام اعلان ارسال شود.',
+        description_en: 'Send a notification when a message is created.',
+        variables: [],
+        default_email_subject: '',
+        default_email_body: '',
+        rule: {
+          email_enabled: false,
+          sms_enabled: true,
+          email_subject: '',
+          email_body: '',
+          sms_body: '',
+          recipient_ids: [],
+        },
+      }],
+      recipients: [],
+      channels: { email_ready: true, sms_ready: true },
+    });
+    render(<NotificationEventsPanel addToast={mocks.addToast} />);
+
+    expect(await screen.findByRole('group', { name: 'Select event recipients' })).toBeTruthy();
+    expect(screen.getByText('Event notification rules')).toBeTruthy();
+    expect(screen.getAllByText('Message created').length).toBeGreaterThan(0);
   });
 });

@@ -2,20 +2,31 @@ import { cleanup, render, screen, waitFor, within } from '@testing-library/react
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MessagesRfqAdminPage } from './MessagesRfqAdminPage.tsx';
 
-const mocks = vi.hoisted(() => ({ apiRequest: vi.fn(), addToast: vi.fn() }));
+const mocks = vi.hoisted(() => ({ apiRequest: vi.fn(), addToast: vi.fn(), language: 'fa' as 'fa' | 'en' }));
 
 vi.mock('../../services/api.ts', () => ({ apiRequest: mocks.apiRequest }));
 vi.mock('../../store/useAppStore.ts', () => ({
-  useAppStore: () => ({
-    addToast: mocks.addToast,
-    user: { permissions: ['messages.manage'] },
-  }),
+  useAppStore: (selector?: (state: {
+    addToast: typeof mocks.addToast;
+    user: { permissions: string[] };
+    language: 'fa' | 'en';
+    bootstrap: null;
+  }) => unknown) => {
+    const state = {
+      addToast: mocks.addToast,
+      user: { permissions: ['messages.manage'] },
+      language: mocks.language,
+      bootstrap: null,
+    };
+    return selector ? selector(state) : state;
+  },
 }));
 
 describe('MessagesRfqAdminPage', () => {
   afterEach(() => {
     cleanup();
     vi.clearAllMocks();
+    mocks.language = 'fa';
   });
 
   it('renders contact and RFQ records as mobile cards with their follow-up details', async () => {
@@ -55,5 +66,20 @@ describe('MessagesRfqAdminPage', () => {
     await waitFor(() => expect(mocks.apiRequest).toHaveBeenCalledWith(
       expect.stringContaining('/admin/messages?'),
     ));
+  });
+
+  it('shows message and ticket controls in English when English is active', async () => {
+    mocks.language = 'en';
+    mocks.apiRequest.mockResolvedValue({
+      data: [],
+      meta: { last_page: 1, total: 0 },
+    });
+
+    render(<MessagesRfqAdminPage />);
+
+    expect(await screen.findByText('Contact messages, RFQs, and tickets')).toBeTruthy();
+    expect(screen.getByRole('table', { name: 'Messages and tickets' })).toBeTruthy();
+    expect(screen.getAllByText('Sender and company').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Follow-up status').length).toBeGreaterThan(0);
   });
 });

@@ -37,6 +37,7 @@ import {
   DEFAULT_INFO_BAR_ICON_COLOR,
   DEFAULT_INFO_BAR_ICON_HOVER_COLOR,
 } from '../../utils/brandingDefaults.ts';
+import { localizedText } from '../../utils/i18n.ts';
 
 type SettingsTabId = 'company' | 'social' | 'email' | 'sms' | 'events' | 'map_seo' | 'backup' | 'logs';
 
@@ -208,6 +209,8 @@ function getLegacySocialLinks(settings: SiteSettings): SocialLinkSetting[] {
 
 export const SettingsAdminPage: React.FC = () => {
   const { addToast, fetchBootstrap, token, user, logout, language } = useAppStore();
+  const isEnglish = language === 'en';
+  const text = (persian: string, english: string) => isEnglish ? english : persian;
   const [settings, setSettings] = useState<SiteSettings | null>(null);
   const [saving, setSaving] = useState(false);
   const [smtpPassPlain, setSmtpPassPlain] = useState('');
@@ -291,8 +294,8 @@ export const SettingsAdminPage: React.FC = () => {
       .catch((error: unknown) => {
         if (!active) return;
         const message = controller.signal.aborted
-          ? 'دریافت تنظیمات بیش از ۱۲ ثانیه طول کشید. اتصال سرور را بررسی و دوباره تلاش کنید.'
-          : error instanceof Error ? error.message : 'دریافت تنظیمات ناموفق بود.';
+          ? text('دریافت تنظیمات بیش از ۱۲ ثانیه طول کشید. اتصال سرور را بررسی و دوباره تلاش کنید.', 'Loading settings took more than 12 seconds. Check the server connection and try again.')
+          : error instanceof Error ? error.message : text('دریافت تنظیمات ناموفق بود.', 'Failed to load settings.');
         setSettingsLoadError(message);
         addToast('error', message);
       })
@@ -316,7 +319,7 @@ export const SettingsAdminPage: React.FC = () => {
         setSelectedBackupTables(data.map((table) => table.name));
       })
       .catch((error: unknown) => {
-        if (active) addToast('error', error instanceof Error ? error.message : 'دریافت فهرست جدول‌های پشتیبان ناموفق بود.');
+        if (active) addToast('error', error instanceof Error ? error.message : text('دریافت فهرست جدول‌های پشتیبان ناموفق بود.', 'Failed to load backup tables.'));
       })
       .finally(() => {
         if (active) setLoadingBackupTables(false);
@@ -331,7 +334,7 @@ export const SettingsAdminPage: React.FC = () => {
     if (settingsLoadError) {
       return (
         <div role="alert" className="mx-auto max-w-2xl rounded-2xl border border-(--theme-card-border) bg-(--theme-card-surface) p-6 text-center shadow-(--theme-card-shadow)">
-          <h1 className="text-lg font-bold text-(--theme-text)">بارگذاری تنظیمات کامل نشد</h1>
+          <h1 className="text-lg font-bold text-(--theme-text)">{text('بارگذاری تنظیمات کامل نشد', 'Settings could not be loaded')}</h1>
           <p className="mt-2 text-sm leading-6 text-(--theme-text-muted)">{settingsLoadError}</p>
           <button
             type="button"
@@ -339,12 +342,12 @@ export const SettingsAdminPage: React.FC = () => {
             className="mt-4 inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-(--theme-btn-bg) px-4 py-2 text-sm font-semibold text-(--theme-btn-text) transition hover:bg-(--theme-btn-hover)"
           >
             <RotateCcw className="h-4 w-4" />
-            تلاش دوباره
+            {text('تلاش دوباره', 'Try again')}
           </button>
         </div>
       );
     }
-    return <PagePreloader label="در حال دریافت تنظیمات..." />;
+    return <PagePreloader label={text('در حال دریافت تنظیمات...', 'Loading settings...')} />;
   }
 
   const saveCurrentTab = async () => {
@@ -419,9 +422,9 @@ export const SettingsAdminPage: React.FC = () => {
         body: JSON.stringify(payload),
       });
       await fetchBootstrap();
-      addToast('success', 'تنظیمات این بخش با موفقیت ذخیره شد.');
+      addToast('success', text('تنظیمات این بخش با موفقیت ذخیره شد.', 'Settings saved successfully.'));
     } catch (error) {
-      addToast('error', error instanceof Error ? error.message : 'ذخیره تنظیمات ناموفق بود.');
+      addToast('error', error instanceof Error ? error.message : text('ذخیره تنظیمات ناموفق بود.', 'Failed to save settings.'));
     } finally {
       setSaving(false);
     }
@@ -434,9 +437,9 @@ export const SettingsAdminPage: React.FC = () => {
         method: 'POST',
         body: JSON.stringify({ to: emailTestAddress }),
       });
-      addToast('success', 'ایمیل آزمایشی ارسال شد.');
+      addToast('success', text('ایمیل آزمایشی ارسال شد.', 'Test email sent.'));
     } catch (error) {
-      addToast('error', error instanceof Error ? error.message : 'ارسال ایمیل آزمایشی ناموفق بود.');
+      addToast('error', error instanceof Error ? error.message : text('ارسال ایمیل آزمایشی ناموفق بود.', 'Failed to send test email.'));
     } finally {
       setTestingEmail(false);
     }
@@ -444,7 +447,7 @@ export const SettingsAdminPage: React.FC = () => {
 
   const downloadBackup = async () => {
     if (selectedBackupTables.length === 0) {
-      addToast('error', 'برای پشتیبان‌گیری حداقل یک جدول انتخاب کنید.');
+      addToast('error', text('برای پشتیبان‌گیری حداقل یک جدول انتخاب کنید.', 'Select at least one table to back up.'));
       return;
     }
 
@@ -472,10 +475,12 @@ export const SettingsAdminPage: React.FC = () => {
       link.remove();
       window.setTimeout(() => URL.revokeObjectURL(url), 1000);
       addToast('success', selectedBackupTables.length === backupTables.length
-        ? 'نسخهٔ پشتیبان کامل پایگاه‌داده دانلود شد.'
-        : `نسخهٔ پشتیبان ${selectedBackupTables.length} جدول دانلود شد.`);
+        ? text('نسخهٔ پشتیبان کامل پایگاه‌داده دانلود شد.', 'Full database backup downloaded.')
+        : isEnglish
+          ? `Backup of ${selectedBackupTables.length} tables downloaded.`
+          : `نسخهٔ پشتیبان ${selectedBackupTables.length} جدول دانلود شد.`);
     } catch (error) {
-      addToast('error', error instanceof Error ? error.message : 'دریافت فایل پشتیبان ناموفق بود.');
+      addToast('error', error instanceof Error ? error.message : text('دریافت فایل پشتیبان ناموفق بود.', 'Failed to download backup file.'));
     } finally {
       setDownloadingBackup(false);
     }
@@ -503,9 +508,11 @@ export const SettingsAdminPage: React.FC = () => {
       setRestoreFile(file);
       setBackupInspection(result.data);
       setSelectedRestoreTables(result.data.tables.filter((table) => table.restorable).map((table) => table.name));
-      addToast('success', `فایل بررسی شد؛ ${result.data.tables.length} جدول در آن شناسایی شد.`);
+      addToast('success', isEnglish
+        ? `File inspected; ${result.data.tables.length} tables found.`
+        : `فایل بررسی شد؛ ${result.data.tables.length} جدول در آن شناسایی شد.`);
     } catch (error) {
-      addToast('error', error instanceof Error ? error.message : 'بررسی فایل پشتیبان ناموفق بود.');
+      addToast('error', error instanceof Error ? error.message : text('بررسی فایل پشتیبان ناموفق بود.', 'Failed to inspect backup file.'));
     } finally {
       setInspectingBackup(false);
     }
@@ -528,10 +535,12 @@ export const SettingsAdminPage: React.FC = () => {
       });
       const result = await readAdminApiResponse<{ restored_tables: Array<{ name: string; row_count: number }> }>(response);
       setRestoreDialogOpen(false);
-      addToast('success', `بازیابی ${result.restored_tables.length} جدول انجام شد. برای ورود امن، دوباره وارد سامانه شوید.`);
+      addToast('success', isEnglish
+        ? `${result.restored_tables.length} tables restored. Sign in again to continue securely.`
+        : `بازیابی ${result.restored_tables.length} جدول انجام شد. برای ورود امن، دوباره وارد سامانه شوید.`);
       await logout();
     } catch (error) {
-      addToast('error', error instanceof Error ? error.message : 'بازیابی پایگاه‌داده ناموفق بود.');
+      addToast('error', error instanceof Error ? error.message : text('بازیابی پایگاه‌داده ناموفق بود.', 'Failed to restore the database.'));
     } finally {
       setRestoringBackup(false);
     }
@@ -547,8 +556,8 @@ export const SettingsAdminPage: React.FC = () => {
       <AdminPageHeader
         icon={Settings2}
         eyebrow="System settings"
-        title="مرکز تنظیمات"
-        description="مدیریت یکپارچهٔ پیکربندی و اطلاعات سامانه"
+        title={text('مرکز تنظیمات', 'Settings center')}
+        description={text('مدیریت یکپارچهٔ پیکربندی و اطلاعات سامانه', 'Manage system configuration and information in one place.')}
         actions={tab !== 'backup' && tab !== 'events' ? (
           <EffectAction
             type="button"
@@ -557,20 +566,20 @@ export const SettingsAdminPage: React.FC = () => {
             className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-(--theme-btn-bg) px-4 py-2 text-xs font-bold text-(--theme-btn-text) shadow-sm transition hover:bg-(--theme-btn-hover) disabled:cursor-not-allowed disabled:opacity-60"
           >
             <Save className="h-4 w-4" />
-            <span>{saving ? 'در حال ذخیره...' : 'ذخیره تنظیمات'}</span>
+            <span>{saving ? text('در حال ذخیره...', 'Saving...') : text('ذخیره تنظیمات', 'Save settings')}</span>
           </EffectAction>
         ) : undefined}
       />
 
       <AnimatedTabsEffect
-        ariaLabel="بخش‌های تنظیمات"
+        ariaLabel={text('بخش‌های تنظیمات', 'Settings sections')}
         className="settings-tabs theme-aligned-tabs"
         activeId={tab}
         onChange={(next) => setTab(next as SettingsTabId)}
         items={settingsTabs.map((item) => ({
           id: item.id,
-          label: language === 'en' ? item.labelEn : item.label,
-          description: language === 'en' ? item.descriptionEn : item.description,
+          label: isEnglish ? item.labelEn : item.label,
+          description: isEnglish ? item.descriptionEn : item.description,
           icon: React.createElement(item.icon, { className: 'h-4 w-4' }),
         }))}
       />
@@ -583,72 +592,72 @@ export const SettingsAdminPage: React.FC = () => {
         >
         <EffectTabPanel className="grid gap-4 p-5 sm:grid-cols-2">
           <div>
-            <label className="mb-1 block text-xs font-medium text-(--theme-text)">نام فارسی شرکت</label>
+            <label className="mb-1 block text-xs font-medium text-(--theme-text)">{text('نام فارسی شرکت', 'Company name (Persian)')}</label>
             <input value={settings.company.name_fa} onChange={(e) => setSettings({ ...settings, company: { ...settings.company, name_fa: e.target.value } })} className="w-full rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none focus:border-(--theme-primary)" />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium text-(--theme-text)">نام انگلیسی شرکت</label>
+            <label className="mb-1 block text-xs font-medium text-(--theme-text)">{text('نام انگلیسی شرکت', 'Company name (English)')}</label>
             <input dir="ltr" value={settings.company.name_en || ''} onChange={(e) => setSettings({ ...settings, company: { ...settings.company, name_en: e.target.value } })} className="w-full rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none focus:border-(--theme-primary)" />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium text-(--theme-text)">شعار سازمانی</label>
+            <label className="mb-1 block text-xs font-medium text-(--theme-text)">{text('شعار سازمانی', 'Company slogan (Persian)')}</label>
             <input value={settings.company.slogan_fa} onChange={(e) => setSettings({ ...settings, company: { ...settings.company, slogan_fa: e.target.value } })} className="w-full rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none focus:border-(--theme-primary)" />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium text-(--theme-text)">شعار سازمانی (انگلیسی)</label>
+            <label className="mb-1 block text-xs font-medium text-(--theme-text)">{text('شعار سازمانی (انگلیسی)', 'Company slogan (English)')}</label>
             <input dir="ltr" value={settings.company.slogan_en || ''} onChange={(e) => setSettings({ ...settings, company: { ...settings.company, slogan_en: e.target.value } })} className="w-full rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none focus:border-(--theme-primary)" />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium text-(--theme-text)">آدرس کارخانه</label>
+            <label className="mb-1 block text-xs font-medium text-(--theme-text)">{text('آدرس کارخانه', 'Factory address (Persian)')}</label>
             <input value={settings.company.factory_address_fa} onChange={(e) => setSettings({ ...settings, company: { ...settings.company, factory_address_fa: e.target.value } })} className="w-full rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none focus:border-(--theme-primary)" />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium text-(--theme-text)">تلفن کارخانه</label>
+            <label className="mb-1 block text-xs font-medium text-(--theme-text)">{text('تلفن کارخانه', 'Factory phone')}</label>
             <input dir="ltr" value={settings.company.factory_phone} onChange={(e) => setSettings({ ...settings, company: { ...settings.company, factory_phone: e.target.value } })} className="w-full rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none focus:border-(--theme-primary)" />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium text-(--theme-text)">آدرس دفتر مرکزی</label>
+            <label className="mb-1 block text-xs font-medium text-(--theme-text)">{text('آدرس دفتر مرکزی', 'Head office address (Persian)')}</label>
             <input value={settings.company.office_address_fa} onChange={(e) => setSettings({ ...settings, company: { ...settings.company, office_address_fa: e.target.value } })} className="w-full rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none focus:border-(--theme-primary)" />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium text-(--theme-text)">تلفن دفتر مرکزی</label>
+            <label className="mb-1 block text-xs font-medium text-(--theme-text)">{text('تلفن دفتر مرکزی', 'Head office phone')}</label>
             <input dir="ltr" value={settings.company.office_phone || ''} onChange={(e) => setSettings({ ...settings, company: { ...settings.company, office_phone: e.target.value } })} className="w-full rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none focus:border-(--theme-primary)" />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium text-(--theme-text)">شماره امور بازرگانی</label>
+            <label className="mb-1 block text-xs font-medium text-(--theme-text)">{text('شماره امور بازرگانی', 'Commercial phone')}</label>
             <input dir="ltr" value={settings.company.commercial_phone || ''} onChange={(e) => setSettings({ ...settings, company: { ...settings.company, commercial_phone: e.target.value } })} className="w-full rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none focus:border-(--theme-primary)" />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium text-(--theme-text)">متن کپی‌رایت فوتر</label>
+            <label className="mb-1 block text-xs font-medium text-(--theme-text)">{text('متن کپی‌رایت فوتر', 'Footer copyright text (Persian)')}</label>
             <input value={settings.company.footer_note_fa} onChange={(e) => setSettings({ ...settings, company: { ...settings.company, footer_note_fa: e.target.value } })} className="w-full rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none focus:border-(--theme-primary)" />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium text-(--theme-text)">آخرین به‌روزرسانی کاتالوگ (فارسی)</label>
+            <label className="mb-1 block text-xs font-medium text-(--theme-text)">{text('آخرین به‌روزرسانی کاتالوگ (فارسی)', 'Catalog last updated (Persian)')}</label>
             <input value={settings.company.last_updated_fa || ''} onChange={(e) => setSettings({ ...settings, company: { ...settings.company, last_updated_fa: e.target.value } })} className="w-full rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none focus:border-(--theme-primary)" />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium text-(--theme-text)">آخرین به‌روزرسانی کاتالوگ (انگلیسی)</label>
+            <label className="mb-1 block text-xs font-medium text-(--theme-text)">{text('آخرین به‌روزرسانی کاتالوگ (انگلیسی)', 'Catalog last updated (English)')}</label>
             <input dir="ltr" value={settings.company.last_updated_en || ''} onChange={(e) => setSettings({ ...settings, company: { ...settings.company, last_updated_en: e.target.value } })} className="w-full rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none focus:border-(--theme-primary)" />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium text-(--theme-text)">استانداردهای قابل نمایش در فوتر (فارسی)</label>
+            <label className="mb-1 block text-xs font-medium text-(--theme-text)">{text('استانداردهای قابل نمایش در فوتر (فارسی)', 'Footer standards (Persian)')}</label>
             <input value={settings.company.standards_fa || ''} onChange={(e) => setSettings({ ...settings, company: { ...settings.company, standards_fa: e.target.value } })} className="w-full rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none focus:border-(--theme-primary)" />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium text-(--theme-text)">استانداردهای قابل نمایش در فوتر (انگلیسی)</label>
+            <label className="mb-1 block text-xs font-medium text-(--theme-text)">{text('استانداردهای قابل نمایش در فوتر (انگلیسی)', 'Footer standards (English)')}</label>
             <input dir="ltr" value={settings.company.standards_en || ''} onChange={(e) => setSettings({ ...settings, company: { ...settings.company, standards_en: e.target.value } })} className="w-full rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none focus:border-(--theme-primary)" />
           </div>
           <div className="sm:col-span-2">
             <div className="grid gap-4 sm:grid-cols-2">
               <MediaUrlField
-                label="لوگوی اصلی سایت (تصویر یا فایل متحرک)"
+                label={text('لوگوی اصلی سایت (تصویر یا فایل متحرک)', 'Main site logo (image or animated file)')}
                 value={settings.company.logo_url || ''}
                 onChange={(url) => setSettings({ ...settings, company: { ...settings.company, logo_url: url } })}
                 folder="logos"
                 showAnimatedPresets
               />
               <MediaUrlField
-                label="نشان کوچک و لوگوی سربرگ / سایدبار"
+                label={text('نشان کوچک و لوگوی سربرگ / سایدبار', 'Small mark and header / sidebar logo')}
                 value={settings.company.logo_small_url || ''}
                 onChange={(url) => setSettings({
                   ...settings,
@@ -683,21 +692,20 @@ export const SettingsAdminPage: React.FC = () => {
                 checked={settings.site.info_bar_enabled ?? true}
                 onChange={(e) => setSettings({ ...settings, site: { ...settings.site, info_bar_enabled: e.target.checked } })}
               />
-              <span>نمایش نوار باریک تماس و شبکه‌های اجتماعی در سربرگ سایت</span>
+              <span>{text('نمایش نوار باریک تماس و شبکه‌های اجتماعی در سربرگ سایت', 'Show the contact and social links bar in the site header')}</span>
             </label>
             <p className="mt-2 text-xs leading-6 text-(--theme-text-muted)">
-              برای هر شبکه می‌توانید نام، لینک، آیکن و وضعیت نمایش را جداگانه تنظیم کنید. رنگ آیکن‌ها به‌طور پیش‌فرض با تم همگام است و می‌توانید برای هر مورد رنگ عادی و هاور مستقل انتخاب کنید.
-              گزینهٔ واتساپ در فهرست آیکن‌ها موجود است.
+              {text('برای هر شبکه می‌توانید نام، لینک، آیکن و وضعیت نمایش را جداگانه تنظیم کنید. رنگ آیکن‌ها به‌طور پیش‌فرض با تم همگام است و می‌توانید برای هر مورد رنگ عادی و هاور مستقل انتخاب کنید. گزینهٔ واتساپ در فهرست آیکن‌ها موجود است.', 'Configure each social link, icon, and visibility separately. Icon colors follow the theme by default; you can set normal and hover colors per item. WhatsApp is available in the icon list.')}
             </p>
           </div>
 
           <div className="space-y-3 border-t border-(--theme-border) pt-4">
             <div className="grid grid-cols-1 items-center gap-3 rounded-xl border border-(--theme-border) bg-(--theme-surface-muted) p-3 lg:grid-cols-[minmax(8rem,1fr)_minmax(12rem,2fr)_minmax(9rem,1fr)_auto_auto]">
               <span className="rounded-lg border border-(--theme-border) bg-(--theme-surface) px-3 py-2 text-sm text-(--theme-text)">
-                تلفن
+                {text('تلفن', 'Phone')}
               </span>
               <input
-                aria-label="شماره تلفن نوار بالای صفحه"
+                aria-label={text('شماره تلفن نوار بالای صفحه', 'Header bar phone number')}
                 dir="ltr"
                 type="tel"
                 value={settings.site.info_bar_phone || settings.company.commercial_phone || ''}
@@ -717,7 +725,7 @@ export const SettingsAdminPage: React.FC = () => {
               >
                 <DynamicLucideIcon name={settings.site.info_bar_phone_icon || 'Phone'} className="h-4 w-4 shrink-0" />
                 <SearchableSelect
-                  ariaLabel="آیکن شماره تلفن"
+                  ariaLabel={text('آیکن شماره تلفن', 'Phone icon')}
                   value={settings.site.info_bar_phone_icon || 'Phone'}
                   onChange={(value) => setSettings({
                     ...settings,
@@ -740,7 +748,7 @@ export const SettingsAdminPage: React.FC = () => {
                   })}
                   className="accent-(--theme-primary)"
                 />
-                <span>نمایش</span>
+                <span>{text('نمایش', 'Show')}</span>
               </label>
               <span aria-hidden="true" className="h-9 w-9" />
             </div>
@@ -754,17 +762,17 @@ export const SettingsAdminPage: React.FC = () => {
                   })}
                   className="accent-(--theme-primary)"
                 />
-                <span>همگام‌سازی رنگ آیکن تلفن با تم</span>
+                <span>{text('همگام‌سازی رنگ آیکن تلفن با تم', 'Match phone icon color to theme')}</span>
               </label>
               {settings.site.info_bar_phone_sync_with_theme === false && (
                 <>
                   <ColorPicker
-                    label="رنگ آیکن تلفن"
+                    label={text('رنگ آیکن تلفن', 'Phone icon color')}
                     value={settings.site.info_bar_phone_icon_color || DEFAULT_INFO_BAR_ICON_COLOR}
                     onChange={(info_bar_phone_icon_color) => updateSiteSettings({ info_bar_phone_icon_color })}
                   />
                   <ColorPicker
-                    label="رنگ هاور آیکن تلفن"
+                    label={text('رنگ هاور آیکن تلفن', 'Phone icon hover color')}
                     value={settings.site.info_bar_phone_hover_color || DEFAULT_INFO_BAR_ICON_HOVER_COLOR}
                     onChange={(info_bar_phone_hover_color) => updateSiteSettings({ info_bar_phone_hover_color })}
                   />
@@ -775,14 +783,14 @@ export const SettingsAdminPage: React.FC = () => {
               <div key={link.id} className="space-y-3 rounded-xl border border-(--theme-border) bg-(--theme-surface-muted) p-3">
                 <div className="grid grid-cols-1 items-center gap-3 lg:grid-cols-[minmax(8rem,1fr)_minmax(12rem,2fr)_minmax(9rem,1fr)_auto_auto]">
                   <input
-                    aria-label="نام شبکه اجتماعی"
+                    aria-label={text('نام شبکه اجتماعی', 'Social network name')}
                     value={link.name}
                     onChange={(event) => updateSocialLink(link.id, { name: event.target.value })}
-                    placeholder="نام شبکه"
+                    placeholder={text('نام شبکه', 'Network name')}
                     className="min-w-0 rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder)"
                   />
                   <input
-                    aria-label={`پیوند ${link.name}`}
+                    aria-label={`${text('پیوند', 'Link')} ${link.name}`}
                     dir="ltr"
                     type="url"
                     value={link.url}
@@ -800,7 +808,7 @@ export const SettingsAdminPage: React.FC = () => {
                   >
                     <DynamicLucideIcon name={link.icon} fallback="Globe" className="h-4 w-4 shrink-0" />
                     <SearchableSelect
-                      ariaLabel={`آیکن ${link.name}`}
+                      ariaLabel={`${text('آیکن', 'Icon')} ${link.name}`}
                       value={link.icon}
                       onChange={(value) => updateSocialLink(link.id, { icon: value })}
                       options={Object.entries(LUCIDE_ICON_REGISTRY).map(([name, entry]) => ({ value: name, label: entry.label }))}
@@ -817,14 +825,14 @@ export const SettingsAdminPage: React.FC = () => {
                       onChange={(event) => updateSocialLink(link.id, { is_active: event.target.checked })}
                       className="accent-(--theme-primary)"
                     />
-                    <span>نمایش</span>
+                    <span>{text('نمایش', 'Show')}</span>
                   </label>
                   <button
                     type="button"
                     onClick={() => updateSiteSettings({
                       social_links: (settings.site.social_links ?? []).filter((item) => item.id !== link.id),
                     })}
-                    aria-label={`حذف ${link.name}`}
+                    aria-label={`${text('حذف', 'Delete')} ${link.name}`}
                     className="grid h-9 w-9 place-items-center rounded-lg text-red-600 transition-colors hover:bg-red-50 dark:hover:bg-red-950/30"
                   >
                     <Trash2 className="h-4 w-4" />
@@ -837,19 +845,19 @@ export const SettingsAdminPage: React.FC = () => {
                       checked={link.sync_with_theme !== false}
                       onChange={(event) => updateSocialLink(link.id, { sync_with_theme: event.target.checked })}
                       className="accent-(--theme-primary)"
-                      aria-label={`همگام‌سازی رنگ آیکن ${link.name} با تم`}
+                      aria-label={`${text('همگام‌سازی رنگ آیکن', 'Match icon color for')} ${link.name} ${text('با تم', 'to theme')}`}
                     />
-                    <span>همگام با تم</span>
+                    <span>{text('همگام با تم', 'Match theme')}</span>
                   </label>
                   {link.sync_with_theme === false && (
                     <>
                       <ColorPicker
-                        label={`رنگ آیکن ${link.name}`}
+                        label={`${text('رنگ آیکن', 'Icon color')} ${link.name}`}
                         value={link.icon_color || DEFAULT_INFO_BAR_ICON_COLOR}
                         onChange={(icon_color) => updateSocialLink(link.id, { icon_color })}
                       />
                       <ColorPicker
-                        label={`رنگ هاور ${link.name}`}
+                        label={`${text('رنگ هاور', 'Icon hover color')} ${link.name}`}
                         value={link.hover_color || DEFAULT_INFO_BAR_ICON_HOVER_COLOR}
                         onChange={(hover_color) => updateSocialLink(link.id, { hover_color })}
                       />
@@ -871,7 +879,7 @@ export const SettingsAdminPage: React.FC = () => {
                       ...links,
                       {
                         id,
-                        name: 'شبکه اجتماعی جدید',
+                        name: text('شبکه اجتماعی جدید', 'New social network'),
                         url: '',
                         icon: 'Globe',
                         is_active: true,
@@ -887,7 +895,7 @@ export const SettingsAdminPage: React.FC = () => {
               className="inline-flex items-center gap-2 rounded-lg border border-dashed border-(--theme-border-strong) px-3 py-2 text-xs font-semibold text-(--theme-text-muted) transition-colors hover:border-(--theme-primary-ink) hover:text-(--theme-primary-ink) disabled:opacity-50"
             >
               <Plus className="h-4 w-4" />
-              افزودن شبکه اجتماعی
+              {text('افزودن شبکه اجتماعی', 'Add social network')}
             </button>
           </div>
         </EffectTabPanel>
@@ -902,13 +910,13 @@ export const SettingsAdminPage: React.FC = () => {
         >
         <EffectTabPanel className="space-y-4 p-5">
           <div>
-            <h2 className="text-sm font-bold text-(--theme-text)">مدت نگهداری لاگ‌های فعالیت</h2>
+            <h2 className="text-sm font-bold text-(--theme-text)">{text('مدت نگهداری لاگ‌های فعالیت', 'Activity log retention period')}</h2>
             <p className="mt-1 text-xs leading-6 text-(--theme-text-muted)">
-              پاک‌سازی خودکار روزانه اجرا می‌شود و گزارش‌های قدیمی‌تر از بازه انتخابی حذف می‌شوند. اجرای زمان‌بندی‌شده نیازمند فعال بودن زمان‌بند Laravel روی سرور است.
+              {text('پاک‌سازی خودکار روزانه اجرا می‌شود و گزارش‌های قدیمی‌تر از بازه انتخابی حذف می‌شوند. اجرای زمان‌بندی‌شده نیازمند فعال بودن زمان‌بند Laravel روی سرور است.', 'Automatic cleanup runs daily and removes activity logs older than the selected period. Scheduled cleanup requires Laravel’s task scheduler to be active on the server.')}
             </p>
           </div>
           <SearchableSelect
-              label="حفظ لاگ‌ها برای"
+              label={text('حفظ لاگ‌ها برای', 'Keep logs for')}
               value={String(settings.logs?.activity_logs_retention_months ?? 12)}
               onChange={(value) =>
                 setSettings({
@@ -919,10 +927,10 @@ export const SettingsAdminPage: React.FC = () => {
                 })
               }
               options={[
-                { value: '1', label: '۱ ماه' },
-                { value: '3', label: '۳ ماه' },
-                { value: '6', label: '۶ ماه' },
-                { value: '12', label: '۱ سال' },
+                { value: '1', label: text('۱ ماه', '1 month') },
+                { value: '3', label: text('۳ ماه', '3 months') },
+                { value: '6', label: text('۶ ماه', '6 months') },
+                { value: '12', label: text('۱ سال', '1 year') },
               ]}
               compact
               className="max-w-md"
@@ -942,14 +950,14 @@ export const SettingsAdminPage: React.FC = () => {
             <input dir="ltr" placeholder="SMTP Host" value={settings.email.smtp_host} onChange={(e) => setSettings({ ...settings, email: { ...settings.email, smtp_host: e.target.value } })} className="rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none transition focus:border-(--theme-primary)" />
             <input dir="ltr" type="number" placeholder="Port" value={settings.email.smtp_port} onChange={(e) => setSettings({ ...settings, email: { ...settings.email, smtp_port: Number(e.target.value) } })} className="rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none transition focus:border-(--theme-primary)" />
             <input dir="ltr" placeholder="SMTP Username" value={settings.email.smtp_user} onChange={(e) => setSettings({ ...settings, email: { ...settings.email, smtp_user: e.target.value } })} className="rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none transition focus:border-(--theme-primary)" />
-            <input dir="ltr" type="password" placeholder="رمز عبور جدید SMTP (ذخیره رمزنگاری‌شده AES-256)" value={smtpPassPlain} onChange={(e) => setSmtpPassPlain(e.target.value)} className="rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none transition focus:border-(--theme-primary)" />
-            <input dir="ltr" type="email" placeholder="آدرس فرستنده" value={settings.email.from_address} onChange={(e) => setSettings({ ...settings, email: { ...settings.email, from_address: e.target.value } })} className="rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none transition focus:border-(--theme-primary)" />
-            <input placeholder="نام فرستنده" value={settings.email.from_name} onChange={(e) => setSettings({ ...settings, email: { ...settings.email, from_name: e.target.value } })} className="rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none transition focus:border-(--theme-primary)" />
+            <input dir="ltr" type="password" placeholder={text('رمز عبور جدید SMTP (ذخیره رمزنگاری‌شده AES-256)', 'New SMTP password (encrypted with AES-256)')} value={smtpPassPlain} onChange={(e) => setSmtpPassPlain(e.target.value)} className="rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none transition focus:border-(--theme-primary)" />
+            <input dir="ltr" type="email" placeholder={text('آدرس فرستنده', 'Sender email address')} value={settings.email.from_address} onChange={(e) => setSettings({ ...settings, email: { ...settings.email, from_address: e.target.value } })} className="rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none transition focus:border-(--theme-primary)" />
+            <input placeholder={text('نام فرستنده', 'Sender name')} value={settings.email.from_name} onChange={(e) => setSettings({ ...settings, email: { ...settings.email, from_name: e.target.value } })} className="rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none transition focus:border-(--theme-primary)" />
           </div>
           <div className="flex flex-wrap gap-3 border-t border-(--theme-border) pt-4">
-            <input dir="ltr" type="email" placeholder="آدرس دریافت‌کننده برای آزمون" value={emailTestAddress} onChange={(e) => setEmailTestAddress(e.target.value)} className="min-w-64 flex-1 rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none transition focus:border-(--theme-primary)" />
+            <input dir="ltr" type="email" placeholder={text('آدرس دریافت‌کننده برای آزمون', 'Test recipient email address')} value={emailTestAddress} onChange={(e) => setEmailTestAddress(e.target.value)} className="min-w-64 flex-1 rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none transition focus:border-(--theme-primary)" />
             <button type="button" onClick={testEmail} disabled={testingEmail || !emailTestAddress} className="rounded-lg border border-(--theme-border) bg-(--theme-surface) px-4 py-2 text-xs font-semibold text-(--theme-text) transition hover:bg-(--theme-surface-muted) disabled:opacity-50">
-              {testingEmail ? 'در حال ارسال...' : 'ارسال ایمیل آزمایشی'}
+              {testingEmail ? text('در حال ارسال...', 'Sending...') : text('ارسال ایمیل آزمایشی', 'Send test email')}
             </button>
           </div>
         </EffectTabPanel>
@@ -964,29 +972,29 @@ export const SettingsAdminPage: React.FC = () => {
         >
         <EffectTabPanel className="grid gap-4 p-5 sm:grid-cols-2">
           <SearchableSelect
-            label="انتخاب سامانه پیامکی"
+            label={text('انتخاب سامانه پیامکی', 'SMS provider')}
             options={[
-              { value: 'kavenegar', label: 'کاوه‌نگار (Kavenegar)' },
-              { value: 'smsir', label: 'اس‌ام‌اس دات آی‌آر (SMS.ir)' },
-              { value: 'melipayamak', label: 'ملی پیامک (Melipayamak)' },
+              { value: 'kavenegar', label: isEnglish ? 'Kavenegar' : 'کاوه‌نگار (Kavenegar)' },
+              { value: 'smsir', label: 'SMS.ir' },
+              { value: 'melipayamak', label: isEnglish ? 'Melipayamak' : 'ملی پیامک (Melipayamak)' },
             ]}
             value={settings.sms.provider}
             onChange={(v) => setSettings({ ...settings, sms: { ...settings.sms, provider: v as SmsProvider } })}
           />
           <div>
-            <label className="mb-1 block text-xs font-medium text-(--theme-text)">شماره خط ارسال‌کننده</label>
+            <label className="mb-1 block text-xs font-medium text-(--theme-text)">{text('شماره خط ارسال‌کننده', 'Sender line')}</label>
             <input dir="ltr" value={settings.sms.sender_line} onChange={(e) => setSettings({ ...settings, sms: { ...settings.sms, sender_line: e.target.value } })} className="w-full rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none transition focus:border-(--theme-primary)" />
           </div>
           <div className="sm:col-span-2">
-            <label className="mb-1 block text-xs font-medium text-(--theme-text)">کلید API جدید (رمزنگاری AES-256 در دیتابیس)</label>
+            <label className="mb-1 block text-xs font-medium text-(--theme-text)">{text('کلید API جدید (رمزنگاری AES-256 در دیتابیس)', 'New API key (encrypted with AES-256 in the database)')}</label>
             <input dir="ltr" type="password" placeholder="API Key..." value={smsKeyPlain} onChange={(e) => setSmsKeyPlain(e.target.value)} className="w-full rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none transition focus:border-(--theme-primary)" />
           </div>
           <label className="flex items-center gap-2 text-xs font-medium text-(--theme-text)">
             <input type="checkbox" checked={settings.sms.enabled} onChange={(e) => setSettings({ ...settings, sms: { ...settings.sms, enabled: e.target.checked } })} className="accent-(--theme-primary)" />
-            <span>سرویس ارسال پیامک فعال باشد</span>
+            <span>{text('سرویس ارسال پیامک فعال باشد', 'Enable SMS delivery')}</span>
           </label>
           <p className="text-xs leading-5 text-(--theme-text-muted) sm:col-span-2">
-            این گزینه فقط دسترسی به سرویس پیامک را فعال می‌کند. روشن یا خاموش‌کردن پیامک برای ورود، RFQ و سایر رویدادها در بخش ایونت‌ها انجام می‌شود.
+            {text('این گزینه فقط دسترسی به سرویس پیامک را فعال می‌کند. روشن یا خاموش‌کردن پیامک برای ورود، RFQ و سایر رویدادها در بخش ایونت‌ها انجام می‌شود.', 'This only enables the SMS provider. SMS for sign-in, RFQs, and other events is configured separately under Notification events.')}
           </p>
         </EffectTabPanel>
         </SettingsSection>
@@ -1001,29 +1009,29 @@ export const SettingsAdminPage: React.FC = () => {
           icon={MapPinned}
         >
         <EffectTabPanel className="grid gap-4 p-5 sm:grid-cols-2">
-          <input value={settings.site.header_cta_text_fa || ''} onChange={(e) => setSettings({ ...settings, site: { ...settings.site, header_cta_text_fa: e.target.value } })} placeholder="متن دکمه اصلی هدر (فارسی)" className="rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none transition focus:border-(--theme-primary)" />
+          <input value={settings.site.header_cta_text_fa || ''} onChange={(e) => setSettings({ ...settings, site: { ...settings.site, header_cta_text_fa: e.target.value } })} placeholder={text('متن دکمه اصلی هدر (فارسی)', 'Header primary button text (Persian)')} className="rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none transition focus:border-(--theme-primary)" />
           <input dir="ltr" value={settings.site.header_cta_text_en || ''} onChange={(e) => setSettings({ ...settings, site: { ...settings.site, header_cta_text_en: e.target.value } })} placeholder="Header CTA text (English)" className="rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none transition focus:border-(--theme-primary)" />
           <input dir="ltr" value={settings.site.header_cta_url || ''} onChange={(e) => setSettings({ ...settings, site: { ...settings.site, header_cta_url: e.target.value } })} placeholder="Header CTA URL" className="rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none transition focus:border-(--theme-primary)" />
-          <input value={settings.seo.site_title} onChange={(e) => setSettings({ ...settings, seo: { ...settings.seo, site_title: e.target.value } })} placeholder="عنوان سئو سایت (فارسی)" className="rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none transition focus:border-(--theme-primary)" />
+          <input value={settings.seo.site_title} onChange={(e) => setSettings({ ...settings, seo: { ...settings.seo, site_title: e.target.value } })} placeholder={text('عنوان سئو سایت (فارسی)', 'Site SEO title (Persian)')} className="rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none transition focus:border-(--theme-primary)" />
           <input dir="ltr" value={settings.seo.site_title_en || ''} onChange={(e) => setSettings({ ...settings, seo: { ...settings.seo, site_title_en: e.target.value } })} placeholder="SEO site title (English)" className="rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none transition focus:border-(--theme-primary)" />
-          <textarea value={settings.seo.meta_description || ''} onChange={(e) => setSettings({ ...settings, seo: { ...settings.seo, meta_description: e.target.value } })} placeholder="توضیحات متای سایت (فارسی)" rows={3} className="rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none transition focus:border-(--theme-primary)" />
+          <textarea value={settings.seo.meta_description || ''} onChange={(e) => setSettings({ ...settings, seo: { ...settings.seo, meta_description: e.target.value } })} placeholder={text('توضیحات متای سایت (فارسی)', 'Site meta description (Persian)')} rows={3} className="rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none transition focus:border-(--theme-primary)" />
           <textarea dir="ltr" value={settings.seo.meta_description_en || ''} onChange={(e) => setSettings({ ...settings, seo: { ...settings.seo, meta_description_en: e.target.value } })} placeholder="Meta description (English)" rows={3} className="rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none transition focus:border-(--theme-primary)" />
-          <input value={settings.seo.keywords || ''} onChange={(e) => setSettings({ ...settings, seo: { ...settings.seo, keywords: e.target.value } })} placeholder="کلمات کلیدی (فارسی)" className="rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none transition focus:border-(--theme-primary)" />
+          <input value={settings.seo.keywords || ''} onChange={(e) => setSettings({ ...settings, seo: { ...settings.seo, keywords: e.target.value } })} placeholder={text('کلمات کلیدی (فارسی)', 'Keywords (Persian)')} className="rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none transition focus:border-(--theme-primary)" />
           <input dir="ltr" value={settings.seo.keywords_en || ''} onChange={(e) => setSettings({ ...settings, seo: { ...settings.seo, keywords_en: e.target.value } })} placeholder="SEO keywords (English)" className="rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none transition focus:border-(--theme-primary)" />
           <SearchableSelect
-              label="سیاست نمایه‌سازی موتورهای جستجو"
+              label={text('سیاست نمایه‌سازی موتورهای جستجو', 'Search engine indexing policy')}
               value={settings.seo.robots || 'index,follow'}
               onChange={(value) => setSettings({ ...settings, seo: { ...settings.seo, robots: value as SiteSettings['seo']['robots'] } })}
               options={[
-                { value: 'index,follow', label: 'نمایه‌سازی و دنبال‌کردن پیوندها' },
-                { value: 'noindex,follow', label: 'عدم نمایه‌سازی، دنبال‌کردن پیوندها' },
-                { value: 'noindex,nofollow', label: 'عدم نمایه‌سازی و دنبال‌کردن پیوندها' },
+                { value: 'index,follow', label: text('نمایه‌سازی و دنبال‌کردن پیوندها', 'Index pages and follow links') },
+                { value: 'noindex,follow', label: text('عدم نمایه‌سازی، دنبال‌کردن پیوندها', 'Do not index pages; follow links') },
+                { value: 'noindex,nofollow', label: text('عدم نمایه‌سازی و دنبال‌کردن پیوندها', 'Do not index pages or follow links') },
               ]}
               compact
           />
           <div className="sm:col-span-2">
             <MediaUrlField
-              label="تصویر پیش‌نمایش اشتراک‌گذاری و شبکه‌های اجتماعی (OG Image)"
+              label={text('تصویر پیش‌نمایش اشتراک‌گذاری و شبکه‌های اجتماعی (OG Image)', 'Social sharing preview image (OG image)')}
               value={settings.seo.meta_image || ''}
               onChange={(url) => setSettings({ ...settings, seo: { ...settings.seo, meta_image: url } })}
               folder="seo"
@@ -1035,13 +1043,13 @@ export const SettingsAdminPage: React.FC = () => {
           <input type="number" step="0.0001" dir="ltr" value={settings.map.factory_lng} onChange={(e) => setSettings({ ...settings, map: { ...settings.map, factory_lng: Number(e.target.value) } })} placeholder="Lng" className="rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none transition focus:border-(--theme-primary)" />
           <label className="flex items-center gap-2 text-xs font-semibold text-amber-700 dark:text-amber-300 sm:col-span-2">
             <input type="checkbox" checked={settings.site.maintenance_mode} onChange={(e) => setSettings({ ...settings, site: { ...settings.site, maintenance_mode: e.target.checked } })} className="accent-amber-600" />
-            <span>فعال‌سازی حالت نگهداری موقت سایت (Maintenance Mode) برای بازدیدکنندگان عمومی</span>
+            <span>{text('فعال‌سازی حالت نگهداری موقت سایت (Maintenance Mode) برای بازدیدکنندگان عمومی', 'Enable temporary maintenance mode for public visitors')}</span>
           </label>
-          <input value={settings.site.maintenance_message_fa || ''} onChange={(e) => setSettings({ ...settings, site: { ...settings.site, maintenance_message_fa: e.target.value } })} placeholder="پیام حالت نگهداری" className="rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none transition focus:border-(--theme-primary)" />
+          <input value={settings.site.maintenance_message_fa || ''} onChange={(e) => setSettings({ ...settings, site: { ...settings.site, maintenance_message_fa: e.target.value } })} placeholder={text('پیام حالت نگهداری (فارسی)', 'Maintenance message (Persian)')} className="rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none transition focus:border-(--theme-primary)" />
           <input value={settings.site.maintenance_message_en || ''} onChange={(e) => setSettings({ ...settings, site: { ...settings.site, maintenance_message_en: e.target.value } })} placeholder="Maintenance message (English)" dir="ltr" className="rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none transition focus:border-(--theme-primary)" />
           <label className="flex items-center gap-2 text-xs font-medium text-(--theme-text)">
             <input type="checkbox" checked={settings.site.allow_registration} onChange={(e) => setSettings({ ...settings, site: { ...settings.site, allow_registration: e.target.checked } })} className="accent-(--theme-primary)" />
-            <span>اجازهٔ ثبت‌نام کاربران جدید</span>
+            <span>{text('اجازهٔ ثبت‌نام کاربران جدید', 'Allow new user registrations')}</span>
           </label>
         </EffectTabPanel>
         </SettingsSection>
@@ -1059,9 +1067,9 @@ export const SettingsAdminPage: React.FC = () => {
               <div className="flex items-start gap-3">
                 <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-amber-700 dark:text-amber-300" />
                 <div>
-                  <h2 className="text-sm font-bold text-amber-950 dark:text-amber-200">فایل پشتیبان شامل اطلاعات حساس است</h2>
+                  <h2 className="text-sm font-bold text-amber-950 dark:text-amber-200">{text('فایل پشتیبان شامل اطلاعات حساس است', 'Backup files contain sensitive information')}</h2>
                   <p className="mt-1 text-xs leading-6 text-amber-900/80 dark:text-amber-200/80">
-                    فایل کامل می‌تواند شامل حساب‌ها، هش رمز عبور و تنظیمات رمزگذاری‌شده باشد. آن را فقط در محل امن نگه دارید. نشست‌ها و توکن‌های ورود عمداً در فایل قرار نمی‌گیرند.
+                    {text('فایل کامل می‌تواند شامل حساب‌ها، هش رمز عبور و تنظیمات رمزگذاری‌شده باشد. آن را فقط در محل امن نگه دارید. نشست‌ها و توکن‌های ورود عمداً در فایل قرار نمی‌گیرند.', 'A full backup may contain accounts, password hashes, and encrypted settings. Store it securely. Sessions and authentication tokens are intentionally excluded.')}
                   </p>
                 </div>
               </div>
@@ -1078,7 +1086,11 @@ export const SettingsAdminPage: React.FC = () => {
 
                 <div className="flex flex-wrap items-center justify-between gap-2 border-y border-(--theme-border) py-3">
                   <p className="text-xs font-semibold text-(--theme-text-muted)">
-                    {loadingBackupTables ? 'در حال خواندن فهرست جدول‌ها...' : `${selectedBackupTables.length} از ${backupTables.length} جدول انتخاب شده`}
+                    {loadingBackupTables
+                      ? text('در حال خواندن فهرست جدول‌ها...', 'Loading table list...')
+                      : isEnglish
+                        ? `${selectedBackupTables.length.toLocaleString('en-US')} of ${backupTables.length.toLocaleString('en-US')} tables selected`
+                        : `${selectedBackupTables.length.toLocaleString('fa-IR')} از ${backupTables.length.toLocaleString('fa-IR')} جدول انتخاب شده`}
                   </p>
                   <button
                     type="button"
@@ -1086,7 +1098,7 @@ export const SettingsAdminPage: React.FC = () => {
                     onClick={() => setSelectedBackupTables(allBackupTablesSelected ? [] : backupTables.map((table) => table.name))}
                     className="text-xs font-bold text-(--theme-primary-ink) hover:underline disabled:opacity-50"
                   >
-                    {allBackupTablesSelected ? 'لغو انتخاب همه' : 'انتخاب همهٔ جدول‌ها'}
+                    {allBackupTablesSelected ? text('لغو انتخاب همه', 'Clear selection') : text('انتخاب همهٔ جدول‌ها', 'Select all tables')}
                   </button>
                 </div>
 
@@ -1103,15 +1115,17 @@ export const SettingsAdminPage: React.FC = () => {
                       />
                       <span className="min-w-0 flex-1">
                         <span className="flex items-center justify-between gap-2">
-                          <span className="truncate text-xs font-semibold text-(--theme-text)">{table.label_fa}</span>
+                          <span className="truncate text-xs font-semibold text-(--theme-text)">{localizedText(language, table.label_fa, table.label_en)}</span>
                         </span>
-                        <span className="mt-0.5 block truncate text-[10px] text-(--theme-text-muted)" dir="ltr">{table.label_en} · {table.name}</span>
-                        {table.sensitive && <span className="mt-1 inline-block text-[9px] font-semibold text-amber-700 dark:text-amber-300">حساس / Sensitive</span>}
+                        {isEnglish
+                          ? <span className="mt-0.5 block truncate text-[10px] text-(--theme-text-muted)" dir="ltr">{table.name}</span>
+                          : <span className="mt-0.5 block truncate text-[10px] text-(--theme-text-muted)" dir="ltr">{table.label_en} · {table.name}</span>}
+                        {table.sensitive && <span className="mt-1 inline-block text-[9px] font-semibold text-amber-700 dark:text-amber-300">{text('حساس', 'Sensitive')}</span>}
                       </span>
                     </label>
                   ))}
                   {!loadingBackupTables && backupTables.length === 0 && (
-                    <p className="col-span-full py-8 text-center text-xs text-(--theme-text-muted)">جدولی برای پشتیبان‌گیری پیدا نشد.</p>
+                    <p className="col-span-full py-8 text-center text-xs text-(--theme-text-muted)">{text('جدولی برای پشتیبان‌گیری پیدا نشد.', 'No tables available for backup.')}</p>
                   )}
                 </div>
 
@@ -1123,10 +1137,12 @@ export const SettingsAdminPage: React.FC = () => {
                 >
                   <Download className="h-4 w-4" />
                   {downloadingBackup
-                    ? 'در حال آماده‌سازی فایل...'
+                    ? text('در حال آماده‌سازی فایل...', 'Preparing file...')
                     : allBackupTablesSelected
-                      ? 'دانلود پشتیبان کامل'
-                      : `دانلود پشتیبان ${selectedBackupTables.length} جدول`}
+                      ? text('دانلود پشتیبان کامل', 'Download full backup')
+                      : isEnglish
+                        ? `Download backup of ${selectedBackupTables.length.toLocaleString('en-US')} tables`
+                        : `دانلود پشتیبان ${selectedBackupTables.length.toLocaleString('fa-IR')} جدول`}
                 </button>
               </EffectTabPanel>
               </SettingsSection>
@@ -1150,7 +1166,7 @@ export const SettingsAdminPage: React.FC = () => {
                     }}
                   />
                   <FileUp className="h-5 w-5 text-(--theme-primary-ink)" />
-                  <span className="text-xs font-bold text-(--theme-text)">{inspectingBackup ? 'در حال بررسی فایل...' : 'انتخاب فایل JSON پشتیبان'}</span>
+                  <span className="text-xs font-bold text-(--theme-text)">{inspectingBackup ? text('در حال بررسی فایل...', 'Inspecting file...') : text('انتخاب فایل JSON پشتیبان', 'Choose JSON backup file')}</span>
                   <span className="max-w-full truncate text-[10px] text-(--theme-text-muted)" dir="ltr">{restoreFile?.name ?? 'Parspolad database backup · JSON'}</span>
                 </label>
 
@@ -1160,25 +1176,29 @@ export const SettingsAdminPage: React.FC = () => {
                       ? 'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-900/50 dark:bg-emerald-950/30 dark:text-emerald-200'
                       : 'border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-200'}`}>
                       <p className="font-bold">
-                        {backupInspection.complete ? 'پشتیبان کامل و سازگار' : 'فایل جزئی یا قدیمی'}
-                        <span className="ms-2 font-normal">{backupInspection.table_count} جدول</span>
+                        {backupInspection.complete ? text('پشتیبان کامل و سازگار', 'Complete and compatible backup') : text('فایل جزئی یا قدیمی', 'Partial or legacy file')}
+                        <span className="ms-2 font-normal">{backupInspection.table_count.toLocaleString(isEnglish ? 'en-US' : 'fa-IR')} {text('جدول', 'tables')}</span>
                       </p>
                       {backupInspection.created_at && (
                         <p className="mt-1" dir="ltr">{new Date(backupInspection.created_at).toLocaleString()}</p>
                       )}
                       {backupInspection.legacy && (
-                        <p className="mt-1">این فایل از فرمت قدیمی ساخته شده؛ برخی جدول‌ها ممکن است قابل بازیابی نباشند.</p>
+                        <p className="mt-1">{text('این فایل از فرمت قدیمی ساخته شده؛ برخی جدول‌ها ممکن است قابل بازیابی نباشند.', 'This backup uses a legacy format; some tables may not be restorable.')}</p>
                       )}
                       {!backupInspection.complete && (
                         <p className="mt-1">
-                          {backupInspection.missing_tables.length} جدول در فایل نیست و بازیابی نمی‌شود؛ فایل فقط داده‌های موجود در خودش را جایگزین می‌کند.
+                          {isEnglish
+                            ? `${backupInspection.missing_tables.length.toLocaleString('en-US')} tables are missing from the file and will not be restored; only data present in the file will be replaced.`
+                            : `${backupInspection.missing_tables.length.toLocaleString('fa-IR')} جدول در فایل نیست و بازیابی نمی‌شود؛ فایل فقط داده‌های موجود در خودش را جایگزین می‌کند.`}
                         </p>
                       )}
                     </div>
 
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <p className="text-xs font-semibold text-(--theme-text-muted)">
-                        {selectedRestoreTables.length} از {restorableBackupTables.length} جدول قابل بازیابی انتخاب شده
+                        {isEnglish
+                          ? `${selectedRestoreTables.length.toLocaleString('en-US')} of ${restorableBackupTables.length.toLocaleString('en-US')} restorable tables selected`
+                          : `${selectedRestoreTables.length.toLocaleString('fa-IR')} از ${restorableBackupTables.length.toLocaleString('fa-IR')} جدول قابل بازیابی انتخاب شده`}
                       </p>
                       <button
                         type="button"
@@ -1188,7 +1208,7 @@ export const SettingsAdminPage: React.FC = () => {
                           : restorableBackupTables.map((table) => table.name))}
                         className="text-xs font-bold text-(--theme-primary-ink) hover:underline disabled:opacity-50"
                       >
-                        {allRestoreTablesSelected ? 'لغو انتخاب همه' : 'انتخاب همهٔ جدول‌های قابل‌بازیابی'}
+                        {allRestoreTablesSelected ? text('لغو انتخاب همه', 'Clear selection') : text('انتخاب همهٔ جدول‌های قابل‌بازیابی', 'Select all restorable tables')}
                       </button>
                     </div>
 
@@ -1211,10 +1231,12 @@ export const SettingsAdminPage: React.FC = () => {
                           />
                           <span className="min-w-0 flex-1">
                             <span className="flex items-center justify-between gap-2">
-                              <span className="truncate text-xs font-semibold text-(--theme-text)">{table.label_fa}</span>
-                              <span className="shrink-0 text-[10px] tabular-nums text-(--theme-text-muted)">{table.row_count.toLocaleString('fa-IR')}</span>
+                              <span className="truncate text-xs font-semibold text-(--theme-text)">{localizedText(language, table.label_fa, table.label_en)}</span>
+                              <span className="shrink-0 text-[10px] tabular-nums text-(--theme-text-muted)">{table.row_count.toLocaleString(isEnglish ? 'en-US' : 'fa-IR')}</span>
                             </span>
-                            <span className="mt-0.5 block truncate text-[10px] text-(--theme-text-muted)" dir="ltr">{table.label_en} · {table.name}</span>
+                            {isEnglish
+                              ? <span className="mt-0.5 block truncate text-[10px] text-(--theme-text-muted)" dir="ltr">{table.name}</span>
+                              : <span className="mt-0.5 block truncate text-[10px] text-(--theme-text-muted)" dir="ltr">{table.label_en} · {table.name}</span>}
                             {!table.restorable && table.error && <span className="mt-1 block text-[10px] text-red-600 dark:text-red-400">{table.error}</span>}
                           </span>
                         </label>
@@ -1228,7 +1250,9 @@ export const SettingsAdminPage: React.FC = () => {
                       className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-red-700 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-red-800 disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       <RotateCcw className="h-4 w-4" />
-                      بازیابی {selectedRestoreTables.length} جدول انتخاب‌شده
+                      {isEnglish
+                        ? `Restore ${selectedRestoreTables.length.toLocaleString('en-US')} selected tables`
+                        : `بازیابی ${selectedRestoreTables.length.toLocaleString('fa-IR')} جدول انتخاب‌شده`}
                     </button>
                   </div>
                 )}
@@ -1240,9 +1264,11 @@ export const SettingsAdminPage: React.FC = () => {
               open={restoreDialogOpen}
               onClose={() => setRestoreDialogOpen(false)}
               onConfirm={() => void restoreBackup()}
-              title="تأیید جایگزینی اطلاعات"
-              message={`اطلاعات فعلی ${selectedRestoreTables.length} جدول انتخاب‌شده به‌طور کامل جایگزین می‌شود؛ این عملیات ادغام نیست. در صورت خطا، تراکنش برمی‌گردد. پس از موفقیت همهٔ نشست‌ها باطل می‌شوند و باید دوباره وارد شوید. ادامه می‌دهید؟`}
-              confirmLabel="جایگزینی و بازیابی"
+              title={text('تأیید جایگزینی اطلاعات', 'Confirm data replacement')}
+              message={isEnglish
+                ? `All current data in the ${selectedRestoreTables.length.toLocaleString('en-US')} selected tables will be replaced; this is not a merge. The transaction will roll back if an error occurs. All sessions will be revoked after success, and you must sign in again. Continue?`
+                : `اطلاعات فعلی ${selectedRestoreTables.length.toLocaleString('fa-IR')} جدول انتخاب‌شده به‌طور کامل جایگزین می‌شود؛ این عملیات ادغام نیست. در صورت خطا، تراکنش برمی‌گردد. پس از موفقیت همهٔ نشست‌ها باطل می‌شوند و باید دوباره وارد شوید. ادامه می‌دهید؟`}
+              confirmLabel={text('جایگزینی و بازیابی', 'Replace and restore')}
               loading={restoringBackup}
             />
           </div>
@@ -1250,7 +1276,7 @@ export const SettingsAdminPage: React.FC = () => {
           <EffectTabPanel className="m-5 rounded-xl border border-amber-200 bg-amber-50 p-5 dark:border-amber-900/50 dark:bg-amber-950/20">
             <div className="flex items-center gap-3 text-amber-900 dark:text-amber-200">
               <ShieldAlert className="h-5 w-5" />
-              <p className="text-sm font-semibold">پشتیبان‌گیری و بازیابی فقط برای سوپرادمین فعال است.</p>
+              <p className="text-sm font-semibold">{text('پشتیبان‌گیری و بازیابی فقط برای سوپرادمین فعال است.', 'Backup and restore are available to super admins only.')}</p>
             </div>
           </EffectTabPanel>
         )}

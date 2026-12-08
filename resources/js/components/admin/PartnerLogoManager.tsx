@@ -20,7 +20,9 @@ interface PartnerDraft {
 const emptyDraft: PartnerDraft = { name_fa: '', name_en: '', logo_url: '', sector_fa: 'همکار راهبردی', sector_en: '', website: '' };
 
 export const PartnerLogoManager: React.FC = () => {
-  const { addToast, fetchBootstrap } = useAppStore();
+  const { addToast, fetchBootstrap, language } = useAppStore();
+  const isEnglish = language === 'en';
+  const text = (persian: string, english: string) => isEnglish ? english : persian;
   const [partners, setPartners] = useState<Partner[]>([]);
   const [draft, setDraft] = useState<PartnerDraft>(emptyDraft);
   const [loading, setLoading] = useState(true);
@@ -38,9 +40,9 @@ export const PartnerLogoManager: React.FC = () => {
   useEffect(() => {
     setLoading(true);
     loadPartners()
-      .catch((error: unknown) => setLoadError(error instanceof Error ? error.message : 'دریافت لوگوها ناموفق بود.'))
+      .catch((error: unknown) => setLoadError(error instanceof Error ? error.message : text('دریافت لوگوها ناموفق بود.', 'Failed to load logos.')))
       .finally(() => setLoading(false));
-  }, [loadPartners]);
+  }, [loadPartners, isEnglish]);
 
   const refreshAfterChange = async () => {
     await Promise.all([loadPartners(), fetchBootstrap()]);
@@ -49,7 +51,7 @@ export const PartnerLogoManager: React.FC = () => {
 
   const addPartner = async () => {
     if (!draft.name_fa.trim() || !draft.name_en.trim() || !draft.logo_url) {
-      addToast('error', 'نام فارسی، نام انگلیسی و لوگو را تکمیل کنید.');
+      addToast('error', text('نام فارسی، نام انگلیسی و لوگو را تکمیل کنید.', 'Enter both Persian and English names and select a logo.'));
       return;
     }
 
@@ -64,9 +66,9 @@ export const PartnerLogoManager: React.FC = () => {
       });
       setDraft(emptyDraft);
       await refreshAfterChange();
-      addToast('success', 'لوگوی همکار به اسلایدر صفحه اصلی اضافه شد.');
+      addToast('success', text('لوگوی همکار به اسلایدر صفحه اصلی اضافه شد.', 'Partner logo added to the homepage slider.'));
     } catch (error) {
-      addToast('error', error instanceof Error ? error.message : 'افزودن لوگو ناموفق بود.');
+      addToast('error', error instanceof Error ? error.message : text('افزودن لوگو ناموفق بود.', 'Failed to add logo.'));
     } finally {
       setSaving(false);
     }
@@ -87,7 +89,7 @@ export const PartnerLogoManager: React.FC = () => {
   const savePartner = async () => {
     if (!editingPartner) return;
     if (!draft.name_fa.trim() || !draft.name_en.trim() || !draft.logo_url.trim()) {
-      addToast('error', 'نام فارسی، نام انگلیسی و لوگو الزامی هستند.');
+      addToast('error', text('نام فارسی، نام انگلیسی و لوگو الزامی هستند.', 'Persian name, English name, and logo are required.'));
       return;
     }
 
@@ -100,9 +102,9 @@ export const PartnerLogoManager: React.FC = () => {
       setEditingPartner(null);
       setDraft(emptyDraft);
       await refreshAfterChange();
-      addToast('success', 'اطلاعات و لوگوی همکار بروزرسانی شد.');
+      addToast('success', text('اطلاعات و لوگوی همکار بروزرسانی شد.', 'Partner details and logo updated.'));
     } catch (error) {
-      addToast('error', error instanceof Error ? error.message : 'ویرایش لوگو ناموفق بود.');
+      addToast('error', error instanceof Error ? error.message : text('ویرایش لوگو ناموفق بود.', 'Failed to update logo.'));
     } finally {
       setSaving(false);
     }
@@ -115,9 +117,11 @@ export const PartnerLogoManager: React.FC = () => {
         body: JSON.stringify({ is_active: !partner.is_active }),
       });
       await refreshAfterChange();
-      addToast('success', partner.is_active ? 'لوگو از اسلایدر پنهان شد.' : 'لوگو در اسلایدر نمایش داده می‌شود.');
+      addToast('success', partner.is_active
+        ? text('لوگو از اسلایدر پنهان شد.', 'Logo hidden from the slider.')
+        : text('لوگو در اسلایدر نمایش داده می‌شود.', 'Logo is now visible in the slider.'));
     } catch (error) {
-      addToast('error', error instanceof Error ? error.message : 'تغییر وضعیت لوگو ناموفق بود.');
+      addToast('error', error instanceof Error ? error.message : text('تغییر وضعیت لوگو ناموفق بود.', 'Failed to update logo visibility.'));
     }
   };
 
@@ -129,9 +133,9 @@ export const PartnerLogoManager: React.FC = () => {
       await apiRequest(`/admin/partners/${partnerToDelete.id}`, { method: 'DELETE' });
       setPartnerToDelete(null);
       await refreshAfterChange();
-      addToast('success', 'لوگو از فهرست همکاران حذف شد.');
+      addToast('success', text('لوگو از فهرست همکاران حذف شد.', 'Logo removed from the partner list.'));
     } catch (error) {
-      addToast('error', error instanceof Error ? error.message : 'حذف لوگو ناموفق بود.');
+      addToast('error', error instanceof Error ? error.message : text('حذف لوگو ناموفق بود.', 'Failed to delete logo.'));
     } finally {
       setDeleting(false);
     }
@@ -141,15 +145,18 @@ export const PartnerLogoManager: React.FC = () => {
     <div className="space-y-5">
       <section className="rounded-2xl border border-(--theme-card-border) bg-(--theme-card-surface) p-5 shadow-(--theme-card-shadow)">
         <div>
-          <h2 className="text-base font-extrabold text-(--theme-text)">لوگوهای اسلایدر صفحه اصلی</h2>
+          <h2 className="text-base font-extrabold text-(--theme-text)">{text('لوگوهای اسلایدر صفحه اصلی', 'Homepage slider logos')}</h2>
           <p className="mt-1 text-xs leading-6 text-(--theme-text-muted)">
-            لوگوهای فعال در نوار متحرک همکاران نمایش داده می‌شوند. فایل‌ها از فضای رسانه‌ای همین سامانه بارگذاری می‌شوند.
+            {text(
+              'لوگوهای فعال در نوار متحرک همکاران نمایش داده می‌شوند. فایل‌ها از فضای رسانه‌ای همین سامانه بارگذاری می‌شوند.',
+              'Active logos appear in the moving partner strip. Upload files from this system’s media library.',
+            )}
           </p>
         </div>
 
         <div className="mt-5 grid gap-3 md:grid-cols-2">
           <label className="text-xs font-medium text-(--theme-text)">
-            نام فارسی
+            {text('نام فارسی', 'Name (Persian)')}
             <input
               value={draft.name_fa}
               onChange={(event) => setDraft((current) => ({ ...current, name_fa: event.target.value }))}
@@ -158,7 +165,7 @@ export const PartnerLogoManager: React.FC = () => {
             />
           </label>
           <label className="text-xs font-medium text-(--theme-text)">
-            نام انگلیسی
+            {text('نام انگلیسی', 'Name (English)')}
             <input
               dir="ltr"
               value={draft.name_en}
@@ -171,11 +178,11 @@ export const PartnerLogoManager: React.FC = () => {
             folder="partners"
             accept=".png,.jpg,.jpeg,.webp,.gif"
             currentUrl={draft.logo_url}
-            label="بارگذاری لوگو"
+            label={text('بارگذاری لوگو', 'Upload logo')}
             onUploaded={(logo_url) => setDraft((current) => ({ ...current, logo_url }))}
           />
           <label className="text-xs font-medium text-(--theme-text)">
-            حوزه فعالیت
+            {text('حوزه فعالیت', 'Sector (Persian)')}
             <input
               value={draft.sector_fa}
               onChange={(event) => setDraft((current) => ({ ...current, sector_fa: event.target.value }))}
@@ -194,7 +201,7 @@ export const PartnerLogoManager: React.FC = () => {
             />
           </label>
           <label className="text-xs font-medium text-(--theme-text)">
-            وب‌سایت
+            {text('وب‌سایت', 'Website')}
             <input
               dir="ltr"
               type="url"
@@ -213,7 +220,11 @@ export const PartnerLogoManager: React.FC = () => {
               className="inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl bg-(--theme-btn-bg) px-4 py-2 text-xs font-bold text-(--theme-btn-text) transition-colors hover:bg-(--theme-btn-hover) disabled:opacity-50 sm:w-auto"
             >
               {editingPartner ? <Save className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
-              {saving ? 'در حال ذخیره...' : editingPartner ? 'ذخیره ویرایش' : 'افزودن به اسلایدر'}
+              {saving
+                ? text('در حال ذخیره...', 'Saving...')
+                : editingPartner
+                  ? text('ذخیره ویرایش', 'Save changes')
+                  : text('افزودن به اسلایدر', 'Add to slider')}
             </button>
           </div>
           {editingPartner && (
@@ -226,7 +237,7 @@ export const PartnerLogoManager: React.FC = () => {
               className="inline-flex items-center gap-1.5 text-xs text-(--theme-text-muted) hover:text-(--theme-text)"
             >
               <X className="h-4 w-4" />
-              انصراف از ویرایش
+              {text('انصراف از ویرایش', 'Cancel editing')}
             </button>
           )}
         </div>
@@ -234,18 +245,20 @@ export const PartnerLogoManager: React.FC = () => {
 
       <section className="rounded-2xl border border-(--theme-card-border) bg-(--theme-card-surface) p-5 shadow-(--theme-card-shadow)">
         <div className="mb-4 flex items-center justify-between gap-3">
-          <h3 className="text-sm font-bold text-(--theme-text)">فهرست لوگوها</h3>
+          <h3 className="text-sm font-bold text-(--theme-text)">{text('فهرست لوگوها', 'Logo list')}</h3>
           <span className="rounded-full bg-(--theme-surface-muted) px-2.5 py-1 text-[11px] font-semibold text-(--theme-text-muted)">
-            {partners.filter((partner) => partner.is_active).length} فعال از {partners.length}
+            {isEnglish
+              ? `${partners.filter((partner) => partner.is_active).length.toLocaleString('en-US')} of ${partners.length.toLocaleString('en-US')} active`
+              : `${partners.filter((partner) => partner.is_active).length.toLocaleString('fa-IR')} فعال از ${partners.length.toLocaleString('fa-IR')}`}
           </span>
         </div>
 
         {loadError && <p role="alert" className="mb-4 rounded-lg bg-red-50 p-3 text-xs text-red-700 dark:bg-red-950/40 dark:text-red-300">{loadError}</p>}
         {loading ? (
-          <PagePreloader label="در حال دریافت فهرست لوگوها..." />
+          <PagePreloader label={text('در حال دریافت فهرست لوگوها...', 'Loading logo list...')} />
         ) : partners.length === 0 ? (
           <p className="rounded-xl border border-dashed border-(--theme-border) px-4 py-10 text-center text-sm text-(--theme-text-muted)">
-            هنوز لوگویی به اسلایدر اضافه نشده است.
+            {text('هنوز لوگویی به اسلایدر اضافه نشده است.', 'No logos have been added to the slider yet.')}
           </p>
         ) : (
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
@@ -258,16 +271,22 @@ export const PartnerLogoManager: React.FC = () => {
                   <ZeroBrokenImage src={partner.logo_url} alt="" className="max-h-full max-w-full object-contain" />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-xs font-bold text-(--theme-text)">{partner.name_fa}</p>
-                  <p dir="ltr" className="mt-1 truncate text-start text-[10px] text-(--theme-text-muted)">{partner.name_en}</p>
-                  <p className="mt-1 text-[10px] text-(--theme-text-muted)">{partner.is_active ? 'نمایش در صفحه اصلی' : 'پنهان از صفحه اصلی'}</p>
+                  <p className="truncate text-xs font-bold text-(--theme-text)">{isEnglish ? partner.name_en || partner.name_fa : partner.name_fa}</p>
+                  <p dir={isEnglish ? 'rtl' : 'ltr'} className={`mt-1 truncate text-[10px] text-(--theme-text-muted) ${isEnglish ? '' : 'text-start'}`}>
+                    {isEnglish ? partner.name_fa : partner.name_en}
+                  </p>
+                  <p className="mt-1 text-[10px] text-(--theme-text-muted)">
+                    {partner.is_active
+                      ? text('نمایش در صفحه اصلی', 'Visible on homepage')
+                      : text('پنهان از صفحه اصلی', 'Hidden from homepage')}
+                  </p>
                 </div>
                 <div className="flex shrink-0 flex-col gap-1">
                   <button
                     type="button"
                     onClick={() => beginEdit(partner)}
-                    aria-label={`ویرایش ${partner.name_fa}`}
-                    title="ویرایش لوگو و مشخصات"
+                    aria-label={`${text('ویرایش', 'Edit')} ${isEnglish ? partner.name_en || partner.name_fa : partner.name_fa}`}
+                    title={text('ویرایش لوگو و مشخصات', 'Edit logo and details')}
                     className="grid h-8 w-8 place-items-center rounded-lg text-(--theme-text-muted) transition-colors hover:bg-(--theme-surface-muted) hover:text-(--theme-primary-ink)"
                   >
                     <Pencil className="h-4 w-4" />
@@ -275,8 +294,10 @@ export const PartnerLogoManager: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => togglePartner(partner)}
-                    aria-label={partner.is_active ? `پنهان‌کردن ${partner.name_fa}` : `نمایش ${partner.name_fa}`}
-                    title={partner.is_active ? 'پنهان کردن از اسلایدر' : 'نمایش در اسلایدر'}
+                    aria-label={partner.is_active
+                      ? `${text('پنهان‌کردن', 'Hide')} ${isEnglish ? partner.name_en || partner.name_fa : partner.name_fa}`
+                      : `${text('نمایش', 'Show')} ${isEnglish ? partner.name_en || partner.name_fa : partner.name_fa}`}
+                    title={partner.is_active ? text('پنهان کردن از اسلایدر', 'Hide from slider') : text('نمایش در اسلایدر', 'Show in slider')}
                     className="grid h-8 w-8 place-items-center rounded-lg text-(--theme-text-muted) transition-colors hover:bg-(--theme-surface-muted) hover:text-(--theme-primary-ink)"
                   >
                     {partner.is_active ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
@@ -284,8 +305,8 @@ export const PartnerLogoManager: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setPartnerToDelete(partner)}
-                    aria-label={`حذف ${partner.name_fa}`}
-                    title="حذف لوگو"
+                    aria-label={`${text('حذف', 'Delete')} ${isEnglish ? partner.name_en || partner.name_fa : partner.name_fa}`}
+                    title={text('حذف لوگو', 'Delete logo')}
                     className="grid h-8 w-8 place-items-center rounded-lg text-(--theme-text-muted) transition-colors hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/40"
                   >
                     <Trash2 className="h-4 w-4" />
@@ -301,9 +322,11 @@ export const PartnerLogoManager: React.FC = () => {
         open={Boolean(partnerToDelete)}
         onClose={() => setPartnerToDelete(null)}
         onConfirm={deletePartner}
-        title="حذف لوگو"
-        message={`آیا از حذف لوگوی «${partnerToDelete?.name_fa ?? ''}» مطمئن هستید؟`}
-        confirmLabel="حذف لوگو"
+        title={text('حذف لوگو', 'Delete logo')}
+        message={isEnglish
+          ? `Are you sure you want to delete “${partnerToDelete?.name_en || partnerToDelete?.name_fa || ''}”?`
+          : `آیا از حذف لوگوی «${partnerToDelete?.name_fa ?? ''}» مطمئن هستید؟`}
+        confirmLabel={text('حذف لوگو', 'Delete logo')}
         loading={deleting}
       />
     </div>

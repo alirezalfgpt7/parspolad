@@ -3,16 +3,25 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MediaUrlField } from './MediaUrlField.tsx';
 
 const apiRequestMock = vi.hoisted(() => vi.fn());
+const storeMocks = vi.hoisted(() => ({
+  language: 'fa' as 'fa' | 'en',
+  addToast: vi.fn(),
+}));
 
 vi.mock('../../services/api.ts', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../../services/api.ts')>();
   return { ...actual, apiRequest: apiRequestMock };
 });
 
+vi.mock('../../store/useAppStore.ts', () => ({
+  useAppStore: (selector: (state: typeof storeMocks) => unknown) => selector(storeMocks),
+}));
+
 describe('MediaUrlField', () => {
   afterEach(() => {
     cleanup();
     vi.clearAllMocks();
+    storeMocks.language = 'fa';
   });
 
   it('selects the original video preview URL instead of its raw storage path', async () => {
@@ -50,5 +59,22 @@ describe('MediaUrlField', () => {
     fireEvent.click(screen.getByRole('button', { name: 'انتخاب از کتابخانه رسانه' }));
 
     expect(apiRequestMock).toHaveBeenCalledWith('/admin/media?page=1&per_page=40&type=all');
+  });
+
+  it('localizes upload controls and built-in media presets in English', () => {
+    storeMocks.language = 'en';
+
+    render(
+      <MediaUrlField
+        label="Main company logo"
+        value="/storage/videos/logo-3d.mp4"
+        onChange={vi.fn()}
+        showAnimatedPresets
+      />,
+    );
+
+    expect(screen.getByText('Animated media')).toBeTruthy();
+    expect(screen.getByRole('button', { name: '3D animated logo (MP4)' })).toBeTruthy();
+    expect(screen.getByText('Upload image or video')).toBeTruthy();
   });
 });

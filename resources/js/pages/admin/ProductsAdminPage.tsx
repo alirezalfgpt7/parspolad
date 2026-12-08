@@ -13,6 +13,7 @@ import { MediaUrlField } from '../../components/ui/MediaUrlField.tsx';
 import { ZeroBrokenImage } from '../../components/ui/ZeroBrokenImage.tsx';
 import { SearchableSelect } from '../../components/ui/SearchableSelect.tsx';
 import { Link } from 'react-router-dom';
+import { localizedText } from '../../utils/i18n.ts';
 
 const specsSchema = z.record(z.string(), z.union([z.string(), z.number()]));
 const productFormSchema = z.object({
@@ -54,7 +55,7 @@ interface PaginatedResponse<T> {
   };
 }
 
-type ProductListRow = Pick<Product, 'id' | 'slug' | 'name_fa' | 'category_fa' | 'model_code' | 'image_url'>;
+type ProductListRow = Pick<Product, 'id' | 'slug' | 'name_fa' | 'name_en' | 'category_fa' | 'category_en' | 'model_code' | 'image_url'>;
 type ProductSpecs = Record<string, string | number>;
 type ProductEditor = Omit<Partial<Product>, 'category_id'> & { category_id?: number | string | null };
 interface ProductCategoryOption {
@@ -89,7 +90,9 @@ const emptyProduct = (): ProductEditor => ({
 });
 
 export const ProductsAdminPage: React.FC = () => {
-  const { addToast } = useAppStore();
+  const { addToast, language } = useAppStore();
+  const isEnglish = language === 'en';
+  const text = (persian: string, english: string) => isEnglish ? english : persian;
   const [products, setProducts] = useState<ProductListRow[]>([]);
   const [page, setPage] = useState(1);
   const [perPage, setPerPage] = useState<number>(10);
@@ -276,10 +279,10 @@ export const ProductsAdminPage: React.FC = () => {
 
   const renderProductActions = (product: ProductListRow) => (
     <div className="flex items-center gap-2">
-      <button type="button" onClick={() => openEditor(product)} className="rounded-lg p-2 text-(--theme-text-muted) hover:bg-(--theme-surface-muted) hover:text-(--theme-text)" aria-label={`ویرایش ${product.name_fa}`}>
+      <button type="button" onClick={() => openEditor(product)} className="rounded-lg p-2 text-(--theme-text-muted) hover:bg-(--theme-surface-muted) hover:text-(--theme-text)" aria-label={`${isEnglish ? 'Edit' : 'ویرایش'} ${localizedText(language, product.name_fa, product.name_en)}`}>
         <Pencil className="h-4 w-4" />
       </button>
-      <button type="button" onClick={() => setDeleteId(product.id)} className="rounded-lg p-2 text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40" aria-label={`حذف ${product.name_fa}`}>
+      <button type="button" onClick={() => setDeleteId(product.id)} className="rounded-lg p-2 text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40" aria-label={`${isEnglish ? 'Delete' : 'حذف'} ${localizedText(language, product.name_fa, product.name_en)}`}>
         <Trash2 className="h-4 w-4" />
       </button>
     </div>
@@ -288,32 +291,32 @@ export const ProductsAdminPage: React.FC = () => {
   const columns: Column<ProductListRow>[] = [
     {
       key: 'image',
-      header: 'تصویر محصول',
+      header: isEnglish ? 'Product image' : 'تصویر محصول',
       align: 'center',
       className: 'w-24',
       render: (product) => (
         <div className="mx-auto h-10 w-12 overflow-hidden rounded-md bg-(--theme-surface-muted)">
-          <ZeroBrokenImage src={product.image_url} alt={product.name_fa} className="h-full w-full object-contain" />
+          <ZeroBrokenImage src={product.image_url} alt={localizedText(language, product.name_fa, product.name_en)} className="h-full w-full object-contain" />
         </div>
       ),
     },
     {
       key: 'name',
-      sortKey: 'name_fa',
-      header: 'عنوان محصول',
+      sortKey: isEnglish ? 'name_en' : 'name_fa',
+      header: isEnglish ? 'Product name' : 'عنوان محصول',
       className: 'min-w-[220px]',
       render: (product) => (
         <div className="min-w-0">
-          <span className="block truncate font-semibold text-(--theme-text)">{product.name_fa}</span>
+          <span className="block truncate font-semibold text-(--theme-text)">{localizedText(language, product.name_fa, product.name_en)}</span>
           <span dir="ltr" className="block truncate text-[10px] text-(--theme-text-muted)">{product.slug}</span>
         </div>
       ),
     },
-    { key: 'category', sortKey: 'category_fa', hideable: true, header: 'دسته‌بندی', className: 'min-w-[160px]', render: (product) => product.category_fa },
-    { key: 'model', sortKey: 'model_code', hideable: true, header: 'مدل', className: 'min-w-[130px]', render: (product) => <span dir="ltr" className="font-mono text-xs">{product.model_code || '—'}</span> },
+    { key: 'category', sortKey: isEnglish ? 'category_en' : 'category_fa', hideable: true, header: isEnglish ? 'Category' : 'دسته‌بندی', className: 'min-w-[160px]', render: (product) => localizedText(language, product.category_fa, product.category_en) },
+    { key: 'model', sortKey: 'model_code', hideable: true, header: isEnglish ? 'Model' : 'مدل', className: 'min-w-[130px]', render: (product) => <span dir="ltr" className="font-mono text-xs">{product.model_code || '—'}</span> },
     {
       key: 'actions',
-      header: 'عملیات',
+      header: isEnglish ? 'Actions' : 'عملیات',
       className: 'whitespace-nowrap',
       render: renderProductActions,
     },
@@ -333,7 +336,7 @@ export const ProductsAdminPage: React.FC = () => {
               className="inline-flex items-center gap-1.5 rounded-lg border border-(--theme-border) bg-(--theme-surface) px-3 py-2 text-xs font-semibold text-(--theme-primary-ink) hover:bg-(--theme-surface-muted)"
             >
               <ArrowUpRight className="h-3.5 w-3.5" />
-              دسته‌بندی‌ها
+              {text('دسته‌بندی‌ها', 'Categories')}
             </Link>
             <button
               type="button"
@@ -346,7 +349,7 @@ export const ProductsAdminPage: React.FC = () => {
               className="inline-flex items-center gap-1.5 rounded-lg bg-(--theme-btn-bg) px-4 py-2 text-xs font-semibold text-(--theme-btn-text) hover:bg-(--theme-btn-hover)"
             >
               <Plus className="h-4 w-4" />
-              <span>محصول جدید</span>
+              <span>{text('محصول جدید', 'New product')}</span>
             </button>
           </div>
         )}
@@ -356,7 +359,7 @@ export const ProductsAdminPage: React.FC = () => {
         data={products}
         columns={columns}
         rowKey={(product) => product.id}
-        tableLabel="فهرست محصولات"
+        tableLabel={isEnglish ? 'Products list' : 'فهرست محصولات'}
         pageSize={perPage}
         pageSizeOptions={PAGE_SIZES}
         onPageSizeChange={(size) => {
@@ -371,8 +374,8 @@ export const ProductsAdminPage: React.FC = () => {
         onSearchChange={(value) => {
           setSearch(value);
         }}
-        searchPlaceholder="جست‌وجوی نام، دسته یا مدل محصول..."
-        searchLabel="جست‌وجوی محصولات"
+        searchPlaceholder={isEnglish ? 'Search product name, category, or model...' : 'جست‌وجوی نام، دسته یا مدل محصول...'}
+        searchLabel={isEnglish ? 'Search products' : 'جست‌وجوی محصولات'}
         sortBy={sortBy}
         sortDirection={sortOrder}
         onSortChange={(field, direction) => {
@@ -381,22 +384,24 @@ export const ProductsAdminPage: React.FC = () => {
           setPage(1);
         }}
         loading={loading}
-        emptyText={appliedSearch ? 'محصولی با این جست‌وجو پیدا نشد.' : 'هنوز محصولی ثبت نشده است.'}
+        emptyText={appliedSearch
+          ? isEnglish ? 'No products match this search.' : 'محصولی با این جست‌وجو پیدا نشد.'
+          : isEnglish ? 'No products have been added yet.' : 'هنوز محصولی ثبت نشده است.'}
         mobileRenderer={(product, visibleColumnKeys) => {
           const visibleColumns = new Set(visibleColumnKeys);
           return (
             <AdminMobileRecordCard
-              title={visibleColumns.has('name') ? product.name_fa : undefined}
+              title={visibleColumns.has('name') ? localizedText(language, product.name_fa, product.name_en) : undefined}
               subtitle={visibleColumns.has('name') && <span dir="ltr" className="block truncate text-start font-mono">{product.slug}</span>}
               image={visibleColumns.has('image') && (
-                <ZeroBrokenImage src={product.image_url} alt={product.name_fa} className="h-full w-full object-contain" />
+                <ZeroBrokenImage src={product.image_url} alt={localizedText(language, product.name_fa, product.name_en)} className="h-full w-full object-contain" />
               )}
               actions={visibleColumns.has('actions') ? renderProductActions(product) : undefined}
               fields={[
-                ...(visibleColumns.has('category') ? [{ key: 'category', label: 'دسته‌بندی', value: product.category_fa }] : []),
+                ...(visibleColumns.has('category') ? [{ key: 'category', label: isEnglish ? 'Category' : 'دسته‌بندی', value: localizedText(language, product.category_fa, product.category_en) }] : []),
                 ...(visibleColumns.has('model') ? [{
                   key: 'model',
-                  label: 'مدل',
+                  label: text('مدل', 'Model'),
                   value: product.model_code || '—',
                   valueClassName: 'mt-1 truncate text-start font-mono text-xs text-(--theme-text)',
                 }] : []),
@@ -409,23 +414,25 @@ export const ProductsAdminPage: React.FC = () => {
       <TabbedFormModal
         open={Boolean(editing) || editingLoading}
         onClose={closeEditor}
-        title={editingLoading ? 'بارگذاری محصول' : editing?.id ? 'ویرایش محصول' : 'افزودن محصول جدید'}
+        title={editingLoading
+          ? text('بارگذاری محصول', 'Loading product')
+          : editing?.id ? text('ویرایش محصول', 'Edit product') : text('افزودن محصول جدید', 'Add new product')}
         tabs={[
-          { id: 'details', label: 'اطلاعات محصول', icon: <FileText className="h-4 w-4" /> },
-          { id: 'media', label: 'رسانه و گالری', icon: <Images className="h-4 w-4" /> },
-          { id: 'technical', label: 'مشخصات و فایل‌ها', icon: <Settings2 className="h-4 w-4" /> },
+          { id: 'details', label: text('اطلاعات محصول', 'Product details'), icon: <FileText className="h-4 w-4" /> },
+          { id: 'media', label: text('رسانه و گالری', 'Media & gallery'), icon: <Images className="h-4 w-4" /> },
+          { id: 'technical', label: text('مشخصات و فایل‌ها', 'Specifications & files'), icon: <Settings2 className="h-4 w-4" /> },
         ]}
         onSubmit={saveProduct}
-        submitLabel="ذخیره محصول"
+        submitLabel={text('ذخیره محصول', 'Save product')}
         saving={saving}
-        loadingContent={editingLoading ? <div className="py-12 text-center text-sm text-(--theme-text-muted)" role="status">در حال بارگذاری جزئیات محصول...</div> : undefined}
+        loadingContent={editingLoading ? <div className="py-12 text-center text-sm text-(--theme-text-muted)" role="status">{text('در حال بارگذاری جزئیات محصول...', 'Loading product details...')}</div> : undefined}
       >
         {editing && !editingLoading && (
           <>
             <TabbedFormPanel id="details">
             <div className="grid gap-4 sm:grid-cols-2">
               <label className="space-y-1 text-xs font-semibold text-(--theme-text)">
-                نام محصول (فارسی)
+                {text('نام محصول (فارسی)', 'Product name (Persian)')}
                 <input required value={editing.name_fa ?? ''} onChange={(event) => setEditing({ ...editing, name_fa: event.target.value })} className={inputClass} />
               </label>
               <label className="space-y-1 text-xs font-semibold text-(--theme-text)">
@@ -433,20 +440,19 @@ export const ProductsAdminPage: React.FC = () => {
                 <input required dir="ltr" value={editing.name_en ?? ''} onChange={(event) => setEditing({ ...editing, name_en: event.target.value })} className={inputClass} />
               </label>
               <label className="space-y-1 text-xs font-semibold text-(--theme-text)">
-                شناسه لینک (slug)
+                {text('شناسه لینک (slug)', 'Product URL slug')}
                 <input dir="ltr" value={editing.slug ?? ''} onChange={(event) => setEditing({ ...editing, slug: event.target.value })} className={inputClass} />
               </label>
               <label className="space-y-1 text-xs font-semibold text-(--theme-text)">
-                کد مدل
+                {text('کد مدل', 'Model code')}
                 <input dir="ltr" value={editing.model_code ?? ''} onChange={(event) => setEditing({ ...editing, model_code: event.target.value })} className={inputClass} />
               </label>
               <div className="sm:col-span-2">
                 <SearchableSelect
-                  label="دسته‌بندی محصول"
+                  label={text('دسته‌بندی محصول', 'Product category')}
                   options={productCategories.map((category) => ({
                     value: String(category.id),
-                    label: category.name_fa,
-                    sublabel: category.name_en,
+                    label: localizedText(language, category.name_fa, category.name_en),
                   }))}
                   value={productCategories.find((category) =>
                     String(category.id) === String(editing.category_id)
@@ -461,24 +467,27 @@ export const ProductsAdminPage: React.FC = () => {
                       category_en: category.name_en,
                     });
                   }}
-                  placeholder="انتخاب دسته‌بندی"
+                  placeholder={text('انتخاب دسته‌بندی', 'Select a category')}
                 />
                 {productCategories.length === 0 && (
                   <p className="mt-2 text-[11px] leading-5 text-(--theme-text-muted)">
-                    ابتدا دسته‌بندی را از بخش CRUD داده‌های محتوا با عنوان «دسته‌بندی محصولات» تعریف کنید.
+                    {text(
+                      'ابتدا دسته‌بندی را از بخش CRUD داده‌های محتوا با عنوان «دسته‌بندی محصولات» تعریف کنید.',
+                      'Create a product category first in Content Records → Product categories.',
+                    )}
                   </p>
                 )}
               </div>
               <label className="space-y-1 text-xs font-semibold text-(--theme-text)">
-                فشار کاری
+                {text('فشار کاری', 'Pressure rating')}
                 <input dir="ltr" value={editing.pressure_rating ?? ''} onChange={(event) => setEditing({ ...editing, pressure_rating: event.target.value })} className={inputClass} />
               </label>
               <label className="space-y-1 text-xs font-semibold text-(--theme-text)">
-                استاندارد
+                {text('استاندارد', 'Standard')}
                 <input dir="ltr" value={editing.standard ?? ''} onChange={(event) => setEditing({ ...editing, standard: event.target.value })} className={inputClass} />
               </label>
               <label className="space-y-1 text-xs font-semibold text-(--theme-text) sm:col-span-2">
-                شرح محصول (فارسی)
+                {text('شرح محصول (فارسی)', 'Product description (Persian)')}
                 <textarea required rows={3} value={editing.summary_fa ?? ''} onChange={(event) => setEditing({ ...editing, summary_fa: event.target.value })} className={inputClass} />
               </label>
               <label className="space-y-1 text-xs font-semibold text-(--theme-text) sm:col-span-2">
@@ -491,14 +500,14 @@ export const ProductsAdminPage: React.FC = () => {
             <TabbedFormPanel id="media">
             <div className="grid gap-4 sm:grid-cols-2">
               <MediaUrlField
-                label="تصویر اصلی محصول"
+                label={text('تصویر اصلی محصول', 'Main product image')}
                 value={editing.image_url ?? ''}
                 onChange={(image_url) => setEditing({ ...editing, image_url })}
                 folder="products"
                 accept=".jpg,.jpeg,.png,.webp,.gif"
               />
               <MediaUrlField
-                label="کاتالوگ اصلی محصول"
+                label={text('کاتالوگ اصلی محصول', 'Product catalog')}
                 value={editing.catalog_url ?? ''}
                 onChange={(catalog_url) => setEditing({ ...editing, catalog_url })}
                 folder="products"
@@ -510,7 +519,7 @@ export const ProductsAdminPage: React.FC = () => {
             <TabbedFormPanel id="technical">
             <div className="grid gap-4 sm:grid-cols-2">
               <label className="space-y-1 text-xs font-semibold text-(--theme-text)">
-                مشخصات فنی (JSON فارسی)
+                {text('مشخصات فنی (JSON فارسی)', 'Technical specifications (Persian JSON)')}
                 <textarea dir="ltr" rows={5} value={specsText} onChange={(event) => setSpecsText(event.target.value)} className={`${inputClass} font-mono`} />
               </label>
               <label className="space-y-1 text-xs font-semibold text-(--theme-text)">
@@ -523,21 +532,21 @@ export const ProductsAdminPage: React.FC = () => {
             <TabbedFormPanel id="media">
             <section className="space-y-3 rounded-xl border border-(--theme-border) bg-(--theme-surface-muted) p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="text-sm font-bold text-(--theme-text)">گالری تصاویر محصول</h3>
-                <button type="button" onClick={() => setEditing({ ...editing, images: [...(editing.images ?? []), ''] })} className="rounded-lg border border-(--theme-border) bg-(--theme-surface) px-3 py-1.5 text-xs font-semibold text-(--theme-text) hover:border-(--theme-primary)">افزودن تصویر</button>
+                <h3 className="text-sm font-bold text-(--theme-text)">{text('گالری تصاویر محصول', 'Product image gallery')}</h3>
+                <button type="button" onClick={() => setEditing({ ...editing, images: [...(editing.images ?? []), ''] })} className="rounded-lg border border-(--theme-border) bg-(--theme-surface) px-3 py-1.5 text-xs font-semibold text-(--theme-text) hover:border-(--theme-primary)">{text('افزودن تصویر', 'Add image')}</button>
               </div>
               {(editing.images ?? []).map((image, index) => (
                 <div key={`image-${index}`} className="flex items-start gap-2">
                   <div className="min-w-0 flex-1">
                     <MediaUrlField
-                      label={`تصویر گالری ${index + 1}`}
+                      label={`${text('تصویر گالری', 'Gallery image')} ${index + 1}`}
                       value={image}
                       onChange={(url) => setEditing({ ...editing, images: (editing.images ?? []).map((item, itemIndex) => itemIndex === index ? url : item) })}
                       folder="products"
                       accept=".jpg,.jpeg,.png,.webp,.gif"
                     />
                   </div>
-                  <button type="button" onClick={() => setEditing({ ...editing, images: (editing.images ?? []).filter((_, itemIndex) => itemIndex !== index) })} aria-label={`حذف تصویر گالری ${index + 1}`} className="mt-8 rounded-lg border border-(--theme-border) p-2 text-(--theme-text-muted) hover:text-red-600"><Trash2 className="h-4 w-4" /></button>
+                  <button type="button" onClick={() => setEditing({ ...editing, images: (editing.images ?? []).filter((_, itemIndex) => itemIndex !== index) })} aria-label={`${text('حذف تصویر گالری', 'Delete gallery image')} ${index + 1}`} className="mt-8 rounded-lg border border-(--theme-border) p-2 text-(--theme-text-muted) hover:text-red-600"><Trash2 className="h-4 w-4" /></button>
                 </div>
               ))}
             </section>
@@ -546,21 +555,21 @@ export const ProductsAdminPage: React.FC = () => {
             <TabbedFormPanel id="media">
             <section className="space-y-3 rounded-xl border border-(--theme-border) bg-(--theme-surface-muted) p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="text-sm font-bold text-(--theme-text)">ویدئوهای محصول</h3>
-                <button type="button" onClick={() => setEditing({ ...editing, videos: [...(editing.videos ?? []), ''] })} className="rounded-lg border border-(--theme-border) bg-(--theme-surface) px-3 py-1.5 text-xs font-semibold text-(--theme-text) hover:border-(--theme-primary)">افزودن ویدئو</button>
+                <h3 className="text-sm font-bold text-(--theme-text)">{text('ویدئوهای محصول', 'Product videos')}</h3>
+                <button type="button" onClick={() => setEditing({ ...editing, videos: [...(editing.videos ?? []), ''] })} className="rounded-lg border border-(--theme-border) bg-(--theme-surface) px-3 py-1.5 text-xs font-semibold text-(--theme-text) hover:border-(--theme-primary)">{text('افزودن ویدئو', 'Add video')}</button>
               </div>
               {(editing.videos ?? []).map((video, index) => (
                 <div key={`video-${index}`} className="flex items-start gap-2">
                   <div className="min-w-0 flex-1">
                     <MediaUrlField
-                      label={`ویدئوی محصول ${index + 1}`}
+                      label={`${text('ویدئوی محصول', 'Product video')} ${index + 1}`}
                       value={video}
                       onChange={(url) => setEditing({ ...editing, videos: (editing.videos ?? []).map((item, itemIndex) => itemIndex === index ? url : item) })}
                       folder="videos"
                       accept=".mp4,.webm,.ogg,.mov"
                     />
                   </div>
-                  <button type="button" onClick={() => setEditing({ ...editing, videos: (editing.videos ?? []).filter((_, itemIndex) => itemIndex !== index) })} aria-label={`حذف ویدئوی محصول ${index + 1}`} className="mt-8 rounded-lg border border-(--theme-border) p-2 text-(--theme-text-muted) hover:text-red-600"><Trash2 className="h-4 w-4" /></button>
+                  <button type="button" onClick={() => setEditing({ ...editing, videos: (editing.videos ?? []).filter((_, itemIndex) => itemIndex !== index) })} aria-label={`${text('حذف ویدئوی محصول', 'Delete product video')} ${index + 1}`} className="mt-8 rounded-lg border border-(--theme-border) p-2 text-(--theme-text-muted) hover:text-red-600"><Trash2 className="h-4 w-4" /></button>
                 </div>
               ))}
             </section>
@@ -569,14 +578,14 @@ export const ProductsAdminPage: React.FC = () => {
             <TabbedFormPanel id="technical">
             <section className="space-y-3 rounded-xl border border-(--theme-border) bg-(--theme-surface-muted) p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="text-sm font-bold text-(--theme-text)">مستندات و فایل‌های محصول</h3>
-                <button type="button" onClick={addDocument} className="rounded-lg border border-(--theme-border) bg-(--theme-surface) px-3 py-1.5 text-xs font-semibold text-(--theme-text) hover:border-(--theme-primary)">افزودن مدرک</button>
+                <h3 className="text-sm font-bold text-(--theme-text)">{text('مستندات و فایل‌های محصول', 'Product documents and files')}</h3>
+                <button type="button" onClick={addDocument} className="rounded-lg border border-(--theme-border) bg-(--theme-surface) px-3 py-1.5 text-xs font-semibold text-(--theme-text) hover:border-(--theme-primary)">{text('افزودن مدرک', 'Add document')}</button>
               </div>
               {(editing.documents ?? []).map((document, index) => (
                 <div key={`document-${document.id ?? index}`} className="space-y-3 rounded-lg border border-(--theme-border) bg-(--theme-surface) p-3">
                   <div className="grid gap-3 sm:grid-cols-2">
                     <label className="space-y-1 text-xs font-semibold text-(--theme-text)">
-                      عنوان مدرک (فارسی)
+                      {text('عنوان مدرک (فارسی)', 'Document title (Persian)')}
                       <input value={document.title_fa} onChange={(event) => setEditing({ ...editing, documents: (editing.documents ?? []).map((item, itemIndex) => itemIndex === index ? { ...item, title_fa: event.target.value } : item) })} className={inputClass} />
                     </label>
                     <label className="space-y-1 text-xs font-semibold text-(--theme-text)">
@@ -584,7 +593,7 @@ export const ProductsAdminPage: React.FC = () => {
                       <input dir="ltr" value={document.title_en} onChange={(event) => setEditing({ ...editing, documents: (editing.documents ?? []).map((item, itemIndex) => itemIndex === index ? { ...item, title_en: event.target.value } : item) })} className={inputClass} />
                     </label>
                     <MediaUrlField
-                      label={`فایل مدرک ${index + 1}`}
+                      label={`${text('فایل مدرک', 'Document file')} ${index + 1}`}
                       value={document.file_url ?? ''}
                       onChange={(url) => setEditing({ ...editing, documents: (editing.documents ?? []).map((item, itemIndex) => itemIndex === index ? { ...item, file_url: url } : item) })}
                       folder="products"
@@ -592,16 +601,16 @@ export const ProductsAdminPage: React.FC = () => {
                       requiresAuth={Boolean(document.requires_auth)}
                     />
                     <label className="space-y-1 text-xs font-semibold text-(--theme-text)">
-                      نوع فایل
+                      {text('نوع فایل', 'File type')}
                       <input dir="ltr" value={document.file_type} onChange={(event) => setEditing({ ...editing, documents: (editing.documents ?? []).map((item, itemIndex) => itemIndex === index ? { ...item, file_type: event.target.value } : item) })} className={inputClass} />
                     </label>
                   </div>
                   <div className="flex items-center justify-between">
                     <label className="inline-flex items-center gap-2 text-xs font-semibold text-(--theme-text)">
                       <input type="checkbox" checked={Boolean(document.requires_auth)} onChange={(event) => setEditing({ ...editing, documents: (editing.documents ?? []).map((item, itemIndex) => itemIndex === index ? { ...item, requires_auth: event.target.checked } : item) })} className="h-4 w-4 accent-(--theme-primary)" />
-                      فقط برای کاربران واردشده
+                      {text('فقط برای کاربران واردشده', 'Authenticated users only')}
                     </label>
-                    <button type="button" onClick={() => setEditing({ ...editing, documents: (editing.documents ?? []).filter((_, itemIndex) => itemIndex !== index) })} className="rounded-lg border border-(--theme-border) p-2 text-(--theme-text-muted) hover:text-red-600" aria-label={`حذف مدرک ${index + 1}`}><Trash2 className="h-4 w-4" /></button>
+                    <button type="button" onClick={() => setEditing({ ...editing, documents: (editing.documents ?? []).filter((_, itemIndex) => itemIndex !== index) })} className="rounded-lg border border-(--theme-border) p-2 text-(--theme-text-muted) hover:text-red-600" aria-label={`${text('حذف مدرک', 'Delete document')} ${index + 1}`}><Trash2 className="h-4 w-4" /></button>
                   </div>
                 </div>
               ))}
@@ -616,7 +625,10 @@ export const ProductsAdminPage: React.FC = () => {
         onClose={() => setDeleteId(null)}
         onConfirm={deleteProduct}
         loading={deleting}
-        message="این محصول نرم حذف می‌شود و از سایت عمومی نمایش داده نخواهد شد. ادامه می‌دهید؟"
+        message={text(
+          'این محصول نرم حذف می‌شود و از سایت عمومی نمایش داده نخواهد شد. ادامه می‌دهید؟',
+          'This product will be soft-deleted and hidden from the public site. Continue?',
+        )}
       />
     </div>
   );

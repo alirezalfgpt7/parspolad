@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => ({
   createImageThumbnailInBrowser: vi.fn(),
   createVideoPosterInBrowser: vi.fn(),
   fileToBase64: vi.fn(),
+  language: 'fa' as 'fa' | 'en',
 }));
 
 vi.mock('../../services/api.ts', () => ({
@@ -30,14 +31,15 @@ vi.mock('../../services/browserImageThumbnail.ts', () => ({
 }));
 
 vi.mock('../../store/useAppStore.ts', () => ({
-  useAppStore: (selector: (state: { addToast: typeof mocks.addToast }) => unknown) =>
-    selector({ addToast: mocks.addToast }),
+  useAppStore: (selector: (state: { addToast: typeof mocks.addToast; language: 'fa' | 'en' }) => unknown) =>
+    selector({ addToast: mocks.addToast, language: mocks.language }),
 }));
 
 describe('FileUploader', () => {
   afterEach(() => {
     cleanup();
     vi.resetAllMocks();
+    mocks.language = 'fa';
   });
 
   it('renders the compact camera trigger without a duplicate file preview', () => {
@@ -56,6 +58,19 @@ describe('FileUploader', () => {
     expect(screen.getByRole('button', { name: 'انتخاب از کتابخانه رسانه' })).toBeTruthy();
     expect(screen.queryByText('پیش‌نمایش فایل فعلی')).toBeNull();
     expect(screen.queryByText('/storage/avatars/current.png')).toBeNull();
+  });
+
+  it('localizes the media-library picker and default upload label in English', async () => {
+    mocks.language = 'en';
+    mocks.apiRequest.mockResolvedValue({ data: [], meta: { last_page: 1 } });
+    const { container } = render(<FileUploader onUploaded={() => undefined} />);
+
+    expect(screen.getByText('Choose or drop a file (JPG, PNG, WEBP, GIF, MP4, WEBM, PDF, DOCX, ZIP)')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Choose from media library' }));
+
+    expect(await screen.findByRole('heading', { name: 'Select a file from the media library' })).toBeTruthy();
+    expect(screen.getByText('No compatible files on this page. Check other pages or upload a file.')).toBeTruthy();
+    expect(container.querySelector('input[type="file"]')).toBeTruthy();
   });
 
   it('creates and saves a poster automatically after uploading a video', async () => {

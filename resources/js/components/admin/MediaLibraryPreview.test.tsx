@@ -1,7 +1,13 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { MediaFile } from '../../types/index.ts';
 import { MediaLibraryPreview } from './MediaLibraryPreview.tsx';
+
+const storeMocks = vi.hoisted(() => ({ language: 'fa' as 'fa' | 'en' }));
+
+vi.mock('../../store/useAppStore.ts', () => ({
+  useAppStore: (selector: (state: typeof storeMocks) => unknown) => selector(storeMocks),
+}));
 
 const mediaFile = (patch: Partial<MediaFile>): MediaFile => ({
   id: 1,
@@ -17,7 +23,10 @@ const mediaFile = (patch: Partial<MediaFile>): MediaFile => ({
 });
 
 describe('MediaLibraryPreview', () => {
-  afterEach(cleanup);
+  afterEach(() => {
+    cleanup();
+    storeMocks.language = 'fa';
+  });
 
   it('uses the media thumbnail route for static images', async () => {
     render(
@@ -43,6 +52,21 @@ describe('MediaLibraryPreview', () => {
     );
 
     expect(container.querySelector('img')?.getAttribute('src')).toBe('/api/v1/media/2/preview');
+  });
+
+  it('uses the English alt text when English is active', async () => {
+    storeMocks.language = 'en';
+    render(
+      <MediaLibraryPreview item={mediaFile({
+        url: '/storage/uploads/animated.gif',
+        mime_type: 'image/gif',
+        extension: 'gif',
+        alt_text: 'شرح فارسی',
+        alt_text_en: 'English image description',
+      })} />,
+    );
+
+    expect(await screen.findByRole('img', { name: 'English image description' })).toBeTruthy();
   });
 
   it('uses the original video URL and its thumbnail poster', () => {

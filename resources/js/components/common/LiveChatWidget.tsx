@@ -480,7 +480,7 @@ export const LiveChatWidget: React.FC = () => {
         aria-expanded={open}
         aria-label={isPersian ? (open ? 'بستن پشتیبانی آنلاین' : 'باز کردن پشتیبانی آنلاین') : (open ? 'Close online support' : 'Open online support')}
         data-open={open}
-        className="live-chat-toggle relative grid place-items-center"
+        className="live-chat-toggle relative grid place-items-center rounded-full"
       >
         <span className="live-chat-toggle-ring" aria-hidden="true" />
         <span className="live-chat-toggle-core" aria-hidden="true">

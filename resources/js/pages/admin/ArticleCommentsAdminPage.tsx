@@ -16,17 +16,18 @@ interface ArticleComment {
   body: string;
   status: CommentStatus;
   created_at: string;
-  article: { slug: string; title_fa: string } | null;
+  article: { slug: string; title_fa: string; title_en?: string | null } | null;
 }
 
-const statusLabels: Record<CommentStatus, string> = {
-  pending: 'در انتظار بررسی',
-  approved: 'منتشرشده',
-  rejected: 'ردشده',
-};
-
 export const ArticleCommentsAdminPage: React.FC = () => {
-  const { addToast } = useAppStore();
+  const { addToast, language } = useAppStore();
+  const isEnglish = language === 'en';
+  const text = (persian: string, english: string) => isEnglish ? english : persian;
+  const statusLabels: Record<CommentStatus, string> = {
+    pending: text('در انتظار بررسی', 'Pending review'),
+    approved: text('منتشرشده', 'Published'),
+    rejected: text('ردشده', 'Rejected'),
+  };
   const [comments, setComments] = useState<ArticleComment[]>([]);
   const [page, setPage] = useState(1);
   const [lastPage, setLastPage] = useState(1);
@@ -48,7 +49,7 @@ export const ArticleCommentsAdminPage: React.FC = () => {
 
   useEffect(() => {
     load(page).catch((error: unknown) => {
-      addToast('error', error instanceof Error ? error.message : 'دریافت دیدگاه‌ها ناموفق بود.');
+      addToast('error', error instanceof Error ? error.message : text('دریافت دیدگاه‌ها ناموفق بود.', 'Failed to load comments.'));
     });
   }, [statusFilter, page]);
 
@@ -59,9 +60,9 @@ export const ArticleCommentsAdminPage: React.FC = () => {
         body: JSON.stringify({ status }),
       });
       await load();
-      addToast('success', `وضعیت دیدگاه «${statusLabels[status]}» شد.`);
+      addToast('success', isEnglish ? `Comment status changed to “${statusLabels[status]}”.` : `وضعیت دیدگاه «${statusLabels[status]}» شد.`);
     } catch (error) {
-      addToast('error', error instanceof Error ? error.message : 'تغییر وضعیت دیدگاه ناموفق بود.');
+      addToast('error', error instanceof Error ? error.message : text('تغییر وضعیت دیدگاه ناموفق بود.', 'Failed to update comment status.'));
     }
   };
 
@@ -73,9 +74,9 @@ export const ArticleCommentsAdminPage: React.FC = () => {
       await apiRequest(`/admin/comments/${deleteTarget.id}`, { method: 'DELETE' });
       setDeleteTarget(null);
       await load();
-      addToast('success', 'دیدگاه حذف شد.');
+      addToast('success', text('دیدگاه حذف شد.', 'Comment deleted.'));
     } catch (error) {
-      addToast('error', error instanceof Error ? error.message : 'حذف دیدگاه ناموفق بود.');
+      addToast('error', error instanceof Error ? error.message : text('حذف دیدگاه ناموفق بود.', 'Failed to delete comment.'));
     } finally {
       setDeleting(false);
     }
@@ -86,23 +87,23 @@ export const ArticleCommentsAdminPage: React.FC = () => {
       <AdminPageHeader
         icon={MessageCircle}
         eyebrow="Content moderation"
-        title="مدیریت دیدگاه‌های مقالات"
-        description="دیدگاه‌ها تا زمان تأیید مدیر برای بازدیدکنندگان نمایش داده نمی‌شوند."
+        title={text('مدیریت دیدگاه‌های مقالات', 'Article comments')}
+        description={text('دیدگاه‌ها تا زمان تأیید مدیر برای بازدیدکنندگان نمایش داده نمی‌شوند.', 'Comments remain hidden from visitors until approved by an administrator.')}
         actions={(
           <div className="flex min-w-52 items-center gap-2 text-xs text-(--theme-text)">
-            <span className="shrink-0">وضعیت</span>
+            <span className="shrink-0">{text('وضعیت', 'Status')}</span>
             <SearchableSelect
-              ariaLabel="فیلتر وضعیت دیدگاه‌ها"
+              ariaLabel={text('فیلتر وضعیت دیدگاه‌ها', 'Filter comment status')}
               value={statusFilter}
               onChange={(value) => {
                 setStatusFilter(value as CommentStatus | 'all');
                 setPage(1);
               }}
               options={[
-                { value: 'pending', label: 'در انتظار بررسی' },
-                { value: 'approved', label: 'منتشرشده' },
-                { value: 'rejected', label: 'ردشده' },
-                { value: 'all', label: 'همه' },
+                { value: 'pending', label: statusLabels.pending },
+                { value: 'approved', label: statusLabels.approved },
+                { value: 'rejected', label: statusLabels.rejected },
+                { value: 'all', label: text('همه', 'All') },
               ]}
               compact
               className="min-w-0 flex-1"
@@ -113,7 +114,7 @@ export const ArticleCommentsAdminPage: React.FC = () => {
 
       {comments.length === 0 ? (
         <div className="rounded-2xl border border-(--theme-card-border) bg-(--theme-card-surface) p-8 text-center text-sm text-(--theme-text-muted) shadow-(--theme-card-shadow)">
-          دیدگاهی در این وضعیت وجود ندارد.
+          {text('دیدگاهی در این وضعیت وجود ندارد.', 'No comments with this status.')}
         </div>
       ) : (
         <div className="space-y-3">
@@ -128,12 +129,12 @@ export const ArticleCommentsAdminPage: React.FC = () => {
                     </span>
                   </div>
                   <time className="mt-1 block text-[11px] text-(--theme-text-muted)">
-                    {new Date(comment.created_at).toLocaleString('fa-IR')}
+                    {new Date(comment.created_at).toLocaleString(isEnglish ? 'en-US' : 'fa-IR')}
                   </time>
                 </div>
                 {comment.article && (
                   <Link to={`/news/${comment.article.slug}`} target="_blank" className="text-xs font-semibold text-(--theme-link) hover:underline">
-                    {comment.article.title_fa}
+                    {isEnglish ? comment.article.title_en?.trim() || comment.article.title_fa : comment.article.title_fa}
                   </Link>
                 )}
               </div>
@@ -147,7 +148,7 @@ export const ArticleCommentsAdminPage: React.FC = () => {
                     onClick={() => moderate(comment, 'approved')}
                     className="rounded-xl bg-emerald-700 px-3 py-2 text-xs font-semibold text-white hover:bg-emerald-800"
                   >
-                    تأیید و انتشار
+                    {text('تأیید و انتشار', 'Approve & publish')}
                   </button>
                 )}
                 {comment.status !== 'rejected' && (
@@ -156,7 +157,7 @@ export const ArticleCommentsAdminPage: React.FC = () => {
                     onClick={() => moderate(comment, 'rejected')}
                     className="rounded-xl border border-amber-300 px-3 py-2 text-xs font-semibold text-amber-800 dark:border-amber-700 dark:text-amber-300"
                   >
-                    رد دیدگاه
+                    {text('رد دیدگاه', 'Reject comment')}
                   </button>
                 )}
                 <button
@@ -164,7 +165,7 @@ export const ArticleCommentsAdminPage: React.FC = () => {
                   onClick={() => setDeleteTarget(comment)}
                   className="rounded-xl border border-red-200 px-3 py-2 text-xs font-semibold text-red-700 dark:border-red-900 dark:text-red-400"
                 >
-                  حذف
+                  {text('حذف', 'Delete')}
                 </button>
               </div>
             </article>
@@ -177,7 +178,7 @@ export const ArticleCommentsAdminPage: React.FC = () => {
         open={Boolean(deleteTarget)}
         onClose={() => setDeleteTarget(null)}
         onConfirm={deleteComment}
-        message="آیا از حذف این دیدگاه اطمینان دارید؟"
+        message={text('آیا از حذف این دیدگاه اطمینان دارید؟', 'Are you sure you want to delete this comment?')}
         loading={deleting}
       />
     </div>

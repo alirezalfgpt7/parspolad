@@ -11,22 +11,31 @@ import { Pagination } from '../../components/ui/Pagination.tsx';
 import { AnimatedTabsEffect, EffectProfileAvatar, EffectProfileCard, EffectTabPanel } from '../../components/effects/index.ts';
 import { AdminPageHeader } from '../../components/admin/AdminPageHeader.tsx';
 import { CustomNotificationPanel } from './CustomNotificationPanel.tsx';
+import { localizedText } from '../../utils/i18n.ts';
 
-const profileSchema = z.object({
-  name: z.string().trim().min(1, 'نام الزامی است.').max(120, 'نام نمی‌تواند بیش از ۱۲۰ نویسه باشد.'),
-  phone: z.string().max(30, 'شماره تماس نمی‌تواند بیش از ۳۰ نویسه باشد.'),
-  avatar: z.string().max(255, 'نشانی آواتار بیش از حد طولانی است.'),
+const createProfileSchema = (isEnglish: boolean) => z.object({
+  name: z.string().trim()
+    .min(1, isEnglish ? 'Name is required.' : 'نام الزامی است.')
+    .max(120, isEnglish ? 'Name must be 120 characters or fewer.' : 'نام نمی‌تواند بیش از ۱۲۰ نویسه باشد.'),
+  phone: z.string().max(30, isEnglish ? 'Phone number must be 30 characters or fewer.' : 'شماره تماس نمی‌تواند بیش از ۳۰ نویسه باشد.'),
+  avatar: z.string().max(255, isEnglish ? 'Avatar URL is too long.' : 'نشانی آواتار بیش از حد طولانی است.'),
   two_factor_enabled: z.boolean(),
   current_password: z.string(),
-  new_password: z.string().refine((value) => value === '' || value.length >= 8, 'رمز عبور جدید باید حداقل ۸ نویسه باشد.'),
+  new_password: z.string().refine(
+    (value) => value === '' || value.length >= 8,
+    isEnglish ? 'New password must be at least 8 characters.' : 'رمز عبور جدید باید حداقل ۸ نویسه باشد.',
+  ),
 }).refine((values) => values.new_password === '' || values.current_password !== '', {
   path: ['current_password'],
-  message: 'برای تغییر رمز عبور، رمز فعلی را وارد کنید.',
+  message: isEnglish ? 'Enter your current password to change your password.' : 'برای تغییر رمز عبور، رمز فعلی را وارد کنید.',
 });
-type ProfileForm = z.infer<typeof profileSchema>;
+type ProfileForm = z.infer<ReturnType<typeof createProfileSchema>>;
 
 export const ProfilePage: React.FC = () => {
-  const { user, setAuth, token, addToast } = useAppStore();
+  const { user, setAuth, token, addToast, language } = useAppStore();
+  const isEnglish = language === 'en';
+  const text = (persian: string, english: string) => isEnglish ? english : persian;
+  const profileSchema = createProfileSchema(isEnglish);
   const {
     register,
     handleSubmit,
@@ -81,9 +90,9 @@ export const ProfilePage: React.FC = () => {
         current_password: '',
         new_password: '',
       });
-      addToast('success', 'پروفایل و تنظیمات امنیتی بروزرسانی شد.');
+      addToast('success', text('پروفایل و تنظیمات امنیتی بروزرسانی شد.', 'Profile and security settings updated.'));
     } catch (err) {
-      addToast('error', err instanceof Error ? err.message : 'خطا در بروزرسانی پروفایل');
+      addToast('error', err instanceof Error ? err.message : text('خطا در بروزرسانی پروفایل', 'Failed to update profile.'));
     }
   };
 
@@ -92,8 +101,8 @@ export const ProfilePage: React.FC = () => {
       <AdminPageHeader
         icon={UserRound}
         eyebrow="Account profile"
-        title="پروفایل کاربری"
-        description="اطلاعات حساب، تصویر آواتار و تنظیمات احراز هویت دو مرحله‌ای را مدیریت کنید."
+        title={text('پروفایل کاربری', 'User profile')}
+        description={text('اطلاعات حساب، تصویر آواتار و تنظیمات احراز هویت دو مرحله‌ای را مدیریت کنید.', 'Manage your account details, avatar, and two-factor authentication settings.')}
       />
       <EffectProfileCard className="mx-auto w-full max-w-2xl rounded-2xl border border-(--theme-card-border) bg-(--theme-card-surface) p-6 shadow-(--theme-card-shadow)">
       <form onSubmit={handleSubmit(handleSave)} className="space-y-4">
@@ -103,38 +112,38 @@ export const ProfilePage: React.FC = () => {
             variant="icon-button"
             folder="avatars"
             accept=".jpg,.jpeg,.png,.webp,.gif"
-            label="تغییر تصویر پروفایل"
+            label={text('تغییر تصویر پروفایل', 'Change profile picture')}
             onUploaded={(url) => setValue('avatar', url, { shouldValidate: true, shouldDirty: true })}
           />
         </div>
         <div>
-          <label className="mb-1 block text-xs font-medium text-(--theme-text)">نام و نام خانوادگی</label>
+          <label className="mb-1 block text-xs font-medium text-(--theme-text)">{text('نام و نام خانوادگی', 'Full name')}</label>
           <input {...register('name')} className="w-full rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none focus:border-(--theme-primary)" />
           {errors.name && <p role="alert" className="mt-1 text-xs text-red-600">{errors.name.message}</p>}
         </div>
         <div>
-          <label className="mb-1 block text-xs font-medium text-(--theme-text)">شماره تماس</label>
+          <label className="mb-1 block text-xs font-medium text-(--theme-text)">{text('شماره تماس', 'Phone number')}</label>
           <input dir="ltr" {...register('phone')} className="w-full rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none focus:border-(--theme-primary)" />
           {errors.phone && <p role="alert" className="mt-1 text-xs text-red-600">{errors.phone.message}</p>}
         </div>
         <label className="flex items-center gap-2.5 rounded-lg border border-(--theme-border) bg-(--theme-surface-muted) p-3 text-xs font-semibold text-(--theme-text)">
           <input type="checkbox" {...register('two_factor_enabled')} className="accent-(--theme-primary)" />
           <ShieldCheck className="h-4 w-4 text-(--theme-primary-ink)" />
-          <span>فعال‌سازی احراز هویت دو مرحله‌ای (2FA) هنگام ورود</span>
+          <span>{text('فعال‌سازی احراز هویت دو مرحله‌ای (2FA) هنگام ورود', 'Enable two-factor authentication (2FA) at sign-in')}</span>
         </label>
         <div className="grid gap-3 border-t border-(--theme-border) pt-4 sm:grid-cols-2">
           <label className="space-y-1">
-            <input type="password" dir="ltr" placeholder="رمز عبور فعلی (در صورت تغییر)" {...register('current_password')} className="w-full rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none focus:border-(--theme-primary)" />
+            <input type="password" dir="ltr" placeholder={text('رمز عبور فعلی (در صورت تغییر)', 'Current password (if changing)')} {...register('current_password')} className="w-full rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none focus:border-(--theme-primary)" />
             {errors.current_password && <span role="alert" className="block text-xs text-red-600">{errors.current_password.message}</span>}
           </label>
           <label className="space-y-1">
-            <input type="password" dir="ltr" placeholder="رمز عبور جدید" {...register('new_password')} className="w-full rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none focus:border-(--theme-primary)" />
+            <input type="password" dir="ltr" placeholder={text('رمز عبور جدید', 'New password')} {...register('new_password')} className="w-full rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none focus:border-(--theme-primary)" />
             {errors.new_password && <span role="alert" className="block text-xs text-red-600">{errors.new_password.message}</span>}
           </label>
         </div>
         <button type="submit" disabled={isSubmitting} className="inline-flex items-center gap-2 rounded-lg bg-(--theme-btn-bg) px-5 py-2.5 text-xs font-semibold text-(--theme-btn-text) transition-colors hover:bg-(--theme-btn-hover) disabled:opacity-60">
           <Save className="h-4 w-4" />
-          <span>ذخیره پروفایل</span>
+          <span>{text('ذخیره پروفایل', 'Save profile')}</span>
         </button>
       </form>
       </EffectProfileCard>
@@ -145,6 +154,9 @@ export const ProfilePage: React.FC = () => {
 export const NotificationsPage: React.FC = () => {
   const addToast = useAppStore((state) => state.addToast);
   const user = useAppStore((state) => state.user);
+  const language = useAppStore((state) => state.language);
+  const isEnglish = language === 'en';
+  const text = (persian: string, english: string) => isEnglish ? english : persian;
   const [items, setItems] = useState<NotificationItem[]>([]);
   const [page, setPage] = useState(1);
   const [lastPage, setLastPage] = useState(1);
@@ -168,7 +180,7 @@ export const NotificationsPage: React.FC = () => {
       setLastPage(response.meta.last_page);
     } catch (error) {
       if (!silent) {
-        addToast('error', error instanceof Error ? error.message : 'دریافت اعلان‌ها ناموفق بود.');
+        addToast('error', error instanceof Error ? error.message : text('دریافت اعلان‌ها ناموفق بود.', 'Failed to load notifications.'));
       }
     } finally {
       if (!silent) setLoading(false);
@@ -194,7 +206,7 @@ export const NotificationsPage: React.FC = () => {
   if (!user?.permissions.includes('notifications.view')) {
     return (
       <div role="alert" className="rounded-xl border border-(--theme-card-border) bg-(--theme-card-surface) p-5 text-sm text-(--theme-text)">
-        برای مشاهدهٔ اعلان‌ها دسترسی لازم را ندارید.
+        {text('برای مشاهدهٔ اعلان‌ها دسترسی لازم را ندارید.', 'You do not have permission to view notifications.')}
       </div>
     );
   }
@@ -204,17 +216,17 @@ export const NotificationsPage: React.FC = () => {
       <AdminPageHeader
         icon={Bell}
         eyebrow="Notification center"
-        title="مرکز اعلان‌ها (Notification Center)"
-        description="اعلان‌های پنل را مدیریت کنید یا پیام سفارشی برای مخاطبان بفرستید."
+        title={text('مرکز اعلان‌ها (Notification Center)', 'Notification center')}
+        description={text('اعلان‌های پنل را مدیریت کنید یا پیام سفارشی برای مخاطبان بفرستید.', 'Review panel notifications or send a custom message to recipients.')}
       />
       {canSendCustom && (
         <AnimatedTabsEffect
-          ariaLabel="بخش‌های مرکز اعلان"
+          ariaLabel={text('بخش‌های مرکز اعلان', 'Notification center sections')}
           activeId={activeTab}
           onChange={(next) => setActiveTab(next as 'inbox' | 'custom')}
           items={[
-            { id: 'inbox', label: 'اعلان‌های پنل', icon: <Bell className="h-4 w-4" /> },
-            { id: 'custom', label: 'ارسال پیام سفارشی', icon: <Mail className="h-4 w-4" /> },
+            { id: 'inbox', label: text('اعلان‌های پنل', 'Panel notifications'), icon: <Bell className="h-4 w-4" /> },
+            { id: 'custom', label: text('ارسال پیام سفارشی', 'Send custom message'), icon: <Mail className="h-4 w-4" /> },
           ]}
         />
       )}
@@ -224,18 +236,21 @@ export const NotificationsPage: React.FC = () => {
         <EffectTabPanel className="space-y-4">
           {loading && items.length === 0 ? (
             <div role="status" className="rounded-2xl border border-(--theme-card-border) bg-(--theme-card-surface) p-5 text-sm text-(--theme-text-muted)">
-              در حال دریافت اعلان‌ها...
+              {text('در حال دریافت اعلان‌ها...', 'Loading notifications...')}
             </div>
           ) : items.length === 0 ? (
             <div className="rounded-2xl border border-(--theme-card-border) bg-(--theme-card-surface) p-5 text-sm text-(--theme-text-muted)">
-              هنوز اعلانی برای این حساب ثبت نشده است.
+              {text('هنوز اعلانی برای این حساب ثبت نشده است.', 'There are no notifications for this account yet.')}
             </div>
           ) : items.map((n) => (
             <div key={n.id} className="flex items-start justify-between gap-4 rounded-2xl border border-(--theme-card-border) bg-(--theme-card-surface) p-4 shadow-(--theme-card-shadow)">
               <div>
-                <div className="text-sm font-bold text-(--theme-text)">{n.title_fa}</div>
-                <p className="mt-1 text-xs text-(--theme-text-muted)">{n.body_fa}</p>
-                <div className="mt-2 text-[11px] text-(--theme-text-muted)">{n.channel} · {new Date(n.created_at).toLocaleString('fa-IR')}</div>
+                <div className="text-sm font-bold text-(--theme-text)">{localizedText(language, n.title_fa, n.title_en)}</div>
+                <p className="mt-1 text-xs text-(--theme-text-muted)">{localizedText(language, n.body_fa, n.body_en)}</p>
+                <div className="mt-2 text-[11px] text-(--theme-text-muted)">
+                  {n.channel === 'email' ? text('ایمیل', 'Email') : n.channel === 'sms' ? text('پیامک', 'SMS') : text('داخل پنل', 'In-app')}
+                  {' · '}{new Date(n.created_at).toLocaleString(isEnglish ? 'en-US' : 'fa-IR')}
+                </div>
               </div>
               {!n.is_read && (
                 <button
@@ -245,13 +260,13 @@ export const NotificationsPage: React.FC = () => {
                       await apiRequest(`/notifications/${n.id}/read`, { method: 'POST' });
                       await load();
                     } catch (error) {
-                      addToast('error', error instanceof Error ? error.message : 'علامت‌گذاری اعلان ناموفق بود.');
+                      addToast('error', error instanceof Error ? error.message : text('علامت‌گذاری اعلان ناموفق بود.', 'Failed to mark notification as read.'));
                     }
                   }}
                   className="inline-flex items-center gap-1 rounded-lg border border-(--theme-border) bg-(--theme-surface) px-3 py-1.5 text-xs font-semibold text-(--theme-text) hover:bg-(--theme-surface-muted)"
                 >
                   <Check className="h-3.5 w-3.5 text-emerald-600" />
-                  <span>خوانده شد</span>
+                  <span>{text('خوانده شد', 'Mark as read')}</span>
                 </button>
               )}
             </div>

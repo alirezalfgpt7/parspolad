@@ -4,6 +4,7 @@ import {
   defaultHomepageSectionsSettings,
   defaultPublicListingLimits,
 } from '../../utils/homepageSections.ts';
+import { useAppStore } from '../../store/useAppStore.ts';
 import { HomepageSectionsSettingsEditor } from './HomepageSectionsSettingsEditor.tsx';
 
 const mocks = vi.hoisted(() => ({
@@ -18,6 +19,7 @@ describe('HomepageSectionsSettingsEditor', () => {
   afterEach(() => {
     cleanup();
     vi.clearAllMocks();
+    useAppStore.setState({ language: 'fa' });
   });
 
   it('searches public pages and edits their per-page display count', () => {
@@ -138,5 +140,25 @@ describe('HomepageSectionsSettingsEditor', () => {
     expect(screen.getByRole('checkbox', { name: 'شرکا' })).toBeTruthy();
     expect(screen.queryByRole('checkbox', { name: 'پروژه‌ها' })).toBeNull();
     expect(screen.queryByRole('checkbox', { name: 'غیرفعال' })).toBeNull();
+  });
+
+  it('localizes homepage source and public-page controls in English', () => {
+    useAppStore.setState({ language: 'en' });
+    render(
+      <HomepageSectionsSettingsEditor
+        settings={defaultHomepageSectionsSettings()}
+        onChange={vi.fn()}
+        selectedHomeSection="projects"
+        publicListingLimits={defaultPublicListingLimits()}
+        onPublicListingLimitsChange={vi.fn()}
+        showSectionSettings
+        showPublicListingLimits
+      />,
+    );
+
+    expect(screen.getByText('Project portfolio')).toBeTruthy();
+    expect(screen.getByRole('combobox', { name: 'Source selection method' })).toBeTruthy();
+    expect(screen.getByRole('combobox', { name: 'Select a public page' })).toBeTruthy();
+    expect(screen.getByText('Public page display limits')).toBeTruthy();
   });
 });

@@ -41,12 +41,14 @@ describe('LoginAppearanceAdminPage', () => {
       addToast: mocks.addToast,
       fetchBootstrap: mocks.fetchBootstrap,
       setPreviewBranding: mocks.setPreviewBranding,
+      language: 'fa',
     });
   });
 
   afterEach(() => {
     cleanup();
     vi.clearAllMocks();
+    useAppStore.setState({ language: 'fa' });
   });
 
   it('saves only the active preloader tab', async () => {
@@ -272,5 +274,31 @@ describe('LoginAppearanceAdminPage', () => {
     expect(previewColumn?.parentElement).toBe(controlsColumn?.parentElement);
     expect(previewCard?.classList.contains('sticky')).toBe(true);
     expect(previewCard?.classList.contains('top-20')).toBe(true);
+  });
+
+  it('shows English settings controls and the English login preview when English is active', async () => {
+    useAppStore.setState({ language: 'en' });
+    mocks.apiRequest.mockImplementation((path: string, options?: RequestInit) => (
+      path === '/admin/settings' && options?.method !== 'PUT'
+        ? Promise.resolve({
+            data: {
+              company: { logo_url: '/storage/logos/logo-main.png', logo_small_url: '/storage/logos/logo-small.png' },
+              seo: { meta_image: '/storage/logos/logo-main.png' },
+              login: { title_fa: 'عنوان فارسی', title_en: 'English login title' },
+              appearance: {},
+              logos: {},
+              pages_config: {},
+              preloader: DEFAULT_PRELOADER_SETTINGS,
+            },
+          })
+        : Promise.resolve({})
+    ));
+
+    render(<LoginAppearanceAdminPage />);
+
+    expect(await screen.findByRole('heading', { name: 'Login and appearance settings' })).toBeTruthy();
+    expect(screen.getByText('English login title')).toBeTruthy();
+    fireEvent.click(screen.getByRole('tab', { name: 'Fonts for all sections' }));
+    expect(screen.getByRole('combobox', { name: 'Choose a section to configure' })).toBeTruthy();
   });
 });

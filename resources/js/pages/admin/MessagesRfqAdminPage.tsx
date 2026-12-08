@@ -18,7 +18,9 @@ interface AdminTicket extends ContactMessage {
 }
 
 export const MessagesRfqAdminPage: React.FC = () => {
-  const { addToast, user } = useAppStore();
+  const { addToast, user, language } = useAppStore();
+  const isEnglish = language === 'en';
+  const text = (fa: string, en: string) => isEnglish ? en : fa;
   const [messages, setMessages] = useState<ContactMessage[]>([]);
   const [page, setPage] = useState(1);
   const [lastPage, setLastPage] = useState(1);
@@ -68,7 +70,7 @@ export const MessagesRfqAdminPage: React.FC = () => {
       setTotal(response.meta.total);
     } catch (error) {
       if (requestId === loadRequest.current) {
-        addToast('error', error instanceof Error ? error.message : 'بارگذاری پیام‌ها ناموفق بود.');
+        addToast('error', error instanceof Error ? error.message : text('بارگذاری پیام‌ها ناموفق بود.', 'Failed to load messages.'));
       }
     } finally {
       if (requestId === loadRequest.current) setLoading(false);
@@ -89,7 +91,7 @@ export const MessagesRfqAdminPage: React.FC = () => {
         setTicket(response.data);
         setAssigneeIdText(response.data.assignee_id?.toString() ?? '');
       })
-      .catch((error: unknown) => addToast('error', error instanceof Error ? error.message : 'دریافت گفتگو ناموفق بود.'));
+      .catch((error: unknown) => addToast('error', error instanceof Error ? error.message : text('دریافت گفتگو ناموفق بود.', 'Failed to load conversation.')));
   }, [selectedTicketId, addToast]);
 
   const updateTicket = async (data: { ticket_status?: string; priority?: string; assignee_id?: number | null }) => {
@@ -100,10 +102,10 @@ export const MessagesRfqAdminPage: React.FC = () => {
         body: JSON.stringify(data),
       });
       setTicket((current) => current ? { ...current, ...response.data } : current);
-      addToast('success', 'تنظیمات تیکت بروزرسانی شد.');
+      addToast('success', text('تنظیمات تیکت بروزرسانی شد.', 'Ticket settings updated.'));
       await load();
     } catch (error) {
-      addToast('error', error instanceof Error ? error.message : 'بروزرسانی تیکت ناموفق بود.');
+      addToast('error', error instanceof Error ? error.message : text('بروزرسانی تیکت ناموفق بود.', 'Failed to update ticket.'));
     }
   };
 
@@ -121,13 +123,13 @@ export const MessagesRfqAdminPage: React.FC = () => {
       addToast(
         'success',
         internalReply
-          ? 'یادداشت داخلی ثبت شد.'
+          ? text('یادداشت داخلی ثبت شد.', 'Internal note added.')
           : sendResult.email_queued
-            ? 'پاسخ ثبت شد و ایمیل آن در صف ارسال قرار گرفت.'
-            : 'پاسخ ثبت شد، اما ایمیل به‌دلیل آماده‌نبودن تنظیمات ایمیل صف نشد.',
+            ? text('پاسخ ثبت شد و ایمیل آن در صف ارسال قرار گرفت.', 'Reply added and email queued for delivery.')
+            : text('پاسخ ثبت شد، اما ایمیل به‌دلیل آماده‌نبودن تنظیمات ایمیل صف نشد.', 'Reply added, but email was not queued because email settings are incomplete.'),
       );
     } catch (error) {
-      addToast('error', error instanceof Error ? error.message : 'ارسال پاسخ تیکت ناموفق بود.');
+      addToast('error', error instanceof Error ? error.message : text('ارسال پاسخ تیکت ناموفق بود.', 'Failed to send ticket reply.'));
     }
   };
 
@@ -137,10 +139,10 @@ export const MessagesRfqAdminPage: React.FC = () => {
         method: 'PUT',
         body: JSON.stringify({ status }),
       });
-      addToast('success', 'وضعیت پیام بروزرسانی شد.');
+      addToast('success', text('وضعیت پیام بروزرسانی شد.', 'Message status updated.'));
       await load();
     } catch (error) {
-      addToast('error', error instanceof Error ? error.message : 'بروزرسانی پیام ناموفق بود.');
+      addToast('error', error instanceof Error ? error.message : text('بروزرسانی پیام ناموفق بود.', 'Failed to update message.'));
     }
   };
 
@@ -148,7 +150,7 @@ export const MessagesRfqAdminPage: React.FC = () => {
     <button
       type="button"
       onClick={() => setDeleteTarget(message)}
-      aria-label={`حذف پیام ${message.name}`}
+      aria-label={`${text('حذف پیام', 'Delete message')} ${message.name}`}
       className="rounded-lg p-2 text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/30"
     >
       <Trash2 className="h-4 w-4" />
@@ -159,7 +161,7 @@ export const MessagesRfqAdminPage: React.FC = () => {
     {
       key: 'sender',
       sortKey: 'name',
-      header: 'فرستنده و شرکت',
+      header: text('فرستنده و شرکت', 'Sender and company'),
       render: (m) => (
         <div>
           <div className="font-bold text-(--theme-text)">{m.name}</div>
@@ -171,7 +173,7 @@ export const MessagesRfqAdminPage: React.FC = () => {
       key: 'subject',
       sortKey: 'subject',
       hideable: true,
-      header: 'موضوع و شرح',
+      header: text('موضوع و شرح', 'Subject and message'),
       render: (m) => (
         <div className="max-w-md">
           <div className="text-xs font-semibold text-(--theme-primary-ink)">{m.type.toUpperCase()} · {m.subject}</div>
@@ -183,15 +185,15 @@ export const MessagesRfqAdminPage: React.FC = () => {
       key: 'status',
       sortKey: 'status',
       hideable: true,
-      header: 'وضعیت پیگیری',
+      header: text('وضعیت پیگیری', 'Follow-up status'),
       render: (m) => (
         <div className="w-36">
           <SearchableSelect
             portal
             options={[
-              { value: 'new', label: 'جدید' },
-              { value: 'reviewed', label: 'بررسی‌شده' },
-              { value: 'replied', label: 'پاسخ‌داده‌شده' },
+              { value: 'new', label: text('جدید', 'New') },
+              { value: 'reviewed', label: text('بررسی‌شده', 'Reviewed') },
+              { value: 'replied', label: text('پاسخ‌داده‌شده', 'Replied') },
             ]}
             value={m.status}
             disabled={!canManageMessages}
@@ -203,25 +205,25 @@ export const MessagesRfqAdminPage: React.FC = () => {
     {
       key: 'ticket',
       hideable: true,
-      header: 'پیگیری تیکت / استعلام',
+      header: text('پیگیری تیکت / استعلام', 'Ticket / RFQ follow-up'),
       render: (message) => ['ticket', 'rfq'].includes(message.type) ? (
         <div className="space-y-1">
           {message.tracking_number ? (
             <>
               <div dir="ltr" className="font-mono text-[11px] text-(--theme-text-muted)">{message.tracking_number}</div>
               <button type="button" onClick={() => setSelectedTicketId(message.id)} className="text-xs font-semibold text-(--theme-link) hover:underline">
-                مشاهدهٔ گفتگو و پاسخ
+                {text('مشاهدهٔ گفتگو و پاسخ', 'View conversation and reply')}
               </button>
             </>
           ) : (
-            <span className="text-[11px] text-(--theme-text-muted)">درخواست قدیمی؛ بدون شمارهٔ پیگیری</span>
+            <span className="text-[11px] text-(--theme-text-muted)">{text('درخواست قدیمی؛ بدون شمارهٔ پیگیری', 'Legacy request; no tracking number')}</span>
           )}
         </div>
       ) : null,
     },
     {
       key: 'actions',
-      header: 'عملیات',
+      header: text('عملیات', 'Actions'),
       render: messageActions,
     },
   ];
@@ -232,10 +234,10 @@ export const MessagesRfqAdminPage: React.FC = () => {
     try {
       await apiRequest(`/admin/messages/${deleteTarget.id}`, { method: 'DELETE' });
       setDeleteTarget(null);
-      addToast('success', 'پیام به‌صورت نرم حذف شد.');
+      addToast('success', text('پیام به‌صورت نرم حذف شد.', 'Message deleted.'));
       await load();
     } catch (error) {
-      addToast('error', error instanceof Error ? error.message : 'حذف پیام ناموفق بود.');
+      addToast('error', error instanceof Error ? error.message : text('حذف پیام ناموفق بود.', 'Failed to delete message.'));
     } finally {
       setDeleting(false);
     }
@@ -246,14 +248,14 @@ export const MessagesRfqAdminPage: React.FC = () => {
       <AdminPageHeader
         icon={MessageSquare}
         eyebrow="Customer support"
-        title="مدیریت پیام‌های تماس، استعلام‌های RFQ و تیکت‌ها"
-        description="درخواست‌های همکاری و استعلام قیمت، پیام‌های فرم تماس و گفتگوهای پیگیری تیکت را بررسی و پاسخ دهید."
+        title={text('مدیریت پیام‌های تماس، استعلام‌های RFQ و تیکت‌ها', 'Contact messages, RFQs, and tickets')}
+        description={text('درخواست‌های همکاری و استعلام قیمت، پیام‌های فرم تماس و گفتگوهای پیگیری تیکت را بررسی و پاسخ دهید.', 'Review and respond to business inquiries, RFQs, contact messages, and ticket conversations.')}
       />
       <DataTable
         data={messages}
         columns={cols}
         rowKey={(message) => message.id}
-        tableLabel="فهرست پیام‌ها و تیکت‌ها"
+        tableLabel={text('فهرست پیام‌ها و تیکت‌ها', 'Messages and tickets')}
         pageSize={perPage}
         pageSizeOptions={MESSAGE_PAGE_SIZES}
         onPageSizeChange={(size) => {
@@ -269,8 +271,8 @@ export const MessagesRfqAdminPage: React.FC = () => {
           setSearch(value);
           setPage(1);
         }}
-        searchPlaceholder="جست‌وجوی فرستنده، موضوع یا شرکت..."
-        searchLabel="جست‌وجوی پیام‌ها"
+        searchPlaceholder={text('جست‌وجوی فرستنده، موضوع یا شرکت...', 'Search sender, subject, or company...')}
+        searchLabel={text('جست‌وجوی پیام‌ها', 'Search messages')}
         sortBy={sortBy}
         sortDirection={sortOrder}
         onSortChange={(field, direction) => {
@@ -279,7 +281,9 @@ export const MessagesRfqAdminPage: React.FC = () => {
           setPage(1);
         }}
         loading={loading}
-        emptyText={appliedSearch ? 'پیامی با این جست‌وجو پیدا نشد.' : 'پیامی برای نمایش وجود ندارد.'}
+        emptyText={appliedSearch
+          ? text('پیامی با این جست‌وجو پیدا نشد.', 'No messages match this search.')
+          : text('پیامی برای نمایش وجود ندارد.', 'There are no messages to display.')}
         mobileRenderer={(message, visibleColumnKeys) => {
           const visibleColumns = new Set(visibleColumnKeys);
           const isTicket = ['ticket', 'rfq'].includes(message.type);
@@ -302,11 +306,11 @@ export const MessagesRfqAdminPage: React.FC = () => {
               fields={[
                 ...(visibleColumns.has('subject') ? [{
                   key: 'subject',
-                  label: 'موضوع و شرح',
+                  label: text('موضوع و شرح', 'Subject and message'),
                   value: (
                     <div className="space-y-1">
                       <p className="font-semibold text-(--theme-primary-ink)">
-                        {message.subject || 'بدون موضوع'}
+                        {message.subject || text('بدون موضوع', 'No subject')}
                       </p>
                       <p className="line-clamp-4 whitespace-pre-wrap break-words text-(--theme-text-muted)">
                         {message.message}
@@ -317,15 +321,15 @@ export const MessagesRfqAdminPage: React.FC = () => {
                 }] : []),
                 ...(visibleColumns.has('status') ? [{
                   key: 'status',
-                  label: 'وضعیت پیگیری',
+                  label: text('وضعیت پیگیری', 'Follow-up status'),
                   value: (
                     <SearchableSelect
                       compact
                       portal
                       options={[
-                        { value: 'new', label: 'جدید' },
-                        { value: 'reviewed', label: 'بررسی‌شده' },
-                        { value: 'replied', label: 'پاسخ‌داده‌شده' },
+                        { value: 'new', label: text('جدید', 'New') },
+                        { value: 'reviewed', label: text('بررسی‌شده', 'Reviewed') },
+                        { value: 'replied', label: text('پاسخ‌داده‌شده', 'Replied') },
                       ]}
                       value={message.status}
                       disabled={!canManageMessages}
@@ -336,7 +340,7 @@ export const MessagesRfqAdminPage: React.FC = () => {
                 }] : []),
                 ...(visibleColumns.has('ticket') && isTicket ? [{
                   key: 'ticket',
-                  label: 'پیگیری تیکت / استعلام',
+                  label: text('پیگیری تیکت / استعلام', 'Ticket / RFQ follow-up'),
                   value: message.tracking_number ? (
                     <div className="space-y-1">
                       <span dir="ltr" className="block text-start font-mono">{message.tracking_number}</span>
@@ -345,10 +349,10 @@ export const MessagesRfqAdminPage: React.FC = () => {
                         onClick={() => setSelectedTicketId(message.id)}
                         className="text-xs font-semibold text-(--theme-link) hover:underline"
                       >
-                        مشاهدهٔ گفتگو و پاسخ
+                        {text('مشاهدهٔ گفتگو و پاسخ', 'View conversation and reply')}
                       </button>
                     </div>
-                  ) : 'درخواست قدیمی؛ بدون شمارهٔ پیگیری',
+                  ) : text('درخواست قدیمی؛ بدون شمارهٔ پیگیری', 'Legacy request; no tracking number'),
                   valueClassName: 'mt-1 text-xs',
                 }] : []),
               ]}
@@ -363,60 +367,60 @@ export const MessagesRfqAdminPage: React.FC = () => {
               <h2 className="font-bold text-(--theme-text)">{ticket.subject}</h2>
               <p className="mt-1 text-xs text-(--theme-text-muted)">{ticket.tracking_number} · {ticket.name} · {ticket.email} · {ticket.phone}</p>
             </div>
-            <button type="button" onClick={() => setSelectedTicketId(null)} className="text-xs text-(--theme-text-muted) hover:underline">بستن</button>
+            <button type="button" onClick={() => setSelectedTicketId(null)} className="text-xs text-(--theme-text-muted) hover:underline">{text('بستن', 'Close')}</button>
           </div>
           <div className="grid gap-3 sm:grid-cols-3">
             <SearchableSelect
-              ariaLabel="وضعیت تیکت"
+              ariaLabel={text('وضعیت تیکت', 'Ticket status')}
               value={ticket.ticket_status ?? 'open'}
               onChange={(ticket_status) => updateTicket({ ticket_status })}
               disabled={!canManageMessages}
               options={[
-                { value: 'open', label: 'باز' },
-                { value: 'in_progress', label: 'در حال بررسی' },
-                { value: 'waiting_customer', label: 'منتظر مشتری' },
-                { value: 'resolved', label: 'حل‌شده' },
-                { value: 'closed', label: 'بسته' },
+                { value: 'open', label: text('باز', 'Open') },
+                { value: 'in_progress', label: text('در حال بررسی', 'In progress') },
+                { value: 'waiting_customer', label: text('منتظر مشتری', 'Waiting for customer') },
+                { value: 'resolved', label: text('حل‌شده', 'Resolved') },
+                { value: 'closed', label: text('بسته', 'Closed') },
               ]}
               compact
             />
             <SearchableSelect
-              ariaLabel="اولویت تیکت"
+              ariaLabel={text('اولویت تیکت', 'Ticket priority')}
               value={ticket.priority ?? 'normal'}
               onChange={(priority) => updateTicket({ priority })}
               disabled={!canManageMessages}
               options={[
-                { value: 'low', label: 'کم' },
-                { value: 'normal', label: 'عادی' },
-                { value: 'high', label: 'زیاد' },
-                { value: 'urgent', label: 'فوری' },
+                { value: 'low', label: text('کم', 'Low') },
+                { value: 'normal', label: text('عادی', 'Normal') },
+                { value: 'high', label: text('زیاد', 'High') },
+                { value: 'urgent', label: text('فوری', 'Urgent') },
               ]}
               compact
             />
             <div className="flex gap-2">
-              <input type="number" min="1" value={assigneeIdText} disabled={!canManageMessages} onChange={(event) => setAssigneeIdText(event.target.value)} placeholder="شناسه مسئول" className="min-w-0 flex-1 rounded-xl border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder)" />
-              <button type="button" disabled={!canManageMessages} onClick={() => updateTicket({ assignee_id: assigneeIdText ? Number(assigneeIdText) : null })} className="rounded-xl border border-(--theme-border) bg-(--theme-surface) px-3 py-2 text-xs text-(--theme-text) hover:bg-(--theme-surface-muted) disabled:opacity-50">ثبت مسئول</button>
+              <input type="number" min="1" value={assigneeIdText} disabled={!canManageMessages} onChange={(event) => setAssigneeIdText(event.target.value)} placeholder={text('شناسه مسئول', 'Assignee ID')} className="min-w-0 flex-1 rounded-xl border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder)" />
+              <button type="button" disabled={!canManageMessages} onClick={() => updateTicket({ assignee_id: assigneeIdText ? Number(assigneeIdText) : null })} className="rounded-xl border border-(--theme-border) bg-(--theme-surface) px-3 py-2 text-xs text-(--theme-text) hover:bg-(--theme-surface-muted) disabled:opacity-50">{text('ثبت مسئول', 'Assign')}</button>
             </div>
           </div>
           <div className="max-h-80 space-y-3 overflow-auto">
             {ticket.ticket_messages?.map((message) => (
               <article key={message.id} className={`rounded-xl p-3 text-sm ${message.is_internal ? 'border border-amber-300/60 bg-amber-50 text-amber-950 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-100' : 'border border-(--theme-border) bg-(--theme-surface-muted) text-(--theme-text)'}`}>
-                <div className="mb-1 flex justify-between text-xs text-(--theme-text-muted)"><span>{message.author_name}{message.is_internal ? ' · داخلی' : ''}</span><time>{new Date(message.created_at).toLocaleString('fa-IR')}</time></div>
+                <div className="mb-1 flex justify-between text-xs text-(--theme-text-muted)"><span>{message.author_name}{message.is_internal ? ` · ${text('داخلی', 'Internal')}` : ''}</span><time>{new Date(message.created_at).toLocaleString(isEnglish ? 'en-US' : 'fa-IR')}</time></div>
                 <p className="whitespace-pre-wrap">{message.body}</p>
               </article>
             ))}
           </div>
           {canManageMessages && (
             <div className="space-y-2">
-              <textarea value={ticketReply} onChange={(event) => setTicketReply(event.target.value)} rows={3} placeholder="پاسخ یا یادداشت داخلی" className="w-full rounded-xl border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder)" />
-              <label className="flex items-center gap-2 text-xs text-(--theme-text)"><input type="checkbox" checked={internalReply} onChange={(event) => setInternalReply(event.target.checked)} className="accent-(--theme-primary)" />یادداشت داخلی (برای مشتری نمایش داده نشود)</label>
-              <button type="button" onClick={sendTicketReply} disabled={!ticketReply.trim()} className="rounded-xl bg-(--theme-btn-bg) px-4 py-2 text-xs font-semibold text-(--theme-btn-text) transition hover:bg-(--theme-btn-hover) disabled:opacity-50">ثبت پاسخ</button>
+              <textarea value={ticketReply} onChange={(event) => setTicketReply(event.target.value)} rows={3} placeholder={text('پاسخ یا یادداشت داخلی', 'Reply or internal note')} className="w-full rounded-xl border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder)" />
+              <label className="flex items-center gap-2 text-xs text-(--theme-text)"><input type="checkbox" checked={internalReply} onChange={(event) => setInternalReply(event.target.checked)} className="accent-(--theme-primary)" />{text('یادداشت داخلی (برای مشتری نمایش داده نشود)', 'Internal note (hidden from customer)')}</label>
+              <button type="button" onClick={sendTicketReply} disabled={!ticketReply.trim()} className="rounded-xl bg-(--theme-btn-bg) px-4 py-2 text-xs font-semibold text-(--theme-btn-text) transition hover:bg-(--theme-btn-hover) disabled:opacity-50">{text('ثبت پاسخ', 'Send reply')}</button>
             </div>
           )}
           {ticket.ticket_history?.length > 0 && (
             <details className="text-xs text-(--theme-text)">
-              <summary className="cursor-pointer font-semibold">تاریخچه تغییرات</summary>
-              <ul className="mt-2 space-y-1 text-(--theme-text-muted)">{ticket.ticket_history.map((event) => <li key={event.id}>{event.action} · {new Date(event.created_at).toLocaleString('fa-IR')}</li>)}</ul>
+              <summary className="cursor-pointer font-semibold">{text('تاریخچه تغییرات', 'Change history')}</summary>
+              <ul className="mt-2 space-y-1 text-(--theme-text-muted)">{ticket.ticket_history.map((event) => <li key={event.id}>{event.action} · {new Date(event.created_at).toLocaleString(isEnglish ? 'en-US' : 'fa-IR')}</li>)}</ul>
             </details>
           )}
         </section>
@@ -426,7 +430,7 @@ export const MessagesRfqAdminPage: React.FC = () => {
         onClose={() => setDeleteTarget(null)}
         onConfirm={removeMessage}
         loading={deleting}
-        message="این پیام به‌صورت نرم حذف می‌شود و از فهرست خارج خواهد شد. ادامه می‌دهید؟"
+        message={text('این پیام به‌صورت نرم حذف می‌شود و از فهرست خارج خواهد شد. ادامه می‌دهید؟', 'This message will be soft-deleted and removed from the list. Continue?')}
       />
     </div>
   );

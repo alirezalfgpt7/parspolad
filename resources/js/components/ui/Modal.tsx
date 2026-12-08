@@ -2,6 +2,7 @@ import React, { useEffect, useId } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { cn } from '../../utils/i18n.ts';
+import { useAppStore } from '../../store/useAppStore.ts';
 import '../effects/ExplosionModal.css';
 
 interface ModalProps {
@@ -19,13 +20,14 @@ export const Modal: React.FC<ModalProps> = ({
   open,
   onClose,
   title,
-  closeLabel = 'بستن',
+  closeLabel,
   children,
   size = 'lg',
   fixedHeight = false,
   mobileFullHeight = false,
 }) => {
   const titleId = useId();
+  const language = useAppStore((state) => state.language);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -76,7 +78,7 @@ export const Modal: React.FC<ModalProps> = ({
               'rounded-lg text-(--theme-text-muted) transition-colors hover:bg-(--theme-surface-muted) hover:text-(--theme-text)',
               fixedHeight ? 'p-1' : 'p-1.5',
             )}
-            aria-label={closeLabel}
+            aria-label={closeLabel ?? (language === 'fa' ? 'بستن' : 'Close')}
           >
             <X className={fixedHeight ? 'h-4 w-4' : 'h-5 w-5'} />
           </button>

@@ -7,6 +7,7 @@ import { ProjectsAdminPage } from './ProjectsAdminPage.tsx';
 const mocks = vi.hoisted(() => ({
   addToast: vi.fn(),
   fetchBootstrap: vi.fn(),
+  language: 'fa',
 }));
 
 const category = {
@@ -28,9 +29,11 @@ vi.mock('../../services/api.ts', () => ({
           id: 7,
           slug: 'wellhead-project',
           title_fa: 'پروژه سرچاهی',
+          title_en: 'Wellhead project',
           category_id: category.id,
           category,
           client_name_fa: 'کارفرما',
+          client_name_en: 'Sample client',
           contract_number: 'PPA-1404-01',
           year: 1404,
           status: 'in_progress',
@@ -60,7 +63,10 @@ vi.mock('../../store/useAppStore.ts', () => ({
 }));
 
 describe('ProjectsAdminPage', () => {
-  afterEach(cleanup);
+  afterEach(() => {
+    cleanup();
+    mocks.language = 'fa';
+  });
 
   it('shows project categories and searches with a selectable server page size', async () => {
     render(<MemoryRouter><ProjectsAdminPage /></MemoryRouter>);
@@ -122,6 +128,36 @@ describe('ProjectsAdminPage', () => {
     await waitFor(() => {
       expect(apiRequest).toHaveBeenCalledWith(expect.stringContaining('search=specialty'));
     }, { timeout: 1500 });
+  });
+
+  it('shows English project and category data and searches with English labels', async () => {
+    mocks.language = 'en';
+    render(<MemoryRouter><ProjectsAdminPage /></MemoryRouter>);
+
+    expect((await screen.findAllByText('Wellhead project')).length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Sample client').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Test category').length).toBeGreaterThan(0);
+    expect(screen.getByRole('searchbox', { name: 'Search projects' }).getAttribute('placeholder'))
+      .toBe('Search title, category, client, or contract...');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Project title' }));
+    await waitFor(() => {
+      expect(apiRequest).toHaveBeenCalledWith(
+        expect.stringContaining('sort_by=title_en'),
+        expect.objectContaining({ signal: expect.any(AbortSignal) }),
+      );
+    });
+
+  });
+
+  it('shows the project deletion confirmation in English', async () => {
+    mocks.language = 'en';
+    render(<MemoryRouter><ProjectsAdminPage /></MemoryRouter>);
+
+    await screen.findAllByText('Wellhead project');
+    fireEvent.click(screen.getAllByRole('button', { name: 'Delete Wellhead project' })[0]);
+
+    expect(await screen.findByText('Are you sure you want to delete this project?')).toBeTruthy();
   });
 
   it('offers fields for project videos, gallery images, and downloadable documents', async () => {

@@ -4,6 +4,7 @@ import { ReportsLogsAdminPage } from './ReportsLogsAdminPage.tsx';
 
 const mocks = vi.hoisted(() => ({
   addToast: vi.fn(),
+  language: 'fa',
 }));
 
 vi.mock('../../services/api.ts', () => ({
@@ -12,7 +13,7 @@ vi.mock('../../services/api.ts', () => ({
 }));
 
 vi.mock('../../store/useAppStore.ts', () => ({
-  useAppStore: () => ({ addToast: mocks.addToast, user: { role: 'super_admin' } }),
+  useAppStore: () => ({ addToast: mocks.addToast, user: { role: 'super_admin' }, language: mocks.language }),
 }));
 
 describe('ReportsLogsAdminPage', () => {
@@ -20,6 +21,7 @@ describe('ReportsLogsAdminPage', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    mocks.language = 'fa';
   });
 
   it('keeps only log export and maintenance actions in the reports section', async () => {
@@ -31,5 +33,16 @@ describe('ReportsLogsAdminPage', () => {
     expect(screen.getByRole('button', { name: 'ریست همه لاگ‌ها' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: /پروژه‌ها|قراردادها/ })).toBeNull();
     expect(screen.queryByLabelText('بررسی فایل اکسل پروژه‌ها')).toBeNull();
+  });
+
+  it('localizes reports controls and confirmation messages in English', async () => {
+    mocks.language = 'en';
+    render(<ReportsLogsAdminPage />);
+
+    expect(await screen.findByRole('heading', { name: 'System activity logs' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Export logs to Excel' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Prune expired logs' })).toBeTruthy();
+    expect(screen.getByRole('searchbox', { name: 'Search activity logs' }).getAttribute('placeholder'))
+      .toBe('Search users or events...');
   });
 });

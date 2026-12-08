@@ -51,7 +51,7 @@ class ContractController extends Controller
             'q' => ['sometimes', 'nullable', 'string', 'max:120'],
             'per_page' => ['sometimes', 'integer', 'min:1', 'max:50'],
             'page' => ['sometimes', 'integer', 'min:1'],
-            'sort_by' => ['sometimes', 'in:start_year,contract_number,title_fa,client_fa,amount_billion_irr,status'],
+            'sort_by' => ['sometimes', 'in:start_year,contract_number,title_fa,title_en,client_fa,client_en,amount_billion_irr,status'],
             'sort_dir' => ['sometimes', 'in:asc,desc'],
         ]);
         $query = Contract::query();

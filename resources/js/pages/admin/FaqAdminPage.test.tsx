@@ -27,7 +27,7 @@ describe('FaqAdminPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'افزودن سوال' }));
 
     expect(await screen.findByRole('dialog', { name: 'افزودن سوال متداول' })).toBeTruthy();
-    expect(screen.getByPlaceholderText('پرسش')).toBeTruthy();
+    expect(screen.getByPlaceholderText('پرسش فارسی')).toBeTruthy();
     expect(screen.getByPlaceholderText('Question')).toBeTruthy();
   });
 
@@ -35,8 +35,8 @@ describe('FaqAdminPage', () => {
     render(<FaqAdminPage />);
     await screen.findByRole('table', { name: 'سوالات متداول ثبت‌شده' });
     fireEvent.click(screen.getByRole('button', { name: 'افزودن سوال' }));
-    fireEvent.change(screen.getByPlaceholderText('پرسش'), { target: { value: 'پرسش نمونه' } });
-    fireEvent.change(screen.getByPlaceholderText('پاسخ'), { target: { value: 'پاسخ نمونه' } });
+    fireEvent.change(screen.getByPlaceholderText('پرسش فارسی'), { target: { value: 'پرسش نمونه' } });
+    fireEvent.change(screen.getByPlaceholderText('پاسخ فارسی'), { target: { value: 'پاسخ نمونه' } });
     vi.mocked(apiRequest).mockRejectedValueOnce(new Error('خطای ذخیرهٔ آزمایشی'));
 
     fireEvent.click(screen.getByRole('button', { name: 'ذخیره' }));
@@ -66,5 +66,31 @@ describe('FaqAdminPage', () => {
       const requestPath = String(vi.mocked(apiRequest).mock.calls.at(-1)?.[0]);
       expect(new URLSearchParams(requestPath.split('?')[1]).get('page')).toBe('2');
     });
+
+  });
+
+  it('renders the English FAQ question, answer, and form labels in English mode', async () => {
+    useAppStore.setState({ language: 'en' });
+    vi.mocked(apiRequest).mockResolvedValue({
+      data: [{
+        id: 8,
+        question_fa: 'پرسش فارسی',
+        question_en: 'English question',
+        answer_fa: 'پاسخ فارسی',
+        answer_en: 'English answer',
+        color: '#B91C1C',
+        sort_order: 1,
+        is_active: true,
+        show_in_live_chat: false,
+      }],
+      meta: { last_page: 1, total: 1 },
+    });
+    render(<FaqAdminPage />);
+
+    expect(await screen.findAllByText('English question')).toHaveLength(2);
+    expect(await screen.findAllByText('English answer')).toHaveLength(2);
+    fireEvent.click(screen.getByRole('button', { name: 'Add FAQ' }));
+    expect(await screen.findByPlaceholderText('Question (Persian)')).toBeTruthy();
+    expect(screen.getByText('Answer (English)')).toBeTruthy();
   });
 });

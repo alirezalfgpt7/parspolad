@@ -8,6 +8,7 @@ import { ContentRecordsAdminPage } from './ContentRecordsAdminPage.tsx';
 const mocks = vi.hoisted(() => ({
   addToast: vi.fn(),
   fetchBootstrap: vi.fn(),
+  language: 'fa',
 }));
 
 vi.mock('../../services/api.ts', () => ({
@@ -16,16 +17,16 @@ vi.mock('../../services/api.ts', () => ({
     if (path.startsWith('/admin/content-resources')) {
       if (path.includes('resource=machinery')) {
         return Promise.resolve({
-          data: [{ key: 'machinery', label_fa: 'ماشین‌آلات', label_en: 'Machinery', description_fa: '', usage_fa: '', public_path: '/machinery', related_admin_path: null, count: 1 }],
+          data: [{ key: 'machinery', label_fa: 'ماشین‌آلات', label_en: 'Machinery', description_fa: '', description_en: '', usage_fa: '', usage_en: '', public_path: '/machinery', related_admin_path: null, count: 1 }],
         });
       }
       if (path.includes('resource=banners')) {
         return Promise.resolve({
-          data: [{ key: 'banners', label_fa: 'بنرها', label_en: 'Banners', description_fa: '', usage_fa: '', public_path: '/', related_admin_path: null, count: 1 }],
+          data: [{ key: 'banners', label_fa: 'بنرها', label_en: 'Banners', description_fa: 'مدیریت بنرهای سایت', description_en: 'Manage website banners', usage_fa: '', usage_en: '', public_path: '/', related_admin_path: null, count: 1 }],
         });
       }
       return Promise.resolve({
-        data: [{ key: 'articles', label_fa: 'اخبار و مقالات', label_en: 'Articles', description_fa: '', usage_fa: '', public_path: '/news', related_admin_path: '/admin/content-records?resource=article-categories', count: 1 }],
+        data: [{ key: 'articles', label_fa: 'اخبار و مقالات', label_en: 'Articles', description_fa: '', description_en: '', usage_fa: '', usage_en: '', public_path: '/news', related_admin_path: '/admin/content-records?resource=article-categories', count: 1 }],
       });
     }
     if (path === '/admin/content-schema/banners') {
@@ -141,7 +142,7 @@ vi.mock('../../services/api.ts', () => ({
 }));
 
 vi.mock('../../store/useAppStore.ts', () => ({
-  useAppStore: () => ({ addToast: mocks.addToast, fetchBootstrap: mocks.fetchBootstrap }),
+  useAppStore: () => ({ addToast: mocks.addToast, fetchBootstrap: mocks.fetchBootstrap, language: mocks.language }),
 }));
 
 describe('ContentRecordsAdminPage', () => {
@@ -150,6 +151,22 @@ describe('ContentRecordsAdminPage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     window.localStorage.clear();
+    mocks.language = 'fa';
+  });
+
+  it('uses a compact resource title bar in embedded mode and localizes it', async () => {
+    mocks.language = 'en';
+    render(
+      <MemoryRouter>
+        <ContentRecordsAdminPage initialResource="banners" lockedResource embedded />
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByRole('heading', { name: 'Banners' })).toBeTruthy();
+    expect(screen.getByText('Manage website banners')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Add Banners' })).toBeTruthy();
+    expect(screen.queryByRole('banner')).toBeNull();
+    expect(screen.queryByText('مدیریت داده‌های محتوا')).toBeNull();
   });
 
   it('saves an unchanged numeric article category from the edit form', async () => {

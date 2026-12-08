@@ -8,13 +8,16 @@ import { LicensesAdminPage } from './LicensesAdminPage.tsx';
 const mocks = vi.hoisted(() => ({
   addToast: vi.fn(),
   apiRequest: vi.fn(),
+  language: 'fa' as 'fa' | 'en',
 }));
 
 vi.mock('../../services/api.ts', () => ({
   apiRequest: mocks.apiRequest,
   mediaUrl: (path: string) => path,
 }));
-vi.mock('../../store/useAppStore.ts', () => ({ useAppStore: () => ({ addToast: mocks.addToast }) }));
+vi.mock('../../store/useAppStore.ts', () => ({
+  useAppStore: () => ({ addToast: mocks.addToast, language: mocks.language }),
+}));
 
 const contract: Contract = {
   id: 1,
@@ -50,6 +53,7 @@ const license: License = {
 
 describe('separate contract and license admin pages', () => {
   beforeEach(() => {
+    mocks.language = 'fa';
     mocks.apiRequest.mockImplementation((path: string) => {
       if (path === '/admin/contracts/1') return Promise.resolve({ data: contract });
       if (path === '/admin/licenses/2') return Promise.resolve({ data: license });
@@ -134,5 +138,19 @@ describe('separate contract and license admin pages', () => {
     fireEvent.click(screen.getAllByRole('button', { name: 'ویرایش گواهینامه نمونه' })[0]);
     await screen.findByText('تاریخ انقضا (اختیاری)');
     expect(apiRequest).toHaveBeenCalledWith('/admin/licenses/2');
+  });
+
+  it('renders contract and certificate data in English when English is active', async () => {
+    mocks.language = 'en';
+    render(<ContractsAdminPage />);
+    expect(await screen.findAllByText('Sample contract')).toHaveLength(2);
+    expect(screen.getAllByText('Sample client')).toHaveLength(2);
+    expect(screen.getByRole('table', { name: 'Contracts list' })).toBeTruthy();
+
+    cleanup();
+    render(<LicensesAdminPage />);
+    expect(await screen.findAllByText('Sample certificate')).toHaveLength(2);
+    expect(screen.getAllByText('Sample issuer')).toHaveLength(2);
+    expect(screen.getByRole('table', { name: 'Certificates list' })).toBeTruthy();
   });
 });

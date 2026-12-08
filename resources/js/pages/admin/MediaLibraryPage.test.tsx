@@ -1,10 +1,11 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import { apiBlob, apiMultipartRequest, apiRequest } from '../../services/api.ts';
 import { MediaLibraryPage } from './MediaLibraryPage.tsx';
 
 const mocks = vi.hoisted(() => ({
   addToast: vi.fn(),
+  language: 'fa' as 'fa' | 'en',
   apiBlob: vi.fn(),
   apiMultipartRequest: vi.fn(),
   apiRequest: vi.fn(),
@@ -23,8 +24,8 @@ vi.mock('../../services/browserImageThumbnail.ts', () => ({
 }));
 
 vi.mock('../../store/useAppStore.ts', () => ({
-  useAppStore: (selector?: (state: { addToast: typeof mocks.addToast }) => unknown) => {
-    const state = { addToast: mocks.addToast };
+  useAppStore: (selector?: (state: { addToast: typeof mocks.addToast; language: 'fa' | 'en' }) => unknown) => {
+    const state = { addToast: mocks.addToast, language: mocks.language };
     return selector ? selector(state) : state;
   },
 }));
@@ -45,10 +46,16 @@ const mediaFile = (id: number, thumbnailAvailable: boolean) => ({
   requires_auth: false,
   source_available: true,
   thumbnail_available: thumbnailAvailable,
+  alt_text: 'تصویر فارسی',
+  alt_text_en: 'English image description',
   created_at: '2026-01-01T00:00:00Z',
 });
 
 describe('MediaLibraryPage thumbnail repair', () => {
+  beforeEach(() => {
+    mocks.language = 'fa';
+  });
+
   afterEach(() => {
     cleanup();
     vi.resetAllMocks();
@@ -84,5 +91,29 @@ describe('MediaLibraryPage thumbnail repair', () => {
     expect(form.get('variant')).toBe('thumbnail');
     expect(form.get('file')).toBe(thumbnail);
     await screen.findByText(/پیش‌نمایش ساخته شد/);
+  });
+
+  it('localizes library controls, file access labels, and English alt text', async () => {
+    mocks.language = 'en';
+    const existing = mediaFile(109, true);
+    existing.requires_auth = true;
+    mocks.apiRequest.mockImplementation((path: string) => {
+      if (path === '/admin/media/categories') return Promise.resolve({ data: [] });
+      if (path.includes('thumbnail_scan=1')) {
+        return Promise.resolve({ data: [], meta: { last_page: 1 } });
+      }
+      if (path.startsWith('/admin/media?')) {
+        return Promise.resolve({ data: [existing], meta: { last_page: 1, total: 1 } });
+      }
+      return Promise.resolve({});
+    });
+
+    render(<MediaLibraryPage />);
+
+    expect(await screen.findByRole('heading', { name: 'Media library' })).toBeTruthy();
+    expect(screen.getByText('Manage categories')).toBeTruthy();
+    expect(screen.getByText('Login required')).toBeTruthy();
+    expect(screen.getByText('Alt: English image description')).toBeTruthy();
+    expect(screen.queryByText('کتابخانه رسانه')).toBeNull();
   });
 });

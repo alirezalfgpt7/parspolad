@@ -1,8 +1,14 @@
-import { render, within } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { cleanup, render, screen, within } from '@testing-library/react';
+import { afterEach, describe, expect, it } from 'vitest';
 import { RichTextEditor } from './RichTextEditor.tsx';
+import { useAppStore } from '../../store/useAppStore.ts';
 
 describe('RichTextEditor', () => {
+  afterEach(() => {
+    cleanup();
+    useAppStore.setState({ language: 'fa' });
+  });
+
   it('sanitizes stored HTML before rendering it in the editor', () => {
     const { container } = render(
       <RichTextEditor
@@ -32,5 +38,15 @@ describe('RichTextEditor', () => {
     );
 
     expect(editor.getByRole('textbox', { name: 'متن درباره ما' }).innerHTML).toContain('<h2>نسخه دوم</h2>');
+  });
+
+  it('localizes rich-text controls and accessibility labels in English', () => {
+    useAppStore.setState({ language: 'en' });
+    render(<RichTextEditor value="" onChange={() => {}} />);
+
+    expect(screen.getByRole('group', { name: 'Text structure' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Insert table' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Clear formatting' })).toBeTruthy();
+    expect(screen.getByRole('textbox', { name: 'Text content' })).toBeTruthy();
   });
 });

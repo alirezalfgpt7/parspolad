@@ -26,6 +26,7 @@ describe('HomeQuickNav', () => {
     render(<HomeQuickNav />);
     const launcher = screen.getByRole('button', { name: 'باز کردن منوی سریع' });
     expect(launcher.getAttribute('aria-expanded')).toBe('false');
+    expect(launcher.querySelector('svg.lucide-menu')).toBeTruthy();
     expect(document.getElementById('home-mobile-quick-nav-bar')?.getAttribute('data-open')).toBe('false');
 
     fireEvent.click(launcher);
@@ -59,6 +60,7 @@ describe('HomeQuickNav', () => {
   });
 
   it('renders up to five mobile items directly inside the Neon Wave bar and moves the raised crest to the active item', () => {
+    const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
     useAppStore.setState({
       bootstrap: {
         site: {
@@ -82,6 +84,7 @@ describe('HomeQuickNav', () => {
     const machineryLink = within(bar).getByRole('link', { name: 'تجهیزات' });
     fireEvent.click(machineryLink);
     expect(window.location.pathname).toBe('/machinery');
+    expect(scrollTo).toHaveBeenCalledWith({ top: 0, left: 0, behavior: 'auto' });
     expect(machineryLink.getAttribute('data-crest')).toBe('true');
     expect(within(bar).getByRole('link', { name: 'خانه' }).getAttribute('data-crest')).toBe('false');
     expect(screen.queryByRole('button', { name: 'سایر بخش‌ها' })).toBeNull();
@@ -148,6 +151,7 @@ describe('HomeQuickNav', () => {
 
   it('navigates directly on tap, shifts the active crest, and auto-collapses smoothly after navigating', () => {
     vi.useFakeTimers();
+    const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
     render(<HomeQuickNav />);
     const launcher = screen.getByRole('button', { name: 'باز کردن منوی سریع' });
     fireEvent.click(launcher);
@@ -158,6 +162,7 @@ describe('HomeQuickNav', () => {
 
     fireEvent.click(projectsLink);
     expect(window.location.pathname).toBe('/projects');
+    expect(scrollTo).toHaveBeenCalledWith({ top: 0, left: 0, behavior: 'auto' });
     expect(projectsLink.getAttribute('data-crest')).toBe('true');
 
     const moreTrigger = within(bar).getByRole('button', { name: 'سایر بخش‌ها' });
@@ -165,6 +170,7 @@ describe('HomeQuickNav', () => {
     const morePanel = screen.getByRole('region', { name: 'سایر بخش‌های منوی سریع' });
     fireEvent.click(within(morePanel).getByRole('link', { name: 'خدمات' }));
     expect(window.location.pathname).toBe('/services');
+    expect(scrollTo).toHaveBeenCalledTimes(2);
     expect(moreTrigger.getAttribute('aria-expanded')).toBe('false');
     expect(moreTrigger.getAttribute('data-crest')).toBe('true');
 

@@ -80,7 +80,7 @@ class ArticleCommentController extends Controller
         ]);
         $perPage = min(max($request->integer('per_page', 20), 1), 100);
         $comments = ArticleComment::query()
-            ->with('article:id,slug,title_fa')
+            ->with('article:id,slug,title_fa,title_en')
             ->when($filters['status'] ?? null, fn ($query, string $status) => $query->where('status', $status))
             ->latest()
             ->paginate($perPage)
@@ -100,7 +100,7 @@ class ArticleCommentController extends Controller
             'reviewed_at' => now(),
         ]);
 
-        return response()->json(['data' => $comment->fresh()->load('article:id,slug,title_fa')]);
+        return response()->json(['data' => $comment->fresh()->load('article:id,slug,title_fa,title_en')]);
     }
 
     public function destroy(ArticleComment $comment): JsonResponse

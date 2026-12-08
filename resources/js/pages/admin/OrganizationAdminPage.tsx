@@ -10,6 +10,7 @@ import { Modal } from '../../components/ui/Modal.tsx';
 import { SearchableSelect } from '../../components/ui/SearchableSelect.tsx';
 import { AdminPageHeader } from '../../components/admin/AdminPageHeader.tsx';
 import { AnimatedTabsEffect } from '../../components/effects/index.ts';
+import { localizedText } from '../../utils/i18n.ts';
 
 interface DepartmentForm {
   parent_id: string;
@@ -101,6 +102,8 @@ const collectDescendantIds = (departments: Department[], rootId: number): Set<nu
 export const OrganizationAdminPage: React.FC = () => {
   const addToast = useAppStore((state) => state.addToast);
   const language = useAppStore((state) => state.language);
+  const isEnglish = language === 'en';
+  const text = (persian: string, english: string) => isEnglish ? english : persian;
   const [departments, setDepartments] = useState<Department[]>([]);
   const [team, setTeam] = useState<TeamMember[]>([]);
   const [loading, setLoading] = useState(true);
@@ -135,7 +138,7 @@ export const OrganizationAdminPage: React.FC = () => {
         [...memberResponse.data].sort((a, b) => (a.sort_order - b.sort_order) || (a.id - b.id)),
       );
     } catch (error) {
-      addToast('error', error instanceof Error ? error.message : 'بارگذاری ساختار سازمانی ناموفق بود.');
+      addToast('error', error instanceof Error ? error.message : text('بارگذاری ساختار سازمانی ناموفق بود.', 'Failed to load the organization structure.'));
     } finally {
       setLoading(false);
     }
@@ -173,7 +176,8 @@ export const OrganizationAdminPage: React.FC = () => {
     if (!query) return team;
 
     return team.filter((member) => {
-      const departmentName = departments.find((department) => department.id === member.department_id)?.name_fa ?? '';
+      const department = departments.find((item) => item.id === member.department_id);
+      const departmentName = department ? localizedText(language, department.name_fa, department.name_en) : '';
       return [
         member.name_fa,
         member.name_en,
@@ -238,7 +242,7 @@ export const OrganizationAdminPage: React.FC = () => {
       departmentForm.head_title_en,
     ];
     if (requiredDepartmentFields.some((value) => !value.trim())) {
-      addToast('error', 'نام واحد و اطلاعات مدیر باید تکمیل شوند.');
+      addToast('error', text('نام واحد و اطلاعات مدیر باید تکمیل شوند.', 'Complete the department and manager names in both languages.'));
       return;
     }
     const memberCount = Number(departmentForm.member_count);
@@ -249,7 +253,7 @@ export const OrganizationAdminPage: React.FC = () => {
       || (departmentForm.member_count !== '' && (!Number.isInteger(memberCount) || memberCount < 0))
       || (departmentForm.sort_order !== '' && (!Number.isInteger(departmentSort) || departmentSort < 0))
     ) {
-      addToast('error', 'مقادیر واحد سازمانی معتبر نیستند.');
+      addToast('error', text('مقادیر واحد سازمانی معتبر نیستند.', 'Invalid department values.'));
       return;
     }
     setSaving(true);
@@ -268,10 +272,10 @@ export const OrganizationAdminPage: React.FC = () => {
         body: JSON.stringify(body),
       });
       setDepartmentModalOpen(false);
-      addToast('success', editingDepartment ? 'واحد سازمانی بروزرسانی شد.' : 'واحد سازمانی اضافه شد.');
+      addToast('success', editingDepartment ? text('واحد سازمانی بروزرسانی شد.', 'Department updated.') : text('واحد سازمانی اضافه شد.', 'Department added.'));
       await load();
     } catch (error) {
-      addToast('error', error instanceof Error ? error.message : 'ذخیره واحد سازمانی ناموفق بود.');
+      addToast('error', error instanceof Error ? error.message : text('ذخیره واحد سازمانی ناموفق بود.', 'Failed to save department.'));
     } finally {
       setSaving(false);
     }
@@ -347,8 +351,8 @@ export const OrganizationAdminPage: React.FC = () => {
       const addedCount = succeededChanges.filter((change) => change.departmentId !== null).length;
       const removedCount = succeededChanges.length - addedCount;
       const summary = [
-        addedCount > 0 ? `${addedCount} نفر به واحد منتسب شدند` : '',
-        removedCount > 0 ? `${removedCount} نفر از انتساب خارج شدند و در فهرست کارکنان باقی ماندند` : '',
+        addedCount > 0 ? (isEnglish ? `${addedCount} members assigned to the department` : `${addedCount} نفر به واحد منتسب شدند`) : '',
+        removedCount > 0 ? (isEnglish ? `${removedCount} members unassigned and kept in the team list` : `${removedCount} نفر از انتساب خارج شدند و در فهرست کارکنان باقی ماندند`) : '',
       ].filter(Boolean).join('؛ ');
       addToast('success', summary);
     } else {
@@ -367,7 +371,9 @@ export const OrganizationAdminPage: React.FC = () => {
         : '';
       addToast(
         'error',
-        `${succeededChanges.length} تغییر اعمال شد و ${failedIds.length} تغییر ناموفق بود.${reason}`,
+        isEnglish
+          ? `${succeededChanges.length} changes applied; ${failedIds.length} failed.${reason}`
+          : `${succeededChanges.length} تغییر اعمال شد و ${failedIds.length} تغییر ناموفق بود.${reason}`,
       );
     }
     setAssigning(false);
@@ -381,7 +387,7 @@ export const OrganizationAdminPage: React.FC = () => {
       || !memberForm.role_fa.trim()
       || !memberForm.role_en.trim()
     ) {
-      addToast('error', 'نام و سمت فارسی و انگلیسی باید تکمیل شوند.');
+      addToast('error', text('نام و سمت فارسی و انگلیسی باید تکمیل شوند.', 'Complete the member name and role in both languages.'));
       return;
     }
     const experience = Number(memberForm.experience_years);
@@ -394,7 +400,7 @@ export const OrganizationAdminPage: React.FC = () => {
       || !Number.isInteger(experience) || experience < 0 || experience > 100
       || (memberForm.sort_order !== '' && (!Number.isInteger(memberSort) || memberSort < 0))
     ) {
-      addToast('error', 'مقادیر عضو سازمانی معتبر نیستند.');
+      addToast('error', text('مقادیر عضو سازمانی معتبر نیستند.', 'Invalid team member values.'));
       return;
     }
     setSaving(true);
@@ -415,10 +421,10 @@ export const OrganizationAdminPage: React.FC = () => {
         body: JSON.stringify(body),
       });
       setMemberModalOpen(false);
-      addToast('success', editingMember ? 'اطلاعات عضو تیم بروزرسانی شد.' : 'عضو جدید به تیم اضافه شد.');
+      addToast('success', editingMember ? text('اطلاعات عضو تیم بروزرسانی شد.', 'Team member updated.') : text('عضو جدید به تیم اضافه شد.', 'Team member added.'));
       await load();
     } catch (error) {
-      addToast('error', error instanceof Error ? error.message : 'ذخیره عضو تیم ناموفق بود.');
+      addToast('error', error instanceof Error ? error.message : text('ذخیره عضو تیم ناموفق بود.', 'Failed to save team member.'));
     } finally {
       setSaving(false);
     }
@@ -433,10 +439,10 @@ export const OrganizationAdminPage: React.FC = () => {
         if (selectedDepartmentFilter === pendingDelete.item.id) {
           setSelectedDepartmentFilter('all');
         }
-        addToast('success', 'واحد سازمانی حذف شد.');
+        addToast('success', text('واحد سازمانی حذف شد.', 'Department deleted.'));
       } else {
         await apiRequest(`/admin/team/${pendingDelete.item.id}`, { method: 'DELETE' });
-        addToast('success', 'عضو تیم حذف شد.');
+        addToast('success', text('عضو تیم حذف شد.', 'Team member deleted.'));
       }
       setPendingDelete(null);
       await load();
@@ -445,7 +451,7 @@ export const OrganizationAdminPage: React.FC = () => {
         'error',
         error instanceof Error
           ? error.message
-          : (pendingDelete.kind === 'department' ? 'حذف واحد سازمانی ناموفق بود.' : 'حذف عضو تیم ناموفق بود.'),
+          : (pendingDelete.kind === 'department' ? text('حذف واحد سازمانی ناموفق بود.', 'Failed to delete department.') : text('حذف عضو تیم ناموفق بود.', 'Failed to delete team member.')),
       );
     } finally {
       setDeleting(false);
@@ -456,9 +462,9 @@ export const OrganizationAdminPage: React.FC = () => {
     <div className="w-full min-w-0 space-y-8 overflow-x-hidden">
       <AdminPageHeader
         icon={Building2}
-        title="ساختار سازمانی، مدیران و تیم فنی"
-        description="تعریف واحدهای سازمانی، مدیران کلیدی، ترتیب نمایش چارت و تصویر هر عضو."
-        eyebrow={`${departments.length} واحد · ${team.length} عضو`}
+        title={text('ساختار سازمانی، مدیران و تیم فنی', 'Organization, managers & technical team')}
+        description={text('تعریف واحدهای سازمانی، مدیران کلیدی، ترتیب نمایش چارت و تصویر هر عضو.', 'Manage departments, key managers, chart order, and team member photos.')}
+        eyebrow={isEnglish ? `${departments.length} departments · ${team.length} members` : `${departments.length} واحد · ${team.length} عضو`}
         actions={
           <div className="flex flex-wrap gap-2">
             <button
@@ -467,7 +473,7 @@ export const OrganizationAdminPage: React.FC = () => {
               className="inline-flex items-center gap-1.5 rounded-lg bg-(--theme-btn-bg) px-3.5 py-2 text-xs font-semibold text-(--theme-btn-text) hover:bg-(--theme-btn-hover)"
             >
               <Plus className="h-4 w-4" />
-              افزودن واحد سازمانی
+              {text('افزودن واحد سازمانی', 'Add department')}
             </button>
           </div>
         }
@@ -497,11 +503,11 @@ export const OrganizationAdminPage: React.FC = () => {
       <section className="w-full min-w-0 space-y-3 overflow-hidden">
         {loading ? (
           <p className="rounded-xl border border-(--theme-border) bg-(--theme-surface-muted) p-4 text-sm text-(--theme-text-muted)" role="status">
-            در حال بارگذاری ساختار سازمانی...
+            {text('در حال بارگذاری ساختار سازمانی...', 'Loading organization structure...')}
           </p>
         ) : departments.length === 0 ? (
           <p className="rounded-xl border border-(--theme-border) bg-(--theme-surface-muted) p-4 text-sm text-(--theme-text-muted)">
-            هنوز واحدی ثبت نشده است.
+            {text('هنوز واحدی ثبت نشده است.', 'No departments have been added yet.')}
           </p>
         ) : (
           <div className="grid min-w-0 gap-4 md:grid-cols-2 lg:grid-cols-3">
@@ -522,16 +528,15 @@ export const OrganizationAdminPage: React.FC = () => {
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
                         <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: department.color }} />
-                        <h2 className="truncate text-sm font-bold text-(--theme-text)">{department.name_fa}</h2>
+                        <h2 className="truncate text-sm font-bold text-(--theme-text)">{localizedText(language, department.name_fa, department.name_en)}</h2>
                       </div>
-                      <p className="mt-1 text-[11px] text-(--theme-text-muted)" dir="ltr">{department.name_en}</p>
                     </div>
                     <div className="flex shrink-0 items-center gap-1">
                       <button
                         type="button"
                         onClick={() => openEditDepartment(department)}
                         className="rounded-md p-1.5 text-(--theme-text-muted) hover:bg-(--theme-surface-muted) hover:text-(--theme-primary-ink)"
-                        aria-label={`ویرایش ${department.name_fa}`}
+                        aria-label={`${text('ویرایش', 'Edit')} ${localizedText(language, department.name_fa, department.name_en)}`}
                       >
                         <Pencil className="h-4 w-4" />
                       </button>
@@ -539,33 +544,32 @@ export const OrganizationAdminPage: React.FC = () => {
                         type="button"
                         onClick={() => setPendingDelete({ kind: 'department', item: department })}
                         className="rounded-md p-1.5 text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30"
-                        aria-label={`حذف ${department.name_fa}`}
+                        aria-label={`${text('حذف', 'Delete')} ${localizedText(language, department.name_fa, department.name_en)}`}
                       >
                         <Trash2 className="h-4 w-4" />
                       </button>
                     </div>
                   </div>
                   <div className="mt-4 border-t border-(--theme-border) pt-3 text-xs">
-                    <p className="font-semibold text-(--theme-text)">{department.head_name_fa}</p>
-                    <p className="mt-1 text-(--theme-text-muted)">{department.head_title_fa}</p>
+                    <p className="font-semibold text-(--theme-text)">{localizedText(language, department.head_name_fa, department.head_name_en)}</p>
+                    <p className="mt-1 text-(--theme-text-muted)">{localizedText(language, department.head_title_fa, department.head_title_en)}</p>
                     <p className="mt-2 text-[11px] text-(--theme-text-muted)">
                       {department.parent_id
-                        ? `زیرمجموعهٔ ${departments.find((parent) => parent.id === department.parent_id)?.name_fa || 'واحد دیگر'}`
-                        : 'واحد اصلی'}
-                      {' · ترتیب نمایش: '}
-                      {department.sort_order ?? 0}
+                        ? `${text('زیرمجموعهٔ', 'Subdepartment of')} ${localizedText(language, departments.find((parent) => parent.id === department.parent_id)?.name_fa, departments.find((parent) => parent.id === department.parent_id)?.name_en) || text('واحد دیگر', 'another department')}`
+                        : text('واحد اصلی', 'Top-level department')}
+                      {` · ${text('ترتیب نمایش:', 'Display order: ')}${department.sort_order ?? 0}`}
                     </p>
                     <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px] text-(--theme-text-muted)">
                       <span className="inline-flex items-center gap-1 rounded-md bg-(--theme-surface-muted) px-2 py-0.5 tabular-nums">
                         <Users className="h-3 w-3" />
-                        ظرفیت چارت: {department.member_count ?? 0}
+                        {text('ظرفیت چارت:', 'Chart capacity:')} {department.member_count ?? 0}
                       </span>
                       <button
                         type="button"
                         onClick={() => setSelectedDepartmentFilter(isFiltered ? 'all' : department.id)}
                         className="inline-flex items-center gap-1 rounded-md bg-(--theme-surface-muted) px-2 py-0.5 font-medium text-(--theme-primary-ink) hover:underline tabular-nums"
                       >
-                        اعضای ثبت‌شده: {registeredCount}
+                        {text('اعضای ثبت‌شده:', 'Assigned members:')} {registeredCount}
                       </button>
                     </div>
                   </div>
@@ -573,10 +577,10 @@ export const OrganizationAdminPage: React.FC = () => {
                     type="button"
                     onClick={() => openAssignmentModal(department)}
                     className="mt-3 inline-flex items-center gap-1 text-[11px] font-semibold text-(--theme-primary-ink) hover:underline"
-                    aria-label={`انتصاب افراد به ${department.name_fa}`}
+                    aria-label={`${text('انتصاب افراد به', 'Assign members to')} ${localizedText(language, department.name_fa, department.name_en)}`}
                   >
                     <UserPlus className="h-3.5 w-3.5" />
-                    انتصاب افراد
+                    {text('انتصاب افراد', 'Assign members')}
                   </button>
                 </article>
               );
@@ -591,21 +595,21 @@ export const OrganizationAdminPage: React.FC = () => {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="text-base font-bold text-(--theme-text)">
-              مدیران و کارکنان ({filteredTeam.length}{selectedDepartmentFilter !== 'all' ? ` از ${team.length}` : ''})
+              {text('مدیران و کارکنان', 'Managers & employees')} ({filteredTeam.length}{selectedDepartmentFilter !== 'all' ? ` ${text('از', 'of')} ${team.length}` : ''})
             </h2>
-            <p className="mt-1 text-xs text-(--theme-text-muted)">ویرایش اطلاعات، عکس، واحد سازمانی و ترتیب نمایش کارت‌ها.</p>
+            <p className="mt-1 text-xs text-(--theme-text-muted)">{text('ویرایش اطلاعات، عکس، واحد سازمانی و ترتیب نمایش کارت‌ها.', 'Edit profiles, photos, departments, and card order.')}</p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {departments.length > 0 && (
               <SearchableSelect
-                ariaLabel="فیلتر اعضا بر اساس واحد سازمانی"
+                ariaLabel={text('فیلتر اعضا بر اساس واحد سازمانی', 'Filter members by department')}
                 value={selectedDepartmentFilter === 'all' ? 'all' : String(selectedDepartmentFilter)}
                 onChange={(val) => {
                   setSelectedDepartmentFilter(val === 'all' ? 'all' : Number(val));
                 }}
                 options={[
-                  { value: 'all', label: 'همهٔ واحدها' },
-                  ...departments.map((department) => ({ value: String(department.id), label: department.name_fa })),
+                  { value: 'all', label: text('همهٔ واحدها', 'All departments') },
+                  ...departments.map((department) => ({ value: String(department.id), label: localizedText(language, department.name_fa, department.name_en) })),
                 ]}
                 compact
                 className="min-w-40"
@@ -617,41 +621,41 @@ export const OrganizationAdminPage: React.FC = () => {
               className="inline-flex items-center gap-1.5 rounded-lg border border-(--theme-border) bg-(--theme-surface) px-3 py-2 text-xs font-semibold text-(--theme-text) hover:bg-(--theme-surface-muted) disabled:opacity-50"
             >
               <Plus className="h-4 w-4" />
-              افزودن عضو
+              {text('افزودن عضو', 'Add member')}
             </button>
           </div>
         </div>
         {filteredTeam.length === 0 ? (
           <p className="rounded-xl bg-(--theme-surface-muted) p-4 text-sm text-(--theme-text-muted)">
             {selectedDepartmentFilter === 'all'
-              ? 'هنوز مدیری یا کارمندی ثبت نشده است.'
-              : 'برای این واحد سازمانی عضوی ثبت نشده است.'}
+              ? text('هنوز مدیری یا کارمندی ثبت نشده است.', 'No managers or employees have been added yet.')
+              : text('برای این واحد سازمانی عضوی ثبت نشده است.', 'No members are assigned to this department.')}
           </p>
         ) : (
           <div className="grid min-w-0 gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {filteredTeam.map((member) => (
               <article key={member.id} className="flex w-full min-w-0 items-start gap-2 overflow-hidden rounded-xl border border-(--theme-card-border) bg-(--theme-card-surface) p-2 shadow-(--theme-card-shadow) sm:gap-3 sm:p-3">
                 {member.avatar_url ? (
-                  <img src={member.avatar_url} alt={member.name_fa} className="h-12 w-12 shrink-0 rounded-xl object-cover" />
+                  <img src={member.avatar_url} alt={localizedText(language, member.name_fa, member.name_en)} className="h-12 w-12 shrink-0 rounded-xl object-cover" />
                 ) : (
                   <div className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-(--theme-primary)/12 text-sm font-bold text-(--theme-primary-ink)">
-                    {member.name_fa.slice(0, 1)}
+                    {localizedText(language, member.name_fa, member.name_en).slice(0, 1)}
                   </div>
                 )}
                 <div className="min-w-0 flex-1">
-                  <h3 className="truncate text-sm font-bold text-(--theme-text)">{member.name_fa}</h3>
-                  <p className="mt-1 truncate text-xs text-(--theme-text-muted)">{member.role_fa}</p>
+                  <h3 className="truncate text-sm font-bold text-(--theme-text)">{localizedText(language, member.name_fa, member.name_en)}</h3>
+                  <p className="mt-1 truncate text-xs text-(--theme-text-muted)">{localizedText(language, member.role_fa, member.role_en)}</p>
                   <p className="mt-1 truncate text-[11px] text-(--theme-text-muted)">
-                    {departments.find((department) => department.id === member.department_id)?.name_fa || 'بدون واحد'}
-                    {' · ترتیب '}
+                    {localizedText(language, departments.find((department) => department.id === member.department_id)?.name_fa, departments.find((department) => department.id === member.department_id)?.name_en) || text('بدون واحد', 'Unassigned')}
+                    {` · ${text('ترتیب', 'Order')} `}
                     {member.sort_order ?? 0}
                   </p>
                 </div>
                 <div className="flex shrink-0">
-                  <button type="button" onClick={() => openEditMember(member)} className="rounded-md p-1.5 text-(--theme-text-muted) hover:bg-(--theme-surface-muted) hover:text-(--theme-primary-ink)" aria-label={`ویرایش ${member.name_fa}`}>
+                  <button type="button" onClick={() => openEditMember(member)} className="rounded-md p-1.5 text-(--theme-text-muted) hover:bg-(--theme-surface-muted) hover:text-(--theme-primary-ink)" aria-label={`${text('ویرایش', 'Edit')} ${localizedText(language, member.name_fa, member.name_en)}`}>
                     <Pencil className="h-4 w-4" />
                   </button>
-                  <button type="button" onClick={() => setPendingDelete({ kind: 'member', item: member })} className="rounded-md p-1.5 text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30" aria-label={`حذف ${member.name_fa}`}>
+                  <button type="button" onClick={() => setPendingDelete({ kind: 'member', item: member })} className="rounded-md p-1.5 text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30" aria-label={`${text('حذف', 'Delete')} ${localizedText(language, member.name_fa, member.name_en)}`}>
                     <Trash2 className="h-4 w-4" />
                   </button>
                 </div>
@@ -665,24 +669,24 @@ export const OrganizationAdminPage: React.FC = () => {
       <TabbedFormModal
         open={departmentModalOpen}
         onClose={() => setDepartmentModalOpen(false)}
-        title={editingDepartment ? 'ویرایش واحد سازمانی' : 'افزودن واحد سازمانی'}
+        title={editingDepartment ? text('ویرایش واحد سازمانی', 'Edit department') : text('افزودن واحد سازمانی', 'Add department')}
         tabs={[
-          { id: 'department', label: 'اطلاعات واحد', icon: <Building2 className="h-4 w-4" /> },
-          { id: 'settings', label: 'ساختار و نمایش', icon: <Settings2 className="h-4 w-4" /> },
-          { id: 'manager', label: 'مدیر واحد', icon: <ContactRound className="h-4 w-4" /> },
+          { id: 'department', label: text('اطلاعات واحد', 'Department details'), icon: <Building2 className="h-4 w-4" /> },
+          { id: 'settings', label: text('ساختار و نمایش', 'Structure & display'), icon: <Settings2 className="h-4 w-4" /> },
+          { id: 'manager', label: text('مدیر واحد', 'Department manager'), icon: <ContactRound className="h-4 w-4" /> },
         ]}
         onSubmit={saveDepartment}
-        submitLabel="ذخیره واحد سازمانی"
+        submitLabel={text('ذخیره واحد سازمانی', 'Save department')}
         saving={saving}
       >
         <TabbedFormPanel id="department">
           <div className="grid gap-3 sm:grid-cols-2">
           <label className="space-y-1 text-xs font-semibold">
-            <span>نام واحد (فارسی)</span>
+            <span>{text('نام واحد (فارسی)', 'Department name (Persian)')}</span>
             <input required maxLength={255} value={departmentForm.name_fa} onChange={(event) => setDepartmentForm({ ...departmentForm, name_fa: event.target.value })} className={inputClass} />
           </label>
           <label className="space-y-1 text-xs font-semibold">
-            <span>نام واحد (انگلیسی)</span>
+            <span>{text('نام واحد (انگلیسی)', 'Department name (English)')}</span>
             <input required maxLength={255} dir="ltr" value={departmentForm.name_en} onChange={(event) => setDepartmentForm({ ...departmentForm, name_en: event.target.value })} className={inputClass} />
           </label>
           </div>
@@ -690,7 +694,7 @@ export const OrganizationAdminPage: React.FC = () => {
         <TabbedFormPanel id="manager">
           <div className="grid gap-3 sm:grid-cols-2">
             <SearchableSelect
-              label="مدیر این واحد"
+              label={text('مدیر این واحد', 'Department manager')}
               value={departmentForm.head_member_id}
               onChange={(head_member_id) => {
                 const manager = team.find((member) => String(member.id) === head_member_id);
@@ -704,13 +708,13 @@ export const OrganizationAdminPage: React.FC = () => {
                 }));
               }}
               options={[
-                { value: '', label: 'بدون انتصاب' },
+                { value: '', label: text('بدون انتصاب', 'Unassigned') },
                 ...team
                   .filter((member) => editingDepartment && member.department_id === editingDepartment.id)
                   .map((member) => ({
                     value: String(member.id),
-                    label: member.name_fa,
-                    sublabel: member.role_fa,
+                    label: localizedText(language, member.name_fa, member.name_en),
+                    sublabel: localizedText(language, member.role_fa, member.role_en),
                   })),
               ]}
               disabled={!editingDepartment || !team.some((member) => member.department_id === editingDepartment.id)}
@@ -718,15 +722,15 @@ export const OrganizationAdminPage: React.FC = () => {
             />
             <p className="self-end text-xs leading-6 text-(--theme-text-muted)">
               {editingDepartment
-                ? 'نام و سمت مدیر از اطلاعات عضو انتخاب‌شده همگام می‌شود.'
-                : 'پس از ایجاد واحد، ابتدا مدیر را از بخش اعضای تیم به همین واحد اضافه کنید؛ سپس او را اینجا انتخاب کنید.'}
+                ? text('نام و سمت مدیر از اطلاعات عضو انتخاب‌شده همگام می‌شود.', 'The manager name and role are synced from the selected team member.')
+                : text('پس از ایجاد واحد، ابتدا مدیر را از بخش اعضای تیم به همین واحد اضافه کنید؛ سپس او را اینجا انتخاب کنید.', 'After creating the department, assign the manager to it in the team section, then select them here.')}
             </p>
           </div>
         </TabbedFormPanel>
         <TabbedFormPanel id="settings">
           <div className="grid gap-3 sm:grid-cols-2">
           <label className="space-y-1 text-xs font-semibold">
-            <span>نوع جایگاه در نمودار</span>
+            <span>{text('نوع جایگاه در نمودار', 'Chart position type')}</span>
             <select
               value={departmentForm.chart_position}
               onChange={(event) => {
@@ -749,41 +753,41 @@ export const OrganizationAdminPage: React.FC = () => {
               }}
               className={inputClass}
             >
-              <option value="department">واحد یا ساختار عادی</option>
-              <option value="ceo_assistant" disabled={!ceoDepartment}>جایگاه دستیار مدیرعامل</option>
+              <option value="department">{text('واحد یا ساختار عادی', 'Department')}</option>
+              <option value="ceo_assistant" disabled={!ceoDepartment}>{text('جایگاه دستیار مدیرعامل', 'CEO assistant position')}</option>
             </select>
             {!ceoDepartment && (
               <span className="block font-normal text-(--theme-text-muted)">
-                برای تعریف دستیار، ابتدا ساختار مدیریت عامل باید وجود داشته باشد.
+                {text('برای تعریف دستیار، ابتدا ساختار مدیریت عامل باید وجود داشته باشد.', 'Create the executive management department before adding an assistant.')}
               </span>
             )}
           </label>
           <SearchableSelect
             label={departmentForm.chart_position === 'ceo_assistant'
-              ? 'مدیریت عامل (والد جایگاه دستیار)'
-              : 'واحد بالادست (برای ساخت زیرمجموعه)'}
+              ? text('مدیریت عامل (والد جایگاه دستیار)', 'Executive management (parent)')
+              : text('واحد بالادست (برای ساخت زیرمجموعه)', 'Parent department')}
             value={departmentForm.parent_id}
             onChange={(parent_id) => setDepartmentForm({ ...departmentForm, parent_id })}
             options={[
-              { value: '', label: 'واحد اصلی' },
+              { value: '', label: text('واحد اصلی', 'Top-level department') },
               ...departments
                 .filter((department) => !excludedParentIds.has(department.id)
                   && department.chart_position !== 'ceo_assistant')
-                .map((department) => ({ value: String(department.id), label: department.name_fa })),
+                .map((department) => ({ value: String(department.id), label: localizedText(language, department.name_fa, department.name_en) })),
             ]}
             disabled={departmentForm.chart_position === 'ceo_assistant'}
             compact
           />
           <label className="space-y-1 text-xs font-semibold">
-            <span>رنگ واحد</span>
+            <span>{text('رنگ واحد', 'Department color')}</span>
             <input type="color" value={departmentForm.color} onChange={(event) => setDepartmentForm({ ...departmentForm, color: event.target.value })} className="h-10 w-full rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) p-1" />
           </label>
           <label className="space-y-1 text-xs font-semibold">
-            <span>تعداد پرسنل</span>
+            <span>{text('تعداد پرسنل', 'Staff count')}</span>
             <input type="number" min="0" value={departmentForm.member_count} onChange={(event) => setDepartmentForm({ ...departmentForm, member_count: event.target.value })} className={inputClass} />
           </label>
           <label className="space-y-1 text-xs font-semibold">
-            <span>ترتیب نمایش (عدد کمتر، بالاتر)</span>
+            <span>{text('ترتیب نمایش (عدد کمتر، بالاتر)', 'Display order (lower numbers appear first)')}</span>
             <input type="number" min="0" value={departmentForm.sort_order} onChange={(event) => setDepartmentForm({ ...departmentForm, sort_order: event.target.value })} className={inputClass} />
           </label>
           </div>
@@ -793,60 +797,60 @@ export const OrganizationAdminPage: React.FC = () => {
       <TabbedFormModal
         open={memberModalOpen}
         onClose={() => setMemberModalOpen(false)}
-        title={editingMember ? 'ویرایش مدیر یا کارمند' : 'افزودن مدیر یا کارمند'}
+        title={editingMember ? text('ویرایش مدیر یا کارمند', 'Edit manager or employee') : text('افزودن مدیر یا کارمند', 'Add manager or employee')}
         tabs={[
-          { id: 'identity', label: 'اطلاعات فردی', icon: <ContactRound className="h-4 w-4" /> },
-          { id: 'contact', label: 'راه‌های ارتباطی', icon: <Users className="h-4 w-4" /> },
-          { id: 'display', label: 'ترتیب نمایش', icon: <Settings2 className="h-4 w-4" /> },
+          { id: 'identity', label: text('اطلاعات فردی', 'Profile'), icon: <ContactRound className="h-4 w-4" /> },
+          { id: 'contact', label: text('راه‌های ارتباطی', 'Contact'), icon: <Users className="h-4 w-4" /> },
+          { id: 'display', label: text('ترتیب نمایش', 'Display order'), icon: <Settings2 className="h-4 w-4" /> },
         ]}
         onSubmit={saveMember}
-        submitLabel="ذخیره اطلاعات"
+        submitLabel={text('ذخیره اطلاعات', 'Save profile')}
         saving={saving}
         disabled={departments.length === 0}
       >
         <TabbedFormPanel id="identity">
           <div className="grid gap-3 sm:grid-cols-2">
           <label className="space-y-1 text-xs font-semibold">
-            <span>نام (فارسی)</span>
+            <span>{text('نام (فارسی)', 'Name (Persian)')}</span>
             <input required maxLength={255} value={memberForm.name_fa} onChange={(event) => setMemberForm({ ...memberForm, name_fa: event.target.value })} className={inputClass} />
           </label>
           <label className="space-y-1 text-xs font-semibold">
-            <span>نام (انگلیسی)</span>
+            <span>{text('نام (انگلیسی)', 'Name (English)')}</span>
             <input required maxLength={255} dir="ltr" value={memberForm.name_en} onChange={(event) => setMemberForm({ ...memberForm, name_en: event.target.value })} className={inputClass} />
           </label>
           <label className="space-y-1 text-xs font-semibold">
-            <span>سمت (فارسی)</span>
+            <span>{text('سمت (فارسی)', 'Role (Persian)')}</span>
             <input required maxLength={255} value={memberForm.role_fa} onChange={(event) => setMemberForm({ ...memberForm, role_fa: event.target.value })} className={inputClass} />
           </label>
           <label className="space-y-1 text-xs font-semibold">
-            <span>سمت (انگلیسی)</span>
+            <span>{text('سمت (انگلیسی)', 'Role (English)')}</span>
             <input required maxLength={255} dir="ltr" value={memberForm.role_en} onChange={(event) => setMemberForm({ ...memberForm, role_en: event.target.value })} className={inputClass} />
           </label>
           <div className="space-y-1 text-xs font-semibold sm:col-span-2">
-            <span className="block">تصویر پرسنلی</span>
+            <span className="block">{text('تصویر پرسنلی', 'Profile photo')}</span>
             <FileUploader
               folder="team"
               accept="image/*"
-              label="انتخاب یا بارگذاری تصویر پرسنلی"
+              label={text('انتخاب یا بارگذاری تصویر پرسنلی', 'Select or upload profile photo')}
               currentUrl={memberForm.avatar_url || undefined}
               onUploaded={(url) => setMemberForm((current) => ({ ...current, avatar_url: url }))}
             />
           </div>
           <SearchableSelect
-            label="واحد سازمانی"
+            label={text('واحد سازمانی', 'Department')}
             value={memberForm.department_id}
             onChange={(department_id) => setMemberForm({ ...memberForm, department_id })}
             options={[
-              { value: '', label: 'بدون واحد' },
-              ...departments.map((department) => ({ value: String(department.id), label: department.name_fa })),
+              { value: '', label: text('بدون واحد', 'Unassigned') },
+              ...departments.map((department) => ({ value: String(department.id), label: localizedText(language, department.name_fa, department.name_en) })),
             ]}
             compact
           />
           <p className="self-end text-xs leading-6 text-(--theme-text-muted)">
-            انتخاب واحد اختیاری است؛ عضو بدون واحد نیز در فهرست کارکنان باقی می‌ماند.
+            {text('انتخاب واحد اختیاری است؛ عضو بدون واحد نیز در فهرست کارکنان باقی می‌ماند.', 'Department assignment is optional; unassigned members remain in the team list.')}
           </p>
           <label className="space-y-1 text-xs font-semibold">
-            <span>سابقه (سال)</span>
+            <span>{text('سابقه (سال)', 'Experience (years)')}</span>
             <input type="number" min="0" max="100" value={memberForm.experience_years} onChange={(event) => setMemberForm({ ...memberForm, experience_years: event.target.value })} className={inputClass} />
           </label>
           </div>
@@ -854,18 +858,18 @@ export const OrganizationAdminPage: React.FC = () => {
         <TabbedFormPanel id="contact">
           <div className="grid gap-3 sm:grid-cols-2">
           <label className="space-y-1 text-xs font-semibold">
-            <span>ایمیل</span>
+            <span>{text('ایمیل', 'Email')}</span>
             <input type="email" maxLength={255} dir="ltr" value={memberForm.email} onChange={(event) => setMemberForm({ ...memberForm, email: event.target.value })} className={inputClass} />
           </label>
           <label className="space-y-1 text-xs font-semibold">
-            <span>تلفن</span>
+            <span>{text('تلفن', 'Phone')}</span>
             <input type="tel" maxLength={30} dir="ltr" value={memberForm.phone} onChange={(event) => setMemberForm({ ...memberForm, phone: event.target.value })} className={inputClass} />
           </label>
           </div>
         </TabbedFormPanel>
         <TabbedFormPanel id="display">
           <label className="block space-y-1 text-xs font-semibold">
-            <span>ترتیب نمایش کارت (عدد کمتر، بالاتر)</span>
+            <span>{text('ترتیب نمایش کارت (عدد کمتر، بالاتر)', 'Card order (lower numbers appear first)')}</span>
             <input type="number" min="0" value={memberForm.sort_order} onChange={(event) => setMemberForm({ ...memberForm, sort_order: event.target.value })} className={inputClass} />
           </label>
         </TabbedFormPanel>
@@ -874,31 +878,32 @@ export const OrganizationAdminPage: React.FC = () => {
       <Modal
         open={assignmentDepartment !== null}
         onClose={closeAssignmentModal}
-        title={assignmentDepartment ? `انتصاب افراد به ${assignmentDepartment.name_fa}` : 'انتصاب افراد'}
+        title={assignmentDepartment ? `${text('انتصاب افراد به', 'Assign members to')} ${localizedText(language, assignmentDepartment.name_fa, assignmentDepartment.name_en)}` : text('انتصاب افراد', 'Assign members')}
         size="lg"
       >
         {assignmentDepartment && (
           <div className="space-y-4">
             <p className="rounded-lg border border-(--theme-border) bg-(--theme-surface-muted) p-3 text-xs leading-6 text-(--theme-text-muted)">
-              افراد انتخاب‌شده از واحد فعلی به «{assignmentDepartment.name_fa}» منتقل می‌شوند.
-              با برداشتن انتخاب از عضو فعلی این واحد، فقط انتساب او حذف می‌شود و در فهرست کارکنان باقی می‌ماند.
+              {text(`افراد انتخاب‌شده از واحد فعلی به «${assignmentDepartment.name_fa}» منتقل می‌شوند. با برداشتن انتخاب از عضو فعلی این واحد، فقط انتساب او حذف می‌شود و در فهرست کارکنان باقی می‌ماند.`, `Selected members will be moved to “${assignmentDepartment.name_en || assignmentDepartment.name_fa}”. Unchecking an existing member only removes the assignment; they remain in the team list.`)}
             </p>
 
             <label className="block space-y-1 text-xs font-semibold">
-              <span>جستجوی نام، سمت یا واحد فعلی</span>
+              <span>{text('جستجوی نام، سمت یا واحد فعلی', 'Search name, role, or current department')}</span>
               <input
                 type="search"
                 value={assignmentSearch}
                 onChange={(event) => setAssignmentSearch(event.target.value)}
                 className={inputClass}
-                placeholder="عبارت موردنظر را بنویسید"
+                placeholder={text('عبارت موردنظر را بنویسید', 'Enter a search term')}
                 autoComplete="off"
               />
             </label>
 
             <div className="flex items-center justify-between gap-3 text-xs">
               <p className="text-(--theme-text-muted)" aria-live="polite">
-                {assignmentSelectedIds.length} نفر در این ساختار خواهند بود · {assignmentChanges.length} تغییر برای ذخیره
+                {isEnglish
+                  ? `${assignmentSelectedIds.length} members will be in this department · ${assignmentChanges.length} changes to save`
+                  : `${assignmentSelectedIds.length} نفر در این ساختار خواهند بود · ${assignmentChanges.length} تغییر برای ذخیره`}
               </p>
               {assignmentSelectedIds.length > 0 && (
                 <button
@@ -907,28 +912,30 @@ export const OrganizationAdminPage: React.FC = () => {
                   disabled={assigning}
                   className="font-semibold text-(--theme-primary-ink) hover:underline disabled:opacity-50"
                 >
-                  برداشتن انتخاب همه
+                  {text('برداشتن انتخاب همه', 'Clear all selections')}
                 </button>
               )}
             </div>
 
             {team.length === 0 ? (
               <p className="rounded-lg bg-(--theme-surface-muted) p-4 text-sm text-(--theme-text-muted)">
-                هنوز فردی در فهرست مدیران و کارکنان ثبت نشده است. ابتدا از بخش پایین صفحه «افزودن عضو» را بزنید.
+                {text('هنوز فردی در فهرست مدیران و کارکنان ثبت نشده است. ابتدا از بخش پایین صفحه «افزودن عضو» را بزنید.', 'No team members exist yet. Add a member from the team section first.')}
               </p>
             ) : assignmentCandidates.length === 0 ? (
               <p className="rounded-lg bg-(--theme-surface-muted) p-4 text-sm text-(--theme-text-muted)">
-                فردی با این مشخصات پیدا نشد.
+                {text('فردی با این مشخصات پیدا نشد.', 'No matching members found.')}
               </p>
             ) : (
               <div className="max-h-[45vh] space-y-2 overflow-y-auto pe-1">
                 {assignmentCandidates.map((member) => {
                   const alreadyAssigned = member.department_id === assignmentDepartment.id;
                   const checked = assignmentSelectedIds.includes(member.id);
+                  const currentDepartment = departments.find((department) => department.id === member.department_id);
                   const currentDepartmentName = member.department_id === null
-                    ? 'بدون واحد'
-                    : departments.find((department) => department.id === member.department_id)?.name_fa
-                      || 'واحد نامشخص';
+                    ? text('بدون واحد', 'Unassigned')
+                    : currentDepartment
+                      ? localizedText(language, currentDepartment.name_fa, currentDepartment.name_en)
+                      : text('واحد نامشخص', 'Unknown department');
 
                   return (
                     <label
@@ -954,16 +961,16 @@ export const OrganizationAdminPage: React.FC = () => {
                         />
                       ) : (
                         <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-(--theme-primary)/10 text-xs font-bold text-(--theme-primary-ink)">
-                          {member.name_fa.slice(0, 1)}
+                          {localizedText(language, member.name_fa, member.name_en).slice(0, 1)}
                         </span>
                       )}
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-sm font-semibold text-(--theme-text)">
-                          {member.name_fa} · {member.role_fa}
+                          {localizedText(language, member.name_fa, member.name_en)} · {localizedText(language, member.role_fa, member.role_en)}
                         </span>
                         <span className="mt-1 block truncate text-xs text-(--theme-text-muted)">
-                          واحد فعلی: {currentDepartmentName}
-                          {alreadyAssigned ? ' · عضو این واحد' : ''}
+                          {text('واحد فعلی:', 'Current department:')} {currentDepartmentName}
+                          {alreadyAssigned ? ` · ${text('عضو این واحد', 'Member of this department')}` : ''}
                         </span>
                       </span>
                     </label>
@@ -974,7 +981,7 @@ export const OrganizationAdminPage: React.FC = () => {
 
             {assignmentAffectsManagers && (
               <p className="rounded-lg border border-amber-500/30 bg-amber-500/5 p-3 text-xs leading-6 text-amber-800 dark:text-amber-200">
-                توجه: این تغییر انتساب مدیر یک واحد را نیز پاک می‌کند.
+                {text('توجه: این تغییر انتساب مدیر یک واحد را نیز پاک می‌کند.', 'Warning: this change will also clear a department manager assignment.')}
               </p>
             )}
 
@@ -985,7 +992,7 @@ export const OrganizationAdminPage: React.FC = () => {
                 disabled={assigning}
                 className="rounded-lg border border-(--theme-border) px-4 py-2 text-xs font-semibold text-(--theme-text) hover:bg-(--theme-surface-muted) disabled:opacity-50"
               >
-                انصراف
+                {text('انصراف', 'Cancel')}
               </button>
               <button
                 type="button"
@@ -994,7 +1001,7 @@ export const OrganizationAdminPage: React.FC = () => {
                 className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-(--theme-btn-bg) px-4 py-2 text-xs font-semibold text-(--theme-btn-text) hover:bg-(--theme-btn-hover) disabled:opacity-50"
               >
                 <UserPlus className="h-4 w-4" />
-                {assigning ? 'در حال ذخیره...' : 'ذخیره انتساب‌ها'}
+                {assigning ? text('در حال ذخیره...', 'Saving...') : text('ذخیره انتساب‌ها', 'Save assignments')}
               </button>
             </div>
           </div>
@@ -1006,15 +1013,15 @@ export const OrganizationAdminPage: React.FC = () => {
         onClose={() => { if (!deleting) setPendingDelete(null); }}
         onConfirm={() => { void confirmDelete(); }}
         loading={deleting}
-        title={pendingDelete?.kind === 'department' ? 'حذف واحد سازمانی' : 'حذف عضو تیم'}
+        title={pendingDelete?.kind === 'department' ? text('حذف واحد سازمانی', 'Delete department') : text('حذف عضو تیم', 'Delete team member')}
         message={
           pendingDelete?.kind === 'department'
-            ? `ساختار «${pendingDelete.item.name_fa}» حذف شود؟ کارکنان آن حفظ می‌شوند و بدون واحد باقی می‌مانند. اگر زیرواحدی دارد، ابتدا آن را منتقل یا حذف کنید.`
+            ? text(`ساختار «${pendingDelete.item.name_fa}» حذف شود؟ کارکنان آن حفظ می‌شوند و بدون واحد باقی می‌مانند. اگر زیرواحدی دارد، ابتدا آن را منتقل یا حذف کنید.`, `Delete department “${pendingDelete.item.name_en || pendingDelete.item.name_fa}”? Its employees will remain unassigned. Move or delete its subdepartments first.`)
             : pendingDelete
-              ? `اطلاعات «${pendingDelete.item.name_fa}» از ساختار سازمانی حذف شود؟`
+              ? text(`اطلاعات «${pendingDelete.item.name_fa}» از ساختار سازمانی حذف شود؟`, `Remove “${pendingDelete.item.name_en || pendingDelete.item.name_fa}” from the organization?`)
               : ''
         }
-        confirmLabel="بله، حذف شود"
+        confirmLabel={text('بله، حذف شود', 'Yes, delete')}
       />
     </div>
   );

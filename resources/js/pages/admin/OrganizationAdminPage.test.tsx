@@ -6,12 +6,13 @@ import { OrganizationAdminPage } from './OrganizationAdminPage.tsx';
 const mocks = vi.hoisted(() => ({
   addToast: vi.fn(),
   apiRequest: vi.fn(),
+  language: 'fa' as 'fa' | 'en',
 }));
 
 vi.mock('../../services/api.ts', () => ({ apiRequest: mocks.apiRequest }));
 vi.mock('../../store/useAppStore.ts', () => ({
-  useAppStore: (selector: (state: { addToast: typeof mocks.addToast }) => unknown) =>
-    selector({ addToast: mocks.addToast }),
+  useAppStore: (selector: (state: { addToast: typeof mocks.addToast; language: 'fa' | 'en' }) => unknown) =>
+    selector({ addToast: mocks.addToast, language: mocks.language }),
 }));
 vi.mock('../../components/ui/FileUploader.tsx', () => ({ FileUploader: () => null }));
 vi.mock('../../components/ui/SearchableSelect.tsx', () => ({ SearchableSelect: () => null }));
@@ -81,6 +82,7 @@ const team: TeamMember[] = [
 
 describe('OrganizationAdminPage', () => {
   beforeEach(() => {
+    mocks.language = 'fa';
     mocks.apiRequest.mockImplementation((path: string) => {
       if (path.startsWith('/admin/departments')) return Promise.resolve({ data: departments });
       if (path.startsWith('/admin/team?')) return Promise.resolve({ data: team });
@@ -190,6 +192,15 @@ describe('OrganizationAdminPage', () => {
     const memberCard = screen.getByText('سارا محمدی').closest('article');
     expect(memberCard?.className).toContain('w-full');
     expect(container.querySelector('.modern-tab[aria-selected="true"]')?.textContent).toContain('مدیران و کارکنان');
+  });
+
+  it('shows English department and member data when English is active', async () => {
+    mocks.language = 'en';
+    render(<OrganizationAdminPage />);
+    expect(await screen.findByText('Engineering')).toBeTruthy();
+    fireEvent.click(screen.getByRole('tab', { name: /Managers & employees/ }));
+    expect(screen.getByText('Sara Mohammadi')).toBeTruthy();
+    expect(screen.getByText('Accountant')).toBeTruthy();
   });
 
   it('removes a person from a department while preserving the employee record', async () => {

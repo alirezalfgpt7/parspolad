@@ -3,16 +3,22 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MediaThumbnail } from './MediaThumbnail.tsx';
 
 const apiBlobMock = vi.hoisted(() => vi.fn());
+const storeMocks = vi.hoisted(() => ({ language: 'fa' as 'fa' | 'en' }));
 
 vi.mock('../../services/api.ts', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../../services/api.ts')>();
   return { ...actual, apiBlob: apiBlobMock };
 });
 
+vi.mock('../../store/useAppStore.ts', () => ({
+  useAppStore: (selector: (state: typeof storeMocks) => unknown) => selector(storeMocks),
+}));
+
 describe('MediaThumbnail', () => {
   afterEach(() => {
     cleanup();
     vi.clearAllMocks();
+    storeMocks.language = 'fa';
   });
 
   beforeEach(() => {
@@ -92,5 +98,25 @@ describe('MediaThumbnail', () => {
     fireEvent.error(image);
 
     expect(await screen.findByText('فایل اصلی روی هاست پیدا نشد')).toBeTruthy();
+  });
+
+  it('localizes a missing-source message in English', async () => {
+    storeMocks.language = 'en';
+    render(
+      <MediaThumbnail
+        mediaId={9}
+        alt="Missing original"
+        isVideo={false}
+        originalUrl="/api/v1/media/9/preview"
+        thumbnailUrl="/api/v1/media/9/thumbnail"
+        sourceAvailable={false}
+      />,
+    );
+
+    const image = await screen.findByRole('img', { name: 'Missing original' });
+    fireEvent.error(image);
+    fireEvent.error(image);
+
+    expect(await screen.findByText('Original file not found on the server')).toBeTruthy();
   });
 });

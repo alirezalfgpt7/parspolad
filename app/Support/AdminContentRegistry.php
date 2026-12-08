@@ -106,7 +106,9 @@ class AdminContentRegistry
         ],
         'services' => [
             'description_fa' => 'شرح، تصویر، آیکن، ترتیب و اطلاعات فارسی/انگلیسی خدمات مهندسی.',
+            'description_en' => 'Manage engineering service descriptions, images, icons, ordering, and Persian/English content.',
             'usage_fa' => 'در صفحهٔ خدمات و بخش خدمات مهندسی صفحهٔ اصلی نمایش داده می‌شود.',
+            'usage_en' => 'Displayed on the Services page and in the engineering services section of the home page.',
             'public_path' => '/#home-capabilities',
             'related_admin_path' => null,
         ],
@@ -136,13 +138,17 @@ class AdminContentRegistry
         ],
         'banners' => [
             'description_fa' => 'ساخت و ویرایش بنر فراخوان شامل عنوان، توضیح، تصویر و پیوند دکمه.',
+            'description_en' => 'Create and edit call-to-action banners, including titles, descriptions, images, and button links.',
             'usage_fa' => 'محل نمایش را از میان سکشن‌های صفحهٔ خانه، بالای فهرست پروژه‌ها یا پایین فهرست خدمات انتخاب کنید؛ بنر غیرفعال پنهان است.',
+            'usage_en' => 'Choose a placement on the home page, above the projects list, or below the services list. Inactive banners are hidden.',
             'public_path' => '/#home-spotlight',
             'related_admin_path' => null,
         ],
         'kpis' => [
             'description_fa' => 'هر رکورد یک شاخص است: برچسب و مقدار دوزبانه، آیکون، رنگ پس‌زمینه و ترتیب را تنظیم کنید.',
+            'description_en' => 'Each record is a performance indicator. Set its bilingual label and value, icon, background color, and order.',
             'usage_fa' => 'کارت‌های شاخص در بخش عملکرد صفحهٔ اصلی نمایش داده می‌شوند؛ تیتر و پس‌زمینهٔ کلی در تنظیمات ظاهر صفحهٔ اصلی است.',
+            'usage_en' => 'Indicator cards appear in the home page performance section. Configure its heading and background in Home appearance settings.',
             'public_path' => '/#home-performance',
             'related_admin_path' => '/admin/login-appearance',
         ],
@@ -363,7 +369,9 @@ class AdminContentRegistry
     {
         return self::RESOURCE_GUIDANCE[$resource] ?? [
             'description_fa' => 'افزودن، جست‌وجو، ویرایش و حذف اطلاعات این بخش.',
+            'description_en' => 'Add, search, edit, and remove records in this section.',
             'usage_fa' => 'این اطلاعات در بخش مرتبط سایت و پنل مدیریت استفاده می‌شود.',
+            'usage_en' => 'These records are used by the related sections of the site and admin panel.',
             'public_path' => null,
             'related_admin_path' => null,
         ];

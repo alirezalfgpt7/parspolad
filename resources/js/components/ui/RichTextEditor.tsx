@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import { SearchableSelect } from './SearchableSelect.tsx';
 import { sanitizeHtml } from '../../utils/sanitizeHtml.ts';
+import { useAppStore } from '../../store/useAppStore.ts';
 
 interface RichTextEditorProps {
   value: string;
@@ -53,6 +54,8 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
   label,
   minHeight = 220,
 }) => {
+  const isEnglish = useAppStore((state) => state.language === 'en');
+  const text = (persian: string, english: string) => isEnglish ? english : persian;
   const [sourceMode, setSourceMode] = useState(false);
   const editorRef = useRef<HTMLDivElement>(null);
   const savedRangeRef = useRef<Range | null>(null);
@@ -101,19 +104,21 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
   };
 
   const insertLink = () => {
-    const url = window.prompt('آدرس لینک را وارد کنید:');
+    const url = window.prompt(text('آدرس لینک را وارد کنید:', 'Enter the link URL:'));
     if (url?.trim()) execute('createLink', url.trim());
   };
 
   const insertImage = () => {
-    const url = window.prompt('آدرس تصویر را وارد کنید:');
+    const url = window.prompt(text('آدرس تصویر را وارد کنید:', 'Enter the image URL:'));
     if (url?.trim()) execute('insertImage', url.trim());
   };
 
   const insertTable = () => {
     execute(
       'insertHTML',
-      '<table><thead><tr><th>عنوان ستون</th><th>عنوان ستون</th><th>عنوان ستون</th></tr></thead><tbody><tr><td>متن</td><td>متن</td><td>متن</td></tr><tr><td>متن</td><td>متن</td><td>متن</td></tr></tbody></table>',
+      isEnglish
+        ? '<table><thead><tr><th>Column title</th><th>Column title</th><th>Column title</th></tr></thead><tbody><tr><td>Text</td><td>Text</td><td>Text</td></tr><tr><td>Text</td><td>Text</td><td>Text</td></tr></tbody></table>'
+        : '<table><thead><tr><th>عنوان ستون</th><th>عنوان ستون</th><th>عنوان ستون</th></tr></thead><tbody><tr><td>متن</td><td>متن</td><td>متن</td></tr><tr><td>متن</td><td>متن</td><td>متن</td></tr></tbody></table>',
     );
   };
 
@@ -125,11 +130,11 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
       <div className="overflow-hidden rounded-2xl border border-(--theme-input-border) bg-(--theme-input-bg) shadow-sm focus-within:border-(--theme-primary) focus-within:ring-2 focus-within:ring-(--theme-primary)/15">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-(--theme-border) bg-(--theme-surface-muted) p-2">
           <div className="flex min-w-0 flex-wrap items-center gap-1">
-            <div role="group" aria-label="ساختار متن" className="flex items-center gap-1">
+            <div role="group" aria-label={text('ساختار متن', 'Text structure')} className="flex items-center gap-1">
               <SearchableSelect
-                ariaLabel="نوع پاراگراف"
+                ariaLabel={text('نوع پاراگراف', 'Paragraph type')}
                 value=""
-                placeholder="پاراگراف / تیتر"
+                placeholder={text('پاراگراف / تیتر', 'Paragraph / heading')}
                 onMouseDown={rememberSelection}
                 onChange={(value) => {
                   if (!value) return;
@@ -137,12 +142,12 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
                   execute('formatBlock', value);
                 }}
                 options={[
-                  { value: '<p>', label: 'پاراگراف' },
-                  { value: '<h2>', label: 'تیتر اصلی' },
-                  { value: '<h3>', label: 'تیتر بخش' },
-                  { value: '<h4>', label: 'تیتر کوچک' },
-                  { value: '<blockquote>', label: 'نقل‌قول' },
-                  { value: '<pre>', label: 'کد' },
+                  { value: '<p>', label: text('پاراگراف', 'Paragraph') },
+                  { value: '<h2>', label: text('تیتر اصلی', 'Main heading') },
+                  { value: '<h3>', label: text('تیتر بخش', 'Section heading') },
+                  { value: '<h4>', label: text('تیتر کوچک', 'Small heading') },
+                  { value: '<blockquote>', label: text('نقل‌قول', 'Quote') },
+                  { value: '<pre>', label: text('کد', 'Code') },
                 ]}
                 compact
                 className="max-w-36"
@@ -152,50 +157,50 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
 
             <span className="mx-1 h-6 w-px bg-(--theme-border)" aria-hidden="true" />
 
-            <div role="group" aria-label="قالب‌بندی متن" className="flex items-center gap-0.5">
-              <ToolbarButton label="پررنگ" icon={Bold} onClick={() => execute('bold')} />
-              <ToolbarButton label="ایتالیک" icon={Italic} onClick={() => execute('italic')} />
-              <ToolbarButton label="زیرخط‌دار" icon={Underline} onClick={() => execute('underline')} />
-              <ToolbarButton label="خط‌خورده" icon={Strikethrough} onClick={() => execute('strikeThrough')} />
-              <ToolbarButton label="پاک‌کردن قالب‌بندی" icon={RemoveFormatting} onClick={() => execute('removeFormat')} />
+            <div role="group" aria-label={text('قالب‌بندی متن', 'Text formatting')} className="flex items-center gap-0.5">
+              <ToolbarButton label={text('پررنگ', 'Bold')} icon={Bold} onClick={() => execute('bold')} />
+              <ToolbarButton label={text('ایتالیک', 'Italic')} icon={Italic} onClick={() => execute('italic')} />
+              <ToolbarButton label={text('زیرخط‌دار', 'Underline')} icon={Underline} onClick={() => execute('underline')} />
+              <ToolbarButton label={text('خط‌خورده', 'Strikethrough')} icon={Strikethrough} onClick={() => execute('strikeThrough')} />
+              <ToolbarButton label={text('پاک‌کردن قالب‌بندی', 'Clear formatting')} icon={RemoveFormatting} onClick={() => execute('removeFormat')} />
             </div>
 
             <span className="mx-1 h-6 w-px bg-(--theme-border)" aria-hidden="true" />
 
-            <div role="group" aria-label="فهرست‌ها و بلوک‌ها" className="flex items-center gap-0.5">
-              <ToolbarButton label="فهرست نشانه‌دار" icon={List} onClick={() => execute('insertUnorderedList')} />
-              <ToolbarButton label="فهرست شماره‌دار" icon={ListOrdered} onClick={() => execute('insertOrderedList')} />
-              <ToolbarButton label="نقل‌قول" icon={Quote} onClick={() => execute('formatBlock', '<blockquote>')} />
-              <ToolbarButton label="خط جداکننده" icon={Minus} onClick={() => execute('insertHorizontalRule')} />
+            <div role="group" aria-label={text('فهرست‌ها و بلوک‌ها', 'Lists and blocks')} className="flex items-center gap-0.5">
+              <ToolbarButton label={text('فهرست نشانه‌دار', 'Bulleted list')} icon={List} onClick={() => execute('insertUnorderedList')} />
+              <ToolbarButton label={text('فهرست شماره‌دار', 'Numbered list')} icon={ListOrdered} onClick={() => execute('insertOrderedList')} />
+              <ToolbarButton label={text('نقل‌قول', 'Quote')} icon={Quote} onClick={() => execute('formatBlock', '<blockquote>')} />
+              <ToolbarButton label={text('خط جداکننده', 'Horizontal rule')} icon={Minus} onClick={() => execute('insertHorizontalRule')} />
             </div>
 
             <span className="mx-1 h-6 w-px bg-(--theme-border)" aria-hidden="true" />
 
-            <div role="group" aria-label="رسانه و پیوند" className="flex items-center gap-0.5">
-              <ToolbarButton label="افزودن پیوند" icon={Link2} onClick={insertLink} />
-              <ToolbarButton label="حذف پیوند" icon={Unlink} onClick={() => execute('unlink')} />
-              <ToolbarButton label="افزودن تصویر" icon={Image} onClick={insertImage} />
-              <ToolbarButton label="افزودن جدول" icon={Table2} onClick={insertTable} />
+            <div role="group" aria-label={text('رسانه و پیوند', 'Media and links')} className="flex items-center gap-0.5">
+              <ToolbarButton label={text('افزودن پیوند', 'Insert link')} icon={Link2} onClick={insertLink} />
+              <ToolbarButton label={text('حذف پیوند', 'Remove link')} icon={Unlink} onClick={() => execute('unlink')} />
+              <ToolbarButton label={text('افزودن تصویر', 'Insert image')} icon={Image} onClick={insertImage} />
+              <ToolbarButton label={text('افزودن جدول', 'Insert table')} icon={Table2} onClick={insertTable} />
             </div>
           </div>
 
-          <div role="group" aria-label="تاریخچه و کد HTML" className="flex shrink-0 items-center gap-1">
-            <ToolbarButton label="واگرد" icon={Undo2} onClick={() => execute('undo')} />
-            <ToolbarButton label="ازنو" icon={Redo2} onClick={() => execute('redo')} />
+          <div role="group" aria-label={text('تاریخچه و کد HTML', 'History and HTML source')} className="flex shrink-0 items-center gap-1">
+            <ToolbarButton label={text('واگرد', 'Undo')} icon={Undo2} onClick={() => execute('undo')} />
+            <ToolbarButton label={text('ازنو', 'Redo')} icon={Redo2} onClick={() => execute('redo')} />
             <button
               type="button"
               onClick={() => setSourceMode((current) => !current)}
               className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-(--theme-border) bg-(--theme-surface) px-2.5 text-[11px] font-semibold text-(--theme-text) transition hover:border-(--theme-primary)/40 hover:text-(--theme-primary-ink)"
             >
               <Code className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>{sourceMode ? 'نمای بصری' : 'کد HTML'}</span>
+              <span>{sourceMode ? text('نمای بصری', 'Visual editor') : 'HTML'}</span>
             </button>
           </div>
         </div>
 
         {sourceMode ? (
           <textarea
-            aria-label={label ? `${label} - کد HTML` : 'کد HTML محتوا'}
+            aria-label={label ? `${label} - HTML` : text('کد HTML محتوا', 'HTML content')}
             value={value}
             onChange={(event) => onChange(event.target.value)}
             style={{ minHeight }}
@@ -207,7 +212,7 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
           <div
             ref={editorRef}
             role="textbox"
-            aria-label={label || 'محتوای متنی'}
+            aria-label={label || text('محتوای متنی', 'Text content')}
             aria-multiline="true"
             contentEditable
             suppressContentEditableWarning

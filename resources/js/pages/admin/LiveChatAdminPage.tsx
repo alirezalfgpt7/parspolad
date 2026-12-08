@@ -71,7 +71,7 @@ export const LiveChatAdminPage: React.FC = () => {
       });
       setError('');
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'دریافت گفتگوها ناموفق بود.');
+      setError(cause instanceof Error ? cause.message : isPersian ? 'دریافت گفتگوها ناموفق بود.' : 'Failed to load conversations.');
     } finally {
       setLoadingList(false);
     }
@@ -89,7 +89,7 @@ export const LiveChatAdminPage: React.FC = () => {
       setError('');
     } catch (cause) {
       if (selectedIdRef.current === conversationId) {
-        setError(cause instanceof Error ? cause.message : 'دریافت پیام‌های گفتگو ناموفق بود.');
+        setError(cause instanceof Error ? cause.message : isPersian ? 'دریافت پیام‌های گفتگو ناموفق بود.' : 'Failed to load conversation messages.');
       }
     }
   }, []);
@@ -128,7 +128,7 @@ export const LiveChatAdminPage: React.FC = () => {
       setDraft('');
       await Promise.all([loadMessages(selectedId), loadConversations()]);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'ارسال پاسخ ناموفق بود.');
+      setError(cause instanceof Error ? cause.message : isPersian ? 'ارسال پاسخ ناموفق بود.' : 'Failed to send reply.');
     } finally {
       setSending(false);
     }
@@ -150,7 +150,7 @@ export const LiveChatAdminPage: React.FC = () => {
       setMessages([]);
       setMobileConversationOpen(false);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'تغییر وضعیت گفتگو ناموفق بود.');
+      setError(cause instanceof Error ? cause.message : isPersian ? 'تغییر وضعیت گفتگو ناموفق بود.' : 'Failed to update conversation status.');
     } finally {
       setUpdatingStatus(false);
     }

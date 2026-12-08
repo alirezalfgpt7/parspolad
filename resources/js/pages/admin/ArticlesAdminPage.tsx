@@ -8,6 +8,8 @@ export const ArticlesAdminPage: React.FC = () => (
     lockedResource
     pageIcon={Newspaper}
     pageTitle="مدیریت اخبار و مقالات"
+    pageTitleEn="News and articles management"
     pageDescription="خبرها و مقاله‌های دوزبانه، دسته‌بندی، نویسنده، کاور و زمان انتشار را مدیریت کنید."
+    pageDescriptionEn="Manage bilingual news and articles, categories, authors, cover images, and publication dates."
   />
 );

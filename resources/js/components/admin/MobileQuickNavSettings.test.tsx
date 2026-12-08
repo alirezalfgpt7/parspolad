@@ -7,6 +7,7 @@ const mocks = vi.hoisted(() => ({
   addToast: vi.fn(),
   fetchBootstrap: vi.fn(),
   apiRequest: vi.fn(),
+  language: 'fa' as 'fa' | 'en',
 }));
 
 vi.mock('../../services/api.ts', () => ({
@@ -58,6 +59,7 @@ describe('MobileQuickNavSettings', () => {
   });
 
   beforeEach(() => {
+    mocks.language = 'fa';
     mocks.apiRequest.mockReset();
     mocks.fetchBootstrap.mockReset().mockResolvedValue(undefined);
     mocks.addToast.mockReset();
@@ -122,6 +124,26 @@ describe('MobileQuickNavSettings', () => {
       const body = JSON.parse(String(saveCall?.[1]?.body)) as { items: MobileQuickNavItem[] };
       expect(body.items.slice(0, 2).map((item) => [item.id, item.sort_order]))
         .toEqual([['projects', 0], ['home', 1]]);
+    });
+  });
+
+  it('localizes quick navigation labels, controls, and save feedback in English', async () => {
+    mocks.language = 'en';
+    render(<MobileQuickNavSettings menus={menu} />);
+
+    expect(await screen.findByRole('heading', { name: 'Mobile quick navigation' })).toBeTruthy();
+    expect(screen.getByText('Active items')).toBeTruthy();
+    expect(screen.getAllByText('Main bar').length).toBeGreaterThan(0);
+    expect(await screen.findByRole('button', { name: 'Expand Home' })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Expand Home' }));
+    expect(await screen.findByRole('combobox', { name: 'Link Home' })).toBeTruthy();
+    expect(screen.getAllByText('English name').length).toBeGreaterThan(0);
+    expect(screen.getByRole('combobox', { name: 'Icon Home' })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save quick navigation' }));
+    await waitFor(() => {
+      expect(mocks.addToast).toHaveBeenCalledWith('success', 'Mobile quick navigation settings saved.');
     });
   });
 });

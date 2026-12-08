@@ -7,6 +7,7 @@ import { SliderAdminPage } from './SliderAdminPage.tsx';
 const mocks = vi.hoisted(() => ({
   addToast: vi.fn(),
   fetchBootstrap: vi.fn(),
+  language: 'fa' as 'fa' | 'en',
 }));
 
 vi.mock('../../services/api.ts', () => ({
@@ -73,12 +74,15 @@ vi.mock('../../services/api.ts', () => ({
         }],
       });
     }
+    if (path === '/admin/partners?per_page=100') {
+      return Promise.resolve({ data: [] });
+    }
     return Promise.resolve({ data: { id: 9, slides: [] }, ok: true });
   }),
 }));
 
 vi.mock('../../store/useAppStore.ts', () => ({
-  useAppStore: () => ({ addToast: mocks.addToast, fetchBootstrap: mocks.fetchBootstrap }),
+  useAppStore: () => ({ addToast: mocks.addToast, fetchBootstrap: mocks.fetchBootstrap, language: mocks.language }),
 }));
 
 describe('SliderAdminPage', () => {
@@ -86,6 +90,7 @@ describe('SliderAdminPage', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    mocks.language = 'fa';
   });
 
   it('offers the edit action as an icon button and suggests real page destinations', async () => {
@@ -137,5 +142,34 @@ describe('SliderAdminPage', () => {
       expect(mocks.addToast).toHaveBeenCalledWith('success', 'اسلایدر و اسلایدهای آن حذف شدند.');
       expect(screen.queryByRole('button', { name: 'حذف اسلایدر انتخاب‌شده' })).toBeNull();
     });
+
+  });
+
+  it('localizes the slider deletion confirmation in English', async () => {
+    mocks.language = 'en';
+    render(
+      <MemoryRouter>
+        <SliderAdminPage />
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Delete selected slider' }));
+    expect(await screen.findByRole('button', { name: 'Yes, delete slider' })).toBeTruthy();
+    expect(screen.getByText(/Delete slider “Home slider” and all its slides/)).toBeTruthy();
+  });
+
+  it('localizes the homepage partner-logo tab and its upload form in English', async () => {
+    mocks.language = 'en';
+    render(
+      <MemoryRouter>
+        <SliderAdminPage />
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(await screen.findByRole('tab', { name: 'Homepage partner logos' }));
+    expect(await screen.findByRole('heading', { name: 'Homepage slider logos' })).toBeTruthy();
+    expect(screen.getByText('Name (Persian)')).toBeTruthy();
+    expect(screen.getByText('Name (English)')).toBeTruthy();
+    expect(screen.getByText('No logos have been added to the slider yet.')).toBeTruthy();
   });
 });

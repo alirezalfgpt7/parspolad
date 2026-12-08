@@ -4,11 +4,11 @@ import {
   BriefcaseBusiness,
   ChevronDown,
   Cog,
-  Compass,
   Factory,
   Gauge,
   Handshake,
   House,
+  Menu,
   Newspaper,
   Plus,
 } from 'lucide-react';
@@ -174,8 +174,6 @@ export const HomeQuickNav: React.FC = () => {
     return href.startsWith('/') && currentPath.startsWith(href);
   }, [currentPath]);
 
-  const activeMobileItem = mobileItems.find((item) => isMobileHrefActive(item.href));
-  const launcherIconName = activeMobileItem ? getMobileQuickNavIcon(activeMobileItem) : null;
   const hasActiveOverflow = overflowItems.some((item) => isMobileHrefActive(item.href));
   const activePrimaryItem = barPrimaryItems.find((item) => isMobileHrefActive(item.href));
   const fallbackCrestKey = hasOverflowItems
@@ -280,6 +278,7 @@ export const HomeQuickNav: React.FC = () => {
     window.history.pushState(null, '', href);
     setCurrentPath(window.location.pathname);
     window.dispatchEvent(new PopStateEvent('popstate'));
+    window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
     scheduleAutoCollapse();
   };
 
@@ -530,11 +529,7 @@ export const HomeQuickNav: React.FC = () => {
           >
             <span className="home-mobile-quick-nav-launcher-ring" aria-hidden="true" />
             <span className="home-mobile-quick-nav-launcher-core" aria-hidden="true">
-              {launcherIconName ? (
-                <DynamicLucideIcon name={launcherIconName} fallback="Compass" className="h-4 w-4" />
-              ) : (
-                <Compass className="h-4 w-4" strokeWidth={2} />
-              )}
+              <Menu className="h-4 w-4" strokeWidth={2} />
             </span>
           </button>
 

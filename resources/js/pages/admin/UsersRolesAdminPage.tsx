@@ -49,6 +49,9 @@ const roleFormSchema = z.object({
 
 export const UsersRolesAdminPage: React.FC = () => {
   const { addToast, language, user: currentUser } = useAppStore();
+  const isEnglish = language === 'en';
+  const text = (persian: string, english: string) => isEnglish ? english : persian;
+  const roleLabel = (role: Role) => isEnglish ? role.label_en || role.label_fa : role.label_fa;
   const [activeSection, setActiveSection] = useState<'users' | 'roles'>('users');
   const [users, setUsers] = useState<User[]>([]);
   const [page, setPage] = useState(1);
@@ -163,7 +166,7 @@ export const UsersRolesAdminPage: React.FC = () => {
       setPermissions(response.permissions);
     } catch (error) {
       if (requestId === userLoadRequest.current) {
-        addToast('error', error instanceof Error ? error.message : 'دریافت کاربران و نقش‌ها ناموفق بود.');
+        addToast('error', error instanceof Error ? error.message : text('دریافت کاربران و نقش‌ها ناموفق بود.', 'Failed to load users and roles.'));
       }
     }
   };
@@ -305,10 +308,10 @@ export const UsersRolesAdminPage: React.FC = () => {
     if (role === user.role || isSuperAdminRole(user.role)) return;
     try {
       await apiRequest(`/admin/users/${user.id}`, { method: 'PUT', body: JSON.stringify({ role }) });
-      addToast('success', 'نقش کاربر تغییر یافت.');
+      addToast('success', text('نقش کاربر تغییر یافت.', 'User role updated.'));
       await load();
     } catch (error) {
-      addToast('error', error instanceof Error ? error.message : 'تغییر نقش ناموفق بود.');
+      addToast('error', error instanceof Error ? error.message : text('تغییر نقش ناموفق بود.', 'Failed to update role.'));
     }
   };
 
@@ -319,10 +322,12 @@ export const UsersRolesAdminPage: React.FC = () => {
         method: 'PUT',
         body: JSON.stringify({ is_active: !user.is_active }),
       });
-      addToast('success', user.is_active ? 'کاربر غیرفعال شد و نشست‌های او باطل شدند.' : 'کاربر فعال شد.');
+      addToast('success', user.is_active
+        ? text('کاربر غیرفعال شد و نشست‌های او باطل شدند.', 'User deactivated and sessions revoked.')
+        : text('کاربر فعال شد.', 'User activated.'));
       await load();
     } catch (error) {
-      addToast('error', error instanceof Error ? error.message : 'تغییر وضعیت کاربر ناموفق بود.');
+      addToast('error', error instanceof Error ? error.message : text('تغییر وضعیت کاربر ناموفق بود.', 'Failed to update user status.'));
     }
   };
 
@@ -330,7 +335,7 @@ export const UsersRolesAdminPage: React.FC = () => {
     <SearchableSelect
       compact
       disabled={isSuperAdminRole(user.role)}
-      options={roles.map((role) => ({ value: role.name, label: role.label_fa }))}
+      options={roles.map((role) => ({ value: role.name, label: roleLabel(role) }))}
       value={user.role}
       onChange={(role) => void updateUserRole(user, role)}
     />
@@ -347,7 +352,7 @@ export const UsersRolesAdminPage: React.FC = () => {
           : 'bg-red-500/10 text-red-700'
       }`}
     >
-      {user.is_active ? 'فعال' : 'غیرفعال'}
+      {user.is_active ? text('فعال', 'Active') : text('غیرفعال', 'Inactive')}
     </button>
   );
 
@@ -357,9 +362,11 @@ export const UsersRolesAdminPage: React.FC = () => {
         type="button"
         disabled={isSuperAdminRole(user.role) && !isSuperAdminRole(currentUser?.role)}
         onClick={() => openEditUser(user)}
-        title={isSuperAdminRole(user.role) && !isSuperAdminRole(currentUser?.role) ? 'فقط سوپر ادمین می‌تواند حساب سوپر ادمین را ویرایش کند.' : 'ویرایش کاربر'}
+        title={isSuperAdminRole(user.role) && !isSuperAdminRole(currentUser?.role)
+          ? text('فقط سوپر ادمین می‌تواند حساب سوپر ادمین را ویرایش کند.', 'Only a super admin can edit a super admin account.')
+          : text('ویرایش کاربر', 'Edit user')}
         className="rounded-md p-1.5 text-slate-500 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40 dark:hover:bg-slate-800"
-        aria-label={`ویرایش کاربر ${user.name}`}
+        aria-label={`${text('ویرایش کاربر', 'Edit user')} ${user.name}`}
       >
         <Pencil className="h-4 w-4" />
       </button>
@@ -368,7 +375,7 @@ export const UsersRolesAdminPage: React.FC = () => {
         disabled={isSuperAdminRole(user.role)}
         onClick={() => void deleteUser(user)}
         className="rounded-md p-1.5 text-red-600 hover:bg-red-50 disabled:opacity-40 dark:hover:bg-red-950/30"
-        aria-label={`حذف کاربر ${user.name}`}
+        aria-label={`${text('حذف کاربر', 'Delete user')} ${user.name}`}
       >
         <Trash2 className="h-4 w-4" />
       </button>
@@ -376,23 +383,23 @@ export const UsersRolesAdminPage: React.FC = () => {
   );
 
   const userCols: Column<User>[] = [
-    { key: 'name', sortKey: 'name', header: 'نام کاربر', render: (user) => <span className="font-bold">{user.name}</span> },
-    { key: 'email', sortKey: 'email', hideable: true, header: 'ایمیل', render: (user) => <span dir="ltr" className="text-xs">{user.email}</span> },
+    { key: 'name', sortKey: 'name', header: text('نام کاربر', 'Name'), render: (user) => <span className="font-bold">{user.name}</span> },
+    { key: 'email', sortKey: 'email', hideable: true, header: text('ایمیل', 'Email'), render: (user) => <span dir="ltr" className="text-xs">{user.email}</span> },
     {
       key: 'role',
       hideable: true,
-      header: 'نقش کاربری',
+      header: text('نقش کاربری', 'Role'),
       render: (user) => <div className="w-44">{renderUserRole(user)}</div>,
     },
     {
       key: 'active',
       hideable: true,
-      header: 'وضعیت',
+      header: text('وضعیت', 'Status'),
       render: renderUserStatus,
     },
     {
       key: 'actions',
-      header: 'عملیات',
+      header: text('عملیات', 'Actions'),
       render: renderUserActions,
     },
   ];
@@ -426,17 +433,17 @@ export const UsersRolesAdminPage: React.FC = () => {
     ...roles.map((role): Column<{ permission: string }> => ({
       key: `role-${role.id}`,
       hideable: true,
-      visibilityLabel: role.label_fa,
+      visibilityLabel: roleLabel(role),
       header: (
         <div className="min-w-28">
-          <span>{role.label_fa}</span>
+          <span>{roleLabel(role)}</span>
           {!systemRoles.includes(role.name) && (
-            <button type="button" onClick={() => openEditRole(role)} className="ms-2 text-(--theme-text-muted) hover:text-(--theme-primary-ink)" aria-label={`ویرایش نقش ${role.label_fa}`}>
+            <button type="button" onClick={() => openEditRole(role)} className="ms-2 text-(--theme-text-muted) hover:text-(--theme-primary-ink)" aria-label={`${text('ویرایش نقش', 'Edit role')} ${roleLabel(role)}`}>
               <Pencil className="inline h-3.5 w-3.5" />
             </button>
           )}
           {!systemRoles.includes(role.name) && (
-            <button type="button" onClick={() => void deleteRole(role)} disabled={(role.users_count ?? 0) > 0} className="ms-2 text-red-600 disabled:opacity-40" aria-label={`حذف نقش ${role.label_fa}`}>
+            <button type="button" onClick={() => void deleteRole(role)} disabled={(role.users_count ?? 0) > 0} className="ms-2 text-red-600 disabled:opacity-40" aria-label={`${text('حذف نقش', 'Delete role')} ${roleLabel(role)}`}>
               <Trash2 className="inline h-3.5 w-3.5" />
             </button>
           )}
@@ -453,7 +460,7 @@ export const UsersRolesAdminPage: React.FC = () => {
             checked={checked}
             onChange={() => void togglePermission(role, permission)}
             className="h-4 w-4 accent-(--theme-primary)"
-            aria-label={`${permission} برای ${role.label_fa}`}
+            aria-label={`${permission} ${text('برای', 'for')} ${roleLabel(role)}`}
           />
         );
       },
@@ -466,8 +473,8 @@ export const UsersRolesAdminPage: React.FC = () => {
         <AdminPageHeader
           icon={Users}
           eyebrow="User management"
-          title="مدیریت کاربران سامانه"
-          description="حساب‌های کاربری، نقش‌ها و دسترسی‌های سامانه را مدیریت کنید."
+          title={text('مدیریت کاربران سامانه', 'User management')}
+          description={text('حساب‌های کاربری، نقش‌ها و دسترسی‌های سامانه را مدیریت کنید.', 'Manage user accounts, roles, and system permissions.')}
           actions={(
             <button
               type="button"
@@ -475,18 +482,18 @@ export const UsersRolesAdminPage: React.FC = () => {
               className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-(--theme-btn-bg) px-4 py-2 text-sm font-semibold text-(--theme-btn-text) hover:bg-(--theme-btn-hover)"
             >
               <Plus className="h-4 w-4" />
-              <span>{activeSection === 'users' ? 'کاربر جدید' : 'نقش جدید'}</span>
+              <span>{activeSection === 'users' ? text('کاربر جدید', 'New user') : text('نقش جدید', 'New role')}</span>
             </button>
           )}
         />
         <AnimatedTabsEffect
-          ariaLabel="بخش مدیریت کاربران"
+          ariaLabel={text('بخش مدیریت کاربران', 'User management sections')}
           className="theme-aligned-tabs"
           activeId={activeSection}
           onChange={(value) => setActiveSection(value as typeof activeSection)}
           items={[
-            { id: 'users', label: 'کاربران', icon: <Users className="h-4 w-4" /> },
-            { id: 'roles', label: 'نقش‌ها و دسترسی‌ها', icon: <Shield className="h-4 w-4" /> },
+            { id: 'users', label: text('کاربران', 'Users'), icon: <Users className="h-4 w-4" /> },
+            { id: 'roles', label: text('نقش‌ها و دسترسی‌ها', 'Roles & permissions'), icon: <Shield className="h-4 w-4" /> },
           ]}
         />
       </div>
@@ -496,7 +503,7 @@ export const UsersRolesAdminPage: React.FC = () => {
           data={users}
           columns={userCols}
           rowKey={(user) => user.id}
-          tableLabel="فهرست کاربران"
+          tableLabel={text('فهرست کاربران', 'Users list')}
           pageSize={perPage}
           pageSizeOptions={USER_PAGE_SIZES}
           onPageSizeChange={(size) => {
@@ -512,8 +519,8 @@ export const UsersRolesAdminPage: React.FC = () => {
             setUserSearch(value);
             setPage(1);
           }}
-          searchPlaceholder="جست‌وجوی نام یا ایمیل..."
-          searchLabel="جست‌وجوی کاربران"
+          searchPlaceholder={text('جست‌وجوی نام یا ایمیل...', 'Search name or email...')}
+          searchLabel={text('جست‌وجوی کاربران', 'Search users')}
           sortBy={userSortBy}
           sortDirection={userSortOrder}
           onSortChange={(field, direction) => {
@@ -532,7 +539,7 @@ export const UsersRolesAdminPage: React.FC = () => {
                 image={user.avatar ? (
                   <img
                     src={mediaUrl(user.avatar)}
-                    alt={`تصویر ${user.name}`}
+                    alt={`${text('تصویر', 'Profile image')} ${user.name}`}
                     loading="lazy"
                     className="h-full w-full object-cover"
                   />
@@ -542,7 +549,7 @@ export const UsersRolesAdminPage: React.FC = () => {
                 fields={[
                   ...(visibleColumns.has('role') ? [{
                     key: 'role',
-                    label: 'تغییر نقش',
+                    label: text('تغییر نقش', 'Change role'),
                     value: renderUserRole(user),
                     valueClassName: 'mt-1 min-w-0',
                   }] : []),
@@ -557,20 +564,20 @@ export const UsersRolesAdminPage: React.FC = () => {
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <h2 className="flex items-center gap-2 text-base font-bold text-(--theme-text)">
             <Shield className="h-5 w-5 text-(--theme-primary-ink)" />
-            <span>ماتریس نقش‌ها و دسترسی‌ها (Permission Matrix)</span>
+            <span>{text('ماتریس نقش‌ها و دسترسی‌ها', 'Roles & permissions matrix')} (Permission Matrix)</span>
           </h2>
         </div>
         <DataTable
           data={permissionRows}
           columns={permissionColumns}
           searchKeys={permissionSearchKeys}
-          searchPlaceholder="جست‌وجوی عنوان یا شناسهٔ دسترسی..."
-          searchLabel="جست‌وجوی دسترسی‌ها"
+          searchPlaceholder={text('جست‌وجوی عنوان یا شناسهٔ دسترسی...', 'Search permission name or key...')}
+          searchLabel={text('جست‌وجوی دسترسی‌ها', 'Search permissions')}
           rowKey={(row) => row.permission}
-          tableLabel="ماتریس نقش‌ها و دسترسی‌ها"
+          tableLabel={text('ماتریس نقش‌ها و دسترسی‌ها', 'Roles & permissions matrix')}
           pageSize={10}
           pageSizeOptions={USER_PAGE_SIZES}
-          emptyText="دسترسی‌ای برای نمایش وجود ندارد."
+          emptyText={text('دسترسی‌ای برای نمایش وجود ندارد.', 'No permissions to display.')}
         />
       </div>
 
@@ -579,35 +586,35 @@ export const UsersRolesAdminPage: React.FC = () => {
         onClose={() => {
           if (!savingModal) setUserModalOpen(false);
         }}
-        title={editingUser ? 'ویرایش کاربر' : 'ایجاد کاربر جدید'}
+        title={editingUser ? text('ویرایش کاربر', 'Edit user') : text('ایجاد کاربر جدید', 'Create user')}
         tabs={[
-          { id: 'identity', label: 'اطلاعات کاربر', icon: <UserRound className="h-4 w-4" /> },
-          { id: 'access', label: 'دسترسی و رمز', icon: <KeyRound className="h-4 w-4" /> },
-          { id: 'profile', label: 'تصویر پروفایل', icon: <Users className="h-4 w-4" /> },
+          { id: 'identity', label: text('اطلاعات کاربر', 'User details'), icon: <UserRound className="h-4 w-4" /> },
+          { id: 'access', label: text('دسترسی و رمز', 'Access & password'), icon: <KeyRound className="h-4 w-4" /> },
+          { id: 'profile', label: text('تصویر پروفایل', 'Profile image'), icon: <Users className="h-4 w-4" /> },
         ]}
         onSubmit={saveUser}
-        submitLabel={editingUser ? 'ذخیره تغییرات' : 'ایجاد کاربر'}
+        submitLabel={editingUser ? text('ذخیره تغییرات', 'Save changes') : text('ایجاد کاربر', 'Create user')}
         saving={savingModal}
       >
         <TabbedFormPanel id="identity">
           <div className="space-y-3">
           <label className="block space-y-1 text-xs font-medium text-(--theme-text)">
-            <span className="block">نام و نام خانوادگی *</span>
-            <input required maxLength={120} placeholder="نام و نام خانوادگی" value={userForm.name} onChange={(event) => setUserForm({ ...userForm, name: event.target.value })} className="w-full rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none focus:border-(--theme-primary)" />
+            <span className="block">{text('نام و نام خانوادگی *', 'Full name *')}</span>
+            <input required maxLength={120} placeholder={text('نام و نام خانوادگی', 'Full name')} value={userForm.name} onChange={(event) => setUserForm({ ...userForm, name: event.target.value })} className="w-full rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none focus:border-(--theme-primary)" />
           </label>
           <label className="block space-y-1 text-xs font-medium text-(--theme-text)">
-            <span className="block">ایمیل *</span>
+            <span className="block">{text('ایمیل *', 'Email *')}</span>
             <input required type="email" dir="ltr" placeholder="email@company.ir" value={userForm.email} onChange={(event) => setUserForm({ ...userForm, email: event.target.value })} className="w-full rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none focus:border-(--theme-primary)" />
           </label>
           <label className="block space-y-1 text-xs font-medium text-(--theme-text)">
-            <span className="block">شماره تماس (اختیاری)</span>
-            <input dir="ltr" maxLength={30} placeholder="شماره تماس" value={userForm.phone} onChange={(event) => setUserForm({ ...userForm, phone: event.target.value })} className="w-full rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none focus:border-(--theme-primary)" />
+            <span className="block">{text('شماره تماس (اختیاری)', 'Phone (optional)')}</span>
+            <input dir="ltr" maxLength={30} placeholder={text('شماره تماس', 'Phone')} value={userForm.phone} onChange={(event) => setUserForm({ ...userForm, phone: event.target.value })} className="w-full rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none focus:border-(--theme-primary)" />
           </label>
           </div>
         </TabbedFormPanel>
         <TabbedFormPanel id="profile">
           <MediaUrlField
-            label="عکس پروفایل"
+            label={text('عکس پروفایل', 'Profile picture')}
             value={userForm.avatar}
             onChange={(avatar) => setUserForm({ ...userForm, avatar })}
             folder="profiles"
@@ -617,10 +624,10 @@ export const UsersRolesAdminPage: React.FC = () => {
         </TabbedFormPanel>
         <TabbedFormPanel id="access">
           <div className="space-y-3">
-          <SearchableSelect label="نقش" options={roles.map((role) => ({ value: role.name, label: role.label_fa }))} value={userForm.role} onChange={(role) => setUserForm({ ...userForm, role })} />
+          <SearchableSelect label={text('نقش', 'Role')} options={roles.map((role) => ({ value: role.name, label: roleLabel(role) }))} value={userForm.role} onChange={(role) => setUserForm({ ...userForm, role })} />
           <label className="block space-y-1 text-xs font-medium text-(--theme-text)">
-            <span className="block">{editingUser ? 'رمز عبور جدید (اختیاری)' : 'رمز عبور *'}</span>
-            <input required={!editingUser} minLength={8} type="password" dir="ltr" autoComplete="new-password" placeholder={editingUser ? 'حداقل ۸ کاراکتر' : 'حداقل ۸ کاراکتر'} value={userForm.password} onChange={(event) => setUserForm({ ...userForm, password: event.target.value })} className="w-full rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none focus:border-(--theme-primary)" />
+            <span className="block">{editingUser ? text('رمز عبور جدید (اختیاری)', 'New password (optional)') : text('رمز عبور *', 'Password *')}</span>
+            <input required={!editingUser} minLength={8} type="password" dir="ltr" autoComplete="new-password" placeholder={text('حداقل ۸ کاراکتر', 'At least 8 characters')} value={userForm.password} onChange={(event) => setUserForm({ ...userForm, password: event.target.value })} className="w-full rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none focus:border-(--theme-primary)" />
           </label>
           </div>
         </TabbedFormPanel>
@@ -635,36 +642,36 @@ export const UsersRolesAdminPage: React.FC = () => {
             setRoleForm(emptyRole);
           }
         }}
-        title={editingRole ? 'ویرایش نقش' : 'ایجاد نقش جدید'}
+        title={editingRole ? text('ویرایش نقش', 'Edit role') : text('ایجاد نقش جدید', 'Create role')}
         tabs={[
-          { id: 'details', label: 'اطلاعات نقش', icon: <Shield className="h-4 w-4" /> },
-          { id: 'permissions', label: 'دسترسی‌ها', icon: <KeyRound className="h-4 w-4" /> },
+          { id: 'details', label: text('اطلاعات نقش', 'Role details'), icon: <Shield className="h-4 w-4" /> },
+          { id: 'permissions', label: text('دسترسی‌ها', 'Permissions'), icon: <KeyRound className="h-4 w-4" /> },
         ]}
         onSubmit={saveRole}
-        submitLabel={editingRole ? 'ذخیره نقش' : 'ایجاد نقش'}
+        submitLabel={editingRole ? text('ذخیره نقش', 'Save role') : text('ایجاد نقش', 'Create role')}
         saving={savingModal}
       >
         <TabbedFormPanel id="details">
           <div className="space-y-3">
           {!editingRole && (
             <label className="block space-y-1 text-xs font-medium text-(--theme-text)">
-              <span className="block">شناسه نقش *</span>
+              <span className="block">{text('شناسه نقش *', 'Role key *')}</span>
               <input required pattern="[a-z][a-z0-9_-]*" maxLength={64} dir="ltr" placeholder="quality-reviewer" value={roleForm.name} onChange={(event) => setRoleForm({ ...roleForm, name: event.target.value })} className="w-full rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none focus:border-(--theme-primary)" />
             </label>
           )}
           <label className="block space-y-1 text-xs font-medium text-(--theme-text)">
-            <span className="block">نام فارسی نقش *</span>
-            <input required maxLength={120} placeholder="نام فارسی نقش" value={roleForm.label_fa} onChange={(event) => setRoleForm({ ...roleForm, label_fa: event.target.value })} className="w-full rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none focus:border-(--theme-primary)" />
+            <span className="block">{text('نام فارسی نقش *', 'Role name (Persian) *')}</span>
+            <input required maxLength={120} placeholder={text('نام فارسی نقش', 'Role name (Persian)')} value={roleForm.label_fa} onChange={(event) => setRoleForm({ ...roleForm, label_fa: event.target.value })} className="w-full rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none focus:border-(--theme-primary)" />
           </label>
           <label className="block space-y-1 text-xs font-medium text-(--theme-text)">
-            <span className="block">نام انگلیسی نقش *</span>
+            <span className="block">{text('نام انگلیسی نقش *', 'Role name (English) *')}</span>
             <input required maxLength={120} dir="ltr" placeholder="Role label" value={roleForm.label_en} onChange={(event) => setRoleForm({ ...roleForm, label_en: event.target.value })} className="w-full rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none focus:border-(--theme-primary)" />
           </label>
           </div>
         </TabbedFormPanel>
         <TabbedFormPanel id="permissions">
           <fieldset className="max-h-56 space-y-2 overflow-y-auto rounded-lg border border-(--theme-border) bg-(--theme-surface-muted) p-3">
-            <legend className="px-1 text-xs font-semibold text-(--theme-text)">دسترسی‌های نقش</legend>
+            <legend className="px-1 text-xs font-semibold text-(--theme-text)">{text('دسترسی‌های نقش', 'Role permissions')}</legend>
             {permissions.map((permission) => (
               <label key={permission} className="flex items-center gap-2 text-xs text-(--theme-text)">
                 <input

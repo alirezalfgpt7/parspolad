@@ -182,7 +182,37 @@ const normalizeSlideForEditor = (slide: Slide): Slide => {
 };
 
 export const SliderAdminPage: React.FC = () => {
-  const { fetchBootstrap, addToast } = useAppStore();
+  const { fetchBootstrap, addToast, language } = useAppStore();
+  const isEnglish = language === 'en';
+  const text = (persian: string, english: string) => isEnglish ? english : persian;
+  const destinationLabels: Record<string, string> = {
+    '/': 'Home', '/about': 'About', '/services': 'Services', '/products': 'Products',
+    '/projects': 'Projects', '/contracts': 'Contracts', '/licenses': 'Certificates',
+    '/org-chart': 'Organization chart', '/org-team': 'Management & team',
+    '/news': 'News & articles', '/contact': 'Contact', '/rfq': 'Request a quote',
+    '/faq': 'FAQs', '/legal': 'Legal', '/sitemap': 'Sitemap',
+    home: 'Home', about: 'About', machinery: 'Machinery', services: 'Services',
+    products: 'Products', projects: 'Projects', contracts: 'Contracts', licenses: 'Certificates',
+    'org-chart': 'Organization chart', 'org-team': 'Management & team', news: 'News & articles',
+    albums: 'Photo albums', contact: 'Contact', rfq: 'Request a quote', faq: 'FAQs',
+    legal: 'Legal', sitemap: 'Sitemap',
+  };
+  const localizedDestination = (value: string, label: string) => isEnglish
+    ? `${destinationLabels[value] || label} · ${value.startsWith('/') ? value : `/${value}`}`
+    : label;
+  const effectLabels: Record<SlideEffect, string> = {
+    'ken-burns': 'Ken Burns (cinematic zoom)',
+    fade: 'Fade',
+    slide: 'Horizontal slide',
+    'zoom-in': 'Zoom in',
+    parallax: 'Parallax',
+  };
+  const textAnimationLabels: Record<SlideTextAnimation, string> = {
+    'fade-up': 'Fade up',
+    'split-text': 'Split text',
+    typewriter: 'Typewriter',
+    'mask-reveal': 'Mask reveal',
+  };
   const [sliders, setSliders] = useState<Slider[]>([]);
   const [selectedSliderId, setSelectedSliderId] = useState<number | null>(null);
   const [creatingSlider, setCreatingSlider] = useState(false);
@@ -206,7 +236,7 @@ export const SliderAdminPage: React.FC = () => {
         setSliders(r.data);
         setSelectedSliderId((current) => current ?? r.data[0]?.id ?? null);
       })
-      .catch((error: unknown) => addToast('error', error instanceof Error ? error.message : 'دریافت اسلایدرها ناموفق بود.'));
+      .catch((error: unknown) => addToast('error', error instanceof Error ? error.message : text('دریافت اسلایدرها ناموفق بود.', 'Failed to load sliders.')));
   }, [addToast]);
 
   useEffect(() => {
@@ -216,7 +246,7 @@ export const SliderAdminPage: React.FC = () => {
   const createSlider = async (event: React.FormEvent) => {
     event.preventDefault();
     if (!newSlider.page_slug) {
-      addToast('error', 'صفحهٔ مقصد اسلایدر را انتخاب کنید.');
+      addToast('error', text('صفحهٔ مقصد اسلایدر را انتخاب کنید.', 'Select a destination page for the slider.'));
       return;
     }
     try {
@@ -229,9 +259,9 @@ export const SliderAdminPage: React.FC = () => {
       setCreatingSlider(false);
       setNewSlider({ key: '', title_fa: '', title_en: '', page_slug: '' });
       await fetchBootstrap();
-      addToast('success', 'اسلایدر صفحه جدید ایجاد شد.');
+      addToast('success', text('اسلایدر صفحه جدید ایجاد شد.', 'Page slider created.'));
     } catch (error) {
-      addToast('error', error instanceof Error ? error.message : 'ایجاد اسلایدر ناموفق بود.');
+      addToast('error', error instanceof Error ? error.message : text('ایجاد اسلایدر ناموفق بود.', 'Failed to create slider.'));
     }
   };
 
@@ -246,16 +276,16 @@ export const SliderAdminPage: React.FC = () => {
         setSelectedSliderId(remainingSliders[0]?.id ?? null);
       }
       setSliderDeleteTarget(null);
-      addToast('success', 'اسلایدر و اسلایدهای آن حذف شدند.');
+      addToast('success', text('اسلایدر و اسلایدهای آن حذف شدند.', 'Slider and its slides deleted.'));
       try {
         await fetchBootstrap();
       } catch (error) {
         addToast('error', error instanceof Error
-          ? `اسلایدر حذف شد، اما تازه‌سازی محتوای سایت ناموفق بود: ${error.message}`
-          : 'اسلایدر حذف شد، اما تازه‌سازی محتوای سایت ناموفق بود.');
+          ? (isEnglish ? `Slider deleted, but site content refresh failed: ${error.message}` : `اسلایدر حذف شد، اما تازه‌سازی محتوای سایت ناموفق بود: ${error.message}`)
+          : text('اسلایدر حذف شد، اما تازه‌سازی محتوای سایت ناموفق بود.', 'Slider deleted, but site content refresh failed.'));
       }
     } catch (error) {
-      addToast('error', error instanceof Error ? error.message : 'حذف اسلایدر ناموفق بود.');
+      addToast('error', error instanceof Error ? error.message : text('حذف اسلایدر ناموفق بود.', 'Failed to delete slider.'));
     } finally {
       setDeletingSlider(false);
     }
@@ -274,15 +304,15 @@ export const SliderAdminPage: React.FC = () => {
         ? { ...item, pause_on_hover: pauseOnHover }
         : item));
       await fetchBootstrap();
-      addToast('success', 'تنظیم توقف اسلایدر ذخیره شد.');
+      addToast('success', text('تنظیم توقف اسلایدر ذخیره شد.', 'Slider pause setting saved.'));
     } catch (error) {
-      addToast('error', error instanceof Error ? error.message : 'ذخیره تنظیم توقف اسلایدر ناموفق بود.');
+      addToast('error', error instanceof Error ? error.message : text('ذخیره تنظیم توقف اسلایدر ناموفق بود.', 'Failed to save slider pause setting.'));
     } finally {
       setSavingPauseOnHover(false);
     }
   };
 
-  const persistSlides = async (nextSlides: Slide[], successMessage = 'ترتیب و تنظیمات اسلایدر با موفقیت ذخیره شد.') => {
+  const persistSlides = async (nextSlides: Slide[], successMessage = text('ترتیب و تنظیمات اسلایدر با موفقیت ذخیره شد.', 'Slider order and settings saved.')) => {
     if (!slider) return;
     const slidesToSave = nextSlides.map(({ id, ...slide }) => ({
       ...slide,
@@ -309,7 +339,7 @@ export const SliderAdminPage: React.FC = () => {
     try {
       await persistSlides(reordered);
     } catch (error) {
-      addToast('error', error instanceof Error ? error.message : 'ذخیره ترتیب اسلایدها ناموفق بود.');
+      addToast('error', error instanceof Error ? error.message : text('ذخیره ترتیب اسلایدها ناموفق بود.', 'Failed to save slide order.'));
     }
   };
 
@@ -359,7 +389,7 @@ export const SliderAdminPage: React.FC = () => {
     if (!editing) return;
     const parsed = slideFormSchema.safeParse(editing);
     if (!parsed.success) {
-      addToast('error', parsed.error.issues[0]?.message ?? 'اطلاعات اسلاید معتبر نیست.');
+      addToast('error', parsed.error.issues[0]?.message ?? text('اطلاعات اسلاید معتبر نیست.', 'Slide information is invalid.'));
       return;
     }
     const validatedSlide = { ...editing, ...parsed.data };
@@ -372,7 +402,7 @@ export const SliderAdminPage: React.FC = () => {
       await persistSlides(next);
       setEditing(null);
     } catch (error) {
-      addToast('error', error instanceof Error ? error.message : 'ذخیره اسلاید ناموفق بود.');
+      addToast('error', error instanceof Error ? error.message : text('ذخیره اسلاید ناموفق بود.', 'Failed to save slide.'));
     } finally {
       setSavingSlide(false);
     }
@@ -384,10 +414,10 @@ export const SliderAdminPage: React.FC = () => {
     const next = slides.filter((s) => s.id !== deleteId).map((s, idx) => ({ ...s, sort_order: idx + 1 }));
     setDeleting(true);
     try {
-      await persistSlides(next, 'اسلاید حذف شد.');
+      await persistSlides(next, text('اسلاید حذف شد.', 'Slide deleted.'));
       setDeleteId(null);
     } catch (error) {
-      addToast('error', error instanceof Error ? error.message : 'حذف اسلاید ناموفق بود.');
+      addToast('error', error instanceof Error ? error.message : text('حذف اسلاید ناموفق بود.', 'Failed to delete slide.'));
     } finally {
       setDeleting(false);
     }
@@ -398,10 +428,10 @@ export const SliderAdminPage: React.FC = () => {
       <AdminPageHeader
         icon={PanelTop}
         eyebrow="Page sliders"
-        title={sliderSection === 'partners' ? 'لوگوهای اسلایدر صفحه اصلی' : 'مدیریت اسلایدر صفحات'}
+        title={sliderSection === 'partners' ? text('لوگوهای اسلایدر صفحه اصلی', 'Homepage partner logos') : text('مدیریت اسلایدر صفحات', 'Page sliders')}
         description={sliderSection === 'partners'
-          ? 'لوگوها و برندهای همکار را برای نوار لوگوهای صفحهٔ اصلی مدیریت کنید.'
-          : 'اسلایدر را بر اساس صفحه انتخاب کنید؛ ترتیب اسلایدها را با کشیدن کارت‌ها تغییر دهید.'}
+          ? text('لوگوها و برندهای همکار را برای نوار لوگوهای صفحهٔ اصلی مدیریت کنید.', 'Manage partner logos and brands shown in the homepage logo strip.')
+          : text('اسلایدر را بر اساس صفحه انتخاب کنید؛ ترتیب اسلایدها را با کشیدن کارت‌ها تغییر دهید.', 'Choose a page slider and reorder slides by dragging their cards.')}
         actions={(
           sliderSection === 'slides' ? (
             <div className="flex flex-wrap items-center gap-2">
@@ -410,7 +440,7 @@ export const SliderAdminPage: React.FC = () => {
                 onClick={() => setCreatingSlider((open) => !open)}
                 className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-(--theme-border) bg-(--theme-surface) px-4 py-2.5 text-sm font-semibold text-(--theme-text) transition hover:border-(--theme-primary)/40 hover:bg-(--theme-surface-muted)"
               >
-                اسلایدر صفحه جدید
+                {text('اسلایدر صفحه جدید', 'New page slider')}
               </button>
               <button
                 type="button"
@@ -419,7 +449,7 @@ export const SliderAdminPage: React.FC = () => {
                 className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-(--theme-btn-bg) px-4 py-2.5 text-sm font-semibold text-(--theme-btn-text) shadow-sm transition hover:bg-(--theme-btn-hover) disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <Plus className="h-4 w-4" />
-                <span>افزودن اسلاید</span>
+                <span>{text('افزودن اسلاید', 'Add slide')}</span>
               </button>
             </div>
           ) : null
@@ -427,32 +457,32 @@ export const SliderAdminPage: React.FC = () => {
       />
 
       <AnimatedTabsEffect
-        ariaLabel="بخش‌های مدیریت اسلایدر"
+        ariaLabel={text('بخش‌های مدیریت اسلایدر', 'Slider sections')}
         activeId={sliderSection}
         onChange={(next) => setSliderSection(next as 'slides' | 'partners')}
         items={[
-          { id: 'slides', label: 'اسلایدهای صفحات', icon: <PanelTop className="h-4 w-4" /> },
-          { id: 'partners', label: 'لوگوهای اسلایدر صفحه اصلی', icon: <GripVertical className="h-4 w-4" /> },
+          { id: 'slides', label: text('اسلایدهای صفحات', 'Page slides'), icon: <PanelTop className="h-4 w-4" /> },
+          { id: 'partners', label: text('لوگوهای اسلایدر صفحه اصلی', 'Homepage partner logos'), icon: <GripVertical className="h-4 w-4" /> },
         ]}
       />
 
       {sliderSection === 'slides' && slider && (
         <div className="flex flex-col gap-2 rounded-2xl border border-(--theme-card-border) bg-(--theme-card-surface) p-4 shadow-(--theme-card-shadow) sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <label htmlFor="active-slider" className="block text-sm font-bold text-(--theme-text)">اسلایدر صفحه</label>
+            <label htmlFor="active-slider" className="block text-sm font-bold text-(--theme-text)">{text('اسلایدر صفحه', 'Page slider')}</label>
             <p className="mt-1 text-xs text-(--theme-text-muted)">
-              {sliders.length > 1 ? 'صفحه‌ای را که می‌خواهید ویرایش کنید انتخاب کنید.' : `${slider.title_fa} · /${slider.page_slug}`}
+              {sliders.length > 1 ? text('صفحه‌ای را که می‌خواهید ویرایش کنید انتخاب کنید.', 'Select the page slider you want to edit.') : `${isEnglish ? slider.title_en || slider.title_fa : slider.title_fa} · /${slider.page_slug}`}
             </p>
           </div>
           <div className="flex w-full items-center gap-2 sm:w-auto">
             {sliders.length > 1 && (
               <SearchableSelect
-                ariaLabel="انتخاب اسلایدر"
+                ariaLabel={text('انتخاب اسلایدر', 'Select slider')}
                 value={String(selectedSliderId ?? '')}
                 onChange={(value) => setSelectedSliderId(Number(value) || null)}
                 options={sliders.map((item) => ({
                   value: String(item.id),
-                  label: `${item.title_fa} · /${item.page_slug}`,
+                  label: `${isEnglish ? item.title_en || item.title_fa : item.title_fa} · /${item.page_slug}`,
                 }))}
                 className="w-full sm:max-w-md"
               />
@@ -461,8 +491,8 @@ export const SliderAdminPage: React.FC = () => {
               type="button"
               onClick={() => setSliderDeleteTarget(slider)}
               className="inline-flex h-10.5 w-10.5 shrink-0 items-center justify-center rounded-xl border border-red-200 text-red-600 transition hover:bg-red-50 dark:border-red-900 dark:hover:bg-red-950/40"
-              aria-label="حذف اسلایدر انتخاب‌شده"
-              title="حذف اسلایدر انتخاب‌شده"
+              aria-label={text('حذف اسلایدر انتخاب‌شده', 'Delete selected slider')}
+              title={text('حذف اسلایدر انتخاب‌شده', 'Delete selected slider')}
             >
               <Trash2 className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -473,8 +503,8 @@ export const SliderAdminPage: React.FC = () => {
       {sliderSection === 'slides' && slider && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-(--theme-card-border) bg-(--theme-card-surface) p-4 shadow-(--theme-card-shadow)">
           <div>
-            <h2 className="text-sm font-bold text-(--theme-text)">رفتار پخش اسلایدر</h2>
-            <p className="mt-1 text-xs text-(--theme-text-muted)">این تنظیم برای تمام اسلایدهای همین صفحه اعمال می‌شود.</p>
+            <h2 className="text-sm font-bold text-(--theme-text)">{text('رفتار پخش اسلایدر', 'Slider playback')}</h2>
+            <p className="mt-1 text-xs text-(--theme-text-muted)">{text('این تنظیم برای تمام اسلایدهای همین صفحه اعمال می‌شود.', 'This setting applies to every slide on this page.')}</p>
           </div>
           <label className="flex items-center gap-2 text-sm font-medium text-(--theme-text)">
             <input
@@ -484,10 +514,10 @@ export const SliderAdminPage: React.FC = () => {
               onChange={(event) => void updatePauseOnHover(event.target.checked)}
               className="accent-(--theme-primary)"
             />
-            <span>ادامهٔ حرکت خودکار هنگام قرارگیری ماوس روی اسلایدر</span>
+            <span>{text('ادامهٔ حرکت خودکار هنگام قرارگیری ماوس روی اسلایدر', 'Continue autoplay while hovering over the slider')}</span>
           </label>
           {savingPauseOnHover && (
-            <span role="status" className="text-xs text-(--theme-text-muted)">در حال ذخیره...</span>
+            <span role="status" className="text-xs text-(--theme-text-muted)">{text('در حال ذخیره...', 'Saving...')}</span>
           )}
         </div>
       )}
@@ -499,27 +529,27 @@ export const SliderAdminPage: React.FC = () => {
 
       {creatingSlider && (
         <form onSubmit={createSlider} className="grid gap-3 rounded-2xl border border-(--theme-card-border) bg-(--theme-card-surface) p-4 shadow-(--theme-card-shadow) sm:grid-cols-2">
-          <input required value={newSlider.title_fa} onChange={(event) => setNewSlider({ ...newSlider, title_fa: event.target.value })} placeholder="عنوان فارسی" className="rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none focus:border-(--theme-primary)" />
-          <input required value={newSlider.title_en} onChange={(event) => setNewSlider({ ...newSlider, title_en: event.target.value })} placeholder="عنوان انگلیسی" className="rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none focus:border-(--theme-primary)" />
-          <input required pattern="[a-z0-9_-]+" value={newSlider.key} onChange={(event) => setNewSlider({ ...newSlider, key: event.target.value })} placeholder="کلید یکتا (مثلاً services)" dir="ltr" className="rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none focus:border-(--theme-primary)" />
+          <input required value={newSlider.title_fa} onChange={(event) => setNewSlider({ ...newSlider, title_fa: event.target.value })} placeholder={text('عنوان فارسی', 'Title (Persian)')} aria-label={text('عنوان فارسی', 'Title (Persian)')} className="rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none focus:border-(--theme-primary)" />
+          <input required value={newSlider.title_en} onChange={(event) => setNewSlider({ ...newSlider, title_en: event.target.value })} placeholder={text('عنوان انگلیسی', 'Title (English)')} aria-label={text('عنوان انگلیسی', 'Title (English)')} className="rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none focus:border-(--theme-primary)" />
+          <input required pattern="[a-z0-9_-]+" value={newSlider.key} onChange={(event) => setNewSlider({ ...newSlider, key: event.target.value })} placeholder={text('کلید یکتا (مثلاً services)', 'Unique key (e.g. services)')} aria-label={text('کلید یکتا', 'Unique key')} dir="ltr" className="rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none focus:border-(--theme-primary)" />
           <div>
             <SearchableSelect
-              label="صفحهٔ مقصد اسلایدر"
-              ariaLabel="صفحهٔ مقصد اسلایدر"
+              label={text('صفحهٔ مقصد اسلایدر', 'Slider destination page')}
+              ariaLabel={text('صفحهٔ مقصد اسلایدر', 'Slider destination page')}
               value={newSlider.page_slug}
               onChange={(page_slug) => setNewSlider({ ...newSlider, page_slug })}
               options={SLIDER_PAGE_DESTINATIONS.map((destination) => ({
                 value: destination.value,
-                label: destination.label,
+                label: localizedDestination(destination.value, destination.label),
               }))}
-              placeholder="صفحه را انتخاب کنید"
+              placeholder={text('صفحه را انتخاب کنید', 'Select a page')}
             />
           </div>
-          <button type="submit" className="rounded-lg bg-(--theme-btn-bg) px-4 py-2 text-xs font-semibold text-(--theme-btn-text) hover:bg-(--theme-btn-hover) sm:col-span-2">ایجاد اسلایدر</button>
+          <button type="submit" className="rounded-lg bg-(--theme-btn-bg) px-4 py-2 text-xs font-semibold text-(--theme-btn-text) hover:bg-(--theme-btn-hover) sm:col-span-2">{text('ایجاد اسلایدر', 'Create slider')}</button>
         </form>
       )}
 
-      {!slider && !creatingSlider && <p className="rounded-xl border border-dashed border-(--theme-border) p-6 text-center text-sm text-(--theme-text-muted)">برای این بخش هنوز اسلایدری ایجاد نشده است.</p>}
+      {!slider && !creatingSlider && <p className="rounded-xl border border-dashed border-(--theme-border) p-6 text-center text-sm text-(--theme-text-muted)">{text('برای این بخش هنوز اسلایدری ایجاد نشده است.', 'No slider has been created for this section yet.')}</p>}
 
       <div className="space-y-3">
         {slides.map((slide, idx) => (
@@ -547,7 +577,7 @@ export const SliderAdminPage: React.FC = () => {
                 ) : (
                   <ZeroBrokenImage
                     src={mediaUrl(slide.desktop_media)}
-                    alt={slide.title_fa}
+                    alt={isEnglish ? slide.title_en || slide.title_fa : slide.title_fa}
                     className="h-full w-full"
                     style={{
                       objectFit: slide.media_fit || 'cover',
@@ -557,9 +587,9 @@ export const SliderAdminPage: React.FC = () => {
                 )}
               </div>
               <div className="min-w-0">
-                <div className="truncate text-sm font-bold text-(--theme-text)">{slide.title_fa}</div>
+                <div className="truncate text-sm font-bold text-(--theme-text)">{isEnglish ? slide.title_en || slide.title_fa : slide.title_fa}</div>
                 <div className="mt-1 text-xs text-(--theme-text-muted) tabular-nums">
-                  افکت: {slide.effect} · ورود متن: {slide.text_animation} · ترنزیشن: {slide.transition_duration_ms / 1000}ثانیه · مدت نمایش: {slide.duration_ms / 1000}ثانیه · {slide.is_active ? 'فعال' : 'غیرفعال'}
+                  {text('افکت:', 'Effect:')} {isEnglish ? effectLabels[slide.effect] : EFFECTS.find((item) => item.value === slide.effect)?.label} · {text('ورود متن:', 'Text animation:')} {isEnglish ? textAnimationLabels[slide.text_animation] : TEXT_ANIMS.find((item) => item.value === slide.text_animation)?.label} · {text('ترنزیشن:', 'Transition:')} {slide.transition_duration_ms / 1000} {text('ثانیه', 'sec')} · {text('مدت نمایش:', 'Duration:')} {slide.duration_ms / 1000} {text('ثانیه', 'sec')} · {slide.is_active ? text('فعال', 'Active') : text('غیرفعال', 'Inactive')}
                 </div>
               </div>
             </div>
@@ -572,8 +602,8 @@ export const SliderAdminPage: React.FC = () => {
                   setEditing(normalizeSlideForEditor(slide));
                 }}
                 className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-(--theme-border) bg-(--theme-surface) text-(--theme-text) transition hover:bg-(--theme-surface-muted)"
-                aria-label="ویرایش افکت و محتوا"
-                title="ویرایش افکت و محتوا"
+                aria-label={text('ویرایش افکت و محتوا', 'Edit content and effects')}
+                title={text('ویرایش افکت و محتوا', 'Edit content and effects')}
               >
                 <Pencil className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -581,7 +611,7 @@ export const SliderAdminPage: React.FC = () => {
                 type="button"
                 onClick={() => setDeleteId(slide.id)}
                 className="rounded-lg border border-red-200 p-1.5 text-red-600 hover:bg-red-50 dark:border-red-900 dark:hover:bg-red-950/40"
-                aria-label="حذف"
+                aria-label={text('حذف', 'Delete')}
               >
                 <Trash2 className="h-4 w-4" />
               </button>
@@ -595,7 +625,7 @@ export const SliderAdminPage: React.FC = () => {
         onClose={() => {
           if (!savingSlide) setEditing(null);
         }}
-        title={editing && editing.id < 0 ? 'افزودن اسلاید' : 'ویرایش اسلاید'}
+        title={editing && editing.id < 0 ? text('افزودن اسلاید', 'Add slide') : text('ویرایش اسلاید', 'Edit slide')}
         size="xl"
         fixedHeight
       >
@@ -603,108 +633,112 @@ export const SliderAdminPage: React.FC = () => {
           <form onSubmit={saveSlideEdit} className="flex h-full min-h-0 flex-col gap-3">
             <AnimatedTabsEffect
               items={[
-                { id: 'content', label: 'متن و دکمه', icon: <Type className="h-4 w-4" /> },
-                { id: 'media', label: 'رسانه', icon: <Image className="h-4 w-4" /> },
-                { id: 'appearance', label: 'ظاهر و افکت', icon: <SlidersHorizontal className="h-4 w-4" /> },
-                { id: 'timing', label: 'زمان‌بندی', icon: <Clock3 className="h-4 w-4" /> },
+                { id: 'content', label: text('متن و دکمه', 'Text & button'), icon: <Type className="h-4 w-4" /> },
+                { id: 'media', label: text('رسانه', 'Media'), icon: <Image className="h-4 w-4" /> },
+                { id: 'appearance', label: text('ظاهر و افکت', 'Appearance & effects'), icon: <SlidersHorizontal className="h-4 w-4" /> },
+                { id: 'timing', label: text('زمان‌بندی', 'Timing'), icon: <Clock3 className="h-4 w-4" /> },
               ]}
               activeId={slideFormTab}
               onChange={setSlideFormTab}
-              ariaLabel="بخش‌های فرم اسلاید"
+              ariaLabel={text('بخش‌های فرم اسلاید', 'Slide form sections')}
               className="shrink-0"
             />
-            <div role="tabpanel" aria-label="اطلاعات اسلاید" className="min-h-0 flex-1 space-y-4 overflow-y-auto pe-1">
+            <div role="tabpanel" aria-label={text('اطلاعات اسلاید', 'Slide details')} className="min-h-0 flex-1 space-y-4 overflow-y-auto pe-1">
             <div style={{ display: slideFormTab === 'content' ? 'grid' : 'none' }} className={slideFormGroupClass}>
               <div>
-                <label className={slideFormLabelClass}>عنوان فارسی</label>
+                <label className={slideFormLabelClass}>{text('عنوان فارسی', 'Title (Persian)')}</label>
                 <input value={editing.title_fa} onChange={(e) => setEditing({ ...editing, title_fa: e.target.value })} className={slideFormControlClass} />
               </div>
               <div>
-                <label className={slideFormLabelClass}>عنوان انگلیسی</label>
+                <label className={slideFormLabelClass}>{text('عنوان انگلیسی', 'Title (English)')}</label>
                 <input value={editing.title_en} onChange={(e) => setEditing({ ...editing, title_en: e.target.value })} dir="ltr" className={slideFormControlClass} />
               </div>
             </div>
 
             <div style={{ display: slideFormTab === 'content' ? 'grid' : 'none' }} className={slideFormGroupClass}>
               <div>
-                <label className={slideFormLabelClass}>زیرعنوان فارسی</label>
+                <label className={slideFormLabelClass}>{text('زیرعنوان فارسی', 'Subtitle (Persian)')}</label>
                 <textarea rows={2} value={editing.subtitle_fa || ''} onChange={(e) => setEditing({ ...editing, subtitle_fa: e.target.value })} className={`${slideFormControlClass} resize-y`} />
               </div>
               <div>
-                <label className={slideFormLabelClass}>زیرعنوان انگلیسی</label>
+                <label className={slideFormLabelClass}>{text('زیرعنوان انگلیسی', 'Subtitle (English)')}</label>
                 <textarea rows={2} value={editing.subtitle_en || ''} onChange={(e) => setEditing({ ...editing, subtitle_en: e.target.value })} dir="ltr" className={`${slideFormControlClass} resize-y`} />
               </div>
             </div>
 
             <div style={{ display: slideFormTab === 'content' ? 'grid' : 'none' }} className={slideFormGroupClass}>
               <div>
-                <label className={slideFormLabelClass}>متن دکمه فارسی</label>
+                <label className={slideFormLabelClass}>{text('متن دکمه فارسی', 'Button text (Persian)')}</label>
                 <input value={editing.cta_text_fa || ''} onChange={(e) => setEditing({ ...editing, cta_text_fa: e.target.value })} className={slideFormControlClass} />
               </div>
               <div>
-                <label className={slideFormLabelClass}>متن دکمه انگلیسی</label>
+                <label className={slideFormLabelClass}>{text('متن دکمه انگلیسی', 'Button text (English)')}</label>
                 <input dir="ltr" value={editing.cta_text_en || ''} onChange={(e) => setEditing({ ...editing, cta_text_en: e.target.value })} className={slideFormControlClass} />
               </div>
             </div>
 
             <div style={{ display: slideFormTab === 'content' ? 'grid' : 'none' }} className={slideFormGroupClass}>
               <div>
-                <label className={slideFormLabelClass}>مقصد پیشنهادی دکمه</label>
+                <label className={slideFormLabelClass}>{text('مقصد پیشنهادی دکمه', 'Suggested button destination')}</label>
                 <SearchableSelect
-                  ariaLabel="مقصد پیشنهادی دکمه"
+                  ariaLabel={text('مقصد پیشنهادی دکمه', 'Suggested button destination')}
                   value={CTA_DESTINATIONS.some((route) => route.value === editing.cta_link) ? editing.cta_link || '' : ''}
                   onChange={(value) => setEditing({ ...editing, cta_link: value })}
                   options={[
-                    { value: '', label: 'انتخاب از مسیرهای آماده' },
+                    { value: '', label: text('انتخاب از مسیرهای آماده', 'Choose a predefined route') },
                     ...CTA_DESTINATIONS.map((route) => ({
                       value: route.value,
-                      label: `${route.label} — ${route.value}`,
+                      label: `${isEnglish ? destinationLabels[route.value] || route.label : route.label} — ${route.value}`,
                     })),
                   ]}
                   compact
                 />
-                <p className="mt-1 text-[11px] text-(--theme-text-muted)">برای مثال، «پروژه‌ها» مسیر /projects را تنظیم می‌کند.</p>
+                <p className="mt-1 text-[11px] text-(--theme-text-muted)">{text('برای مثال، «پروژه‌ها» مسیر /projects را تنظیم می‌کند.', 'For example, “Projects” sets the route to /projects.')}</p>
               </div>
               <div>
-                <label className={slideFormLabelClass}>مسیر داخلی سفارشی</label>
+                <label className={slideFormLabelClass}>{text('مسیر داخلی سفارشی', 'Custom internal route')}</label>
                 <input dir="ltr" value={editing.cta_link || ''} onChange={(e) => setEditing({ ...editing, cta_link: e.target.value })} placeholder="/projects/example" className={slideFormControlClass} />
-                <p className="mt-1 text-[11px] text-(--theme-text-muted)">مسیر باید با / شروع شود. اگر متن دکمه خالی باشد، دکمه نمایش داده نمی‌شود.</p>
+                <p className="mt-1 text-[11px] text-(--theme-text-muted)">{text('مسیر باید با / شروع شود. اگر متن دکمه خالی باشد، دکمه نمایش داده نمی‌شود.', 'The route must start with /. The button is hidden when its text is empty.')}</p>
               </div>
             </div>
 
             <div style={{ display: slideFormTab === 'timing' ? 'grid' : 'none' }} className={slideFormGroupClass}>
               <div>
-                <label className={slideFormLabelClass}>مدت نمایش (میلی‌ثانیه)</label>
+                <label className={slideFormLabelClass}>{text('مدت نمایش (میلی‌ثانیه)', 'Slide duration (ms)')}</label>
                 <input type="number" min={3000} max={30000} step={500} value={editing.duration_ms} onChange={(e) => setEditing({ ...editing, duration_ms: Number(e.target.value) })} className={slideFormControlClass} />
                 <p className="mt-1 text-[11px] text-(--theme-text-muted)">
-                  معادل {(editing.duration_ms / 1000).toLocaleString('fa-IR', { maximumFractionDigits: 2 })} ثانیه؛ حد مجاز ۳ تا ۳۰ ثانیه است.
+                  {text('معادل', 'Equivalent to')} {(editing.duration_ms / 1000).toLocaleString(isEnglish ? 'en-US' : 'fa-IR', { maximumFractionDigits: 2 })} {text('ثانیه؛ حد مجاز ۳ تا ۳۰ ثانیه است.', 'seconds; allowed range is 3–30 seconds.')}
                 </p>
               </div>
               <div>
-                <label className={slideFormLabelClass}>مدت ترنزیشن (میلی‌ثانیه)</label>
+                <label className={slideFormLabelClass}>{text('مدت ترنزیشن (میلی‌ثانیه)', 'Transition duration (ms)')}</label>
                 <input type="number" min={500} max={5000} step={100} value={editing.transition_duration_ms} onChange={(e) => setEditing({ ...editing, transition_duration_ms: Number(e.target.value) })} className={slideFormControlClass} />
                 <p className="mt-1 text-[11px] text-(--theme-text-muted)">
-                  پیش‌فرض {(DEFAULT_SLIDE_TRANSITION_DURATION_MS / 1000).toLocaleString('fa-IR')} ثانیه؛ بازهٔ مجاز ۰٫۵ تا ۵ ثانیه است.
+                  {text('پیش‌فرض', 'Default')} {(DEFAULT_SLIDE_TRANSITION_DURATION_MS / 1000).toLocaleString(isEnglish ? 'en-US' : 'fa-IR')} {text('ثانیه؛ بازهٔ مجاز ۰٫۵ تا ۵ ثانیه است.', 'seconds; allowed range is 0.5–5 seconds.')}
                 </p>
               </div>
             </div>
 
             <div style={{ display: slideFormTab === 'appearance' ? 'grid' : 'none' }} className="grid gap-4 sm:grid-cols-3">
               <SearchableSelect
-                label="افکت ترنزیشن"
-                options={EFFECTS}
+                label={text('افکت ترنزیشن', 'Transition effect')}
+                options={EFFECTS.map((effect) => ({ ...effect, label: isEnglish ? effectLabels[effect.value] : effect.label }))}
                 value={editing.effect}
                 onChange={(v) => setEditing({ ...editing, effect: v as SlideEffect })}
               />
               <SearchableSelect
-                label="انیمیشن ورود متن"
-                options={TEXT_ANIMS}
+                label={text('انیمیشن ورود متن', 'Text entrance animation')}
+                options={TEXT_ANIMS.map((animation) => ({ ...animation, label: isEnglish ? textAnimationLabels[animation.value] : animation.label }))}
                 value={editing.text_animation}
                 onChange={(v) => setEditing({ ...editing, text_animation: v as SlideTextAnimation })}
               />
               <SearchableSelect
-                label="موقعیت متن"
-                options={[{ value: 'right', label: 'راست' }, { value: 'center', label: 'وسط' }, { value: 'left', label: 'چپ' }]}
+                label={text('موقعیت متن', 'Text position')}
+                options={[
+                  { value: 'right', label: text('راست', 'Right') },
+                  { value: 'center', label: text('وسط', 'Center') },
+                  { value: 'left', label: text('چپ', 'Left') },
+                ]}
                 value={editing.text_position}
                 onChange={(v) => setEditing({ ...editing, text_position: v as 'right' | 'center' | 'left' })}
               />
@@ -714,44 +748,44 @@ export const SliderAdminPage: React.FC = () => {
               <details className="group overflow-hidden rounded-2xl border border-sky-200 bg-(--theme-card-surface) dark:border-sky-900">
                 <summary className="flex cursor-pointer list-none items-center justify-between gap-3 bg-sky-50/80 px-4 py-3 text-sky-950 dark:bg-sky-950/30 dark:text-sky-100">
                   <span>
-                    <span className="block text-sm font-bold">رسانه دسکتاپ</span>
-                    <span className="mt-0.5 block text-xs text-sky-800/75 dark:text-sky-200/75">نمایش در عرض ۷۶۸ پیکسل و بیشتر</span>
+                    <span className="block text-sm font-bold">{text('رسانه دسکتاپ', 'Desktop media')}</span>
+                    <span className="mt-0.5 block text-xs text-sky-800/75 dark:text-sky-200/75">{text('نمایش در عرض ۷۶۸ پیکسل و بیشتر', 'Shown at widths of 768px and above')}</span>
                   </span>
                   <ChevronDown className="h-4 w-4 shrink-0 transition-transform group-open:rotate-180" />
                 </summary>
                 <div className="space-y-4 border-t border-sky-100 p-4 dark:border-sky-900">
                 <div className="grid gap-4 sm:grid-cols-3">
                   <SearchableSelect
-                    label="نوع رسانه دسکتاپ"
-                    options={[{ value: 'image', label: 'تصویر' }, { value: 'video', label: 'ویدیو MP4/WebM' }]}
+                    label={text('نوع رسانه دسکتاپ', 'Desktop media type')}
+                    options={[{ value: 'image', label: text('تصویر', 'Image') }, { value: 'video', label: 'Video (MP4/WebM)' }]}
                     value={editing.media_type}
                     onChange={(v) => setEditing({ ...editing, media_type: v as 'image' | 'video' })}
                   />
                   <SearchableSelect
-                    label="نحوه نمایش دسکتاپ"
+                    label={text('نحوه نمایش دسکتاپ', 'Desktop fit')}
                     options={[
-                      { value: 'cover', label: 'پوشش کامل (Cover)' },
-                      { value: 'contain', label: 'نمایش کامل (Fit)' },
-                      { value: 'fill', label: 'پر کردن قاب (Fill)' },
+                      { value: 'cover', label: text('پوشش کامل (Cover)', 'Cover') },
+                      { value: 'contain', label: text('نمایش کامل (Fit)', 'Contain') },
+                      { value: 'fill', label: text('پر کردن قاب (Fill)', 'Fill') },
                     ]}
                     value={editing.media_fit}
                     onChange={(v) => setEditing({ ...editing, media_fit: v as Slide['media_fit'] })}
                   />
                   <SearchableSelect
-                    label="کانون نمایش دسکتاپ"
+                    label={text('کانون نمایش دسکتاپ', 'Desktop focal position')}
                     options={[
-                      { value: 'center', label: 'مرکز' },
-                      { value: 'top', label: 'بالا' },
-                      { value: 'bottom', label: 'پایین' },
-                      { value: 'right', label: 'راست' },
-                      { value: 'left', label: 'چپ' },
+                      { value: 'center', label: text('مرکز', 'Center') },
+                      { value: 'top', label: text('بالا', 'Top') },
+                      { value: 'bottom', label: text('پایین', 'Bottom') },
+                      { value: 'right', label: text('راست', 'Right') },
+                      { value: 'left', label: text('چپ', 'Left') },
                     ]}
                     value={editing.media_position}
                     onChange={(v) => setEditing({ ...editing, media_position: v as Slide['media_position'] })}
                   />
                 </div>
                 <MediaUrlField
-                  label="مسیر رسانه دسکتاپ (اصلی و الزامی)"
+                  label={text('مسیر رسانه دسکتاپ (اصلی و الزامی)', 'Desktop media path (required)')}
                   value={editing.desktop_media}
                   onChange={(url) => setEditing({
                     ...editing,
@@ -762,7 +796,7 @@ export const SliderAdminPage: React.FC = () => {
                   publicOnly
                   accept=".jpg,.jpeg,.png,.webp,.gif,.mp4,.webm"
                   placeholder="/storage/hero/hero-banner.jpg"
-                  hint="در نمایشگرهای ۷۶۸ پیکسل و بزرگ‌تر استفاده می‌شود. نوع فایل هنگام آپلود یا انتخاب از کتابخانه به‌طور خودکار تشخیص داده می‌شود."
+                  hint={text('در نمایشگرهای ۷۶۸ پیکسل و بزرگ‌تر استفاده می‌شود. نوع فایل هنگام آپلود یا انتخاب از کتابخانه به‌طور خودکار تشخیص داده می‌شود.', 'Used at widths of 768px and above. File type is detected automatically when uploaded or selected from the library.')}
                 />
                 </div>
               </details>
@@ -770,44 +804,44 @@ export const SliderAdminPage: React.FC = () => {
               <details className="group overflow-hidden rounded-2xl border border-violet-200 bg-(--theme-card-surface) dark:border-violet-900">
                 <summary className="flex cursor-pointer list-none items-center justify-between gap-3 bg-violet-50/80 px-4 py-3 text-violet-950 dark:bg-violet-950/30 dark:text-violet-100">
                   <span>
-                    <span className="block text-sm font-bold">رسانه موبایل</span>
-                    <span className="mt-0.5 block text-xs text-violet-800/75 dark:text-violet-200/75">نمایش در عرض کمتر از ۷۶۸ پیکسل</span>
+                    <span className="block text-sm font-bold">{text('رسانه موبایل', 'Mobile media')}</span>
+                    <span className="mt-0.5 block text-xs text-violet-800/75 dark:text-violet-200/75">{text('نمایش در عرض کمتر از ۷۶۸ پیکسل', 'Shown at widths below 768px')}</span>
                   </span>
                   <ChevronDown className="h-4 w-4 shrink-0 transition-transform group-open:rotate-180" />
                 </summary>
                 <div className="space-y-4 border-t border-violet-100 p-4 dark:border-violet-900">
                 <div className="grid gap-4 sm:grid-cols-3">
                   <SearchableSelect
-                    label="نوع رسانه موبایل"
-                    options={[{ value: 'image', label: 'تصویر' }, { value: 'video', label: 'ویدیو MP4/WebM' }]}
+                    label={text('نوع رسانه موبایل', 'Mobile media type')}
+                    options={[{ value: 'image', label: text('تصویر', 'Image') }, { value: 'video', label: 'Video (MP4/WebM)' }]}
                     value={editing.mobile_media_type}
                     onChange={(v) => setEditing({ ...editing, mobile_media_type: v as Slide['mobile_media_type'] })}
                   />
                   <SearchableSelect
-                    label="نحوه نمایش موبایل"
+                    label={text('نحوه نمایش موبایل', 'Mobile fit')}
                     options={[
-                      { value: 'cover', label: 'پوشش کامل (Cover)' },
-                      { value: 'contain', label: 'نمایش کامل (Fit)' },
-                      { value: 'fill', label: 'پر کردن قاب (Fill)' },
+                      { value: 'cover', label: text('پوشش کامل (Cover)', 'Cover') },
+                      { value: 'contain', label: text('نمایش کامل (Fit)', 'Contain') },
+                      { value: 'fill', label: text('پر کردن قاب (Fill)', 'Fill') },
                     ]}
                     value={editing.mobile_media_fit}
                     onChange={(v) => setEditing({ ...editing, mobile_media_fit: v as Slide['mobile_media_fit'] })}
                   />
                   <SearchableSelect
-                    label="کانون نمایش موبایل"
+                    label={text('کانون نمایش موبایل', 'Mobile focal position')}
                     options={[
-                      { value: 'center', label: 'مرکز' },
-                      { value: 'top', label: 'بالا' },
-                      { value: 'bottom', label: 'پایین' },
-                      { value: 'right', label: 'راست' },
-                      { value: 'left', label: 'چپ' },
+                      { value: 'center', label: text('مرکز', 'Center') },
+                      { value: 'top', label: text('بالا', 'Top') },
+                      { value: 'bottom', label: text('پایین', 'Bottom') },
+                      { value: 'right', label: text('راست', 'Right') },
+                      { value: 'left', label: text('چپ', 'Left') },
                     ]}
                     value={editing.mobile_media_position}
                     onChange={(v) => setEditing({ ...editing, mobile_media_position: v as Slide['mobile_media_position'] })}
                   />
                 </div>
                 <MediaUrlField
-                  label="مسیر رسانه موبایل (اختیاری)"
+                  label={text('مسیر رسانه موبایل (اختیاری)', 'Mobile media path (optional)')}
                   value={editing.mobile_media || ''}
                   onChange={(url) => setEditing({
                     ...editing,
@@ -818,7 +852,7 @@ export const SliderAdminPage: React.FC = () => {
                   publicOnly
                   accept=".jpg,.jpeg,.png,.webp,.gif,.mp4,.webm"
                   placeholder="/storage/hero/hero-mobile.jpg"
-                  hint="در نمایشگرهای کوچک‌تر از ۷۶۸ پیکسل استفاده می‌شود. اگر خالی باشد، رسانه و تنظیمات دسکتاپ به‌کار می‌رود."
+                  hint={text('در نمایشگرهای کوچک‌تر از ۷۶۸ پیکسل استفاده می‌شود. اگر خالی باشد، رسانه و تنظیمات دسکتاپ به‌کار می‌رود.', 'Used below 768px. If empty, desktop media and settings are used.')}
                 />
                 </div>
               </details>
@@ -826,34 +860,39 @@ export const SliderAdminPage: React.FC = () => {
 
             <div style={{ display: slideFormTab === 'appearance' ? 'grid' : 'none' }} className="grid gap-4">
               <div>
-                <label className={slideFormLabelClass}>پوشش رنگی روی تصویر (Overlay)</label>
+                <label className={slideFormLabelClass}>{text('پوشش رنگی روی تصویر (Overlay)', 'Image overlay')}</label>
                 <SearchableSelect
-                  ariaLabel="پوشش رنگی روی تصویر"
+                  ariaLabel={text('پوشش رنگی روی تصویر', 'Image overlay')}
                   value={OVERLAY_PRESETS.some((preset) => preset.value === editing.overlay_gradient) ? editing.overlay_gradient || '' : ''}
                   onChange={(value) => {
                     if (value) setEditing({ ...editing, overlay_gradient: value });
                   }}
                   options={[
-                    { value: '', label: 'گرادیان سفارشی' },
-                    ...OVERLAY_PRESETS.map((preset) => ({ value: preset.value, label: preset.label })),
+                    { value: '', label: text('گرادیان سفارشی', 'Custom gradient') },
+                    ...OVERLAY_PRESETS.map((preset, index) => ({
+                      value: preset.value,
+                      label: isEnglish
+                        ? ['Dark left overlay', 'Dark bottom overlay', 'Soft dark overlay'][index]
+                        : preset.label,
+                    })),
                   ]}
                   compact
                   className="mb-2"
                 />
-                <textarea rows={2} value={editing.overlay_gradient || ''} onChange={(event) => setEditing({ ...editing, overlay_gradient: event.target.value })} dir="ltr" aria-label="CSS گرادیان پوشش اسلاید" className="w-full rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-xs text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none focus:border-(--theme-primary)" />
+                <textarea rows={2} value={editing.overlay_gradient || ''} onChange={(event) => setEditing({ ...editing, overlay_gradient: event.target.value })} dir="ltr" aria-label={text('CSS گرادیان پوشش اسلاید', 'Slide overlay CSS gradient')} className="w-full rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-xs text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none focus:border-(--theme-primary)" />
               </div>
             </div>
 
             <div style={{ display: slideFormTab === 'appearance' ? 'grid' : 'none' }} className="grid gap-4 sm:grid-cols-2">
-              <ColorPicker label="رنگ عنوان اصلی اسلاید" value={editing.text_color} onChange={(v) => setEditing({ ...editing, text_color: v })} />
+              <ColorPicker label={text('رنگ عنوان اصلی اسلاید', 'Slide headline color')} value={editing.text_color} onChange={(v) => setEditing({ ...editing, text_color: v })} />
               <ColorPicker
-                label="رنگ متن زیرعنوان"
+                label={text('رنگ متن زیرعنوان', 'Subtitle color')}
                 value={editing.subtitle_color || editing.text_color}
                 onChange={(v) => setEditing({ ...editing, subtitle_color: v })}
               />
-              <ColorPicker label="رنگ پس‌زمینه دکمه CTA" value={editing.button_color} onChange={(v) => setEditing({ ...editing, button_color: v })} />
+              <ColorPicker label={text('رنگ پس‌زمینه دکمه CTA', 'CTA button background')} value={editing.button_color} onChange={(v) => setEditing({ ...editing, button_color: v })} />
               <ColorPicker
-                label="رنگ نوشته دکمه CTA"
+                label={text('رنگ نوشته دکمه CTA', 'CTA button text')}
                 value={editing.button_text_color || '#FFFFFF'}
                 onChange={(v) => setEditing({ ...editing, button_text_color: v })}
               />
@@ -865,17 +904,17 @@ export const SliderAdminPage: React.FC = () => {
                     onChange={(event) => setEditing({ ...editing, text_border_enabled: event.target.checked })}
                     className="accent-(--theme-primary)"
                   />
-                  استروک دور حروف عنوان اصلی
+                  {text('استروک دور حروف عنوان اصلی', 'Headline text outline')}
                 </label>
                 {editing.text_border_enabled && (
                   <div className="grid gap-4 sm:grid-cols-2">
                     <ColorPicker
-                      label="رنگ استروک عنوان"
+                      label={text('رنگ استروک عنوان', 'Headline outline color')}
                       value={editing.text_border_color || '#FFFFFF'}
                       onChange={(v) => setEditing({ ...editing, text_border_color: v })}
                     />
                     <label className="block text-xs font-semibold text-(--theme-text-muted)">
-                      ضخامت استروک (پیکسل)
+                      {text('ضخامت استروک (پیکسل)', 'Outline width (px)')}
                       <input
                         type="number"
                         min={1}
@@ -893,13 +932,13 @@ export const SliderAdminPage: React.FC = () => {
             <div style={{ display: slideFormTab === 'appearance' ? 'flex' : 'none' }} className="flex flex-wrap gap-6">
               <label className="flex items-center gap-2 text-xs font-medium text-(--theme-text)">
                 <input type="checkbox" checked={editing.particles_enabled} onChange={(e) => setEditing({ ...editing, particles_enabled: e.target.checked })} className="accent-(--theme-primary)" />
-                <span>افکت ستاره‌ای روی اسلاید</span>
+                <span>{text('افکت ستاره‌ای روی اسلاید', 'Particle effect on slide')}</span>
               </label>
               <SearchableSelect
-                label="جایگاه افکت ستاره‌ای"
+                label={text('جایگاه افکت ستاره‌ای', 'Particle effect position')}
                 options={[
-                  { value: 'over', label: 'روی تصویر' },
-                  { value: 'under', label: 'زیر تصویر' },
+                  { value: 'over', label: text('روی تصویر', 'Above image') },
+                  { value: 'under', label: text('زیر تصویر', 'Behind image') },
                 ]}
                 value={editing.particles_position || 'over'}
                 onChange={(value) => setEditing({
@@ -911,16 +950,16 @@ export const SliderAdminPage: React.FC = () => {
             <div style={{ display: slideFormTab === 'timing' ? 'flex' : 'none' }} className="flex flex-wrap gap-6">
               <label className="flex items-center gap-2 text-xs font-medium text-(--theme-text)">
                 <input type="checkbox" checked={editing.is_active} onChange={(e) => setEditing({ ...editing, is_active: e.target.checked })} className="accent-(--theme-primary)" />
-                <span>اسلاید فعال باشد</span>
+                <span>{text('اسلاید فعال باشد', 'Slide is active')}</span>
               </label>
             </div>
             </div>
 
             <div className="flex shrink-0 justify-end gap-2 border-t border-(--theme-border) pt-3">
-              <button type="button" onClick={() => setEditing(null)} disabled={savingSlide} className="rounded-lg border border-(--theme-border) bg-(--theme-surface) px-4 py-2 text-xs font-semibold text-(--theme-text) hover:bg-(--theme-surface-muted) disabled:opacity-50">انصراف</button>
+              <button type="button" onClick={() => setEditing(null)} disabled={savingSlide} className="rounded-lg border border-(--theme-border) bg-(--theme-surface) px-4 py-2 text-xs font-semibold text-(--theme-text) hover:bg-(--theme-surface-muted) disabled:opacity-50">{text('انصراف', 'Cancel')}</button>
               <button type="submit" disabled={savingSlide} className="inline-flex items-center gap-1.5 rounded-lg bg-(--theme-btn-bg) px-5 py-2 text-xs font-semibold text-(--theme-btn-text) hover:bg-(--theme-btn-hover) disabled:opacity-50">
                 <Save className="h-4 w-4" />
-                <span>{savingSlide ? 'در حال ذخیره...' : 'ذخیره اسلاید'}</span>
+                <span>{savingSlide ? text('در حال ذخیره...', 'Saving...') : text('ذخیره اسلاید', 'Save slide')}</span>
               </button>
             </div>
           </form>
@@ -933,7 +972,7 @@ export const SliderAdminPage: React.FC = () => {
         open={deleteId !== null}
         onClose={() => setDeleteId(null)}
         onConfirm={confirmDeleteSlide}
-        message="حذف این اسلاید از صفحه اول را تأیید می‌کنید؟"
+        message={text('حذف این اسلاید از صفحه اول را تأیید می‌کنید؟', 'Are you sure you want to delete this slide?')}
         loading={deleting}
       />
       <ConfirmDialog
@@ -942,9 +981,11 @@ export const SliderAdminPage: React.FC = () => {
           if (!deletingSlider) setSliderDeleteTarget(null);
         }}
         onConfirm={confirmDeleteSlider}
-        title="حذف اسلایدر صفحه"
-        message={`حذف اسلایدر «${sliderDeleteTarget?.title_fa ?? ''}» و تمام اسلایدهای آن را تأیید می‌کنید؟`}
-        confirmLabel="بله، اسلایدر حذف شود"
+        title={text('حذف اسلایدر صفحه', 'Delete page slider')}
+        message={isEnglish
+          ? `Delete slider “${sliderDeleteTarget?.title_en || sliderDeleteTarget?.title_fa || ''}” and all its slides?`
+          : `حذف اسلایدر «${sliderDeleteTarget?.title_fa ?? ''}» و تمام اسلایدهای آن را تأیید می‌کنید؟`}
+        confirmLabel={text('بله، اسلایدر حذف شود', 'Yes, delete slider')}
         loading={deletingSlider}
       />
     </div>

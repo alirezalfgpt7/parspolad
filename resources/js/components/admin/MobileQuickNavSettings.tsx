@@ -39,17 +39,20 @@ const addMenuLinks = (
   items: MenuItem[],
   menuTitle: string,
   optionsByHref: Map<string, SelectOption>,
+  isEnglish: boolean,
 ): void => {
   for (const item of items) {
     if (isInternalHref(item.url) && !optionsByHref.has(item.url)) {
       optionsByHref.set(item.url, {
         value: item.url,
-        label: item.title_fa.trim() || item.title_en.trim() || item.url,
+        label: isEnglish
+          ? item.title_en.trim() || item.title_fa.trim() || item.url
+          : item.title_fa.trim() || item.title_en.trim() || item.url,
         sublabel: `${menuTitle} · ${item.url}`,
       });
     }
 
-    if (item.children?.length) addMenuLinks(item.children, menuTitle, optionsByHref);
+    if (item.children?.length) addMenuLinks(item.children, menuTitle, optionsByHref, isEnglish);
   }
 };
 
@@ -59,7 +62,9 @@ interface MobileQuickNavSettingsProps {
 }
 
 export const MobileQuickNavSettings: React.FC<MobileQuickNavSettingsProps> = ({ menus, initialItems }) => {
-  const { addToast, fetchBootstrap } = useAppStore();
+  const { addToast, fetchBootstrap, language } = useAppStore();
+  const isEnglish = language === 'en';
+  const text = (persian: string, english: string) => isEnglish ? english : persian;
   const [items, setItems] = useState<MobileQuickNavItem[]>(() => (
     initialItems?.length
       ? [...initialItems].sort((a, b) => a.sort_order - b.sort_order)
@@ -102,7 +107,7 @@ export const MobileQuickNavSettings: React.FC<MobileQuickNavSettingsProps> = ({ 
       })
       .catch((error: unknown) => {
         if (!active) return;
-        const message = error instanceof Error ? error.message : 'دریافت منوی فوری ناموفق بود.';
+        const message = error instanceof Error ? error.message : text('دریافت منوی فوری ناموفق بود.', 'Failed to load quick navigation.');
         setLoadError(message);
         addToast('error', message);
       })
@@ -119,10 +124,13 @@ export const MobileQuickNavSettings: React.FC<MobileQuickNavSettingsProps> = ({ 
   const linkOptions = useMemo(() => {
     const optionsByHref = new Map<string, SelectOption>();
     for (const menu of menus) {
-      addMenuLinks(menu.items, menu.title_fa || menu.key, optionsByHref);
+      const menuTitle = isEnglish
+        ? menu.key === 'header' ? 'Header menu' : 'Footer menu'
+        : menu.title_fa || menu.key;
+      addMenuLinks(menu.items, menuTitle, optionsByHref, isEnglish);
     }
     return [...optionsByHref.values()];
-  }, [menus]);
+  }, [isEnglish, menus]);
 
   const activeCount = items.filter((item) => item.is_active).length;
   const hasOverflowItems = activeCount > 5;
@@ -187,9 +195,9 @@ export const MobileQuickNavSettings: React.FC<MobileQuickNavSettingsProps> = ({ 
       setItems(response.data);
       initialLoadComplete.current = true;
       await fetchBootstrap();
-      addToast('success', 'تنظیمات منوی فوری موبایل ذخیره شد.');
+      addToast('success', text('تنظیمات منوی فوری موبایل ذخیره شد.', 'Mobile quick navigation settings saved.'));
     } catch (error) {
-      addToast('error', error instanceof Error ? error.message : 'ذخیره منوی فوری ناموفق بود.');
+      addToast('error', error instanceof Error ? error.message : text('ذخیره منوی فوری ناموفق بود.', 'Failed to save quick navigation.'));
     } finally {
       setSaving(false);
     }
@@ -216,7 +224,7 @@ export const MobileQuickNavSettings: React.FC<MobileQuickNavSettingsProps> = ({ 
   if (loading) {
     return (
       <div className="rounded-2xl border border-(--theme-card-border) bg-(--theme-card-surface) p-6 text-center text-sm text-(--theme-text-muted)">
-        در حال دریافت تنظیمات منوی فوری...
+        {text('در حال دریافت تنظیمات منوی فوری...', 'Loading quick navigation settings...')}
       </div>
     );
   }
@@ -225,13 +233,13 @@ export const MobileQuickNavSettings: React.FC<MobileQuickNavSettingsProps> = ({ 
     return (
       <div role="alert" className="rounded-2xl border border-red-300 bg-red-50/70 p-5 text-sm text-red-800 dark:border-red-900 dark:bg-red-950/30 dark:text-red-200">
         <p>{loadError}</p>
-        <p className="mt-2 text-xs">تنظیمات بارگذاری نشد؛ برای جلوگیری از بازنویسی ناخواسته، ویرایش ذخیره‌شده غیرفعال است.</p>
+        <p className="mt-2 text-xs">{text('تنظیمات بارگذاری نشد؛ برای جلوگیری از بازنویسی ناخواسته، ویرایش ذخیره‌شده غیرفعال است.', 'Settings could not be loaded. Editing is disabled to prevent overwriting saved configuration.')}</p>
         <button
           type="button"
           onClick={() => setLoadAttempt((attempt) => attempt + 1)}
           className="mt-3 rounded-lg border border-current px-3 py-1.5 text-xs font-semibold transition hover:bg-white/40"
         >
-          تلاش دوباره
+          {text('تلاش دوباره', 'Try again')}
         </button>
       </div>
     );
@@ -245,9 +253,9 @@ export const MobileQuickNavSettings: React.FC<MobileQuickNavSettingsProps> = ({ 
             <Smartphone className="h-5 w-5" aria-hidden="true" />
           </span>
           <div>
-            <h2 className="text-sm font-bold text-(--theme-text)">منوی فوری موبایل</h2>
+            <h2 className="text-sm font-bold text-(--theme-text)">{text('منوی فوری موبایل', 'Mobile quick navigation')}</h2>
             <p className="mt-1 text-xs leading-5 text-(--theme-text-muted)">
-              چهار آیتم نخست در نوار اصلی می‌مانند؛ آیتم‌های بعدی در «بیشتر» نمایش داده می‌شوند.
+              {text('چهار آیتم نخست در نوار اصلی می‌مانند؛ آیتم‌های بعدی در «بیشتر» نمایش داده می‌شوند.', 'The first four items stay in the main bar; remaining items appear under “More.”')}
             </p>
           </div>
         </div>
@@ -258,27 +266,29 @@ export const MobileQuickNavSettings: React.FC<MobileQuickNavSettingsProps> = ({ 
           className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60"
         >
           <Save className="h-4 w-4" aria-hidden="true" />
-          {saving ? 'در حال ذخیره...' : 'ذخیره منوی فوری'}
+          {saving ? text('در حال ذخیره...', 'Saving...') : text('ذخیره منوی فوری', 'Save quick navigation')}
         </button>
       </div>
 
       <div className="grid gap-3 sm:grid-cols-3">
         <div className="rounded-xl border border-(--theme-border) bg-(--theme-surface-muted) p-3">
-          <p className="text-[11px] font-medium text-(--theme-text-muted)">آیتم‌های فعال</p>
-          <p className="mt-1 text-lg font-bold text-(--theme-text)">{activeCount} <span className="text-xs font-medium">از {items.length}</span></p>
+          <p className="text-[11px] font-medium text-(--theme-text-muted)">{text('آیتم‌های فعال', 'Active items')}</p>
+          <p className="mt-1 text-lg font-bold text-(--theme-text)">{activeCount.toLocaleString(isEnglish ? 'en-US' : 'fa-IR')} <span className="text-xs font-medium">{text('از', 'of')} {items.length.toLocaleString(isEnglish ? 'en-US' : 'fa-IR')}</span></p>
         </div>
         <div className="rounded-xl border border-sky-200 bg-sky-50/70 p-3 dark:border-sky-900 dark:bg-sky-950/20">
-          <p className="text-[11px] font-medium text-sky-700 dark:text-sky-300">نوار اصلی</p>
-          <p className="mt-1 text-sm font-bold text-sky-900 dark:text-sky-100">{hasOverflowItems ? 'چهار آیتم نخست' : 'همهٔ آیتم‌های فعال'}</p>
+          <p className="text-[11px] font-medium text-sky-700 dark:text-sky-300">{text('نوار اصلی', 'Main bar')}</p>
+          <p className="mt-1 text-sm font-bold text-sky-900 dark:text-sky-100">{hasOverflowItems ? text('چهار آیتم نخست', 'First four items') : text('همهٔ آیتم‌های فعال', 'All active items')}</p>
         </div>
         <div className="rounded-xl border border-violet-200 bg-violet-50/70 p-3 dark:border-violet-900 dark:bg-violet-950/20">
-          <p className="text-[11px] font-medium text-violet-700 dark:text-violet-300">منوی بیشتر</p>
-          <p className="mt-1 text-sm font-bold text-violet-900 dark:text-violet-100">{hasOverflowItems ? `${activeCount - 4} آیتم` : 'با افزودن بیش از ۵ آیتم فعال می‌شود'}</p>
+          <p className="text-[11px] font-medium text-violet-700 dark:text-violet-300">{text('منوی بیشتر', 'More menu')}</p>
+          <p className="mt-1 text-sm font-bold text-violet-900 dark:text-violet-100">{hasOverflowItems
+            ? `${(activeCount - 4).toLocaleString(isEnglish ? 'en-US' : 'fa-IR')} ${text('آیتم', 'items')}`
+            : text('با افزودن بیش از ۵ آیتم فعال می‌شود', 'Shown when more than 5 items are active')}</p>
         </div>
       </div>
 
       <p className="rounded-xl border border-(--theme-border) bg-(--theme-surface-muted) px-3 py-2 text-xs leading-6 text-(--theme-text-muted)">
-        انتخاب آیکن و لینک از فهرست منوهای سایت انجام می‌شود. نام فارسی و انگلیسی اختیاری است؛ اگر نام خالی بماند، در سایت فقط آیکن نمایش داده می‌شود.
+        {text('انتخاب آیکن و لینک از فهرست منوهای سایت انجام می‌شود. نام فارسی و انگلیسی اختیاری است؛ اگر نام خالی بماند، در سایت فقط آیکن نمایش داده می‌شود.', 'Choose icons and links from the site menus. Persian and English labels are optional; if both are empty, only the icon appears on the site.')}
       </p>
 
       <div className="space-y-3">
@@ -289,12 +299,14 @@ export const MobileQuickNavSettings: React.FC<MobileQuickNavSettingsProps> = ({ 
             ? items.slice(0, index + 1).filter((entry) => entry.is_active).length - 1
             : -1;
           const isMoreItem = hasOverflowItems && activePosition >= 4;
-          const itemLabel = item.label_fa?.trim() || item.label_en?.trim() || `آیتم ${index + 1}`;
+          const itemLabel = isEnglish
+            ? item.label_en?.trim() || item.label_fa?.trim() || `Item ${index + 1}`
+            : item.label_fa?.trim() || item.label_en?.trim() || `آیتم ${index + 1}`;
           const itemLinkOptions = linkOptions.some((option) => option.value === item.href)
             ? linkOptions
             : [...linkOptions, {
               value: item.href,
-              label: 'لینک ذخیره‌شده',
+              label: text('لینک ذخیره‌شده', 'Saved link'),
               sublabel: item.href,
             }];
 
@@ -312,7 +324,7 @@ export const MobileQuickNavSettings: React.FC<MobileQuickNavSettingsProps> = ({ 
               <div className={`flex flex-wrap items-center border-b ${accent.header}`}>
                 <button
                   type="button"
-                  aria-label={`${isCollapsed ? 'بازکردن' : 'بستن'} ${itemLabel}`}
+                  aria-label={`${isCollapsed ? text('بازکردن', 'Expand') : text('بستن', 'Collapse')} ${itemLabel}`}
                   aria-expanded={!isCollapsed}
                   onClick={() => toggleItemCollapsed(item.id)}
                   className="flex min-w-0 flex-1 items-center gap-3 px-3 py-3 text-start sm:px-5"
@@ -332,7 +344,9 @@ export const MobileQuickNavSettings: React.FC<MobileQuickNavSettingsProps> = ({ 
                         ? 'bg-violet-100 text-violet-700 dark:bg-violet-950/50 dark:text-violet-300'
                         : 'bg-sky-100 text-sky-700 dark:bg-sky-950/50 dark:text-sky-300'
                   }`}>
-                    {!item.is_active ? 'غیرفعال' : isMoreItem ? 'داخل «بیشتر»' : 'نوار اصلی'}
+                    {!item.is_active
+                      ? text('غیرفعال', 'Inactive')
+                      : isMoreItem ? text('داخل «بیشتر»', 'In “More”') : text('نوار اصلی', 'Main bar')}
                   </span>
                   <ChevronDown className={`h-4 w-4 shrink-0 text-(--theme-text-muted) transition-transform duration-200 ${isCollapsed ? '-rotate-90' : ''}`} />
                 </button>
@@ -344,16 +358,16 @@ export const MobileQuickNavSettings: React.FC<MobileQuickNavSettingsProps> = ({ 
                       disabled={item.is_active && activeCount <= 1}
                       onChange={(event) => updateItem(index, { is_active: event.target.checked })}
                       className="h-4 w-4 accent-(--theme-primary)"
-                      aria-label={`فعال بودن ${itemLabel}`}
+                      aria-label={`${text('فعال بودن', 'Active')}: ${itemLabel}`}
                     />
-                    فعال
+                      {text('فعال', 'Active')}
                   </label>
                   <button
                     type="button"
                     disabled={index === 0}
                     onClick={() => moveItem(index, -1)}
                     className="rounded-lg p-1.5 text-(--theme-text-muted) transition hover:bg-(--theme-surface-muted) disabled:opacity-30 sm:p-2"
-                    aria-label={`بالا بردن ${itemLabel}`}
+                    aria-label={`${text('بالا بردن', 'Move up')} ${itemLabel}`}
                   >
                     <ChevronUp className="h-4 w-4" />
                   </button>
@@ -362,15 +376,15 @@ export const MobileQuickNavSettings: React.FC<MobileQuickNavSettingsProps> = ({ 
                     disabled={index === items.length - 1}
                     onClick={() => moveItem(index, 1)}
                     className="rounded-lg p-1.5 text-(--theme-text-muted) transition hover:bg-(--theme-surface-muted) disabled:opacity-30 sm:p-2"
-                    aria-label={`پایین آوردن ${itemLabel}`}
+                    aria-label={`${text('پایین آوردن', 'Move down')} ${itemLabel}`}
                   >
                     <ChevronDown className="h-4 w-4" />
                   </button>
                   <button
                     type="button"
                     draggable
-                    aria-label={`جابجایی ${itemLabel}`}
-                    title="برای تغییر ترتیب بکشید"
+                    aria-label={`${text('جابجایی', 'Reorder')} ${itemLabel}`}
+                    title={text('برای تغییر ترتیب بکشید', 'Drag to reorder')}
                     onDragStart={(event) => {
                       event.dataTransfer.effectAllowed = 'move';
                       event.dataTransfer.setData('text/plain', item.id);
@@ -386,7 +400,7 @@ export const MobileQuickNavSettings: React.FC<MobileQuickNavSettingsProps> = ({ 
                     disabled={items.length <= 1 || (item.is_active && activeCount <= 1)}
                     onClick={() => setDeleteTarget(item.id)}
                     className="rounded-lg p-1.5 text-red-600 transition hover:bg-red-50 disabled:opacity-30 dark:text-red-400 dark:hover:bg-red-950/30 sm:p-2"
-                    aria-label={`حذف ${itemLabel}`}
+                    aria-label={`${text('حذف', 'Delete')} ${itemLabel}`}
                   >
                     <Trash2 className="h-4 w-4" />
                   </button>
@@ -395,11 +409,11 @@ export const MobileQuickNavSettings: React.FC<MobileQuickNavSettingsProps> = ({ 
 
               <div hidden={isCollapsed} className={isCollapsed ? 'hidden' : 'grid gap-3 bg-(--theme-surface-muted)/50 p-3 sm:grid-cols-2 sm:p-5'}>
                 <label className="space-y-1 text-xs font-medium text-(--theme-text)">
-                  <span className="block">نام فارسی <span className="font-normal text-(--theme-text-muted)">اختیاری</span></span>
+                  <span className="block">{text('نام فارسی', 'Persian label')} <span className="font-normal text-(--theme-text-muted)">{text('اختیاری', 'optional')}</span></span>
                   <input
                     value={item.label_fa ?? ''}
                     onChange={(event) => updateItem(index, { label_fa: event.target.value })}
-                    placeholder="برای نمایش آیکن تنها، خالی بگذارید"
+                    placeholder={text('برای نمایش آیکن تنها، خالی بگذارید', 'Leave empty to show only the icon')}
                     maxLength={60}
                     className="w-full rounded-xl border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder)"
                   />
@@ -416,13 +430,13 @@ export const MobileQuickNavSettings: React.FC<MobileQuickNavSettingsProps> = ({ 
                   />
                 </label>
                 <div className="space-y-1 text-xs font-medium text-(--theme-text)">
-                  <span className="block">آیکن</span>
+                  <span className="block">{text('آیکن', 'Icon')}</span>
                   <SearchableSelect
-                    ariaLabel={`آیکن ${itemLabel}`}
+                    ariaLabel={`${text('آیکن', 'Icon')} ${itemLabel}`}
                     value={item.icon}
                     onChange={(icon) => updateItem(index, { icon })}
                     options={[
-                      ...(!LUCIDE_ICON_REGISTRY[item.icon] ? [{ value: item.icon, label: `آیکن فعلی (${item.icon})` }] : []),
+                      ...(!LUCIDE_ICON_REGISTRY[item.icon] ? [{ value: item.icon, label: `${text('آیکن فعلی', 'Current icon')} (${item.icon})` }] : []),
                       ...Object.entries(LUCIDE_ICON_REGISTRY).map(([name, entry]) => ({
                         value: name,
                         label: entry.label,
@@ -434,13 +448,13 @@ export const MobileQuickNavSettings: React.FC<MobileQuickNavSettingsProps> = ({ 
                   />
                 </div>
                 <div className="space-y-1 text-xs font-medium text-(--theme-text)">
-                  <span className="block">لینک منو</span>
+                  <span className="block">{text('لینک منو', 'Menu link')}</span>
                   <SearchableSelect
-                    ariaLabel={`لینک ${itemLabel}`}
+                    ariaLabel={`${text('لینک', 'Link')} ${itemLabel}`}
                     value={item.href}
                     onChange={(href) => updateItem(index, { href })}
                     options={itemLinkOptions}
-                    placeholder="یک صفحه از منو انتخاب کنید"
+                    placeholder={text('یک صفحه از منو انتخاب کنید', 'Select a page from the menu')}
                     compact
                     portal
                     startAdornment={<Compass className="h-4 w-4 text-(--theme-text-muted)" aria-hidden="true" />}
@@ -456,11 +470,11 @@ export const MobileQuickNavSettings: React.FC<MobileQuickNavSettingsProps> = ({ 
         open={deleteTarget !== null}
         onClose={() => setDeleteTarget(null)}
         onConfirm={confirmDelete}
-        message="این آیتم از منوی فوری موبایل حذف می‌شود. ادامه می‌دهید؟"
+        message={text('این آیتم از منوی فوری موبایل حذف می‌شود. ادامه می‌دهید؟', 'This item will be removed from mobile quick navigation. Continue?')}
       />
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-xs text-(--theme-text-muted)">حداکثر ۱۲ آیتم قابل تعریف است؛ دست‌کم یک آیتم باید فعال بماند.</p>
+        <p className="text-xs text-(--theme-text-muted)">{text('حداکثر ۱۲ آیتم قابل تعریف است؛ دست‌کم یک آیتم باید فعال بماند.', 'You can define up to 12 items; at least one item must remain active.')}</p>
         <button
           type="button"
           disabled={items.length >= 12}
@@ -468,7 +482,7 @@ export const MobileQuickNavSettings: React.FC<MobileQuickNavSettingsProps> = ({ 
           className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-(--theme-border) bg-(--theme-surface) px-4 py-2 text-xs font-semibold text-(--theme-primary-ink) transition hover:bg-(--theme-surface-muted) disabled:cursor-not-allowed disabled:opacity-50"
         >
           <Plus className="h-4 w-4" aria-hidden="true" />
-          افزودن آیتم
+          {text('افزودن آیتم', 'Add item')}
         </button>
       </div>
     </section>
