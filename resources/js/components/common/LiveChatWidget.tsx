@@ -1,8 +1,9 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { ChevronDown, CircleHelp, Headset, MessageCircle, Send, X } from 'lucide-react';
+import { ChevronDown, ChevronUp, CircleHelp, Headset, LoaderCircle, MessageCircle, Send, X } from 'lucide-react';
 import { ApiError, apiRequest } from '../../services/api.ts';
 import { useAppStore } from '../../store/useAppStore.ts';
 import { acquireBodyScrollLock } from '../../utils/bodyScrollLock.ts';
+import { mergeLiveChatMessages, type LiveChatMessagePageMeta } from '../../utils/liveChatMessages.ts';
 import './LiveChatWidget.css';
 
 interface LiveChatMessage {
@@ -30,6 +31,7 @@ interface VisitorHistory {
   data: {
     conversation: LiveChatConversation;
     messages: LiveChatMessage[];
+    messages_meta?: LiveChatMessagePageMeta;
   };
 }
 
@@ -89,6 +91,8 @@ export const LiveChatWidget: React.FC = () => {
   const [scrollbarWidth, setScrollbarWidth] = useState(0);
   const [session, setSession] = useState<VisitorSession | null>(readSavedSession);
   const [messages, setMessages] = useState<LiveChatMessage[]>([]);
+  const [messagesMeta, setMessagesMeta] = useState<LiveChatMessagePageMeta | null>(null);
+  const [loadingOlder, setLoadingOlder] = useState(false);
   const [customerName, setCustomerName] = useState('');
   const [customerEmail, setCustomerEmail] = useState('');
   const [customerPhone, setCustomerPhone] = useState('');
@@ -100,7 +104,10 @@ export const LiveChatWidget: React.FC = () => {
   const [loadingFaqs, setLoadingFaqs] = useState(false);
   const [faqLoadError, setFaqLoadError] = useState('');
   const [faqsLoaded, setFaqsLoaded] = useState(false);
+  const messagesContainerRef = useRef<HTMLDivElement>(null);
   const endRef = useRef<HTMLDivElement>(null);
+  const scrollAdjustmentRef = useRef<{ scrollHeight: number; scrollTop: number } | null>(null);
+  const hasLoadedOlderRef = useRef(false);
   const isPersian = language === 'fa';
 
   useLayoutEffect(() => {
@@ -153,7 +160,10 @@ export const LiveChatWidget: React.FC = () => {
           },
         );
         if (active) {
-          setMessages(response.data.messages);
+          setMessages((current) => mergeLiveChatMessages(current, response.data.messages));
+          if (!hasLoadedOlderRef.current) {
+            setMessagesMeta(response.data.messages_meta ?? null);
+          }
           setSession((current) => current
             ? { ...current, conversation: response.data.conversation }
             : current);
@@ -165,6 +175,8 @@ export const LiveChatWidget: React.FC = () => {
           localStorage.removeItem(SESSION_KEY);
           setSession(null);
           setMessages([]);
+          setMessagesMeta(null);
+          hasLoadedOlderRef.current = false;
           setError(isPersian ? 'گفتگوی قبلی در دسترس نیست؛ گفتگوی جدیدی آغاز کنید.' : 'The previous chat is unavailable. Start a new conversation.');
         } else {
           setError(cause instanceof Error ? cause.message : 'دریافت پیام‌ها ناموفق بود.');
@@ -182,7 +194,18 @@ export const LiveChatWidget: React.FC = () => {
     };
   }, [open, session?.conversation.id, session?.token, isPersian]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
+    if (!open) {
+      scrollAdjustmentRef.current = null;
+      return;
+    }
+    const container = messagesContainerRef.current;
+    const scrollAdjustment = scrollAdjustmentRef.current;
+    if (container && scrollAdjustment) {
+      container.scrollTop = scrollAdjustment.scrollTop + container.scrollHeight - scrollAdjustment.scrollHeight;
+      scrollAdjustmentRef.current = null;
+      return;
+    }
     endRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'end' });
   }, [messages.length, open]);
 
@@ -213,6 +236,8 @@ export const LiveChatWidget: React.FC = () => {
       };
       setSession(nextSession);
       setMessages(response.data.messages);
+      setMessagesMeta(response.data.messages_meta ?? null);
+      hasLoadedOlderRef.current = false;
       try {
         localStorage.setItem(SESSION_KEY, JSON.stringify(nextSession));
       } catch (cause) {
@@ -232,11 +257,57 @@ export const LiveChatWidget: React.FC = () => {
     localStorage.removeItem(SESSION_KEY);
     setSession(null);
     setMessages([]);
+    setMessagesMeta(null);
+    hasLoadedOlderRef.current = false;
+    scrollAdjustmentRef.current = null;
     setDraft('');
     setCustomerName('');
     setCustomerEmail('');
     setCustomerPhone('');
     setError('');
+  };
+
+  const loadOlderMessages = async () => {
+    if (
+      !session
+      || !messagesMeta?.has_more
+      || !messagesMeta.before_id
+      || !messagesMeta.before_created_at
+      || loadingOlder
+    ) return;
+    setLoadingOlder(true);
+    setError('');
+    try {
+      const params = new URLSearchParams({
+        before_created_at: messagesMeta.before_created_at,
+        before_id: String(messagesMeta.before_id),
+      });
+      const response = await apiRequest<VisitorHistory>(
+        `/live-chat/conversations/${session.conversation.id}/messages?${params.toString()}`,
+        {
+          cache: 'no-store',
+          headers: { 'X-Chat-Token': session.token },
+        },
+      );
+      const container = messagesContainerRef.current;
+      if (container) {
+        scrollAdjustmentRef.current = {
+          scrollHeight: container.scrollHeight,
+          scrollTop: container.scrollTop,
+        };
+      }
+      hasLoadedOlderRef.current = true;
+      setMessages((current) => mergeLiveChatMessages(current, response.data.messages));
+      setMessagesMeta(response.data.messages_meta ?? {
+        has_more: false,
+        before_id: null,
+        before_created_at: null,
+      });
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : isPersian ? 'دریافت پیام‌های قبلی ناموفق بود.' : 'Failed to load earlier messages.');
+    } finally {
+      setLoadingOlder(false);
+    }
   };
 
   const sendMessage = async (event: React.FormEvent) => {
@@ -258,7 +329,10 @@ export const LiveChatWidget: React.FC = () => {
           headers: { 'X-Chat-Token': session.token },
         },
       );
-      setMessages(response.data.messages);
+      setMessages((current) => mergeLiveChatMessages(current, response.data.messages));
+      if (!hasLoadedOlderRef.current) {
+        setMessagesMeta(response.data.messages_meta ?? null);
+      }
       setSession((current) => current
         ? { ...current, conversation: response.data.conversation }
         : current);
@@ -414,7 +488,20 @@ export const LiveChatWidget: React.FC = () => {
             </form>
           ) : (
             <>
-              <div className="live-chat-scrollbar-hidden min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain bg-(--theme-surface-muted) p-4">
+              <div ref={messagesContainerRef} className="live-chat-scrollbar-hidden min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain bg-(--theme-surface-muted) p-4">
+                {messagesMeta?.has_more && (
+                  <button
+                    type="button"
+                    onClick={() => void loadOlderMessages()}
+                    disabled={loadingOlder}
+                    className="mx-auto flex items-center gap-1 rounded-full border border-(--theme-border) bg-(--theme-surface) px-3 py-1.5 text-xs font-semibold text-(--theme-text-muted) transition hover:text-(--theme-text) disabled:opacity-60"
+                  >
+                    {loadingOlder ? <LoaderCircle className="h-3.5 w-3.5 animate-spin" /> : <ChevronUp className="h-3.5 w-3.5" />}
+                    {loadingOlder
+                      ? (isPersian ? 'در حال بارگذاری...' : 'Loading...')
+                      : (isPersian ? 'پیام‌های قبلی' : 'Earlier messages')}
+                  </button>
+                )}
                 {messages.map((message) => {
                   const isCustomer = message.sender_type === 'customer';
                   const isSystem = message.sender_type === 'system';

@@ -27,6 +27,7 @@ class BootstrapService
     {
         ThemePreset::ensureBuiltInPresets();
         $themeSettings = ThemeSetting::query()->first();
+        $clientProfile = $request->query('profile') === 'client';
 
         return [
             'theme_presets' => ThemePreset::query()->orderBy('id')->get(),
@@ -35,9 +36,9 @@ class BootstrapService
                 : null,
             'sliders' => Slider::query()->with(['slides' => fn ($q) => $q->where('is_active', true)])->where('is_active', true)->get(),
             'menus' => Menu::query()->with('items')->get(),
-            'kpis' => Kpi::query()->orderBy('sort_order')->get(),
+            'kpis' => $clientProfile ? [] : Kpi::query()->orderBy('sort_order')->get(),
             'project_categories' => ProjectCategory::query()->orderBy('id')->get(),
-            'contracts' => Contract::query()->orderByDesc('start_year')->get()
+            'contracts' => $clientProfile ? [] : Contract::query()->orderByDesc('start_year')->get()
                 ->map(fn (Contract $contract): array => [
                     ...$contract->toArray(),
                     'document_url' => app(PrivateDownloadUrl::class)->resolve(
@@ -46,7 +47,7 @@ class BootstrapService
                         $request,
                     ),
                 ]),
-            'licenses' => License::query()->orderBy('id')->get()
+            'licenses' => $clientProfile ? [] : License::query()->orderBy('id')->get()
                 ->map(fn (License $license): array => [
                     ...$license->toArray(),
                     'document_url' => app(PrivateDownloadUrl::class)->resolve(
@@ -56,10 +57,10 @@ class BootstrapService
                     ),
                 ]),
             'services' => Service::query()->orderBy('sort_order')->get(),
-            'products' => Product::query()->orderBy('id')->get(),
-            'departments' => Department::query()->orderBy('sort_order')->orderBy('id')->get(),
-            'team_members' => TeamMember::query()->with('department')->orderBy('sort_order')->orderBy('id')->get(),
-            'partners' => Partner::query()->where('is_active', true)->orderBy('id')->get(),
+            'products' => $clientProfile ? [] : Product::query()->orderBy('id')->get(),
+            'departments' => $clientProfile ? [] : Department::query()->orderBy('sort_order')->orderBy('id')->get(),
+            'team_members' => $clientProfile ? [] : TeamMember::query()->with('department')->orderBy('sort_order')->orderBy('id')->get(),
+            'partners' => $clientProfile ? [] : Partner::query()->where('is_active', true)->orderBy('id')->get(),
             'pages' => Page::query()->orderBy('id')->get(),
             'banners' => Banner::query()->where('is_active', true)->orderBy('id')->get(),
             'settings' => $this->groupedPublicSettings(),
@@ -97,7 +98,7 @@ class BootstrapService
             ['id' => 'news', 'label_fa' => 'اخبار', 'label_en' => 'News', 'icon' => 'FileCheck2', 'href' => '/news', 'is_active' => true, 'sort_order' => 7],
         ];
         $mobileQuickNav = $result['site']['mobile_quick_nav'] ?? null;
-        if (!is_array($mobileQuickNav) || !array_filter(
+        if (! is_array($mobileQuickNav) || ! array_filter(
             $mobileQuickNav,
             static fn ($item): bool => is_array($item) && (bool) ($item['is_active'] ?? false),
         )) {

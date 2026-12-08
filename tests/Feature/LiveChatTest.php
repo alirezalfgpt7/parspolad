@@ -47,6 +47,51 @@ it('allows visitors with their private token to send and read messages but block
     expect($conversation->fresh()->unread_by_admin)->toBe(1);
 });
 
+it('returns recent chat messages in a bounded page and allows older history to be loaded', function (): void {
+    $start = $this->postJson('/api/v1/live-chat/conversations', [
+        'customer_name' => 'Visitor',
+        'customer_phone' => '+1 555 123 4567',
+    ])->assertCreated();
+    $conversation = LiveChatConversation::query()->findOrFail($start->json('data.conversation.id'));
+    $visitorToken = $start->json('data.visitor_token');
+
+    $this->getJson(
+        "/api/v1/live-chat/conversations/{$conversation->id}/messages?before_id=1",
+        ['X-Chat-Token' => $visitorToken],
+    )->assertUnprocessable();
+
+    foreach (range(1, 105) as $index) {
+        $conversation->messages()->create([
+            'sender_type' => 'customer',
+            'body' => "Message {$index}",
+        ]);
+    }
+
+    $recent = $this->getJson(
+        "/api/v1/live-chat/conversations/{$conversation->id}/messages",
+        ['X-Chat-Token' => $visitorToken],
+    )->assertOk()
+        ->assertJsonCount(100, 'data.messages')
+        ->assertJsonPath('data.messages_meta.has_more', true);
+
+    $recentFirstId = $recent->json('data.messages.0.id');
+    $recentLastId = $recent->json('data.messages.99.id');
+    $recentFirstCreatedAt = $recent->json('data.messages.0.created_at');
+    $older = $this->getJson(
+        "/api/v1/live-chat/conversations/{$conversation->id}/messages?".http_build_query([
+            'before_created_at' => $recentFirstCreatedAt,
+            'before_id' => $recentFirstId,
+        ]),
+        ['X-Chat-Token' => $visitorToken],
+    )->assertOk()
+        ->assertJsonCount(6, 'data.messages')
+        ->assertJsonPath('data.messages_meta.has_more', false)
+        ->assertJsonPath('data.messages_meta.before_id', null);
+
+    expect($older->json('data.messages.5.id'))->toBeLessThan($recentFirstId)
+        ->and($recentLastId)->toBeGreaterThan($recentFirstId);
+});
+
 it('requires admin permissions to read and manage conversations', function (): void {
     $start = $this->postJson('/api/v1/live-chat/conversations', [
         'customer_name' => 'Visitor',
@@ -63,6 +108,10 @@ it('requires admin permissions to read and manage conversations', function (): v
     $this->withToken($token)->getJson('/api/v1/admin/live-chat/conversations?status=open')
         ->assertOk()
         ->assertJsonPath('data.0.id', $conversationId);
+
+    $this->withToken($token)
+        ->getJson("/api/v1/admin/live-chat/conversations/{$conversationId}/messages?before_created_at=2026-01-01")
+        ->assertUnprocessable();
 
     $this->withToken($token)->postJson("/api/v1/admin/live-chat/conversations/{$conversationId}/messages", [
         'body' => 'Our team will be happy to help.',

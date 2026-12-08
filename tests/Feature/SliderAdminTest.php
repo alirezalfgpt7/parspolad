@@ -1,7 +1,8 @@
 <?php
 
-use Database\Seeders\DatabaseSeeder;
 use App\Models\MediaFile;
+use App\Models\Slide;
+use Database\Seeders\DatabaseSeeder;
 
 beforeEach(fn () => $this->seed(DatabaseSeeder::class));
 
@@ -20,6 +21,24 @@ it('allows an administrator to delete a slider and its slides', function (): voi
 
     $this->assertDatabaseMissing('sliders', ['id' => $slider['id']]);
     $this->assertDatabaseMissing('slides', ['slider_id' => $slider['id']]);
+});
+
+it('rejects duplicate slide ids before applying a reorder', function (): void {
+    $token = $this->postJson('/api/v1/auth/login', loginPayloadWithCaptcha($this))
+        ->assertOk()
+        ->json('token');
+    $slider = $this->withToken($token)->getJson('/api/v1/admin/sliders')
+        ->assertOk()
+        ->json('data.0');
+    $slideId = $slider['slides'][0]['id'];
+    $originalSortOrder = Slide::query()->findOrFail($slideId)->sort_order;
+
+    $this->withToken($token)->postJson('/api/v1/admin/sliders/reorder', [
+        'slide_ids' => [$slideId, $slideId],
+    ])->assertUnprocessable()
+        ->assertJsonValidationErrors('slide_ids.1');
+
+    expect(Slide::query()->findOrFail($slideId)->sort_order)->toBe($originalSortOrder);
 });
 
 it('validates slide duration and media updates without clearing existing slides', function (): void {

@@ -100,15 +100,19 @@ class AdminResourceController extends Controller
         $roleName = $this->storedRoleName($data['role']);
         abort_unless(Role::query()->where('name', $roleName)->where('guard_name', 'web')->exists(), 422, 'نقش انتخاب‌شده معتبر نیست.');
 
-        $user = User::query()->create([
-            'name' => $data['name'],
-            'email' => $data['email'],
-            'phone' => $data['phone'] ?? null,
-            'avatar' => $data['avatar'] ?? '/storage/logos/logo-small.png',
-            'password' => Hash::make($data['password']),
-            'is_active' => true,
-        ]);
-        $user->assignRole($roleName);
+        $user = DB::transaction(function () use ($data, $roleName): User {
+            $user = User::query()->create([
+                'name' => $data['name'],
+                'email' => $data['email'],
+                'phone' => $data['phone'] ?? null,
+                'avatar' => $data['avatar'] ?? '/storage/logos/logo-small.png',
+                'password' => Hash::make($data['password']),
+                'is_active' => true,
+            ]);
+            $user->assignRole($roleName);
+
+            return $user;
+        });
 
         return response()->json(new UserResource($user), 201);
     }
@@ -131,24 +135,25 @@ class AdminResourceController extends Controller
             abort_if(User::role('super_admin')->where('is_active', true)->count() <= 1, 409, 'آخرین حساب سوپر ادمین را نمی‌توان غیرفعال کرد.');
         }
 
-        if (isset($data['role'])) {
-            $roleName = $this->storedRoleName($data['role']);
-            $role = Role::query()->where('name', $roleName)->where('guard_name', 'web')->firstOrFail();
-            if ($user->hasRole('super_admin') && $roleName !== 'super_admin') {
-                abort_if($user->is($request->user()), 422, 'حساب سوپر ادمین خودتان را نمی‌توانید تنزل دهید.');
-                abort_if(User::role('super_admin')->count() <= 1, 409, 'آخرین حساب سوپر ادمین را نمی‌توان تنزل داد.');
+        DB::transaction(function () use ($data, $user, $request): void {
+            if (isset($data['role'])) {
+                $roleName = $this->storedRoleName($data['role']);
+                $role = Role::query()->where('name', $roleName)->where('guard_name', 'web')->firstOrFail();
+                if ($user->hasRole('super_admin') && $roleName !== 'super_admin') {
+                    abort_if($user->is($request->user()), 422, 'حساب سوپر ادمین خودتان را نمی‌توانید تنزل دهید.');
+                    abort_if(User::role('super_admin')->count() <= 1, 409, 'آخرین حساب سوپر ادمین را نمی‌توان تنزل داد.');
+                }
+                $user->syncRoles([$role]);
             }
-            $user->syncRoles([$role]);
-            unset($data['role']);
-        }
 
-        if (isset($data['password'])) {
-            $data['password'] = Hash::make($data['password']);
-        }
-        $user->update($data);
-        if (array_key_exists('is_active', $data) && ! $data['is_active']) {
-            $user->tokens()->delete();
-        }
+            if (isset($data['password'])) {
+                $data['password'] = Hash::make($data['password']);
+            }
+            $user->update(Arr::except($data, ['role']));
+            if (array_key_exists('is_active', $data) && ! $data['is_active']) {
+                $user->tokens()->delete();
+            }
+        });
 
         return response()->json(['data' => new UserResource($user->fresh())]);
     }
@@ -158,8 +163,10 @@ class AdminResourceController extends Controller
         $this->ensurePermission($request, 'users.manage');
         abort_if($user->is($request->user()), 422, 'نمی‌توانید حساب کاربری خودتان را حذف کنید.');
         abort_if($user->hasRole('super_admin'), 403, 'حساب سوپر ادمین قابل حذف نیست.');
-        $user->tokens()->delete();
-        $user->delete();
+        DB::transaction(function () use ($user): void {
+            $user->tokens()->delete();
+            $user->delete();
+        });
 
         return response()->json(['ok' => true]);
     }
@@ -179,13 +186,17 @@ class AdminResourceController extends Controller
             'super-admin', 'content-manager', 'operator', 'user',
         ], true), 422, 'نام این نقش برای نقش‌های سیستمی رزرو شده است.');
 
-        $role = Role::query()->create([
-            'name' => $data['name'],
-            'guard_name' => 'web',
-            'label_fa' => $data['label_fa'],
-            'label_en' => $data['label_en'],
-        ]);
-        $role->syncPermissions($data['permissions']);
+        $role = DB::transaction(function () use ($data): Role {
+            $role = Role::query()->create([
+                'name' => $data['name'],
+                'guard_name' => 'web',
+                'label_fa' => $data['label_fa'],
+                'label_en' => $data['label_en'],
+            ]);
+            $role->syncPermissions($data['permissions']);
+
+            return $role;
+        });
 
         return response()->json([
             'data' => [
@@ -210,13 +221,15 @@ class AdminResourceController extends Controller
             'permissions.*' => ['string', Rule::exists('permissions', 'name')->where('guard_name', 'web')],
         ]);
         abort_if($data === [], 422, 'حداقل یک فیلد برای بروزرسانی ارسال کنید.');
-        foreach (Arr::only($data, ['label_fa', 'label_en']) as $field => $value) {
-            $role->{$field} = $value;
-        }
-        $role->save();
-        if (array_key_exists('permissions', $data)) {
-            $role->syncPermissions($data['permissions']);
-        }
+        DB::transaction(function () use ($data, $role): void {
+            foreach (Arr::only($data, ['label_fa', 'label_en']) as $field => $value) {
+                $role->{$field} = $value;
+            }
+            $role->save();
+            if (array_key_exists('permissions', $data)) {
+                $role->syncPermissions($data['permissions']);
+            }
+        });
 
         return response()->json([
             'data' => [
@@ -249,7 +262,7 @@ class AdminResourceController extends Controller
             409,
             'ابتدا کاربران این نقش را به نقش دیگری منتقل کنید.',
         );
-        $role->delete();
+        DB::transaction(fn () => $role->delete());
 
         return response()->json(['ok' => true]);
     }
@@ -485,8 +498,10 @@ class AdminResourceController extends Controller
     public function destroyMedia(Request $request, MediaFile $media): JsonResponse
     {
         $this->ensurePermission($request, 'media.manage');
-        $media->variants()->delete();
-        $media->delete();
+        DB::transaction(function () use ($media): void {
+            $media->variants()->delete();
+            $media->delete();
+        });
 
         return response()->json(['ok' => true]);
     }

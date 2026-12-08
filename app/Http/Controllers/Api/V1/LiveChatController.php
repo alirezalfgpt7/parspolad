@@ -9,11 +9,14 @@ use App\Services\InAppNotificationService;
 use App\Services\NotificationEventDispatcher;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 class LiveChatController extends Controller
 {
+    private const MESSAGE_PAGE_SIZE = 100;
+
     public function start(
         Request $request,
         NotificationEventDispatcher $notifications,
@@ -63,10 +66,7 @@ class LiveChatController extends Controller
             'data' => [
                 'conversation' => $this->conversationData($conversation),
                 'visitor_token' => $visitorToken,
-                // Eager-load sender to avoid N+1 user lookups while mapping message payloads.
-                'messages' => $conversation->messages()->with('sender:id,name')->oldest()->get()->map(
-                    fn (LiveChatMessage $message): array => $this->messageData($message),
-                ),
+                ...$this->messagePage($conversation),
             ],
         ], 201)->header('Cache-Control', 'no-store, private');
     }
@@ -74,13 +74,21 @@ class LiveChatController extends Controller
     public function visitorMessages(Request $request, LiveChatConversation $conversation): JsonResponse
     {
         $this->authorizeVisitor($request, $conversation);
-        $conversation->forceFill(['unread_by_customer' => 0])->save();
+        $filters = $request->validate([
+            'before_id' => ['required_with:before_created_at', 'integer', 'min:1'],
+            'before_created_at' => ['required_with:before_id', 'date'],
+        ]);
+        if (! isset($filters['before_id'])) {
+            $conversation->forceFill(['unread_by_customer' => 0])->save();
+        }
 
         return response()->json([
             'data' => [
                 'conversation' => $this->conversationData($conversation),
-                'messages' => $conversation->messages()->with('sender:id,name')->oldest()->get()->map(
-                    fn (LiveChatMessage $message): array => $this->messageData($message),
+                ...$this->messagePage(
+                    $conversation,
+                    $filters['before_created_at'] ?? null,
+                    $filters['before_id'] ?? null,
                 ),
             ],
         ])->header('Cache-Control', 'no-store, private');
@@ -154,18 +162,67 @@ class LiveChatController extends Controller
             ->header('Cache-Control', 'no-store, private');
     }
 
-    public function adminMessages(LiveChatConversation $conversation): JsonResponse
+    public function adminMessages(Request $request, LiveChatConversation $conversation): JsonResponse
     {
-        $conversation->update(['unread_by_admin' => 0]);
+        $filters = $request->validate([
+            'before_id' => ['required_with:before_created_at', 'integer', 'min:1'],
+            'before_created_at' => ['required_with:before_id', 'date'],
+        ]);
+        if (! isset($filters['before_id'])) {
+            $conversation->update(['unread_by_admin' => 0]);
+        }
 
         return response()->json([
             'data' => [
                 'conversation' => $this->conversationData($conversation),
-                'messages' => $conversation->messages()->with('sender:id,name')->oldest()->get()->map(
-                    fn (LiveChatMessage $message): array => $this->messageData($message),
+                ...$this->messagePage(
+                    $conversation,
+                    $filters['before_created_at'] ?? null,
+                    $filters['before_id'] ?? null,
                 ),
             ],
         ])->header('Cache-Control', 'no-store, private');
+    }
+
+    /**
+     * @return array{
+     *     messages: list<array<string, mixed>>,
+     *     messages_meta: array{has_more: bool, before_id: int|null, before_created_at: string|null}
+     * }
+     */
+    private function messagePage(
+        LiveChatConversation $conversation,
+        ?string $beforeCreatedAt = null,
+        ?int $beforeId = null,
+    ): array {
+        $query = $conversation->messages()->with('sender:id,name');
+        if ($beforeCreatedAt !== null && $beforeId !== null) {
+            $cursorCreatedAt = Carbon::parse($beforeCreatedAt)->setTimezone(config('app.timezone'));
+            $query->where(fn ($cursor) => $cursor
+                ->where('created_at', '<', $cursorCreatedAt)
+                ->orWhere(fn ($sameTimestamp) => $sameTimestamp
+                    ->where('created_at', $cursorCreatedAt)
+                    ->where('id', '<', $beforeId)));
+        }
+
+        $page = $query
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->limit(self::MESSAGE_PAGE_SIZE + 1)
+            ->get();
+        $hasMore = $page->count() > self::MESSAGE_PAGE_SIZE;
+        $messages = $page->take(self::MESSAGE_PAGE_SIZE)->reverse()->values();
+
+        return [
+            'messages' => $messages
+                ->map(fn (LiveChatMessage $message): array => $this->messageData($message))
+                ->all(),
+            'messages_meta' => [
+                'has_more' => $hasMore,
+                'before_id' => $hasMore ? $messages->first()?->id : null,
+                'before_created_at' => $hasMore ? $messages->first()?->created_at?->toISOString() : null,
+            ],
+        ];
     }
 
     public function adminReply(Request $request, LiveChatConversation $conversation): JsonResponse

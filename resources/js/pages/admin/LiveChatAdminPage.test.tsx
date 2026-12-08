@@ -67,4 +67,54 @@ describe('LiveChatAdminPage', () => {
     expect(list?.getAttribute('data-mobile-hidden')).toBe('false');
     expect(detail?.getAttribute('data-mobile-hidden')).toBe('true');
   });
+
+  it('loads older messages without discarding the recent page', async () => {
+    const conversation = {
+      id: 21,
+      customer_name: 'Visitor',
+      customer_email: null,
+      customer_phone: null,
+      status: 'open' as const,
+      unread_by_admin: 0,
+      last_message: 'Recent message',
+      last_message_at: '2026-01-01T10:01:00Z',
+      created_at: '2026-01-01T10:00:00Z',
+      closed_at: null,
+    };
+    mocks.apiRequest.mockImplementation((path: string) => {
+      if (path.startsWith('/admin/live-chat/conversations?')) {
+        return Promise.resolve({ data: [conversation] });
+      }
+      if (path.includes('before_id=2')) {
+        return Promise.resolve({
+          data: {
+            conversation,
+            messages: [{ id: 1, sender_type: 'customer', sender_name: null, body: 'Earlier message', created_at: '2026-01-01T10:00:00Z' }],
+            messages_meta: { has_more: false, before_id: null, before_created_at: null },
+          },
+        });
+      }
+      if (path.includes('/messages')) {
+        return Promise.resolve({
+          data: {
+            conversation,
+            messages: [{ id: 2, sender_type: 'customer', sender_name: null, body: 'Recent message', created_at: '2026-01-01T10:01:00Z' }],
+            messages_meta: { has_more: true, before_id: 2, before_created_at: '2026-01-01T10:01:00.000Z' },
+          },
+        });
+      }
+      return Promise.resolve({});
+    });
+
+    render(<LiveChatAdminPage />);
+    expect(await screen.findByText('Recent message')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'پیام‌های قبلی' }));
+
+    expect(await screen.findByText('Earlier message')).toBeTruthy();
+    expect(screen.getAllByText('Recent message')).toHaveLength(2);
+    expect(mocks.apiRequest).toHaveBeenCalledWith(
+      '/admin/live-chat/conversations/21/messages?before_created_at=2026-01-01T10%3A01%3A00.000Z&before_id=2',
+      { cache: 'no-store' },
+    );
+  });
 });

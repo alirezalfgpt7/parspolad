@@ -12,6 +12,7 @@ use App\Rules\CaptchaAnswer;
 use App\Services\NotificationEventDispatcher;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rules\Password;
 use PragmaRX\Google2FA\Google2FA;
@@ -77,14 +78,18 @@ class AuthController extends Controller
         ]);
         unset($data['captcha'], $data['captcha_key'], $data['website']);
 
-        $user = User::query()->create([
-            ...$data,
-            'avatar' => '/storage/logos/logo-small.png',
-            'password' => Hash::make($data['password']),
-            'is_active' => true,
-        ]);
-        $user->assignRole(UserRoleEnum::CLIENT->value);
-        $token = $user->createToken('portal-spa')->plainTextToken;
+        [$user, $token] = DB::transaction(function () use ($data): array {
+            $user = User::query()->create([
+                ...$data,
+                'avatar' => '/storage/logos/logo-small.png',
+                'password' => Hash::make($data['password']),
+                'is_active' => true,
+            ]);
+            $user->assignRole(UserRoleEnum::CLIENT->value);
+            $token = $user->createToken('portal-spa')->plainTextToken;
+
+            return [$user, $token];
+        });
         $notifications->dispatch('user_registered', [
             'name' => $user->name,
             'email' => $user->email,

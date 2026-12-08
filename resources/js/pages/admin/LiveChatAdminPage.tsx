@@ -1,8 +1,9 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, Check, Circle, LoaderCircle, MessageSquare, RefreshCw, Search, Send, X } from 'lucide-react';
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { ArrowLeft, ArrowRight, Check, Circle, ChevronUp, LoaderCircle, MessageSquare, RefreshCw, Search, Send, X } from 'lucide-react';
 import { apiRequest } from '../../services/api.ts';
 import { useAppStore } from '../../store/useAppStore.ts';
 import { AdminPageHeader } from '../../components/admin/AdminPageHeader.tsx';
+import { mergeLiveChatMessages, type LiveChatMessagePageMeta } from '../../utils/liveChatMessages.ts';
 import './LiveChatAdminPage.css';
 
 interface LiveChatMessage {
@@ -34,6 +35,7 @@ interface ConversationMessagesResponse {
   data: {
     conversation: LiveChatConversation;
     messages: LiveChatMessage[];
+    messages_meta?: LiveChatMessagePageMeta;
   };
 }
 
@@ -48,6 +50,8 @@ export const LiveChatAdminPage: React.FC = () => {
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [selectedConversation, setSelectedConversation] = useState<LiveChatConversation | null>(null);
   const [messages, setMessages] = useState<LiveChatMessage[]>([]);
+  const [messagesMeta, setMessagesMeta] = useState<LiveChatMessagePageMeta | null>(null);
+  const [loadingOlder, setLoadingOlder] = useState(false);
   const [draft, setDraft] = useState('');
   const [loadingList, setLoadingList] = useState(true);
   const [mobileConversationOpen, setMobileConversationOpen] = useState(false);
@@ -55,6 +59,9 @@ export const LiveChatAdminPage: React.FC = () => {
   const [updatingStatus, setUpdatingStatus] = useState(false);
   const [error, setError] = useState('');
   const selectedIdRef = useRef<number | null>(null);
+  const messagesContainerRef = useRef<HTMLDivElement>(null);
+  const scrollAdjustmentRef = useRef<{ scrollHeight: number; scrollTop: number } | null>(null);
+  const hasLoadedOlderRef = useRef(false);
 
   const loadConversations = useCallback(async () => {
     const params = new URLSearchParams({ status: statusFilter });
@@ -85,7 +92,10 @@ export const LiveChatAdminPage: React.FC = () => {
       );
       if (selectedIdRef.current !== conversationId) return;
       setSelectedConversation(response.data.conversation);
-      setMessages(response.data.messages);
+      setMessages((current) => mergeLiveChatMessages(current, response.data.messages));
+      if (!hasLoadedOlderRef.current) {
+        setMessagesMeta(response.data.messages_meta ?? null);
+      }
       setError('');
     } catch (cause) {
       if (selectedIdRef.current === conversationId) {
@@ -104,11 +114,68 @@ export const LiveChatAdminPage: React.FC = () => {
     selectedIdRef.current = selectedId;
     setSelectedConversation(null);
     setMessages([]);
+    setMessagesMeta(null);
+    hasLoadedOlderRef.current = false;
+    scrollAdjustmentRef.current = null;
     if (selectedId === null) return;
     void loadMessages(selectedId);
     const intervalId = window.setInterval(() => void loadMessages(selectedId), 4000);
     return () => window.clearInterval(intervalId);
   }, [loadMessages, selectedId]);
+
+  const loadOlderMessages = async () => {
+    if (
+      selectedId === null
+      || !messagesMeta?.has_more
+      || !messagesMeta.before_id
+      || !messagesMeta.before_created_at
+      || loadingOlder
+    ) return;
+    setLoadingOlder(true);
+    setError('');
+    try {
+      const params = new URLSearchParams({
+        before_created_at: messagesMeta.before_created_at,
+        before_id: String(messagesMeta.before_id),
+      });
+      const response = await apiRequest<ConversationMessagesResponse>(
+        `/admin/live-chat/conversations/${selectedId}/messages?${params.toString()}`,
+        { cache: 'no-store' },
+      );
+      if (selectedIdRef.current !== selectedId) return;
+      const container = messagesContainerRef.current;
+      if (container) {
+        scrollAdjustmentRef.current = {
+          scrollHeight: container.scrollHeight,
+          scrollTop: container.scrollTop,
+        };
+      }
+      hasLoadedOlderRef.current = true;
+      setMessages((current) => mergeLiveChatMessages(current, response.data.messages));
+      setMessagesMeta(response.data.messages_meta ?? {
+        has_more: false,
+        before_id: null,
+        before_created_at: null,
+      });
+    } catch (cause) {
+      if (selectedIdRef.current === selectedId) {
+        setError(cause instanceof Error
+          ? cause.message
+          : isPersian ? 'دریافت پیام‌های قبلی ناموفق بود.' : 'Failed to load earlier messages.');
+      }
+    } finally {
+      setLoadingOlder(false);
+    }
+  };
+
+  useLayoutEffect(() => {
+    const container = messagesContainerRef.current;
+    const scrollAdjustment = scrollAdjustmentRef.current;
+    if (container && scrollAdjustment) {
+      container.scrollTop = scrollAdjustment.scrollTop + container.scrollHeight - scrollAdjustment.scrollHeight;
+      scrollAdjustmentRef.current = null;
+    }
+  }, [messages.length]);
 
   const submitSearch = (event: React.FormEvent) => {
     event.preventDefault();
@@ -148,6 +215,8 @@ export const LiveChatAdminPage: React.FC = () => {
       setSelectedId(null);
       setSelectedConversation(null);
       setMessages([]);
+      setMessagesMeta(null);
+      hasLoadedOlderRef.current = false;
       setMobileConversationOpen(false);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : isPersian ? 'تغییر وضعیت گفتگو ناموفق بود.' : 'Failed to update conversation status.');
@@ -322,7 +391,22 @@ export const LiveChatAdminPage: React.FC = () => {
                 )}
               </header>
 
-              <div className="min-h-0 flex-1 space-y-4 overflow-y-auto bg-(--theme-surface-muted)/60 p-4 sm:p-6">
+              <div ref={messagesContainerRef} className="min-h-0 flex-1 space-y-4 overflow-y-auto bg-(--theme-surface-muted)/60 p-4 sm:p-6">
+                {messagesMeta?.has_more && (
+                  <button
+                    type="button"
+                    onClick={() => void loadOlderMessages()}
+                    disabled={loadingOlder}
+                    className="mx-auto flex items-center gap-1 rounded-full border border-(--theme-border) bg-(--theme-surface) px-3 py-1.5 text-xs font-semibold text-(--theme-text-muted) transition hover:text-(--theme-text) disabled:opacity-60"
+                  >
+                    {loadingOlder
+                      ? <LoaderCircle className="h-3.5 w-3.5 animate-spin" />
+                      : <ChevronUp className="h-3.5 w-3.5" />}
+                    {loadingOlder
+                      ? (isPersian ? 'در حال بارگذاری...' : 'Loading...')
+                      : (isPersian ? 'پیام‌های قبلی' : 'Earlier messages')}
+                  </button>
+                )}
                 {messages.map((message) => {
                   const isVisitor = message.sender_type === 'customer';
                   const isSystem = message.sender_type === 'system';

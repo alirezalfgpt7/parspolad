@@ -13,6 +13,7 @@ use App\Models\SmsProviderSetting;
 use App\Services\NotificationEventDispatcher;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 class NotificationEventController extends Controller
@@ -26,7 +27,11 @@ class NotificationEventController extends Controller
 
         return response()->json([
             'events' => $events->all(),
-            'recipients' => NotificationRecipient::query()->with('group:id,name_fa,name_en')->latest()->get(),
+            'recipients' => NotificationRecipient::query()
+                ->with('group:id,name_fa,name_en')
+                ->latest()
+                ->limit(1000)
+                ->get(),
             'groups' => NotificationRecipientGroup::query()
                 ->where('is_active', true)
                 ->orderBy('sort_order')
@@ -123,15 +128,17 @@ class NotificationEventController extends Controller
     public function destroyRecipient(Request $request, NotificationRecipient $recipient): JsonResponse
     {
         $this->ensurePermission($request);
-        $recipient->delete();
+        DB::transaction(function () use ($recipient): void {
+            $recipient->delete();
 
-        NotificationEventRule::query()->each(function (NotificationEventRule $rule) use ($recipient): void {
-            $rule->update([
-                'recipient_ids' => array_values(array_filter(
-                    $rule->recipient_ids ?? [],
-                    static fn ($id): bool => (int) $id !== $recipient->id,
-                )),
-            ]);
+            NotificationEventRule::query()->each(function (NotificationEventRule $rule) use ($recipient): void {
+                $rule->update([
+                    'recipient_ids' => array_values(array_filter(
+                        $rule->recipient_ids ?? [],
+                        static fn ($id): bool => (int) $id !== $recipient->id,
+                    )),
+                ]);
+            });
         });
 
         return response()->json(['message' => 'مخاطب حذف شد.']);
@@ -148,15 +155,17 @@ class NotificationEventController extends Controller
 
         $recipients = NotificationRecipient::query()->whereIn('id', $data['ids']);
         if ($data['action'] === 'delete') {
-            $recipients->delete();
-            NotificationEventRule::query()->each(function (NotificationEventRule $rule) use ($data): void {
+            DB::transaction(function () use ($data, $recipients): void {
+                $recipients->delete();
                 $ids = array_map('intval', $data['ids']);
-                $rule->update([
-                    'recipient_ids' => array_values(array_filter(
-                        $rule->recipient_ids ?? [],
-                        static fn ($id): bool => ! in_array((int) $id, $ids, true),
-                    )),
-                ]);
+                NotificationEventRule::query()->each(function (NotificationEventRule $rule) use ($ids): void {
+                    $rule->update([
+                        'recipient_ids' => array_values(array_filter(
+                            $rule->recipient_ids ?? [],
+                            static fn ($id): bool => ! in_array((int) $id, $ids, true),
+                        )),
+                    ]);
+                });
             });
         } else {
             $recipients->update(['is_active' => $data['action'] === 'activate']);

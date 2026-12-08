@@ -3,15 +3,16 @@
 namespace App\Exports;
 
 use App\Models\Project;
-use Maatwebsite\Excel\Concerns\FromCollection;
+use Illuminate\Database\Eloquent\Builder;
+use Maatwebsite\Excel\Concerns\FromQuery;
 use Maatwebsite\Excel\Concerns\WithHeadings;
 use Maatwebsite\Excel\Concerns\WithMapping;
 
-class ProjectsExport implements FromCollection, WithHeadings, WithMapping
+class ProjectsExport implements FromQuery, WithHeadings, WithMapping
 {
-    public function collection()
+    public function query(): Builder
     {
-        return Project::query()->with('category')->orderByDesc('year')->get();
+        return Project::query()->with('category')->orderByDesc('year');
     }
 
     public function headings(): array

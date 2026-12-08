@@ -7,11 +7,12 @@ use App\Models\EmailSetting;
 use App\Models\Setting;
 use App\Models\SmsProviderSetting;
 use App\Services\PrivateDownloadUrl;
-use App\Services\SmtpEmailService;
 use App\Services\SmsDispatcherService;
+use App\Services\SmtpEmailService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 class SettingsController extends Controller
@@ -170,27 +171,29 @@ class SettingsController extends Controller
             'sms.api_key_plain' => ['sometimes', 'nullable', 'string'],
         ]);
 
-        foreach (Arr::only($payload, ['company', 'map', 'seo', 'site', 'login', 'appearance', 'logos', 'pages_config', 'preloader', 'media', 'logs']) as $group => $entries) {
-            foreach ($entries as $key => $value) {
-                Setting::query()->updateOrCreate(
-                    ['key' => $key],
-                    [
-                        'group' => $group,
-                        'value' => is_bool($value)
-                            ? ($value ? 'true' : 'false')
-                            : (is_scalar($value) ? (string) $value : json_encode($value, JSON_THROW_ON_ERROR)),
-                    ],
-                );
+        DB::transaction(function () use ($payload): void {
+            foreach (Arr::only($payload, ['company', 'map', 'seo', 'site', 'login', 'appearance', 'logos', 'pages_config', 'preloader', 'media', 'logs']) as $group => $entries) {
+                foreach ($entries as $key => $value) {
+                    Setting::query()->updateOrCreate(
+                        ['key' => $key],
+                        [
+                            'group' => $group,
+                            'value' => is_bool($value)
+                                ? ($value ? 'true' : 'false')
+                                : (is_scalar($value) ? (string) $value : json_encode($value, JSON_THROW_ON_ERROR)),
+                        ],
+                    );
+                }
             }
-        }
 
-        if (isset($payload['email'])) {
-            $this->saveEmailSettings($payload['email']);
-        }
+            if (isset($payload['email'])) {
+                $this->saveEmailSettings($payload['email']);
+            }
 
-        if (isset($payload['sms'])) {
-            $this->saveSmsSettings($payload['sms']);
-        }
+            if (isset($payload['sms'])) {
+                $this->saveSmsSettings($payload['sms']);
+            }
+        });
 
         return response()->json(['ok' => true, 'message' => 'تنظیمات با موفقیت ذخیره شد.']);
     }

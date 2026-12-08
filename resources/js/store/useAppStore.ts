@@ -225,7 +225,7 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   fetchBootstrap: async () => {
     try {
-      const data = await apiRequest<BootstrapPayload>('/bootstrap', { cache: 'no-store' });
+      const data = await apiRequest<BootstrapPayload>('/bootstrap?profile=client', { cache: 'no-store' });
       if (data?.preloader) {
         try {
           localStorage.setItem('ppa_preloader', JSON.stringify(data.preloader));

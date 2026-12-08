@@ -53,6 +53,28 @@ it('returns public bootstrap payload with active industrial crimson theme', func
     ])->count())->toBe(5);
 });
 
+it('returns a compact bootstrap profile for the app client while preserving shared content', function (): void {
+    $this->getJson('/api/v1/bootstrap?profile=client')
+        ->assertOk()
+        ->assertJsonCount(0, 'kpis')
+        ->assertJsonCount(0, 'contracts')
+        ->assertJsonCount(0, 'licenses')
+        ->assertJsonCount(0, 'products')
+        ->assertJsonCount(0, 'departments')
+        ->assertJsonCount(0, 'team_members')
+        ->assertJsonCount(0, 'partners')
+        ->assertJsonStructure([
+            'theme',
+            'menus',
+            'sliders',
+            'categories',
+            'services',
+            'pages',
+            'settings',
+            'is_authenticated',
+        ]);
+});
+
 it('authenticates seeded super admin with Sanctum token and updates theme', function (): void {
     $login = $this->postJson('/api/v1/auth/login', loginPayloadWithCaptcha($this));
 

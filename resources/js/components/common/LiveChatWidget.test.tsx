@@ -59,6 +59,47 @@ describe('LiveChatWidget FAQs', () => {
     expect(screen.getByLabelText('نام شما *').className).toContain('py-2');
   });
 
+  it('loads earlier conversation messages in a separate page', async () => {
+    localStorage.setItem('ppa_live_chat_session', JSON.stringify({
+      conversation: { id: 21, customer_name: 'Visitor', status: 'open' },
+      token: 'visitor-token',
+    }));
+    vi.mocked(apiRequest).mockImplementation((path) => {
+      if (String(path).startsWith('/faqs')) return Promise.resolve({ data: [] });
+      if (String(path).includes('before_id=2')) {
+        return Promise.resolve({
+          data: {
+            conversation: { id: 21, customer_name: 'Visitor', status: 'open' },
+            messages: [{ id: 1, sender_type: 'customer', sender_name: null, body: 'Earlier message', created_at: '2026-01-01T10:00:00Z' }],
+            messages_meta: { has_more: false, before_id: null, before_created_at: null },
+          },
+        });
+      }
+      if (String(path).includes('/messages')) {
+        return Promise.resolve({
+          data: {
+            conversation: { id: 21, customer_name: 'Visitor', status: 'open' },
+            messages: [{ id: 2, sender_type: 'customer', sender_name: null, body: 'Recent message', created_at: '2026-01-01T10:01:00Z' }],
+            messages_meta: { has_more: true, before_id: 2, before_created_at: '2026-01-01T10:01:00.000Z' },
+          },
+        });
+      }
+      return Promise.resolve({ data: {} });
+    });
+
+    render(<LiveChatWidget />);
+    fireEvent.click(screen.getByRole('button', { name: 'باز کردن پشتیبانی آنلاین' }));
+    expect(await screen.findByText('Recent message')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'پیام‌های قبلی' }));
+
+    expect(await screen.findByText('Earlier message')).toBeTruthy();
+    expect(screen.getByText('Recent message')).toBeTruthy();
+    expect(apiRequest).toHaveBeenCalledWith(
+      '/live-chat/conversations/21/messages?before_created_at=2026-01-01T10%3A01%3A00.000Z&before_id=2',
+      expect.objectContaining({ headers: { 'X-Chat-Token': 'visitor-token' } }),
+    );
+  });
+
   it('rotates the same launcher between the chat icon and close icon', () => {
     render(<LiveChatWidget />);
 

@@ -3,15 +3,16 @@
 namespace App\Exports;
 
 use App\Models\Contract;
-use Maatwebsite\Excel\Concerns\FromCollection;
+use Illuminate\Database\Eloquent\Builder;
+use Maatwebsite\Excel\Concerns\FromQuery;
 use Maatwebsite\Excel\Concerns\WithHeadings;
 use Maatwebsite\Excel\Concerns\WithMapping;
 
-class ContractsExport implements FromCollection, WithHeadings, WithMapping
+class ContractsExport implements FromQuery, WithHeadings, WithMapping
 {
-    public function collection()
+    public function query(): Builder
     {
-        return Contract::query()->orderByDesc('start_year')->get();
+        return Contract::query()->orderByDesc('start_year');
     }
 
     public function headings(): array

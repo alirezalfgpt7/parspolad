@@ -9,6 +9,7 @@ use App\Models\Slide;
 use App\Models\Slider;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 class SliderController extends Controller
@@ -81,10 +82,15 @@ class SliderController extends Controller
 
     public function reorder(Request $request): JsonResponse
     {
-        $orderedIds = $request->validate(['slide_ids' => ['required', 'array']])['slide_ids'];
-        foreach ($orderedIds as $index => $slideId) {
-            Slide::query()->whereKey((int) $slideId)->update(['sort_order' => $index + 1]);
-        }
+        $orderedIds = $request->validate([
+            'slide_ids' => ['required', 'array'],
+            'slide_ids.*' => ['required', 'integer', 'distinct', Rule::exists('slides', 'id')->whereNull('deleted_at')],
+        ])['slide_ids'];
+        DB::transaction(function () use ($orderedIds): void {
+            foreach ($orderedIds as $index => $slideId) {
+                Slide::query()->whereKey($slideId)->update(['sort_order' => $index + 1]);
+            }
+        });
 
         return response()->json(['message' => 'ترتیب اسلایدها بروزرسانی شد.']);
     }
