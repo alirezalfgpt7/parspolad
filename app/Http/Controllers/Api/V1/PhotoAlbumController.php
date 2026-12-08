@@ -336,6 +336,7 @@ class PhotoAlbumController extends Controller
                         ? $file->variants->firstWhere('variant', 'content')?->url
                         : null),
                     'alt_text' => $file->alt_text,
+                    'alt_text_en' => $file->alt_text_en,
                     'description' => $file->description,
                 ])->values()
                 : [],

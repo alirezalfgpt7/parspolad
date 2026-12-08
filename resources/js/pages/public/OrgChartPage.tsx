@@ -46,19 +46,19 @@ const getInitials = (name: string) =>
   name.trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join('') || '؟';
 
 const getDepartmentName = (department: Department, language: string) =>
-  language === 'fa' ? department.name_fa : department.name_en;
+  language === 'fa' ? department.name_fa : department.name_en || department.name_fa;
 
 const getHeadName = (department: Department, language: string) =>
-  language === 'fa' ? department.head_name_fa : department.head_name_en;
+  language === 'fa' ? department.head_name_fa : department.head_name_en || department.head_name_fa;
 
 const getHeadTitle = (department: Department, language: string) =>
-  language === 'fa' ? department.head_title_fa : department.head_title_en;
+  language === 'fa' ? department.head_title_fa : department.head_title_en || department.head_title_fa;
 
 const getMemberName = (member: TeamMember, language: string) =>
-  language === 'fa' ? member.name_fa : member.name_en;
+  language === 'fa' ? member.name_fa : member.name_en || member.name_fa;
 
 const getMemberRole = (member: TeamMember, language: string) =>
-  language === 'fa' ? member.role_fa : member.role_en;
+  language === 'fa' ? member.role_fa : member.role_en || member.role_fa;
 
 const isSourcePosition = (member: TeamMember) => member.source_key?.startsWith('source-chart-') ?? false;
 const isKeyPerson = (member: TeamMember) => member.source_key?.startsWith('prior-key-person-') ?? false;
@@ -246,7 +246,7 @@ const AssistantDepartmentCard: React.FC<AssistantDepartmentCardProps> = ({
 
 export const OrgChartPage: React.FC = () => {
   const language = useAppStore((state) => state.language);
-  const { departments, team, loading, error } = useOrganizationData();
+  const { departments, team, loading, error } = useOrganizationData(language);
   const [selection, setSelection] = useState<ChartSelection | null>(null);
   const chartScrollRef = useRef<HTMLDivElement>(null);
   const chartContentRef = useRef<HTMLDivElement>(null);

@@ -14,6 +14,16 @@ export function formatLocalizedNumber(value: number, lang: Language): string {
   return formatted;
 }
 
+export function localizedText(
+  language: Language,
+  persian: string | null | undefined,
+  english: string | null | undefined,
+): string {
+  const primary = language === 'fa' ? persian : english;
+  const fallback = language === 'fa' ? english : persian;
+  return primary?.trim() || fallback?.trim() || '';
+}
+
 export const translations = {
   fa: {
     brandName: 'پارس پولاد آقایی',

@@ -27,15 +27,16 @@ describe('FaqAdminPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'افزودن سوال' }));
 
     expect(await screen.findByRole('dialog', { name: 'افزودن سوال متداول' })).toBeTruthy();
-    expect(screen.getByRole('textbox', { name: /پرسش/ })).toBeTruthy();
+    expect(screen.getByPlaceholderText('پرسش')).toBeTruthy();
+    expect(screen.getByPlaceholderText('Question')).toBeTruthy();
   });
 
   it('keeps a failed save error visible inside the open modal', async () => {
     render(<FaqAdminPage />);
     await screen.findByRole('table', { name: 'سوالات متداول ثبت‌شده' });
     fireEvent.click(screen.getByRole('button', { name: 'افزودن سوال' }));
-    fireEvent.change(screen.getByRole('textbox', { name: /پرسش/ }), { target: { value: 'پرسش نمونه' } });
-    fireEvent.change(screen.getByRole('textbox', { name: /پاسخ/ }), { target: { value: 'پاسخ نمونه' } });
+    fireEvent.change(screen.getByPlaceholderText('پرسش'), { target: { value: 'پرسش نمونه' } });
+    fireEvent.change(screen.getByPlaceholderText('پاسخ'), { target: { value: 'پاسخ نمونه' } });
     vi.mocked(apiRequest).mockRejectedValueOnce(new Error('خطای ذخیرهٔ آزمایشی'));
 
     fireEvent.click(screen.getByRole('button', { name: 'ذخیره' }));

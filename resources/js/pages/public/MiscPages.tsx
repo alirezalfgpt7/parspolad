@@ -16,6 +16,7 @@ import {
 } from '../../utils/cmsPageTypography.ts';
 import { Error404Effect, Win11BootSpinnerEffect } from '../../components/effects/index.ts';
 import { usePublicListingLimit } from '../../hooks/usePublicListingLimit.ts';
+import { localizedText } from '../../utils/i18n.ts';
 
 interface FaqItem {
   id: number;
@@ -47,15 +48,15 @@ export const FaqPage: React.FC = () => {
         setOpenIdx(response.data[0]?.id ?? null);
         setError('');
       })
-      .catch(() => setError('دریافت سوالات متداول با خطا روبه‌رو شد.'));
-  }, [page, perPage]);
+      .catch(() => setError(language === 'fa' ? 'دریافت سوالات متداول با خطا روبه‌رو شد.' : 'Could not load frequently asked questions.'));
+  }, [page, perPage, language]);
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6 lg:px-8">
       <CmsPageIntro slug="faq" className="mb-6" />
       <div className="space-y-3">
         {error ? <p role="alert" className="text-sm text-red-600">{error}</p> : faqs.length === 0 ? (
-          <p className="text-sm text-(--theme-text-muted)">سوال متداولی ثبت نشده است.</p>
+          <p className="text-sm text-(--theme-text-muted)">{language === 'fa' ? 'سوال متداولی ثبت نشده است.' : 'No frequently asked questions have been added.'}</p>
         ) : faqs.map((item) => (
           <div key={item.id} className="rounded-2xl border border-(--theme-card-border) border-s-4 bg-(--theme-card-surface) shadow-(--theme-card-shadow)" style={{ borderInlineStartColor: item.color || undefined }}>
             <button
@@ -63,12 +64,12 @@ export const FaqPage: React.FC = () => {
               onClick={() => setOpenIdx(openIdx === item.id ? null : item.id)}
               className="flex w-full items-center justify-between gap-4 p-4 text-start text-sm font-bold text-(--theme-text)"
             >
-              <span>{language === 'fa' ? item.question_fa : item.question_en || item.question_fa}</span>
+              <span>{localizedText(language, item.question_fa, item.question_en)}</span>
               <ChevronDown className={`h-4 w-4 shrink-0 transition-transform ${openIdx === item.id ? 'rotate-180' : ''}`} />
             </button>
             {openIdx === item.id && (
               <div className="border-t border-(--theme-border) px-4 py-3 text-xs leading-relaxed text-(--theme-text-muted)">
-                {language === 'fa' ? item.answer_fa : item.answer_en || item.answer_fa}
+                {localizedText(language, item.answer_fa, item.answer_en)}
               </div>
             )}
           </div>
@@ -119,15 +120,17 @@ export const SitemapPage: React.FC = () => {
       <CmsPageIntro slug="sitemap" className="mb-6" />
       <div className="rounded-2xl border border-(--theme-card-border) bg-(--theme-card-surface) p-6 shadow-(--theme-card-shadow) sm:p-8">
         <div className="flex items-center justify-between">
-          <h2 className="text-xl font-extrabold text-(--theme-text)">نقشه سایت (HTML & XML Sitemap)</h2>
+          <h2 className="text-xl font-extrabold text-(--theme-text)">
+            {language === 'fa' ? 'نقشه سایت (HTML & XML Sitemap)' : 'Sitemap (HTML & XML)'}
+          </h2>
           <a href="/sitemap.xml" target="_blank" rel="noreferrer" className="text-xs font-semibold text-(--theme-link) hover:underline">
-            مشاهده sitemap.xml
+            {language === 'fa' ? 'مشاهده sitemap.xml' : 'View sitemap.xml'}
           </a>
         </div>
         <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
           {links.map((link) => (
             <Link key={link.path} to={link.path} className="rounded-xl border border-(--theme-border) bg-(--theme-surface-muted) px-4 py-3 text-sm font-medium text-(--theme-text) transition hover:border-(--theme-primary-ink) hover:text-(--theme-primary-ink)">
-              {language === 'fa' ? link.title_fa : link.title_en}
+              {localizedText(language, link.title_fa, link.title_en)}
             </Link>
           ))}
         </div>
@@ -143,9 +146,10 @@ export const MaintenancePage: React.FC = () => {
     ...(bootstrap?.pages_config?.maintenance || {}),
     ...(previewPagesConfig?.maintenance || {}),
   };
-  const title = (language === 'fa' ? cfg.title_fa : cfg.title_en) || 'حالت بروزرسانی فنی سامانه';
+  const title = (language === 'fa' ? cfg.title_fa : cfg.title_en)
+    || (language === 'fa' ? 'حالت بروزرسانی فنی سامانه' : 'Scheduled system maintenance');
   const subtitle =
-    bootstrap?.site?.maintenance_message_fa ||
+    (language === 'fa' ? bootstrap?.site?.maintenance_message_fa : bootstrap?.site?.maintenance_message_en) ||
     (language === 'fa' ? cfg.subtitle_fa : cfg.subtitle_en) ||
     '';
 

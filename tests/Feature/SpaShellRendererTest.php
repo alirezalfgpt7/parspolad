@@ -57,7 +57,7 @@ it('renders the SPA shell with Laravel Vite assets', function (): void {
 
         expect($html)
             ->toContain('<div id="root"></div>')
-            ->toContain('href="/build/manifest.webmanifest"')
+            ->toContain('href="/build/manifest.webmanifest')
             ->toContain('window.__vite_plugin_react_preamble_installed__ = true')
             ->toContain('src="http://localhost:5173/resources/js/main.tsx"')
             ->toContain('<!-- SEO_HEAD_START -->');

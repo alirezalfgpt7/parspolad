@@ -25,6 +25,7 @@ class Article extends Model
         'cover_image',
         'image_fit',
         'author_fa',
+        'author_en',
         'published_at',
         'read_minutes',
     ];

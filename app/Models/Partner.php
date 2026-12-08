@@ -10,7 +10,7 @@ class Partner extends Model
 {
     use HasFactory, SoftDeletes;
 
-    protected $fillable = ['name_fa', 'name_en', 'logo_url', 'sector_fa', 'website', 'is_active'];
+    protected $fillable = ['name_fa', 'name_en', 'logo_url', 'sector_fa', 'sector_en', 'website', 'is_active'];
 
     protected function casts(): array
     {

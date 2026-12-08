@@ -76,7 +76,9 @@ export const MachineryPage: React.FC = () => {
       })
       .catch((requestError: unknown) => {
         if (active) {
-          setError(requestError instanceof Error ? requestError.message : 'دریافت فهرست ماشین‌آلات ناموفق بود.');
+          setError(requestError instanceof Error
+            ? requestError.message
+            : isPersian ? 'دریافت فهرست ماشین‌آلات ناموفق بود.' : 'The machinery list could not be loaded.');
         }
       })
       .finally(() => {
@@ -111,7 +113,9 @@ export const MachineryPage: React.FC = () => {
       })
       .catch((requestError: unknown) => {
         if (active) {
-          setDocumentError(requestError instanceof Error ? requestError.message : 'دریافت اسناد تجهیزات ناموفق بود.');
+          setDocumentError(requestError instanceof Error
+            ? requestError.message
+            : isPersian ? 'دریافت اسناد تجهیزات ناموفق بود.' : 'Equipment documents could not be loaded.');
         }
       });
 

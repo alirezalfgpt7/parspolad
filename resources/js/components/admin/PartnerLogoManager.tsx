@@ -13,10 +13,11 @@ interface PartnerDraft {
   name_en: string;
   logo_url: string;
   sector_fa: string;
+  sector_en: string;
   website: string;
 }
 
-const emptyDraft: PartnerDraft = { name_fa: '', name_en: '', logo_url: '', sector_fa: 'همکار راهبردی', website: '' };
+const emptyDraft: PartnerDraft = { name_fa: '', name_en: '', logo_url: '', sector_fa: 'همکار راهبردی', sector_en: '', website: '' };
 
 export const PartnerLogoManager: React.FC = () => {
   const { addToast, fetchBootstrap } = useAppStore();
@@ -78,6 +79,7 @@ export const PartnerLogoManager: React.FC = () => {
       name_en: partner.name_en,
       logo_url: partner.logo_url,
       sector_fa: partner.sector_fa || '',
+      sector_en: partner.sector_en || '',
       website: partner.website || '',
     });
   };
@@ -172,31 +174,37 @@ export const PartnerLogoManager: React.FC = () => {
             label="بارگذاری لوگو"
             onUploaded={(logo_url) => setDraft((current) => ({ ...current, logo_url }))}
           />
-          {editingPartner && (
-            <>
-              <label className="text-xs font-medium text-(--theme-text)">
-                حوزه فعالیت
-                <input
-                  value={draft.sector_fa}
-                  onChange={(event) => setDraft((current) => ({ ...current, sector_fa: event.target.value }))}
-                  maxLength={255}
-                  className="mt-1.5 w-full rounded-xl border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2.5 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none focus:border-(--theme-primary)"
-                />
-              </label>
-              <label className="text-xs font-medium text-(--theme-text)">
-                وب‌سایت
-                <input
-                  dir="ltr"
-                  type="url"
-                  value={draft.website}
-                  onChange={(event) => setDraft((current) => ({ ...current, website: event.target.value }))}
-                  maxLength={2048}
-                  placeholder="https://example.com"
-                  className="mt-1.5 w-full rounded-xl border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2.5 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none focus:border-(--theme-primary)"
-                />
-              </label>
-            </>
-          )}
+          <label className="text-xs font-medium text-(--theme-text)">
+            حوزه فعالیت
+            <input
+              value={draft.sector_fa}
+              onChange={(event) => setDraft((current) => ({ ...current, sector_fa: event.target.value }))}
+              maxLength={255}
+              className="mt-1.5 w-full rounded-xl border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2.5 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none focus:border-(--theme-primary)"
+            />
+          </label>
+          <label className="text-xs font-medium text-(--theme-text)">
+            Sector (English)
+            <input
+              dir="ltr"
+              value={draft.sector_en}
+              onChange={(event) => setDraft((current) => ({ ...current, sector_en: event.target.value }))}
+              maxLength={255}
+              className="mt-1.5 w-full rounded-xl border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2.5 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none focus:border-(--theme-primary)"
+            />
+          </label>
+          <label className="text-xs font-medium text-(--theme-text)">
+            وب‌سایت
+            <input
+              dir="ltr"
+              type="url"
+              value={draft.website}
+              onChange={(event) => setDraft((current) => ({ ...current, website: event.target.value }))}
+              maxLength={2048}
+              placeholder="https://example.com"
+              className="mt-1.5 w-full rounded-xl border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2.5 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none focus:border-(--theme-primary)"
+            />
+          </label>
           <div className="flex items-end justify-end">
             <button
               type="button"

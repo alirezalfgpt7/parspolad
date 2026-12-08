@@ -54,9 +54,12 @@ export function usePWAInstall() {
     return false;
   };
 
-  const exitApp = () => {
+  const exitApp = (onBlocked?: () => void) => {
     if (!isPWA) return false;
     window.close();
+    window.setTimeout(() => {
+      if (!document.hidden) onBlocked?.();
+    }, 500);
     return true;
   };
 

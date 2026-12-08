@@ -14,6 +14,24 @@ describe('mediaUrl', () => {
 describe('API JSON responses', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
+    document.documentElement.lang = 'fa';
+  });
+
+  it('sends the active UI language with JSON and multipart requests', async () => {
+    document.documentElement.lang = 'en';
+    const fetch = vi.fn().mockImplementation(() => Promise.resolve(new Response('{}', { status: 200 })));
+    vi.stubGlobal('fetch', fetch);
+
+    await apiRequest('/test');
+    await apiMultipartRequest('/upload', new FormData());
+
+    expect(fetch.mock.calls.map(([url, options]) => ({
+      url,
+      language: new Headers(options.headers).get('Accept-Language'),
+    }))).toEqual([
+      { url: '/api/v1/test', language: 'en' },
+      { url: '/api/v1/upload', language: 'en' },
+    ]);
   });
 
   it('reports non-JSON responses without exposing a JSON parser error', async () => {

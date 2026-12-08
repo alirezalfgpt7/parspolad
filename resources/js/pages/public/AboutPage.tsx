@@ -20,6 +20,7 @@ import {
   resolveCmsPageTypography,
 } from '../../utils/cmsPageTypography.ts';
 import { CardRevealStack } from '../../components/effects/index.ts';
+import { localizedText } from '../../utils/i18n.ts';
 
 export const AboutPage: React.FC = () => {
   const language = useAppStore((s) => s.language);
@@ -97,8 +98,8 @@ export const AboutPage: React.FC = () => {
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
       <SeoHead
-        title={page ? (language === 'fa' ? page.meta_title : page.meta_title_en || page.title_en) : ''}
-        description={page ? (language === 'fa' ? page.meta_description : page.meta_description_en || page.meta_description) : ''}
+        title={page ? localizedText(language, page.meta_title, page.meta_title_en || page.title_en) : ''}
+        description={page ? localizedText(language, page.meta_description, page.meta_description_en || page.meta_description) : ''}
         image={page?.meta_image || imageUrl || DEFAULT_SITE_IMAGE_URL}
         canonicalUrl={page?.canonical_url || undefined}
         language={language}
@@ -106,12 +107,12 @@ export const AboutPage: React.FC = () => {
       <Breadcrumb items={[{ label: language === 'fa' ? 'درباره شرکت' : 'About Us' }]} />
 
       {error ? <p role="alert" className="text-sm text-red-600">{error}</p> : !page ? (
-        <PagePreloader label="در حال دریافت محتوا..." />
+        <PagePreloader label={language === 'fa' ? 'در حال دریافت محتوا...' : 'Loading page content...'} />
       ) : (
         <div className="space-y-12">
           <CmsPageHeader
-            title={language === 'fa' ? page.title_fa : page.title_en}
-            subtitle={language === 'fa' ? page.subtitle_fa : page.subtitle_en}
+            title={localizedText(language, page.title_fa, page.title_en)}
+            subtitle={localizedText(language, page.subtitle_fa, page.subtitle_en)}
             badge={badge}
             logoUrl={logoUrl}
             settings={titleSettings}
@@ -124,7 +125,7 @@ export const AboutPage: React.FC = () => {
               <div
                 className="cms-rich-content text-sm text-(--theme-text-muted)"
                 style={cmsPageProseStyle(resolvedTypography)}
-                dangerouslySetInnerHTML={{ __html: sanitizeHtml(language === 'fa' ? page.content_fa : page.content_en) }}
+                dangerouslySetInnerHTML={{ __html: sanitizeHtml(localizedText(language, page.content_fa, page.content_en)) }}
               />
               <Link
                 to="/machinery"

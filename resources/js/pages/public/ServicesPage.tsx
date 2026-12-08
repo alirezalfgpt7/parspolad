@@ -8,6 +8,7 @@ import { Pagination } from '../../components/ui/Pagination.tsx';
 import { ZeroBrokenImage } from '../../components/ui/ZeroBrokenImage.tsx';
 import { PublicBanner } from '../../components/common/PublicBanner.tsx';
 import { usePublicListingLimit } from '../../hooks/usePublicListingLimit.ts';
+import { localizedText } from '../../utils/i18n.ts';
 import './ServicesPage.css';
 import '../../components/effects/FlipCard.css';
 
@@ -93,7 +94,7 @@ export const ServicesPage: React.FC = () => {
                       <div className="relative aspect-16/10 overflow-hidden bg-(--theme-surface-muted) p-4">
                         <ZeroBrokenImage
                           src={svc.image_url}
-                          alt={language === 'fa' ? svc.title_fa : svc.title_en}
+                          alt={localizedText(language, svc.title_fa, svc.title_en)}
                           className="h-full w-full object-contain transition-transform duration-500 group-hover/flip:scale-105"
                         />
                         <span className="absolute inset-s-4 top-4 rounded-full border border-(--theme-border) bg-(--theme-surface)/92 px-2.5 py-1 font-mono text-[11px] font-bold text-(--theme-primary-ink) shadow-sm backdrop-blur-sm">
@@ -102,13 +103,13 @@ export const ServicesPage: React.FC = () => {
                       </div>
                       <div className="px-5 pb-5 pt-4">
                         <h3 className="text-base font-bold leading-7 text-(--theme-text)">
-                          {language === 'fa' ? svc.title_fa : svc.title_en}
+                          {localizedText(language, svc.title_fa, svc.title_en)}
                         </h3>
                         <p className="service-touch-description mt-2 line-clamp-2 text-xs leading-5 text-(--theme-text-muted)">
-                          {language === 'fa' ? svc.summary_fa : svc.summary_en}
+                          {localizedText(language, svc.summary_fa, svc.summary_en)}
                         </p>
                         <p className="sr-only">
-                          {language === 'fa' ? `${svc.summary_fa} ${svc.description_fa}` : `${svc.summary_en} ${svc.description_en}`}
+                          {localizedText(language, `${svc.summary_fa} ${svc.description_fa}`, `${svc.summary_en} ${svc.description_en}`)}
                         </p>
                       </div>
                     </div>
@@ -122,13 +123,13 @@ export const ServicesPage: React.FC = () => {
                       <div className="relative flex h-full flex-col">
                         <span className="mb-4 h-1 w-12 rounded-full bg-(--theme-primary)" />
                         <h3 className="text-lg font-extrabold leading-8 text-(--theme-text)">
-                          {language === 'fa' ? svc.title_fa : svc.title_en}
+                          {localizedText(language, svc.title_fa, svc.title_en)}
                         </h3>
                         <p className="mt-3 text-sm font-medium leading-7 text-(--theme-text)">
-                          {language === 'fa' ? svc.summary_fa : svc.summary_en}
+                          {localizedText(language, svc.summary_fa, svc.summary_en)}
                         </p>
                         <p className="mt-3 text-xs leading-7 text-(--theme-text-muted)">
-                          {language === 'fa' ? svc.description_fa : svc.description_en}
+                          {localizedText(language, svc.description_fa, svc.description_en)}
                         </p>
                       </div>
                     </div>

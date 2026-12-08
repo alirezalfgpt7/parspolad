@@ -18,6 +18,7 @@ class ProjectCategory extends ContentCategory
         'icon',
         'color',
         'description_fa',
+        'description_en',
         'sort_order',
         'is_active',
     ];

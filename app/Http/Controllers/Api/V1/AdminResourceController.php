@@ -427,6 +427,7 @@ class AdminResourceController extends Controller
         $this->ensurePermission($request, 'media.manage');
         $data = $request->validate([
             'name_fa' => ['required', 'string', 'max:100', 'unique:media_categories,name_fa'],
+            'name_en' => ['nullable', 'string', 'max:100'],
             'sort_order' => ['sometimes', 'integer', 'min:0', 'max:65535'],
         ]);
         $category = MediaCategory::query()->create($data);
@@ -439,6 +440,7 @@ class AdminResourceController extends Controller
         $this->ensurePermission($request, 'media.manage');
         $data = $request->validate([
             'name_fa' => ['sometimes', 'required', 'string', 'max:100', Rule::unique('media_categories', 'name_fa')->ignore($category->id)],
+            'name_en' => ['sometimes', 'nullable', 'string', 'max:100'],
             'sort_order' => ['sometimes', 'integer', 'min:0', 'max:65535'],
         ]);
         $category->update($data);
@@ -466,6 +468,7 @@ class AdminResourceController extends Controller
             'name' => ['sometimes', 'string', 'max:255'],
             'requires_auth' => ['sometimes', 'boolean'],
             'alt_text' => ['sometimes', 'nullable', 'string', 'max:255'],
+            'alt_text_en' => ['sometimes', 'nullable', 'string', 'max:255'],
             'description' => ['sometimes', 'nullable', 'string', 'max:5000'],
             'category_id' => ['sometimes', 'nullable', 'integer', 'exists:media_categories,id'],
         ]);

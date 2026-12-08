@@ -9,6 +9,7 @@ class MediaCategory extends Model
 {
     protected $fillable = [
         'name_fa',
+        'name_en',
         'sort_order',
     ];
 

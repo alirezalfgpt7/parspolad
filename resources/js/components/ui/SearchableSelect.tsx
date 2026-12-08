@@ -2,6 +2,7 @@ import React, { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } f
 import { createPortal } from 'react-dom';
 import { Check, ChevronDown, LoaderCircle, Search, X } from 'lucide-react';
 import { cn } from '../../utils/i18n.ts';
+import { useAppStore } from '../../store/useAppStore.ts';
 
 export interface SelectOption {
   value: string;
@@ -35,7 +36,7 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
   options,
   value,
   onChange,
-  placeholder = 'انتخاب کنید...',
+  placeholder,
   label,
   allowClear = false,
   className,
@@ -51,6 +52,8 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
   buttonStyle,
   startAdornment,
 }) => {
+  const language = useAppStore((state) => state.language);
+  const placeholderText = placeholder ?? (language === 'fa' ? 'انتخاب کنید...' : 'Select...');
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const controlId = useId();
@@ -171,14 +174,14 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
             setQuery(e.target.value);
             onSearchChange?.(e.target.value);
           }}
-          placeholder="جستجو ..."
+          placeholder={language === 'fa' ? 'جستجو ...' : 'Search...'}
           className="w-full bg-transparent text-xs text-(--theme-input-text) placeholder:text-(--theme-placeholder) focus:outline-none"
         />
       </div>
       <ul
         id={listboxId}
         role="listbox"
-        aria-label={ariaLabel ?? label ?? placeholder}
+        aria-label={ariaLabel ?? label ?? placeholderText}
         className={cn(
           'min-h-0 flex-1 overflow-y-auto py-1',
           compact ? 'max-h-[min(12rem,35dvh)]' : 'max-h-60',
@@ -190,7 +193,7 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
           </li>
         ) : filtered.length === 0 ? (
           <li className="px-3 py-3 text-center text-xs text-(--theme-text-muted)">
-            موردی یافت نشد
+            {language === 'fa' ? 'موردی یافت نشد' : 'No results found'}
           </li>
         ) : (
           filtered.map((opt) => {
@@ -262,7 +265,7 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
         <span className="flex min-w-0 flex-1 items-center gap-2">
           {startAdornment}
           <span className={cn('min-w-0 flex-1 truncate', !selected && 'text-(--theme-text-muted)')}>
-            <span style={selected?.style}>{selected ? selected.label : placeholder}</span>
+            <span style={selected?.style}>{selected ? selected.label : placeholderText}</span>
           </span>
         </span>
         <span className="flex items-center gap-1 shrink-0">

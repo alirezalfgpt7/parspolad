@@ -11,6 +11,7 @@ import { PublicHoneypotField } from '../../components/forms/PublicHoneypotField.
 import { SearchableSelect } from '../../components/ui/SearchableSelect.tsx';
 import portalLocalization from '../../data/portal-localization.json';
 import type { ContactFormContent, Language } from '../../types/index.ts';
+import { localizedText } from '../../utils/i18n.ts';
 
 type ContactContentKey = keyof ContactFormContent;
 type ContactContent = Partial<Record<ContactContentKey, Partial<{ fa: string; en: string }>>>;
@@ -265,9 +266,9 @@ export const ContactPage: React.FC = () => {
           iconAnchor: [9, 9],
         });
 
-        const companyName = language === 'fa' ? bootstrap?.company?.name_fa : bootstrap?.company?.name_en;
-        const factoryAddress = language === 'fa' ? bootstrap?.company?.factory_address_fa : bootstrap?.company?.factory_address_en;
-        const officeAddress = language === 'fa' ? bootstrap?.company?.office_address_fa : bootstrap?.company?.office_address_en;
+        const companyName = localizedText(language, bootstrap?.company?.name_fa, bootstrap?.company?.name_en);
+        const factoryAddress = localizedText(language, bootstrap?.company?.factory_address_fa, bootstrap?.company?.factory_address_en);
+        const officeAddress = localizedText(language, bootstrap?.company?.office_address_fa, bootstrap?.company?.office_address_en);
         const factoryLabel = getContactText(content, 'factory_label', language);
         const officeLabel = getContactText(content, 'office_label', language);
 
@@ -410,7 +411,7 @@ export const ContactPage: React.FC = () => {
               <div className="font-bold text-sm text-(--theme-primary-ink)">{text('factory_label')}</div>
               <p className="flex items-start gap-2 text-(--theme-text-muted)">
                 <MapPin className="mt-0.5 h-4 w-4 shrink-0" />
-                <span>{language === 'fa' ? company?.factory_address_fa : company?.factory_address_en}</span>
+                <span>{localizedText(language, company?.factory_address_fa, company?.factory_address_en)}</span>
               </p>
               <p className="flex items-center gap-2 tabular-nums">
                 <Phone className="h-3.5 w-3.5" />
@@ -427,7 +428,7 @@ export const ContactPage: React.FC = () => {
               </div>
               <p className="flex items-start gap-2 text-(--theme-text-muted)">
                 <MapPin className="mt-0.5 h-4 w-4 shrink-0" />
-                <span>{language === 'fa' ? company?.office_address_fa : company?.office_address_en}</span>
+                <span>{localizedText(language, company?.office_address_fa, company?.office_address_en)}</span>
               </p>
               <p className="flex items-center gap-2 tabular-nums">
                 <Phone className="h-3.5 w-3.5" />
@@ -435,7 +436,7 @@ export const ContactPage: React.FC = () => {
                   ? <a href={phoneLink(company?.office_phone) ?? undefined} dir="ltr" className="hover:underline">{company?.office_phone}</a>
                   : <span dir="ltr">{company?.office_phone}</span>}
               </p>
-              <p className="flex items-center gap-2"><Clock className="h-3.5 w-3.5" /><span>{language === 'fa' ? company?.work_hours_fa : company?.work_hours_en}</span></p>
+              <p className="flex items-center gap-2"><Clock className="h-3.5 w-3.5" /><span>{localizedText(language, company?.work_hours_fa, company?.work_hours_en)}</span></p>
             </div>
           </div>
 

@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import type { Article, Language } from '../../types/index.ts';
 import { ZeroBrokenImage } from '../ui/ZeroBrokenImage.tsx';
 import { getArticleImageObjectFit } from '../../utils/articleImageFit.ts';
+import { localizedText } from '../../utils/i18n.ts';
 import '../effects/FlipCard.css';
 
 interface NewsArticleCardProps {
@@ -17,9 +18,9 @@ export const NewsArticleCard: React.FC<NewsArticleCardProps> = ({ article, langu
   const frontToggleRef = useRef<HTMLButtonElement>(null);
   const backToggleRef = useRef<HTMLButtonElement>(null);
   const isPersian = language === 'fa';
-  const title = isPersian ? article.title_fa : article.title_en || article.title_fa;
-  const excerpt = isPersian ? article.excerpt_fa : article.excerpt_en || article.excerpt_fa;
-  const category = isPersian ? article.category_fa : article.category_en || article.category_fa;
+  const title = localizedText(language, article.title_fa, article.title_en);
+  const excerpt = localizedText(language, article.excerpt_fa, article.excerpt_en);
+  const category = localizedText(language, article.category_fa, article.category_en);
 
   useEffect(() => {
     if (previousFlipped.current === flipped) return;
@@ -102,7 +103,9 @@ export const NewsArticleCard: React.FC<NewsArticleCardProps> = ({ article, langu
               {excerpt}
             </p>
             <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-(--theme-border) pt-3 text-[11px] text-(--theme-text-muted)">
-              {article.author_fa && <span>{isPersian ? 'نویسنده' : 'Author'}: {article.author_fa}</span>}
+              {localizedText(language, article.author_fa, article.author_en) && (
+                <span>{isPersian ? 'نویسنده' : 'Author'}: {localizedText(language, article.author_fa, article.author_en)}</span>
+              )}
               <time>{article.published_at}</time>
             </div>
             <Link

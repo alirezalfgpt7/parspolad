@@ -15,6 +15,8 @@ import {
   ThemeModeToggle,
 } from '../effects/index.ts';
 import type { MenuItem } from '../../types/index.ts';
+import { ConfirmDialog } from '../ui/ConfirmDialog.tsx';
+import { localizedText } from '../../utils/i18n.ts';
 
 export const PublicNavbar: React.FC = () => {
   const { bootstrap, language, user, colorMode, previewMode, toggleColorMode, setLanguage, setSearchOpen, logout } = useAppStore();
@@ -25,6 +27,7 @@ export const PublicNavbar: React.FC = () => {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [expandedMobileMenuId, setExpandedMobileMenuId] = useState<number | null>(null);
   const [mobileSearch, setMobileSearch] = useState('');
+  const [confirmLogout, setConfirmLogout] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const megaMenuCloseTimer = useRef<number | null>(null);
 
@@ -90,7 +93,7 @@ export const PublicNavbar: React.FC = () => {
       return matchingChildren?.length ? [{ ...item, children: matchingChildren }] : [];
     });
   }, [navItems, mobileSearch]);
-  const companyName = language === 'fa' ? bootstrap?.company?.name_fa : bootstrap?.company?.name_en;
+  const companyName = localizedText(language, bootstrap?.company?.name_fa, bootstrap?.company?.name_en);
   const menuBrandName = companyName || (language === 'fa' ? 'شرکت پارس پولاد آقایی' : 'PARS POOLAD AGHAEE');
   const configuredCtaUrl = bootstrap?.site?.header_cta_url || '/rfq';
   const ctaUrl = configuredCtaUrl.startsWith('/') && !configuredCtaUrl.startsWith('//')
@@ -118,7 +121,7 @@ export const PublicNavbar: React.FC = () => {
           </Link>
           <button
             type="button"
-            onClick={() => { void logout(); }}
+            onClick={() => setConfirmLogout(true)}
             style={ctaStyle}
             className="grid h-9 w-9 place-items-center rounded-lg shadow-xs transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--theme-header-ink)"
             aria-label={language === 'fa' ? 'خروج از حساب' : 'Log out'}
@@ -146,6 +149,18 @@ export const PublicNavbar: React.FC = () => {
 
   return (
     <>
+    <ConfirmDialog
+      open={confirmLogout}
+      onClose={() => setConfirmLogout(false)}
+      onConfirm={() => {
+        setConfirmLogout(false);
+        void logout();
+      }}
+      title={language === 'fa' ? 'خروج از حساب' : 'Log out'}
+      message={language === 'fa' ? 'آیا مطمئن هستید که می‌خواهید از حساب خود خارج شوید؟' : 'Are you sure you want to log out?'}
+      confirmLabel={language === 'fa' ? 'خروج' : 'Log out'}
+      cancelLabel={language === 'fa' ? 'انصراف' : 'Cancel'}
+    />
     <header
       onMouseLeave={scheduleMegaMenuClose}
       style={{ color: 'var(--theme-header-text)' }}
@@ -192,7 +207,7 @@ export const PublicNavbar: React.FC = () => {
         <nav className="hidden items-center gap-4 lg:flex">
           {navItems.map((item) => {
             const hasChildren = Boolean(item.children && item.children.length > 0);
-            const label = language === 'fa' ? item.title_fa : item.title_en;
+            const label = localizedText(language, item.title_fa, item.title_en);
             return (
               <div
                 key={item.id}
@@ -406,7 +421,7 @@ export const PublicNavbar: React.FC = () => {
                 {language === 'fa' ? 'صفحه‌ای پیدا نشد.' : 'No pages found.'}
               </p>
             ) : filteredMobileItems.map((item) => {
-              const label = language === 'fa' ? item.title_fa : item.title_en;
+              const label = localizedText(language, item.title_fa, item.title_en);
               const hasChildren = Boolean(item.children?.length);
               const expanded = mobileSearch.trim()
                 ? hasChildren
@@ -445,7 +460,7 @@ export const PublicNavbar: React.FC = () => {
                               aria-current={pathname === child.url ? 'page' : undefined}
                               className="effect-mobile-menu-link effect-mobile-menu-child"
                             >
-                              {language === 'fa' ? child.title_fa : child.title_en}
+                              {localizedText(language, child.title_fa, child.title_en)}
                             </Link>
                           ))}
                         </div>
@@ -500,7 +515,7 @@ export const PublicNavbar: React.FC = () => {
                 </Link>
                 <button
                   type="button"
-                  onClick={() => { closeMobileMenu(); void logout(); }}
+                  onClick={() => { closeMobileMenu(); setConfirmLogout(true); }}
                   className="effect-mobile-menu-action effect-mobile-menu-action-primary grid h-11 w-11 place-items-center p-0"
                   aria-label={language === 'fa' ? 'خروج از حساب' : 'Log out'}
                   title={language === 'fa' ? 'خروج از حساب' : 'Log out'}

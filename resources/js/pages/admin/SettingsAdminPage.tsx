@@ -1038,6 +1038,7 @@ export const SettingsAdminPage: React.FC = () => {
             <span>فعال‌سازی حالت نگهداری موقت سایت (Maintenance Mode) برای بازدیدکنندگان عمومی</span>
           </label>
           <input value={settings.site.maintenance_message_fa || ''} onChange={(e) => setSettings({ ...settings, site: { ...settings.site, maintenance_message_fa: e.target.value } })} placeholder="پیام حالت نگهداری" className="rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none transition focus:border-(--theme-primary)" />
+          <input value={settings.site.maintenance_message_en || ''} onChange={(e) => setSettings({ ...settings, site: { ...settings.site, maintenance_message_en: e.target.value } })} placeholder="Maintenance message (English)" dir="ltr" className="rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none transition focus:border-(--theme-primary)" />
           <label className="flex items-center gap-2 text-xs font-medium text-(--theme-text)">
             <input type="checkbox" checked={settings.site.allow_registration} onChange={(e) => setSettings({ ...settings, site: { ...settings.site, allow_registration: e.target.checked } })} className="accent-(--theme-primary)" />
             <span>اجازهٔ ثبت‌نام کاربران جدید</span>

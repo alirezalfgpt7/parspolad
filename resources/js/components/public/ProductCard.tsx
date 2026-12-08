@@ -3,6 +3,7 @@ import { ArrowRight, Download, RotateCcw } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import type { Language, Product } from '../../types/index.ts';
 import { ZeroBrokenImage } from '../ui/ZeroBrokenImage.tsx';
+import { localizedText } from '../../utils/i18n.ts';
 import '../effects/FlipCard.css';
 
 interface ProductCardProps {
@@ -22,9 +23,9 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, language }) =
     previousFlipped.current = flipped;
   }, [flipped]);
 
-  const name = language === 'fa' ? product.name_fa : product.name_en || product.name_fa;
-  const summary = language === 'fa' ? product.summary_fa : product.summary_en || product.summary_fa;
-  const category = language === 'fa' ? product.category_fa : product.category_en || product.category_fa;
+  const name = localizedText(language, product.name_fa, product.name_en);
+  const summary = localizedText(language, product.summary_fa, product.summary_en);
+  const category = localizedText(language, product.category_fa, product.category_en);
   const specs = language === 'fa' ? product.specs || {} : product.specs_en || product.specs || {};
   const detailsLabel = language === 'fa' ? 'مشاهده جزئیات محصول' : 'View product details';
 

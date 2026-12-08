@@ -10,6 +10,7 @@ import { SearchableSelect } from '../../components/ui/SearchableSelect.tsx';
 import { PublicBanner } from '../../components/common/PublicBanner.tsx';
 import { ProjectCard } from '../../components/public/ProjectCard.tsx';
 import { usePublicListingLimit } from '../../hooks/usePublicListingLimit.ts';
+import { localizedText } from '../../utils/i18n.ts';
 
 interface ProjectFilterOptions {
   categories: Array<{ id: number; slug: string; name_fa: string; name_en: string }>;
@@ -66,7 +67,7 @@ export const ProjectsPage: React.FC = () => {
         if (active) setFilterOptions(response.data);
       })
       .catch((error: unknown) => {
-        if (active) addToast('error', error instanceof Error ? error.message : 'دریافت گزینه‌های فیلتر پروژه ناموفق بود.');
+        if (active) addToast('error', error instanceof Error ? error.message : language === 'fa' ? 'دریافت گزینه‌های فیلتر پروژه ناموفق بود.' : 'Could not load project filters.');
       });
 
     return () => {
@@ -95,7 +96,7 @@ export const ProjectsPage: React.FC = () => {
         }
       })
       .catch((error: unknown) => {
-        if (active) addToast('error', error instanceof Error ? error.message : 'دریافت فهرست پروژه‌ها ناموفق بود.');
+        if (active) addToast('error', error instanceof Error ? error.message : language === 'fa' ? 'دریافت فهرست پروژه‌ها ناموفق بود.' : 'Could not load projects.');
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -110,42 +111,42 @@ export const ProjectsPage: React.FC = () => {
 
   const categoryOpts = useMemo(
     () => [
-      { value: '', label: 'همه دسته‌های فنی' },
-      ...filterOptions.categories.map((c) => ({ value: c.slug, label: language === 'fa' ? c.name_fa : c.name_en })),
+      { value: '', label: language === 'fa' ? 'همه دسته‌های فنی' : 'All technical categories' },
+      ...filterOptions.categories.map((c) => ({ value: c.slug, label: localizedText(language, c.name_fa, c.name_en) })),
     ],
     [filterOptions.categories, language]
   );
 
   const yearOpts = useMemo(() => {
-    return [{ value: '', label: 'همه سال‌ها' }, ...filterOptions.years.map((value) => ({ value: String(value), label: String(value) }))];
-  }, [filterOptions.years]);
+    return [{ value: '', label: language === 'fa' ? 'همه سال‌ها' : 'All years' }, ...filterOptions.years.map((value) => ({ value: String(value), label: String(value) }))];
+  }, [filterOptions.years, language]);
 
   const clientOpts = useMemo(() => {
     return [
-      { value: '', label: 'همه کارفرمایان' },
+      { value: '', label: language === 'fa' ? 'همه کارفرمایان' : 'All clients' },
       ...filterOptions.clients.map((client) => {
-        const value = client.client_name_fa || client.client_name_en || '';
-        return { value: language === 'fa' ? client.client_name_fa || value : client.client_name_en || value, label: language === 'fa' ? client.client_name_fa || value : client.client_name_en || value };
+        const value = localizedText(language, client.client_name_fa, client.client_name_en);
+        return { value, label: value };
       }),
     ];
   }, [filterOptions.clients, language]);
 
   const locationOpts = useMemo(() => {
     return [
-      { value: '', label: 'همه موقعیت‌ها' },
+      { value: '', label: language === 'fa' ? 'همه موقعیت‌ها' : 'All locations' },
       ...filterOptions.locations.map((location) => {
-        const value = location.location_fa || location.location_en || '';
-        return { value: language === 'fa' ? location.location_fa || value : location.location_en || value, label: language === 'fa' ? location.location_fa || value : location.location_en || value };
+        const value = localizedText(language, location.location_fa, location.location_en);
+        return { value, label: value };
       }),
     ];
   }, [filterOptions.locations, language]);
 
   const typeOpts = useMemo(() => {
     return [
-      { value: '', label: 'همه انواع قرارداد' },
+      { value: '', label: language === 'fa' ? 'همه انواع قرارداد' : 'All contract types' },
       ...filterOptions.contract_types.map((contractType) => {
-        const value = contractType.contract_type_fa || contractType.contract_type_en || '';
-        return { value: language === 'fa' ? contractType.contract_type_fa || value : contractType.contract_type_en || value, label: language === 'fa' ? contractType.contract_type_fa || value : contractType.contract_type_en || value };
+        const value = localizedText(language, contractType.contract_type_fa, contractType.contract_type_en);
+        return { value, label: value };
       }),
     ];
   }, [filterOptions.contract_types, language]);

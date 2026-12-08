@@ -8,6 +8,7 @@ import { SeoHead } from '../../components/common/SeoHead.tsx';
 import { Breadcrumb } from '../../components/ui/Breadcrumb.tsx';
 import { PagePreloader } from '../../components/common/PagePreloader.tsx';
 import { MediaGallery } from '../../components/common/MediaGallery.tsx';
+import { localizedText } from '../../utils/i18n.ts';
 
 export const ProductDetailPage: React.FC = () => {
   const { slug } = useParams();
@@ -81,11 +82,11 @@ export const ProductDetailPage: React.FC = () => {
     );
   }
 
-  const name = language === 'fa' ? product.name_fa : product.name_en || product.name_fa;
-  const summary = language === 'fa' ? product.summary_fa : product.summary_en || product.summary_fa;
+  const name = localizedText(language, product.name_fa, product.name_en);
+  const summary = localizedText(language, product.summary_fa, product.summary_en);
   const specs = language === 'fa' ? product.specs || {} : product.specs_en || product.specs || {};
-  const brandName = (language === 'fa' ? bootstrap?.company?.name_fa : bootstrap?.company?.name_en)
-    || 'پارس پولاد آقایی';
+  const brandName = localizedText(language, bootstrap?.company?.name_fa, bootstrap?.company?.name_en)
+    || (language === 'fa' ? 'پارس پولاد آقایی' : 'Pars Poolad Aghaee');
 
   return (
     <main className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
@@ -102,7 +103,7 @@ export const ProductDetailPage: React.FC = () => {
           description: summary,
           image: product.image_url,
           sku: product.model_code || undefined,
-          category: language === 'fa' ? product.category_fa : product.category_en,
+          category: localizedText(language, product.category_fa, product.category_en),
           brand: { '@type': 'Brand', name: brandName },
         }}
       />
@@ -124,7 +125,7 @@ export const ProductDetailPage: React.FC = () => {
         />
         <div className="flex flex-col">
           <p className="text-sm font-semibold text-(--theme-primary-ink)">
-            {language === 'fa' ? product.category_fa : product.category_en}
+            {localizedText(language, product.category_fa, product.category_en)}
           </p>
           <h1 className="mt-2 text-2xl font-extrabold leading-relaxed text-(--theme-text) sm:text-3xl">
             {name}
@@ -154,7 +155,7 @@ export const ProductDetailPage: React.FC = () => {
               </h2>
               <div className="mt-3 space-y-2">
                 {product.documents?.map((document, index) => {
-                  const label = language === 'fa' ? document.title_fa : document.title_en;
+                  const label = localizedText(language, document.title_fa, document.title_en);
                   if (document.requires_auth && !user) {
                     return (
                       <Link

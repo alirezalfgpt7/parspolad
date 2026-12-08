@@ -38,6 +38,8 @@ export const Gallery3D: React.FC<Gallery3DProps> = ({
   const prefersReducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
   const activeImage = images[activeIndex];
   const isPersian = language === 'fa';
+  const imageAlt = (image: PhotoAlbumMedia) =>
+    (isPersian ? image.alt_text : image.alt_text_en) || image.alt_text || image.name;
 
   const visibleCards = useMemo(() => images
     .map((image, index) => {
@@ -160,7 +162,7 @@ export const Gallery3D: React.FC<Gallery3DProps> = ({
                     setLightboxOpen(true);
                   }
                 }}
-                aria-label={image.alt_text || image.name}
+                aria-label={imageAlt(image)}
                 aria-current={isActive ? 'true' : undefined}
                 tabIndex={isActive || distance === 1 ? 0 : -1}
               >
@@ -168,7 +170,7 @@ export const Gallery3D: React.FC<Gallery3DProps> = ({
                   <ZeroBrokenImage
                     src={image.thumbnail_url || image.url}
                     fallbackSrc={image.url}
-                    alt={image.alt_text || image.name}
+                    alt={imageAlt(image)}
                     loading={distance > 1 ? 'lazy' : 'eager'}
                     className="gallery3d__image"
                   />
@@ -249,7 +251,7 @@ export const Gallery3D: React.FC<Gallery3DProps> = ({
           className="gallery3d__lightbox"
           role="dialog"
           aria-modal="true"
-          aria-label={activeImage.alt_text || activeImage.name}
+          aria-label={imageAlt(activeImage)}
           onClick={() => setLightboxOpen(false)}
         >
           <button
@@ -262,7 +264,7 @@ export const Gallery3D: React.FC<Gallery3DProps> = ({
           </button>
           <ZeroBrokenImage
             src={activeImage.url}
-            alt={activeImage.alt_text || activeImage.name}
+            alt={imageAlt(activeImage)}
             className="gallery3d__lightbox-image"
             loading="eager"
             style={{ maxWidth: 'min(92vw, 1500px)', maxHeight: '82vh' }}

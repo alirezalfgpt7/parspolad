@@ -7,6 +7,7 @@ import { useOrganizationData } from '../../hooks/useOrganizationData.ts';
 import { useAppStore } from '../../store/useAppStore.ts';
 import type { Department, TeamMember } from '../../types/index.ts';
 import { Pagination } from '../../components/ui/Pagination.tsx';
+import { localizedText } from '../../utils/i18n.ts';
 
 const CARDS_PER_PAGE = 4;
 
@@ -20,7 +21,7 @@ const getDepartmentHeadMember = (department: Department, members: TeamMember[]) 
 
 export const OrgTeamPage: React.FC = () => {
   const language = useAppStore((state) => state.language);
-  const { departments, team, loading, error } = useOrganizationData();
+  const { departments, team, loading, error } = useOrganizationData(language);
   const isPersian = language === 'fa';
   const [managerPage, setManagerPage] = useState(1);
   const [teamPage, setTeamPage] = useState(1);
@@ -89,9 +90,9 @@ export const OrgTeamPage: React.FC = () => {
                   return (
                     <SlidingProfileCardEffect
                       key={department.id}
-                      name={isPersian ? department.head_name_fa : department.head_name_en}
-                      role={isPersian ? department.head_title_fa : department.head_title_en}
-                      bio={isPersian ? department.name_fa : department.name_en}
+                      name={localizedText(language, department.head_name_fa, department.head_name_en)}
+                      role={localizedText(language, department.head_title_fa, department.head_title_en)}
+                      bio={localizedText(language, department.name_fa, department.name_en)}
                       imageUrl={getDepartmentHeadMember(department, team)?.avatar_url}
                       viewLabel={isPersian ? 'مشاهدهٔ سمت' : 'View Role'}
                     />
@@ -110,8 +111,8 @@ export const OrgTeamPage: React.FC = () => {
               <>
                 <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
                   {visibleTeam.map((member) => {
-                    const name = isPersian ? member.name_fa : member.name_en;
-                    const role = isPersian ? member.role_fa : member.role_en;
+                    const name = localizedText(language, member.name_fa, member.name_en);
+                    const role = localizedText(language, member.role_fa, member.role_en);
                     const experience = (member.experience_years ?? 0) > 0
                       ? (isPersian
                         ? `سابقه تخصصی: ${member.experience_years} سال`

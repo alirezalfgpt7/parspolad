@@ -28,6 +28,9 @@ interface AlbumListResponse {
 const localized = (fa: string | null | undefined, en: string | null | undefined, language: string): string =>
   language === 'fa' ? fa || en || '' : en || fa || '';
 
+const localizedImageAlt = (image: PhotoAlbumMedia, language: string): string =>
+  localized(image.alt_text, image.alt_text_en, language) || image.name;
+
 const AlbumCard: React.FC<{ album: PhotoAlbumSummary; language: string }> = ({ album, language }) => {
   const title = localized(album.title_fa, album.title_en, language);
   const description = localized(album.description_fa, album.description_en, language);
@@ -104,14 +107,16 @@ const GalleryImageButton: React.FC<{
     <button
       type="button"
       onClick={onOpen}
-      aria-label={`${image.alt_text || image.name}، تصویر ${index + 1}`}
+      aria-label={language === 'fa'
+        ? `${localizedImageAlt(image, language)}، تصویر ${index + 1}`
+        : `${localizedImageAlt(image, language)}, image ${index + 1}`}
       className="photo-album-image-trigger group"
     >
       <span className="photo-album-image-visual">
         <ZeroBrokenImage
           src={image.thumbnail_url || image.url}
           fallbackSrc={image.url}
-          alt={image.alt_text || image.name}
+          alt={localizedImageAlt(image, language)}
           loading="lazy"
           className="photo-album-image-media"
         />
@@ -273,7 +278,7 @@ const AlbumGallery: React.FC<{
               <ZeroBrokenImage
                 key={activeImage.id}
                 src={activeImage.url}
-                alt={activeImage.alt_text || activeImage.name}
+                alt={localizedImageAlt(activeImage, language)}
                 className={`photo-album-fullscreen-image photo-album-fullscreen-image--${album.transition}`}
                 loading="eager"
               />
@@ -412,7 +417,9 @@ export const PhotoAlbumsPage: React.FC = () => {
             return;
           }
           if (slug) setErrorSlug(slug);
-          addToast('error', error instanceof Error ? error.message : 'دریافت آلبوم‌های تصاویر ناموفق بود.');
+          addToast('error', error instanceof Error
+            ? error.message
+            : isPersian ? 'دریافت آلبوم‌های تصاویر ناموفق بود.' : 'Photo albums could not be loaded.');
         }
       })
       .finally(() => {
@@ -474,14 +481,14 @@ export const PhotoAlbumsPage: React.FC = () => {
         <Modal
           open={Boolean(selectedImage)}
           onClose={() => setSelectedImage(null)}
-          title={selectedImage?.alt_text || selectedImage?.name || (isPersian ? 'تصویر' : 'Photo')}
+          title={selectedImage ? localizedImageAlt(selectedImage, language) : (isPersian ? 'تصویر' : 'Photo')}
           size="xl"
         >
           {selectedImage && (
             <>
               <ZeroBrokenImage
                 src={selectedImage.url}
-                alt={selectedImage.alt_text || selectedImage.name}
+                alt={localizedImageAlt(selectedImage, language)}
                 className="mx-auto max-h-[68vh] max-w-full object-contain"
                 loading="eager"
               />
@@ -572,14 +579,14 @@ export const PhotoAlbumsPage: React.FC = () => {
       <Modal
         open={Boolean(selectedImage)}
         onClose={() => setSelectedImage(null)}
-        title={selectedImage?.alt_text || selectedImage?.name || (isPersian ? 'تصویر' : 'Photo')}
+        title={selectedImage ? localizedImageAlt(selectedImage, language) : (isPersian ? 'تصویر' : 'Photo')}
         size="xl"
       >
         {selectedImage && (
           <>
             <ZeroBrokenImage
               src={selectedImage.url}
-              alt={selectedImage.alt_text || selectedImage.name}
+              alt={localizedImageAlt(selectedImage, language)}
               className="mx-auto max-h-[68vh] max-w-full object-contain"
               loading="eager"
             />

@@ -1,5 +1,10 @@
 const API_BASE = import.meta.env.VITE_API_BASE_URL || '/api/v1';
 
+function currentLanguage(): string {
+  const language = document.documentElement.lang;
+  return language === 'en' ? 'en' : 'fa';
+}
+
 export function apiUrl(path: string): string {
   if (/^(?:[a-z][a-z\d+.-]*:)?\/\//i.test(path)) return path;
   const normalizedPath = path.startsWith('/') ? path : `/${path}`;
@@ -34,6 +39,7 @@ export class ApiError extends Error {
 
 async function parseJsonResponse<T>(response: Response, path: string): Promise<T> {
   const endpoint = apiUrl(path);
+  const isEnglish = currentLanguage() === 'en';
   const body = await response.text();
   let data: unknown;
 
@@ -41,8 +47,10 @@ async function parseJsonResponse<T>(response: Response, path: string): Promise<T
     data = JSON.parse(body);
   } catch {
     const message = response.ok
-      ? 'پاسخ API در قالب JSON معتبر نیست.'
-      : `سرور درخواست را با خطای HTTP ${response.status} رد کرد.`;
+      ? isEnglish ? 'The API returned an invalid JSON response.' : 'پاسخ API در قالب JSON معتبر نیست.'
+      : isEnglish
+        ? `The server rejected the request with HTTP ${response.status}.`
+        : `سرور درخواست را با خطای HTTP ${response.status} رد کرد.`;
     throw new ApiError(response.status, `${message} (${endpoint})`);
   }
 
@@ -50,7 +58,9 @@ async function parseJsonResponse<T>(response: Response, path: string): Promise<T
     const apiMessage = typeof data === 'object' && data !== null && 'message' in data
       && typeof data.message === 'string'
       ? data.message
-      : `سرور درخواست را با خطای HTTP ${response.status} رد کرد.`;
+      : isEnglish
+        ? `The server rejected the request with HTTP ${response.status}.`
+        : `سرور درخواست را با خطای HTTP ${response.status} رد کرد.`;
     throw new ApiError(response.status, `${apiMessage} (${endpoint})`);
   }
 
@@ -64,6 +74,7 @@ export async function apiRequest<T>(
   const token = localStorage.getItem('ppa_token');
   const headers: Record<string, string> = {
     Accept: 'application/json',
+    'Accept-Language': currentLanguage(),
     'Content-Type': 'application/json',
     ...(options.headers as Record<string, string> | undefined),
   };
@@ -78,8 +89,10 @@ export async function apiRequest<T>(
       headers,
     });
   } catch (error) {
-    const reason = error instanceof Error ? error.message : 'خطای شبکه نامشخص';
-    throw new Error(`اتصال به API برقرار نشد؛ سرور Laravel و پراکسی Vite را بررسی کنید. (${reason})`);
+    const reason = error instanceof Error ? error.message : currentLanguage() === 'en' ? 'Unknown network error' : 'خطای شبکه نامشخص';
+    throw new Error(currentLanguage() === 'en'
+      ? `Could not connect to the API. Check the Laravel server and Vite proxy. (${reason})`
+      : `اتصال به API برقرار نشد؛ سرور Laravel و پراکسی Vite را بررسی کنید. (${reason})`);
   }
 
   return parseJsonResponse<T>(res, path);
@@ -87,19 +100,21 @@ export async function apiRequest<T>(
 
 export async function apiBlob(path: string): Promise<Blob> {
   const token = localStorage.getItem('ppa_token');
-  const headers: Record<string, string> = { Accept: 'application/json' };
+  const headers: Record<string, string> = { Accept: 'application/json', 'Accept-Language': currentLanguage() };
   if (token) headers.Authorization = `Bearer ${token}`;
 
   let response: Response;
   try {
     response = await fetch(apiUrl(path), { headers });
   } catch (error) {
-    const reason = error instanceof Error ? error.message : 'خطای شبکه نامشخص';
-    throw new Error(`دریافت فایل از API ناموفق بود. (${reason})`);
+    const reason = error instanceof Error ? error.message : currentLanguage() === 'en' ? 'Unknown network error' : 'خطای شبکه نامشخص';
+    throw new Error(currentLanguage() === 'en' ? `Could not download the file. (${reason})` : `دریافت فایل از API ناموفق بود. (${reason})`);
   }
 
   if (!response.ok) {
-    let message = `دریافت فایل با خطای HTTP ${response.status} ناموفق بود.`;
+    let message = currentLanguage() === 'en'
+      ? `File download failed with HTTP ${response.status}.`
+      : `دریافت فایل با خطای HTTP ${response.status} ناموفق بود.`;
     try {
       const data = await response.json();
       if (data?.message) message = data.message;
@@ -114,15 +129,18 @@ export async function apiBlob(path: string): Promise<Blob> {
 
 export async function apiMultipartRequest<T>(path: string, body: FormData): Promise<T> {
   const token = localStorage.getItem('ppa_token');
-  const headers: Record<string, string> = { Accept: 'application/json' };
+  const headers: Record<string, string> = {
+    Accept: 'application/json',
+    'Accept-Language': currentLanguage(),
+  };
   if (token) headers.Authorization = `Bearer ${token}`;
 
   let response: Response;
   try {
     response = await fetch(apiUrl(path), { method: 'POST', headers, body });
   } catch (error) {
-    const reason = error instanceof Error ? error.message : 'خطای شبکه نامشخص';
-    throw new Error(`ارسال فایل به API ناموفق بود. (${reason})`);
+    const reason = error instanceof Error ? error.message : currentLanguage() === 'en' ? 'Unknown network error' : 'خطای شبکه نامشخص';
+    throw new Error(currentLanguage() === 'en' ? `Could not upload the file. (${reason})` : `ارسال فایل به API ناموفق بود. (${reason})`);
   }
 
   return parseJsonResponse<T>(response, path);

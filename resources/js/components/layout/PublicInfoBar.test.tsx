@@ -1,12 +1,20 @@
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PublicInfoBar } from './PublicInfoBar.tsx';
 import { PublicSocialLinks } from '../common/PublicSocialLinks.tsx';
 import { useAppStore } from '../../store/useAppStore.ts';
 
+const pwaMock = vi.hoisted(() => ({ isPWA: false, exitApp: vi.fn() }));
+
+vi.mock('../../hooks/usePWAInstall.ts', () => ({
+  usePWAInstall: () => pwaMock,
+}));
+
 describe('PublicInfoBar icon colors', () => {
   beforeEach(() => {
+    pwaMock.isPWA = false;
+    pwaMock.exitApp.mockReset();
     useAppStore.setState({
       language: 'fa',
       colorMode: 'light',
@@ -100,6 +108,22 @@ describe('PublicInfoBar icon colors', () => {
     );
 
     expect(container.querySelector('.public-info-bar')?.classList.contains('public-info-bar--mobile-only')).toBe(true);
+  });
+
+  it('asks before trying to close the installed app', async () => {
+    pwaMock.isPWA = true;
+    render(
+      <MemoryRouter>
+        <PublicInfoBar />
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'خروج از برنامه' }));
+    expect(await screen.findByRole('dialog', { name: 'خروج از برنامه' })).toBeTruthy();
+    expect(pwaMock.exitApp).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('button', { name: 'بستن برنامه' }));
+    await waitFor(() => expect(pwaMock.exitApp).toHaveBeenCalledTimes(1));
   });
 
   it('reuses active configured social links in the footer with footer theme colors', () => {

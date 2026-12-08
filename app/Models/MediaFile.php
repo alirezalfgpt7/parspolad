@@ -24,6 +24,7 @@ class MediaFile extends Model
         'category_id',
         'requires_auth',
         'alt_text',
+        'alt_text_en',
         'description',
     ];
 

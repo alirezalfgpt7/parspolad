@@ -7,6 +7,7 @@ import type { Contract } from '../../types/index.ts';
 import { CmsPageIntro } from '../../components/common/CmsPageIntro.tsx';
 import { DataTable, type Column } from '../../components/ui/DataTable.tsx';
 import { usePublicListingLimit } from '../../hooks/usePublicListingLimit.ts';
+import { localizedText } from '../../utils/i18n.ts';
 
 const CONTRACT_PAGE_SIZES = [5, 10, 20, 50] as const;
 
@@ -74,7 +75,7 @@ export const ContractsPage: React.FC = () => {
       key: 'number',
       sortKey: 'contract_number',
       hideable: true,
-      header: 'شماره قرارداد',
+      header: language === 'fa' ? 'شماره قرارداد' : 'Contract number',
       render: (contract) => <span className="font-mono text-xs font-semibold">{contract.contract_number}</span>,
     },
     {
@@ -84,10 +85,10 @@ export const ContractsPage: React.FC = () => {
       render: (contract) => (
         <div>
           <div className="font-semibold text-(--theme-text)">
-            {language === 'fa' ? contract.title_fa : contract.title_en}
+            {localizedText(language, contract.title_fa, contract.title_en)}
           </div>
           <div className="text-xs text-(--theme-text-muted)">
-            {language === 'fa' ? contract.client_fa : contract.client_en}
+            {localizedText(language, contract.client_fa, contract.client_en)}
           </div>
         </div>
       ),
@@ -96,30 +97,32 @@ export const ContractsPage: React.FC = () => {
       key: 'year',
       sortKey: 'start_year',
       hideable: true,
-      header: 'دوره اجرا',
-      render: (contract) => <span>{contract.start_year} – {contract.end_year || 'جاری'}</span>,
+      header: language === 'fa' ? 'دوره اجرا' : 'Term',
+      render: (contract) => <span>{contract.start_year} – {contract.end_year || (language === 'fa' ? 'جاری' : 'Ongoing')}</span>,
     },
     {
       key: 'status',
       sortKey: 'status',
       hideable: true,
-      header: 'وضعیت',
+      header: language === 'fa' ? 'وضعیت' : 'Status',
       render: (contract) => (
         <span className={contract.status === 'completed' ? 'text-emerald-600 font-semibold' : 'text-amber-600 font-semibold'}>
-          {contract.status === 'completed' ? 'تکمیل‌شده' : 'در حال اجرا'}
+          {contract.status === 'completed'
+            ? (language === 'fa' ? 'تکمیل‌شده' : 'Completed')
+            : (language === 'fa' ? 'در حال اجرا' : 'In progress')}
         </span>
       ),
     },
     {
       key: 'doc',
       hideable: true,
-      header: 'مستندات',
+      header: language === 'fa' ? 'مستندات' : 'Documents',
       render: (contract) =>
         contract.document_url ? (
           contract.requires_auth && !user ? (
             <Link to="/login" className="inline-flex items-center gap-1 text-xs text-amber-600 hover:underline">
               <Lock className="h-3.5 w-3.5" />
-              <span>ورود</span>
+              <span>{language === 'fa' ? 'ورود' : 'Sign in'}</span>
             </Link>
           ) : (
             <a href={contract.document_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-xs font-semibold text-(--theme-link) hover:underline">
@@ -144,7 +147,7 @@ export const ContractsPage: React.FC = () => {
           data={contracts}
           columns={contractCols}
           rowKey={(contract) => contract.id}
-          tableLabel="فهرست قراردادهای شاخص"
+          tableLabel={language === 'fa' ? 'فهرست قراردادهای شاخص' : 'Selected contracts'}
           pageSize={contractPerPage}
           pageSizeOptions={contractPageSizes}
           onPageSizeChange={(size) => {

@@ -116,7 +116,7 @@ describe('ProjectsAdminPage', () => {
     await screen.findAllByText('دسته آزمایشی');
     fireEvent.click(screen.getByRole('button', { name: 'پروژه جدید' }));
     fireEvent.click(screen.getByRole('combobox', { name: 'دسته فنی' }));
-    fireEvent.change(screen.getByPlaceholderText('جستجو ...'), {
+    fireEvent.change(screen.getByPlaceholderText(/جستجو \.\.\.|Search\.\.\./), {
       target: { value: 'specialty' },
     });
     await waitFor(() => {

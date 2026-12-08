@@ -9,6 +9,7 @@ import { Modal } from '../../components/ui/Modal.tsx';
 import { Pagination } from '../../components/ui/Pagination.tsx';
 import { ZeroBrokenImage } from '../../components/ui/ZeroBrokenImage.tsx';
 import { usePublicListingLimit } from '../../hooks/usePublicListingLimit.ts';
+import { localizedText } from '../../utils/i18n.ts';
 
 export const LicensesPage: React.FC = () => {
   const { language, addToast } = useAppStore();
@@ -56,8 +57,8 @@ export const LicensesPage: React.FC = () => {
         {licenses.length > 0 ? (
           <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
             {licenses.map((license) => {
-              const title = language === 'fa' ? license.title_fa : license.title_en;
-              const issuer = language === 'fa' ? license.issuer_fa : license.issuer_en;
+              const title = localizedText(language, license.title_fa, license.title_en);
+              const issuer = localizedText(language, license.issuer_fa, license.issuer_en);
               const issueDate = license.issue_date || (language === 'fa' ? 'تاریخ در دسترس نیست' : 'Date unavailable');
 
               return (
@@ -107,19 +108,19 @@ export const LicensesPage: React.FC = () => {
       <Modal
         open={Boolean(previewLicense)}
         onClose={() => setPreviewLicense(null)}
-        title={previewLicense ? (language === 'fa' ? previewLicense.title_fa : previewLicense.title_en) : ''}
+        title={previewLicense ? localizedText(language, previewLicense.title_fa, previewLicense.title_en) : ''}
         size="lg"
       >
         {previewLicense && (
           <div className="space-y-4">
             <ZeroBrokenImage
               src={previewLicense.image_url}
-              alt={language === 'fa' ? previewLicense.title_fa : previewLicense.title_en}
+              alt={localizedText(language, previewLicense.title_fa, previewLicense.title_en)}
               className="max-h-[70vh] w-full rounded-lg object-contain"
             />
             <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-(--theme-text-muted) tabular-nums">
               <span>
-                {language === 'fa' ? 'صادرکننده' : 'Issuer'}: {language === 'fa' ? previewLicense.issuer_fa : previewLicense.issuer_en}
+                {language === 'fa' ? 'صادرکننده' : 'Issuer'}: {localizedText(language, previewLicense.issuer_fa, previewLicense.issuer_en)}
                 {' · '}
                 {language === 'fa' ? 'تاریخ صدور' : 'Issued'}: {previewLicense.issue_date || (language === 'fa' ? 'تاریخ در دسترس نیست' : 'Date unavailable')}
               </span>

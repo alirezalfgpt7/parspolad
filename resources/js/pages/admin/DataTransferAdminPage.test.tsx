@@ -38,7 +38,7 @@ describe('DataTransferAdminPage', () => {
 
     expect(selector.className).toContain('min-h-9');
     fireEvent.click(selector);
-    expect(screen.getByPlaceholderText('جستجو ...')).toBeTruthy();
+    expect(screen.getByPlaceholderText(/جستجو \.\.\.|Search\.\.\./)).toBeTruthy();
     expect(screen.getByRole('listbox').className).toContain('max-h-[min(12rem,35dvh)]');
     expect(screen.getByRole('listbox').parentElement?.className).toContain('min-w-28');
     fireEvent.click(within(screen.getByRole('listbox')).getByRole('option', { name: 'مدیریت پروژه‌ها' }));

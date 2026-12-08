@@ -3,6 +3,7 @@ import { ArrowRight, RotateCcw } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import type { Language, Project } from '../../types/index.ts';
 import { ZeroBrokenImage } from '../ui/ZeroBrokenImage.tsx';
+import { localizedText } from '../../utils/i18n.ts';
 import '../effects/FlipCard.css';
 
 interface ProjectCardProps {
@@ -23,16 +24,12 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({ project, language }) =
   const frontToggleRef = useRef<HTMLButtonElement>(null);
   const backToggleRef = useRef<HTMLButtonElement>(null);
   const isPersian = language === 'fa';
-  const title = isPersian ? project.title_fa : project.title_en || project.title_fa;
-  const summary = isPersian ? project.summary_fa : project.summary_en || project.summary_fa;
-  const category = isPersian
-    ? project.category?.name_fa
-    : project.category?.name_en || project.category?.name_fa;
-  const client = isPersian ? project.client_name_fa : project.client_name_en || project.client_name_fa;
-  const location = isPersian ? project.location_fa : project.location_en || project.location_fa;
-  const contractType = isPersian
-    ? project.contract_type_fa
-    : project.contract_type_en || project.contract_type_fa;
+  const title = localizedText(language, project.title_fa, project.title_en);
+  const summary = localizedText(language, project.summary_fa, project.summary_en);
+  const category = localizedText(language, project.category?.name_fa, project.category?.name_en);
+  const client = localizedText(language, project.client_name_fa, project.client_name_en);
+  const location = localizedText(language, project.location_fa, project.location_en);
+  const contractType = localizedText(language, project.contract_type_fa, project.contract_type_en);
 
   useEffect(() => {
     if (previousFlipped.current === flipped) return;

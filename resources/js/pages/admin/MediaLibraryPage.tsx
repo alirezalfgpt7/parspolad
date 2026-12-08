@@ -13,12 +13,13 @@ import { SearchableSelect } from '../../components/ui/SearchableSelect.tsx';
 import { AdminPageHeader } from '../../components/admin/AdminPageHeader.tsx';
 import { MediaThumbnail } from '../../components/admin/MediaThumbnail.tsx';
 import { TabbedFormModal, TabbedFormPanel } from '../../components/admin/TabbedFormModal.tsx';
+import { localizedText } from '../../utils/i18n.ts';
 
 type MediaTypeFilter = 'all' | 'images' | 'gifs' | 'videos' | 'documents' | 'other';
 type MediaSort = 'newest' | 'largest';
 
 export const MediaLibraryPage: React.FC = () => {
-  const { addToast } = useAppStore();
+  const { addToast, language } = useAppStore();
   const [files, setFiles] = useState<MediaFile[]>([]);
   const [page, setPage] = useState(1);
   const [lastPage, setLastPage] = useState(1);
@@ -33,15 +34,23 @@ export const MediaLibraryPage: React.FC = () => {
   const [editingFile, setEditingFile] = useState<MediaFile | null>(null);
   const [previewFile, setPreviewFile] = useState<MediaFile | null>(null);
   const [videoPreviewFailed, setVideoPreviewFailed] = useState(false);
-  const [editForm, setEditForm] = useState<{ name: string; alt_text: string; description: string; category_id: number | null }>({
+  const [editForm, setEditForm] = useState<{
+    name: string;
+    alt_text: string;
+    alt_text_en: string;
+    description: string;
+    category_id: number | null;
+  }>({
     name: '',
     alt_text: '',
+    alt_text_en: '',
     description: '',
     category_id: null,
   });
   const [savingMetadata, setSavingMetadata] = useState(false);
   const [manageCategories, setManageCategories] = useState(false);
   const [categoryName, setCategoryName] = useState('');
+  const [categoryNameEn, setCategoryNameEn] = useState('');
   const [editingCategory, setEditingCategory] = useState<MediaCategory | null>(null);
   const [savingCategory, setSavingCategory] = useState(false);
   const [deleteCategory, setDeleteCategory] = useState<MediaCategory | null>(null);
@@ -224,6 +233,7 @@ export const MediaLibraryPage: React.FC = () => {
     setEditForm({
       name: file.name,
       alt_text: file.alt_text || '',
+      alt_text_en: file.alt_text_en || '',
       description: file.description || '',
       category_id: file.category_id ?? null,
     });
@@ -250,6 +260,7 @@ export const MediaLibraryPage: React.FC = () => {
       !editForm.name.trim()
       || editForm.name.length > 255
       || editForm.alt_text.length > 255
+      || editForm.alt_text_en.length > 255
       || editForm.description.length > 5000
     ) {
       addToast('error', 'نام فایل الزامی است و طول نام یا توضیحات از حد مجاز بیشتر است.');
@@ -284,17 +295,18 @@ export const MediaLibraryPage: React.FC = () => {
       if (editingCategory) {
         await apiRequest(`/admin/media/categories/${editingCategory.id}`, {
           method: 'PUT',
-          body: JSON.stringify({ name_fa: name }),
+          body: JSON.stringify({ name_fa: name, name_en: categoryNameEn.trim() || null }),
         });
         addToast('success', 'نام گروه رسانه تغییر کرد.');
       } else {
         await apiRequest('/admin/media/categories', {
           method: 'POST',
-          body: JSON.stringify({ name_fa: name, sort_order: categories.length + 1 }),
+          body: JSON.stringify({ name_fa: name, name_en: categoryNameEn.trim() || null, sort_order: categories.length + 1 }),
         });
         addToast('success', 'گروه رسانه ایجاد شد.');
       }
       setCategoryName('');
+      setCategoryNameEn('');
       setEditingCategory(null);
       await loadCategories();
     } catch (error) {
@@ -378,7 +390,7 @@ export const MediaLibraryPage: React.FC = () => {
                 { value: 'unassigned', label: 'بدون گروه' },
                 ...categories.map((category) => ({
                   value: String(category.id),
-                  label: category.name_fa,
+                  label: localizedText(language, category.name_fa, category.name_en),
                 })),
               ]}
               compact
@@ -462,7 +474,7 @@ export const MediaLibraryPage: React.FC = () => {
                 <div className="mt-2 truncate text-sm font-bold text-(--theme-text)" title={filename} dir="ltr">{filename}</div>
                 {f.category && (
                   <span className="mt-1 inline-flex rounded-full bg-(--theme-primary)/10 px-2 py-0.5 text-[10px] font-semibold text-(--theme-primary-ink)">
-                    {f.category.name_fa}
+                    {localizedText(language, f.category.name_fa, f.category.name_en)}
                   </span>
                 )}
                 <div className="mt-1 truncate font-mono text-[11px] text-(--theme-text-muted)" dir="ltr">{f.url}</div>
@@ -605,7 +617,7 @@ export const MediaLibraryPage: React.FC = () => {
             >
               <option value="">بدون گروه</option>
               {categories.map((category) => (
-                <option key={category.id} value={category.id}>{category.name_fa}</option>
+                <option key={category.id} value={category.id}>{localizedText(language, category.name_fa, category.name_en)}</option>
               ))}
             </select>
           </label>
@@ -620,6 +632,17 @@ export const MediaLibraryPage: React.FC = () => {
               value={editForm.alt_text}
               onChange={(event) => setEditForm({ ...editForm, alt_text: event.target.value })}
               placeholder="توصیف کوتاه و دقیق تصویر برای دسترس‌پذیری و موتورهای جستجو"
+              className="w-full rounded-xl border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder)"
+            />
+          </label>
+          <label className="block space-y-1">
+            <span className="text-xs font-semibold text-(--theme-text)">English image alt text</span>
+            <input
+              maxLength={255}
+              dir="ltr"
+              value={editForm.alt_text_en}
+              onChange={(event) => setEditForm({ ...editForm, alt_text_en: event.target.value })}
+              placeholder="A short, accurate description of the image"
               className="w-full rounded-xl border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder)"
             />
           </label>
@@ -643,6 +666,7 @@ export const MediaLibraryPage: React.FC = () => {
           setManageCategories(false);
           setEditingCategory(null);
           setCategoryName('');
+          setCategoryNameEn('');
         }}
         title="مدیریت گروه‌های رسانه"
         size="md"
@@ -662,6 +686,17 @@ export const MediaLibraryPage: React.FC = () => {
                 className="w-full rounded-xl border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text)"
               />
             </label>
+            <label className="min-w-0 flex-1 space-y-1">
+              <span className="text-xs font-semibold text-(--theme-text)">نام انگلیسی (اختیاری)</span>
+              <input
+                maxLength={100}
+                dir="ltr"
+                value={categoryNameEn}
+                onChange={(event) => setCategoryNameEn(event.target.value)}
+                placeholder="English name"
+                className="w-full rounded-xl border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text)"
+              />
+            </label>
             <button
               type="submit"
               disabled={savingCategory}
@@ -676,6 +711,7 @@ export const MediaLibraryPage: React.FC = () => {
               onClick={() => {
                 setEditingCategory(null);
                 setCategoryName('');
+                setCategoryNameEn('');
               }}
               className="text-xs font-semibold text-(--theme-link) underline"
             >
@@ -696,6 +732,7 @@ export const MediaLibraryPage: React.FC = () => {
                   onClick={() => {
                     setEditingCategory(category);
                     setCategoryName(category.name_fa);
+                    setCategoryNameEn(category.name_en || '');
                   }}
                   className="rounded-lg p-2 text-(--theme-text-muted) hover:bg-(--theme-surface-muted) hover:text-(--theme-primary-ink)"
                   aria-label={`ویرایش گروه ${category.name_fa}`}

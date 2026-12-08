@@ -105,7 +105,7 @@ class HomepageSectionsService
     {
         $query = Partner::query()
             ->where('is_active', true)
-            ->select(['id', 'name_fa', 'name_en', 'logo_url', 'sector_fa', 'is_active']);
+            ->select(['id', 'name_fa', 'name_en', 'logo_url', 'sector_fa', 'sector_en', 'is_active']);
 
         return $this->selectRecords($query, $settings, ['id', 'asc']);
     }

@@ -1,6 +1,7 @@
 import React from 'react';
 import type { Language, Partner } from '../../../../../types/index.ts';
 import { InfiniteBrandSlider, Reveal } from '../../../../effects/index.ts';
+import { localizedText } from '../../../../../utils/i18n.ts';
 
 interface HomePartnersSectionProps {
   partners: Partner[];
@@ -34,9 +35,9 @@ export const HomePartnersSection: React.FC<HomePartnersSectionProps> = ({ partne
             ariaLabel={language === 'fa' ? 'لوگوی کارفرمایان و شرکای تجاری' : 'Client and partner logos'}
             items={partners.map((partner) => ({
               id: partner.id,
-              name: language === 'fa' ? partner.name_fa : partner.name_en,
+              name: localizedText(language, partner.name_fa, partner.name_en),
               logoUrl: partner.logo_url,
-              sector: partner.sector_fa,
+              sector: localizedText(language, partner.sector_fa, partner.sector_en) || undefined,
             }))}
           />
         </div>

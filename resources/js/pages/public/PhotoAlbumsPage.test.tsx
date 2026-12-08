@@ -6,6 +6,7 @@ import type { PhotoAlbum, PhotoAlbumSummary } from '../../types/index.ts';
 import { PhotoAlbumsPage } from './PhotoAlbumsPage.tsx';
 
 const addToast = vi.hoisted(() => vi.fn());
+const languageState = vi.hoisted(() => ({ value: 'fa' }));
 const album: PhotoAlbum = {
   id: 1,
   title_fa: 'عملیات میدانی',
@@ -59,7 +60,9 @@ vi.mock('../../services/api.ts', () => ({
 
 vi.mock('../../store/useAppStore.ts', () => {
   const state = {
-    language: 'fa',
+    get language() {
+      return languageState.value;
+    },
     addToast,
     bootstrap: {
       pages: [{
@@ -90,6 +93,7 @@ describe('PhotoAlbumsPage', () => {
   beforeEach(() => {
     cleanup();
     albumResponse = album;
+    languageState.value = 'fa';
   });
 
   it('lists albums with their cover thumbnails', async () => {
@@ -215,5 +219,29 @@ describe('PhotoAlbumsPage', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: 'image-2.jpg' }));
     const previewDialog = await screen.findByRole('dialog', { name: 'image-2.jpg' });
     expect(within(previewDialog).getByRole('link', { name: 'دانلود تصویر' }).getAttribute('download')).toBe('image-2.jpg');
+  });
+
+  it('uses the English image alt text when English is selected', async () => {
+    languageState.value = 'en';
+    albumResponse = {
+      ...album,
+      media: [{
+        ...album.media[0],
+        alt_text: 'تصویر مجموعه سرچاهی',
+        alt_text_en: 'Wellhead assembly',
+      }],
+    };
+
+    render(
+      <MemoryRouter initialEntries={['/albums/field-operations']}>
+        <Routes>
+          <Route path="/albums/:slug" element={<PhotoAlbumsPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    const dialog = await screen.findByRole('dialog', { name: 'Full-screen album slideshow' });
+    expect(within(dialog).getByRole('button', { name: 'Wellhead assembly, image 1' })).toBeTruthy();
+    expect(within(dialog).getByRole('img', { name: 'Wellhead assembly' })).toBeTruthy();
   });
 });

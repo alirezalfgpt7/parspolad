@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
 import { apiRequest } from '../services/api.ts';
-import type { Department, TeamMember } from '../types/index.ts';
+import type { Department, Language, TeamMember } from '../types/index.ts';
 
 const sortByOrderThenId = <T extends { sort_order: number; id: number }>(items: T[]): T[] =>
   [...items].sort((a, b) => ((a.sort_order ?? 0) - (b.sort_order ?? 0)) || (a.id - b.id));
 
-export function useOrganizationData() {
+export function useOrganizationData(language: Language) {
   const [departments, setDepartments] = useState<Department[]>([]);
   const [team, setTeam] = useState<TeamMember[]>([]);
   const [loading, setLoading] = useState(true);
@@ -23,7 +23,11 @@ export function useOrganizationData() {
         setTeam(sortByOrderThenId(response.data.team));
       })
       .catch((cause: unknown) => {
-        if (active) setError(cause instanceof Error ? cause.message : 'دریافت ساختار سازمانی ناموفق بود.');
+        if (active) {
+          setError(cause instanceof Error
+            ? cause.message
+            : language === 'fa' ? 'دریافت ساختار سازمانی ناموفق بود.' : 'The organization chart could not be loaded.');
+        }
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -32,7 +36,7 @@ export function useOrganizationData() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [language]);
 
   return { departments, team, loading, error };
 }

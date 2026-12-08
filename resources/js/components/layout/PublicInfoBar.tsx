@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Globe, LogOut, Moon, Search, Sun } from 'lucide-react';
 import { useAppStore } from '../../store/useAppStore.ts';
 import { ExpandingSearchEffect } from '../effects/index.ts';
@@ -6,6 +6,7 @@ import { DynamicLucideIcon } from '../ui/LucideIconMap.tsx';
 import { PersianClockBadge } from '../common/PersianClockBadge.tsx';
 import { usePWAInstall } from '../../hooks/usePWAInstall.ts';
 import { PublicSocialLinks } from '../common/PublicSocialLinks.tsx';
+import { ConfirmDialog } from '../ui/ConfirmDialog.tsx';
 import {
   DEFAULT_INFO_BAR_ICON_COLOR,
   DEFAULT_INFO_BAR_ICON_HOVER_COLOR,
@@ -33,8 +34,9 @@ interface PublicInfoBarProps {
 }
 
 export const PublicInfoBar: React.FC<PublicInfoBarProps> = ({ mobileOnly = false }) => {
-  const { bootstrap, language, colorMode, previewMode, toggleColorMode, setLanguage, setSearchOpen } = useAppStore();
+  const { bootstrap, language, colorMode, previewMode, toggleColorMode, setLanguage, setSearchOpen, addToast } = useAppStore();
   const { isPWA, exitApp } = usePWAInstall();
+  const [confirmExit, setConfirmExit] = useState(false);
   const effectiveColorMode = previewMode || colorMode;
   const company = bootstrap?.company;
   const site = bootstrap?.site;
@@ -103,7 +105,7 @@ export const PublicInfoBar: React.FC<PublicInfoBarProps> = ({ mobileOnly = false
             {isPWA && (
               <button
                 type="button"
-                onClick={exitApp}
+                onClick={() => setConfirmExit(true)}
                 className="effect-navbar-control inline-flex h-8 w-8 items-center justify-center md:hidden"
                 aria-label={language === 'fa' ? 'خروج از برنامه' : 'Exit app'}
                 title={language === 'fa' ? 'خروج از برنامه' : 'Exit app'}
@@ -123,6 +125,23 @@ export const PublicInfoBar: React.FC<PublicInfoBarProps> = ({ mobileOnly = false
         </div>
       </div>
     </div>
+    <ConfirmDialog
+      open={confirmExit}
+      onClose={() => setConfirmExit(false)}
+      onConfirm={() => {
+        setConfirmExit(false);
+        exitApp(() => addToast(
+          'info',
+          language === 'fa'
+            ? 'مرورگر اجازهٔ بستن خودکار پنجره را نداد؛ برنامه را از کنترل‌های سیستم ببندید.'
+            : 'The browser blocked automatic closing. Close the app using your device controls.',
+        ));
+      }}
+      title={language === 'fa' ? 'خروج از برنامه' : 'Exit app'}
+      message={language === 'fa' ? 'آیا می‌خواهید برنامه را ببندید؟' : 'Do you want to close the app?'}
+      confirmLabel={language === 'fa' ? 'بستن برنامه' : 'Close app'}
+      cancelLabel={language === 'fa' ? 'ادامهٔ استفاده' : 'Stay'}
+    />
     </>
   );
 };

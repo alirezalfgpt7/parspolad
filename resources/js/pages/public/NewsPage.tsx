@@ -20,6 +20,7 @@ import { getArticleImageObjectFit } from '../../utils/articleImageFit.ts';
 import { SearchableSelect } from '../../components/ui/SearchableSelect.tsx';
 import { NewsArticleCard } from '../../components/public/NewsArticleCard.tsx';
 import { usePublicListingLimit } from '../../hooks/usePublicListingLimit.ts';
+import { localizedText } from '../../utils/i18n.ts';
 
 interface ArticleCategoryOption {
   id: number;
@@ -37,18 +38,17 @@ interface ArticleComment {
   replies?: ArticleComment[];
 }
 
-const commentSchema = z.object({
-  author_name: z.string().min(2, 'نام خود را وارد کنید').max(120),
-  body: z.string().max(1000, 'متن دیدگاه حداکثر ۱۰۰۰ کاراکتر باشد').refine((value) => value.trim().length > 0, 'متن دیدگاه را وارد کنید'),
-  captcha: z.string().min(1, 'کد امنیتی را وارد کنید'),
-  website: z.string().optional(),
-});
-
-type CommentFormValues = z.infer<typeof commentSchema>;
+interface CommentFormValues {
+  author_name: string;
+  body: string;
+  captcha: string;
+  website?: string;
+}
 
 export const NewsPage: React.FC = () => {
   const { slug } = useParams();
   const { language, bootstrap } = useAppStore();
+  const text = (fa: string, en: string) => language === 'fa' ? fa : en;
   const addToast = useAppStore((s) => s.addToast);
   const perPage = usePublicListingLimit('articles');
   const [articles, setArticles] = useState<Article[]>([]);
@@ -72,6 +72,14 @@ export const NewsPage: React.FC = () => {
   const [commentsError, setCommentsError] = useState('');
   const [captchaKey, setCaptchaKey] = useState('');
   const [captchaRefreshToken, setCaptchaRefreshToken] = useState(0);
+  const commentSchema = useMemo(() => z.object({
+    author_name: z.string().min(2, text('نام خود را وارد کنید', 'Enter your name')).max(120),
+    body: z.string()
+      .max(1000, text('متن دیدگاه حداکثر ۱۰۰۰ کاراکتر باشد', 'Comments must be 1,000 characters or fewer'))
+      .refine((value) => value.trim().length > 0, text('متن دیدگاه را وارد کنید', 'Enter your comment')),
+    captcha: z.string().min(1, text('کد امنیتی را وارد کنید', 'Enter the security code')),
+    website: z.string().optional(),
+  }), [language]);
 
   const {
     register,
@@ -174,7 +182,7 @@ export const NewsPage: React.FC = () => {
         }
       })
       .catch(() => {
-        if (active) setCommentsError('دریافت دیدگاه‌ها با خطا روبه‌رو شد.');
+        if (active) setCommentsError(text('دریافت دیدگاه‌ها با خطا روبه‌رو شد.', 'Could not load comments.'));
       })
       .finally(() => {
         if (active) setCommentsLoading(false);
@@ -224,7 +232,7 @@ export const NewsPage: React.FC = () => {
       { value: '', label: language === 'fa' ? 'همهٔ دسته‌ها' : 'All categories' },
       ...articleCategories.map((item) => ({
         value: item.slug,
-        label: language === 'fa' ? item.name_fa : item.name_en || item.name_fa,
+        label: localizedText(language, item.name_fa, item.name_en),
       })),
     ],
     [articleCategories, language],
@@ -276,46 +284,46 @@ export const NewsPage: React.FC = () => {
     return (
       <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6 lg:px-8">
         <SeoHead
-          title={language === 'fa' ? single.title_fa : single.title_en}
-          description={language === 'fa' ? single.excerpt_fa : single.excerpt_en}
+          title={localizedText(language, single.title_fa, single.title_en)}
+          description={localizedText(language, single.excerpt_fa, single.excerpt_en)}
           image={single.cover_image}
           language={language}
           openGraphType="article"
           structuredData={{
             '@type': 'Article',
-            headline: language === 'fa' ? single.title_fa : single.title_en,
-            description: language === 'fa' ? single.excerpt_fa : single.excerpt_en,
+            headline: localizedText(language, single.title_fa, single.title_en),
+            description: localizedText(language, single.excerpt_fa, single.excerpt_en),
             image: single.cover_image,
             datePublished: single.published_at,
             author: { '@type': 'Organization', name: bootstrap?.company?.name_fa || 'پارس پولاد آقایی' },
           }}
         />
-        <Breadcrumb items={[{ label: 'اخبار و مقالات', to: '/news' }, { label: single.title_fa }]} />
+        <Breadcrumb items={[{ label: text('اخبار و مقالات', 'News & articles'), to: '/news' }, { label: localizedText(language, single.title_fa, single.title_en) }]} />
         <article className="overflow-hidden rounded-2xl border border-(--theme-card-border) bg-(--theme-card-surface) shadow-(--theme-card-shadow)">
           <div className="h-72 bg-(--theme-surface-muted)">
             <ZeroBrokenImage
               src={single.cover_image}
-              alt={single.title_fa}
+              alt={localizedText(language, single.title_fa, single.title_en)}
               className="h-full w-full"
               style={{ objectFit: getArticleImageObjectFit(single.image_fit), objectPosition: 'center' }}
             />
           </div>
           <div className="p-6 sm:p-8">
             <div className="flex flex-wrap items-center gap-2 text-xs text-(--theme-text-muted) tabular-nums">
-              <span>{language === 'fa' ? single.category_fa : single.category_en}</span>
+              <span>{localizedText(language, single.category_fa, single.category_en)}</span>
               <span>·</span>
               <span>{single.published_at}</span>
               <span>·</span>
-              <span>{single.author_fa}</span>
+              <span>{localizedText(language, single.author_fa, single.author_en)}</span>
               <span>·</span>
               <span>زمان مطالعه: {single.read_minutes} دقیقه</span>
             </div>
             <h1 className="mt-3 text-2xl font-extrabold text-(--theme-text)">
-              {language === 'fa' ? single.title_fa : single.title_en}
+              {localizedText(language, single.title_fa, single.title_en)}
             </h1>
             <div
               className="cms-rich-content mt-6 max-w-none text-sm text-(--theme-text-muted)"
-              dangerouslySetInnerHTML={{ __html: sanitizeHtml(language === 'fa' ? single.content_fa : single.content_en) }}
+              dangerouslySetInnerHTML={{ __html: sanitizeHtml(localizedText(language, single.content_fa, single.content_en)) }}
             />
             <section className="mt-10 border-t border-(--theme-border) pt-8">
               <h2 className="text-lg font-bold text-(--theme-text)">دیدگاه‌ها</h2>
@@ -377,17 +385,17 @@ export const NewsPage: React.FC = () => {
                 <PublicHoneypotField registration={register('website')} />
                 <div className="flex items-start justify-between gap-3">
                   <div>
-                    <h3 className="text-sm font-bold text-(--theme-text)">{replyTo ? `پاسخ به ${replyTo.author_name}` : 'ثبت دیدگاه'}</h3>
-                    <p className="mt-1 text-[11px] text-(--theme-text-muted)">دیدگاه یا پاسخ شما پس از تأیید مدیر نمایش داده می‌شود.</p>
+                    <h3 className="text-sm font-bold text-(--theme-text)">{replyTo ? text(`پاسخ به ${replyTo.author_name}`, `Reply to ${replyTo.author_name}`) : text('ثبت دیدگاه', 'Leave a comment')}</h3>
+                    <p className="mt-1 text-[11px] text-(--theme-text-muted)">{text('دیدگاه یا پاسخ شما پس از تأیید مدیر نمایش داده می‌شود.', 'Your comment or reply will appear after moderator approval.')}</p>
                   </div>
                   {replyTo && (
                     <button type="button" onClick={() => setReplyTo(null)} className="text-xs font-semibold text-(--theme-text-muted) hover:text-(--theme-primary-ink)">
-                      لغو پاسخ
+                      {text('لغو پاسخ', 'Cancel reply')}
                     </button>
                   )}
                 </div>
                 <div>
-                  <label htmlFor="comment-author" className="mb-1 block text-xs font-medium text-(--theme-text)">نام شما</label>
+                  <label htmlFor="comment-author" className="mb-1 block text-xs font-medium text-(--theme-text)">{text('نام شما', 'Your name')}</label>
                   <input
                     {...register('author_name')}
                     id="comment-author"
@@ -397,7 +405,7 @@ export const NewsPage: React.FC = () => {
                   {errors.author_name && <p className="mt-1 text-xs text-red-600">{errors.author_name.message}</p>}
                 </div>
                 <div>
-                  <label htmlFor="comment-body" className="mb-1 block text-xs font-medium text-(--theme-text)">متن دیدگاه</label>
+                  <label htmlFor="comment-body" className="mb-1 block text-xs font-medium text-(--theme-text)">{text('متن دیدگاه', 'Comment')}</label>
                   <textarea
                     {...register('body')}
                     id="comment-body"
@@ -419,13 +427,15 @@ export const NewsPage: React.FC = () => {
                   disabled={isSubmitting || !captchaKey}
                   className="rounded-xl bg-(--theme-btn-bg) px-5 py-2.5 text-sm font-semibold text-(--theme-btn-text) transition hover:bg-(--theme-btn-hover) disabled:opacity-60"
                 >
-                  {isSubmitting ? 'در حال ارسال...' : replyTo ? 'ارسال پاسخ' : 'ارسال دیدگاه'}
+                  {isSubmitting
+                    ? text('در حال ارسال...', 'Submitting...')
+                    : replyTo ? text('ارسال پاسخ', 'Send reply') : text('ارسال دیدگاه', 'Post comment')}
                 </button>
               </form>
             </section>
             <Link to="/news" className="mt-8 inline-flex items-center gap-1.5 text-xs font-semibold text-(--theme-link) hover:underline">
               <ArrowRight className="h-3.5 w-3.5" />
-              <span>بازگشت به فهرست مقالات</span>
+              <span>{text('بازگشت به فهرست مقالات', 'Back to articles')}</span>
             </Link>
           </div>
         </article>

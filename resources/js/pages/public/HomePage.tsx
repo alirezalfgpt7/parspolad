@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { apiRequest } from '../../services/api.ts';
 import { useAppStore } from '../../store/useAppStore.ts';
 import { bannersForHomepagePlacement } from '../../utils/homepageSections.ts';
+import { localizedText } from '../../utils/i18n.ts';
 import type { HomepageSectionData } from '../../utils/homepageSections.ts';
 import { SeoHead } from '../../components/common/SeoHead.tsx';
 import { DEFAULT_PAGES_CONFIG } from '../../utils/brandingDefaults.ts';
@@ -59,19 +60,24 @@ export const HomePage: React.FC = () => {
     ...(previewPagesConfig?.home_spotlight || {}),
   };
   const homeText = (key: string): string => {
-    const metadataKey = `${key}_${language}`;
-    const configuredValue = spotlightOverride[metadataKey as keyof typeof spotlightOverride];
-    if (typeof configuredValue === 'string' && configuredValue.trim()) return configuredValue;
-
-    const pageValue = spotlight?.metadata?.[metadataKey];
-    return typeof pageValue === 'string' ? pageValue : '';
+    const faKey = `${key}_fa`;
+    const enKey = `${key}_en`;
+    const configuredFa = spotlightOverride[faKey as keyof typeof spotlightOverride];
+    const configuredEn = spotlightOverride[enKey as keyof typeof spotlightOverride];
+    const pageFa = spotlight?.metadata?.[faKey];
+    const pageEn = spotlight?.metadata?.[enKey];
+    return localizedText(
+      language,
+      (typeof configuredFa === 'string' && configuredFa.trim()) || (typeof pageFa === 'string' ? pageFa : ''),
+      (typeof configuredEn === 'string' && configuredEn.trim()) || (typeof pageEn === 'string' ? pageEn : ''),
+    );
   };
   const performanceText = {
-    eyebrow: language === 'fa' ? spotlightOverride.performance_eyebrow_fa : spotlightOverride.performance_eyebrow_en,
-    title: language === 'fa' ? spotlightOverride.performance_title_fa : spotlightOverride.performance_title_en,
-    titleAccent: language === 'fa' ? spotlightOverride.performance_title_accent_fa : spotlightOverride.performance_title_accent_en,
-    subtitle: language === 'fa' ? spotlightOverride.performance_subtitle_fa : spotlightOverride.performance_subtitle_en,
-    footer: language === 'fa' ? spotlightOverride.performance_footer_fa : spotlightOverride.performance_footer_en,
+    eyebrow: localizedText(language, spotlightOverride.performance_eyebrow_fa, spotlightOverride.performance_eyebrow_en),
+    title: localizedText(language, spotlightOverride.performance_title_fa, spotlightOverride.performance_title_en),
+    titleAccent: localizedText(language, spotlightOverride.performance_title_accent_fa, spotlightOverride.performance_title_accent_en),
+    subtitle: localizedText(language, spotlightOverride.performance_subtitle_fa, spotlightOverride.performance_subtitle_en),
+    footer: localizedText(language, spotlightOverride.performance_footer_fa, spotlightOverride.performance_footer_en),
   };
   const performanceBackgroundUrl = spotlightOverride.performance_background_url || '';
   const configuredBackgroundColor = spotlightOverride.performance_background_color || '';
@@ -86,14 +92,17 @@ export const HomePage: React.FC = () => {
   const performanceOverlayOpacity = Number.isFinite(configuredOverlayOpacity)
     ? Math.min(100, Math.max(0, configuredOverlayOpacity)) / 100
     : 0;
-  const spotlightBadge =
-    (language === 'fa' ? spotlightOverride.badge_fa : spotlightOverride.badge_en) ||
-    (spotlight ? (language === 'fa' ? spotlight.subtitle_fa : spotlight.subtitle_en) : '');
-  const spotlightTitle =
-    (language === 'fa' ? spotlightOverride.title_fa : spotlightOverride.title_en) ||
-    (spotlight ? (language === 'fa' ? spotlight.title_fa : spotlight.title_en) : '');
-  const spotlightSubtitle =
-    language === 'fa' ? spotlightOverride.subtitle_fa : spotlightOverride.subtitle_en;
+  const spotlightBadge = localizedText(
+    language,
+    spotlightOverride.badge_fa || spotlight?.subtitle_fa,
+    spotlightOverride.badge_en || spotlight?.subtitle_en,
+  );
+  const spotlightTitle = localizedText(
+    language,
+    spotlightOverride.title_fa || spotlight?.title_fa,
+    spotlightOverride.title_en || spotlight?.title_en,
+  );
+  const spotlightSubtitle = localizedText(language, spotlightOverride.subtitle_fa, spotlightOverride.subtitle_en);
   const spotlightImages = spotlight
     ? [spotlight.metadata?.image_url, spotlight.metadata?.secondary_image_url].filter(
         (image): image is string => typeof image === 'string' && image.trim().length > 0,
@@ -101,13 +110,17 @@ export const HomePage: React.FC = () => {
     : [];
   const spotlightPrimaryLink =
     typeof spotlight?.metadata?.primary_link === 'string' ? spotlight.metadata.primary_link.trim() : '';
-  const spotlightPrimaryLabel = String(
-    spotlight?.metadata?.[language === 'fa' ? 'primary_label_fa' : 'primary_label_en'] || '',
+  const spotlightPrimaryLabel = localizedText(
+    language,
+    typeof spotlight?.metadata?.primary_label_fa === 'string' ? spotlight.metadata.primary_label_fa : '',
+    typeof spotlight?.metadata?.primary_label_en === 'string' ? spotlight.metadata.primary_label_en : '',
   ).trim();
   const spotlightSecondaryLink =
     typeof spotlight?.metadata?.secondary_link === 'string' ? spotlight.metadata.secondary_link.trim() : '';
-  const spotlightSecondaryLabel = String(
-    spotlight?.metadata?.[language === 'fa' ? 'secondary_label_fa' : 'secondary_label_en'] || '',
+  const spotlightSecondaryLabel = localizedText(
+    language,
+    typeof spotlight?.metadata?.secondary_label_fa === 'string' ? spotlight.metadata.secondary_label_fa : '',
+    typeof spotlight?.metadata?.secondary_label_en === 'string' ? spotlight.metadata.secondary_label_en : '',
   ).trim();
   const getHexColor = (value: string | undefined, fallback: string): string =>
     value && /^#[\da-f]{6}$/i.test(value) ? value : fallback;
@@ -140,11 +153,9 @@ export const HomePage: React.FC = () => {
       ? <HomeBannersSection banners={placedBanners} language={language} />
       : null;
   };
-  const productsEyebrow =
-    (language === 'fa' ? spotlightOverride.products_eyebrow_fa : spotlightOverride.products_eyebrow_en) ||
+  const productsEyebrow = localizedText(language, spotlightOverride.products_eyebrow_fa, spotlightOverride.products_eyebrow_en) ||
     (language === 'fa' ? 'محصولات اصلی' : 'CORE EQUIPMENT');
-  const productsTitle =
-    (language === 'fa' ? spotlightOverride.products_title_fa : spotlightOverride.products_title_en) ||
+  const productsTitle = localizedText(language, spotlightOverride.products_title_fa, spotlightOverride.products_title_en) ||
     (language === 'fa'
       ? 'زنجیره‌ای از تجهیزات، یکپارچگی مهندسی'
       : 'A Complete Equipment Chain, Integrated Engineering');
@@ -165,14 +176,11 @@ export const HomePage: React.FC = () => {
   const capabilitiesOverlayOpacity = Number.isFinite(Number(spotlightOverride.capabilities_overlay_opacity))
     ? Math.min(100, Math.max(0, Number(spotlightOverride.capabilities_overlay_opacity))) / 100
     : 0.72;
-  const productsAllLabel =
-    (language === 'fa' ? spotlightOverride.products_all_fa : spotlightOverride.products_all_en) ||
+  const productsAllLabel = localizedText(language, spotlightOverride.products_all_fa, spotlightOverride.products_all_en) ||
     (language === 'fa' ? 'مشاهده همه محصولات' : 'View all products');
-  const productsDetailsLabel =
-    (language === 'fa' ? spotlightOverride.products_details_fa : spotlightOverride.products_details_en) ||
+  const productsDetailsLabel = localizedText(language, spotlightOverride.products_details_fa, spotlightOverride.products_details_en) ||
     (language === 'fa' ? 'مشاهده جزئیات محصول' : 'View product details');
-  const companyTitle =
-    (language === 'fa' ? bootstrap?.company?.name_fa : bootstrap?.company?.name_en) ||
+  const companyTitle = localizedText(language, bootstrap?.company?.name_fa, bootstrap?.company?.name_en) ||
     (language === 'fa' ? 'پارس پولاد آقایی' : 'PARS POOLAD AGHAEE');
 
   return (

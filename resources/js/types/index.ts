@@ -224,6 +224,7 @@ export interface ProjectCategory {
   icon: string;
   color: string;
   description_fa?: string | null;
+  description_en?: string | null;
 }
 
 export interface ProjectDocument {
@@ -378,6 +379,7 @@ export interface Partner {
   name_en: string;
   logo_url: string;
   sector_fa: string;
+  sector_en?: string | null;
   website?: string;
   is_active: boolean;
 }
@@ -397,6 +399,7 @@ export interface Article {
   cover_image: string;
   image_fit?: 'cover' | 'fit' | 'stretch' | 'center';
   author_fa: string;
+  author_en?: string | null;
   published_at: string;
   read_minutes: number;
 }
@@ -512,6 +515,7 @@ export interface MediaFile {
   preview_url?: string | null;
   thumbnail_url?: string | null;
   alt_text?: string | null;
+  alt_text_en?: string | null;
   description?: string | null;
   created_at: string;
 }
@@ -519,6 +523,7 @@ export interface MediaFile {
 export interface MediaCategory {
   id: number;
   name_fa: string;
+  name_en?: string | null;
   sort_order: number;
   media_files_count?: number;
 }
@@ -532,6 +537,7 @@ export interface PhotoAlbumMedia {
   content_url?: string | null;
   hero_url?: string | null;
   alt_text?: string | null;
+  alt_text_en?: string | null;
   description?: string | null;
 }
 
@@ -947,6 +953,7 @@ export interface SiteSettings {
   site: {
     maintenance_mode: boolean;
     maintenance_message_fa: string;
+    maintenance_message_en?: string;
     allow_registration: boolean;
     header_cta_text_fa: string;
     header_cta_text_en: string;

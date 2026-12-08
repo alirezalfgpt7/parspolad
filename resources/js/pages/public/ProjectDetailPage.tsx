@@ -8,6 +8,7 @@ import { SeoHead } from '../../components/common/SeoHead.tsx';
 import { Breadcrumb } from '../../components/ui/Breadcrumb.tsx';
 import { PagePreloader } from '../../components/common/PagePreloader.tsx';
 import { MediaGallery } from '../../components/common/MediaGallery.tsx';
+import { localizedText } from '../../utils/i18n.ts';
 
 export const ProjectDetailPage: React.FC = () => {
   const { slug } = useParams();
@@ -59,7 +60,7 @@ export const ProjectDetailPage: React.FC = () => {
   }, [slug, language, reloadKey]);
 
   if (loading) {
-    return <PagePreloader label="در حال دریافت اطلاعات پروژه..." />;
+    return <PagePreloader label={language === 'fa' ? 'در حال دریافت اطلاعات پروژه...' : 'Loading project details...'} />;
   }
 
   if (notFound) return <Navigate to="/404" replace />;
@@ -94,15 +95,15 @@ export const ProjectDetailPage: React.FC = () => {
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
       <SeoHead
-        title={language === 'fa' ? project.title_fa : project.title_en}
-        description={language === 'fa' ? project.description_fa : project.description_en}
+        title={localizedText(language, project.title_fa, project.title_en)}
+        description={localizedText(language, project.description_fa, project.description_en)}
         image={project.cover_image}
         language={language}
       />
       <Breadcrumb
         items={[
           { label: language === 'fa' ? 'پروژه‌ها' : 'Projects', to: '/projects' },
-          { label: language === 'fa' ? project.title_fa : project.title_en },
+          { label: localizedText(language, project.title_fa, project.title_en) },
         ]}
       />
 
@@ -113,7 +114,7 @@ export const ProjectDetailPage: React.FC = () => {
             coverImage={project.cover_image}
             images={project.images}
             videos={project.videos}
-            alt={project.title_fa}
+            alt={localizedText(language, project.title_fa, project.title_en)}
           />
         </div>
 
@@ -121,38 +122,40 @@ export const ProjectDetailPage: React.FC = () => {
         <div className="space-y-6 lg:col-span-5">
           <div className="rounded-2xl border border-(--theme-card-border) bg-(--theme-card-surface) p-6 shadow-(--theme-card-shadow)">
             <div className="flex flex-wrap items-center gap-2 text-xs text-(--theme-text-muted) tabular-nums">
-              <span>{project.category?.name_fa}</span>
+              <span>{localizedText(language, project.category?.name_fa, project.category?.name_en)}</span>
               <span>·</span>
-              <span>سال {project.year}</span>
+              <span>{language === 'fa' ? `سال ${project.year}` : `Year ${project.year}`}</span>
               <span>·</span>
-              <span>{project.status === 'completed' ? 'تکمیل‌شده' : 'در حال اجرا'}</span>
+              <span>{project.status === 'completed'
+                ? (language === 'fa' ? 'تکمیل‌شده' : 'Completed')
+                : (language === 'fa' ? 'در حال اجرا' : 'In progress')}</span>
             </div>
             <h1 className="mt-2 text-2xl font-extrabold text-(--theme-text)">
-              {language === 'fa' ? project.title_fa : project.title_en}
+              {localizedText(language, project.title_fa, project.title_en)}
             </h1>
             <p className="mt-3 text-sm leading-relaxed text-(--theme-text-muted)">
-              {language === 'fa' ? project.description_fa : project.description_en}
+              {localizedText(language, project.description_fa, project.description_en)}
             </p>
 
             <dl className="mt-6 space-y-2.5 border-t border-(--theme-border) pt-4 text-xs text-(--theme-text) tabular-nums">
               <div className="flex justify-between gap-2">
-                <dt className="text-(--theme-text-muted)">کارفرما</dt>
-                <dd className="font-semibold">{project.client_name_fa}</dd>
+                <dt className="text-(--theme-text-muted)">{language === 'fa' ? 'کارفرما' : 'Client'}</dt>
+                <dd className="font-semibold">{localizedText(language, project.client_name_fa, project.client_name_en)}</dd>
               </div>
               <div className="flex justify-between gap-2">
-                <dt className="text-(--theme-text-muted)">شماره قرارداد</dt>
+                <dt className="text-(--theme-text-muted)">{language === 'fa' ? 'شماره قرارداد' : 'Contract no.'}</dt>
                 <dd className="font-mono font-semibold">{project.contract_number}</dd>
               </div>
               <div className="flex justify-between gap-2">
-                <dt className="text-(--theme-text-muted)">نوع قرارداد</dt>
-                <dd className="font-semibold">{project.contract_type_fa}</dd>
+                <dt className="text-(--theme-text-muted)">{language === 'fa' ? 'نوع قرارداد' : 'Contract type'}</dt>
+                <dd className="font-semibold">{localizedText(language, project.contract_type_fa, project.contract_type_en)}</dd>
               </div>
               <div className="flex justify-between gap-2">
-                <dt className="text-(--theme-text-muted)">موقعیت جغرافیایی</dt>
-                <dd className="font-semibold">{project.location_fa}</dd>
+                <dt className="text-(--theme-text-muted)">{language === 'fa' ? 'موقعیت جغرافیایی' : 'Location'}</dt>
+                <dd className="font-semibold">{localizedText(language, project.location_fa, project.location_en)}</dd>
               </div>
               <div className="flex justify-between gap-2">
-                <dt className="text-(--theme-text-muted)">استانداردها</dt>
+                <dt className="text-(--theme-text-muted)">{language === 'fa' ? 'استانداردها' : 'Standards'}</dt>
                 <dd className="font-mono font-semibold">{project.standards.join(' · ')}</dd>
               </div>
             </dl>
@@ -160,11 +163,13 @@ export const ProjectDetailPage: React.FC = () => {
 
           <div className="rounded-2xl border border-(--theme-card-border) bg-(--theme-card-surface) p-6 shadow-(--theme-card-shadow)">
             <h2 className="text-base font-bold text-(--theme-text)">
-              مدارک فنی و مستندات قابل دانلود
+              {language === 'fa' ? 'مدارک فنی و مستندات قابل دانلود' : 'Technical documents and downloads'}
             </h2>
             {project.documents.length === 0 ? (
               <p className="mt-3 text-xs text-(--theme-text-muted)">
-                فایل فنی عمومی برای این پروژه پیوست نشده است. جهت دریافت مدارک از فرم استعلام استفاده نمایید.
+                {language === 'fa'
+                  ? 'فایل فنی عمومی برای این پروژه پیوست نشده است. جهت دریافت مدارک از فرم استعلام استفاده نمایید.'
+                  : 'No public technical files are attached. Please use the RFQ form to request documents.'}
               </p>
             ) : (
               <div className="mt-4 space-y-2.5">
@@ -176,7 +181,7 @@ export const ProjectDetailPage: React.FC = () => {
                       to="/login"
                       className="flex items-center justify-between rounded-xl border border-amber-200 bg-amber-50/70 px-4 py-3 text-xs font-semibold text-amber-900 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-200"
                     >
-                      <span>{doc.title_fa} (مخصوص کاربران ثبت‌نام‌شده)</span>
+                      <span>{localizedText(language, doc.title_fa, doc.title_en)} ({language === 'fa' ? 'مخصوص کاربران ثبت‌نام‌شده' : 'Registered users only'})</span>
                       <Lock className="h-4 w-4 shrink-0" />
                     </Link>
                   ) : !doc.file_url ? (
@@ -184,7 +189,7 @@ export const ProjectDetailPage: React.FC = () => {
                       key={doc.id}
                       className="flex items-center justify-between rounded-xl border border-(--theme-border) px-4 py-3 text-xs text-(--theme-text-muted)"
                     >
-                      <span>{doc.title_fa} · فایل محافظت‌شده در دسترس نیست</span>
+                      <span>{localizedText(language, doc.title_fa, doc.title_en)} · {language === 'fa' ? 'فایل محافظت‌شده در دسترس نیست' : 'Protected file unavailable'}</span>
                       <Lock className="h-4 w-4 shrink-0" />
                     </span>
                   ) : (
@@ -195,7 +200,7 @@ export const ProjectDetailPage: React.FC = () => {
                       rel="noreferrer"
                       className="flex items-center justify-between rounded-xl border border-(--theme-border) bg-(--theme-surface-muted) px-4 py-3 text-xs font-semibold text-(--theme-text) transition hover:border-(--theme-primary-ink) hover:text-(--theme-primary-ink)"
                     >
-                      <span>{doc.title_fa} · {doc.file_type}</span>
+                      <span>{localizedText(language, doc.title_fa, doc.title_en)} · {doc.file_type}</span>
                       <Download className="h-4 w-4 text-(--theme-primary-ink) shrink-0" />
                     </a>
                   );

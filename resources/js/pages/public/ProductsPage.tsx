@@ -9,6 +9,7 @@ import { SearchableSelect } from '../../components/ui/SearchableSelect.tsx';
 import { AnimatedTabsEffect } from '../../components/effects/index.ts';
 import { ProductCard } from '../../components/public/ProductCard.tsx';
 import { usePublicListingLimit } from '../../hooks/usePublicListingLimit.ts';
+import { localizedText } from '../../utils/i18n.ts';
 
 export const ProductsPage: React.FC = () => {
   const { language, addToast } = useAppStore();
@@ -40,8 +41,8 @@ export const ProductsPage: React.FC = () => {
     return [
       { value: '', label: language === 'fa' ? 'همه دسته‌های تجهیزاتی' : 'All Categories' },
       ...categoryFilters.map((category) => ({
-        value: language === 'fa' ? category.category_fa : category.category_en,
-        label: language === 'fa' ? category.category_fa : category.category_en,
+        value: localizedText(language, category.category_fa, category.category_en),
+        label: localizedText(language, category.category_fa, category.category_en),
       })),
     ];
   }, [categoryFilters, language]);

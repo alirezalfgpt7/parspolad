@@ -20,8 +20,12 @@ it('shows a safe HTML page and JSON response when the database connection is una
         ->assertDontSee('SQLSTATE')
         ->assertDontSee('QueryException');
 
-    $this->getJson('/_test/database-unavailable')
+    $this->withHeader('Accept-Language', 'fa')->getJson('/_test/database-unavailable')
         ->assertStatus(503)
         ->assertJsonPath('code', 'database_unavailable')
         ->assertJsonPath('message', 'ارتباط با پایگاه داده موقتاً برقرار نیست. لطفاً کمی بعد دوباره تلاش کنید.');
+
+    $this->withHeader('Accept-Language', 'en')->getJson('/_test/database-unavailable')
+        ->assertStatus(503)
+        ->assertJsonPath('message', 'The database is temporarily unavailable. Please try again shortly.');
 });

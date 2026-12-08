@@ -14,7 +14,9 @@ import { Modal } from '../../components/ui/Modal.tsx';
 interface FaqItem {
   id: number;
   question_fa: string;
+  question_en?: string | null;
   answer_fa: string;
+  answer_en?: string | null;
   color: string;
   sort_order: number;
   is_active: boolean;
@@ -23,7 +25,9 @@ interface FaqItem {
 
 const emptyFaq = {
   question_fa: '',
+  question_en: '',
   answer_fa: '',
+  answer_en: '',
   color: '#B91C1C',
   sort_order: 0,
   is_active: true,
@@ -31,7 +35,9 @@ const emptyFaq = {
 };
 const faqSchema = z.object({
   question_fa: z.string().trim().min(1, 'پرسش الزامی است.').max(500, 'پرسش نمی‌تواند بیش از ۵۰۰ نویسه باشد.'),
+  question_en: z.string().max(500, 'پرسش انگلیسی نمی‌تواند بیش از ۵۰۰ نویسه باشد.').optional(),
   answer_fa: z.string().trim().min(1, 'پاسخ الزامی است.').max(10000, 'پاسخ بیش از حد طولانی است.'),
+  answer_en: z.string().max(10000, 'پاسخ انگلیسی بیش از حد طولانی است.').optional(),
   color: z.string().regex(/^#[\da-fA-F]{6}$/, 'رنگ باید کد هگزادسیمال معتبر باشد.'),
   sort_order: z.number().int().min(0, 'ترتیب نمی‌تواند منفی باشد.'),
   is_active: z.boolean(),
@@ -126,7 +132,9 @@ export const FaqAdminPage: React.FC = () => {
     setEditing(item.id);
     reset({
       question_fa: item.question_fa,
+      question_en: item.question_en || '',
       answer_fa: item.answer_fa,
+      answer_en: item.answer_en || '',
       color: item.color || '#B91C1C',
       sort_order: item.sort_order,
       is_active: item.is_active,
@@ -234,6 +242,16 @@ export const FaqAdminPage: React.FC = () => {
           <span className="block text-xs font-medium text-(--theme-text)">پاسخ *</span>
           <textarea maxLength={10000} rows={6} {...register('answer_fa')} placeholder="پاسخ" className="w-full rounded-xl border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder)" />
           {errors.answer_fa && <span role="alert" className="text-xs text-red-600 dark:text-red-400">{errors.answer_fa.message}</span>}
+        </label>
+        <label className="block space-y-1">
+          <span className="block text-xs font-medium text-(--theme-text)">پرسش انگلیسی</span>
+          <input maxLength={500} dir="ltr" {...register('question_en')} placeholder="Question" className="w-full rounded-xl border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder)" />
+          {errors.question_en && <span role="alert" className="text-xs text-red-600 dark:text-red-400">{errors.question_en.message}</span>}
+        </label>
+        <label className="block space-y-1">
+          <span className="block text-xs font-medium text-(--theme-text)">پاسخ انگلیسی</span>
+          <textarea maxLength={10000} rows={6} dir="ltr" {...register('answer_en')} placeholder="Answer" className="w-full rounded-xl border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder)" />
+          {errors.answer_en && <span role="alert" className="text-xs text-red-600 dark:text-red-400">{errors.answer_en.message}</span>}
         </label>
         <ColorPicker
           label="رنگ نمایش پرسش"

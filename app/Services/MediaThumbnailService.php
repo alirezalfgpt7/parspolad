@@ -220,6 +220,7 @@ class MediaThumbnailService
                     'folder' => "media-thumbnails/{$source->id}",
                     'requires_auth' => $source->requires_auth,
                     'alt_text' => $source->alt_text,
+                    'alt_text_en' => $source->alt_text_en,
                     'description' => $source->description,
                 ]);
                 $record->save();
