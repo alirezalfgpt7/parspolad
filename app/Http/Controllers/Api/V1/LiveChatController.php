@@ -162,6 +162,21 @@ class LiveChatController extends Controller
             ->header('Cache-Control', 'no-store, private');
     }
 
+    public function bulkDestroy(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'ids' => ['required', 'array', 'min:1', 'max:100'],
+            'ids.*' => ['required', 'integer', 'distinct', 'min:1'],
+        ]);
+
+        $deletedCount = DB::transaction(
+            fn (): int => LiveChatConversation::query()->whereIn('id', $data['ids'])->delete(),
+        );
+
+        return response()->json(['data' => ['deleted_count' => $deletedCount]])
+            ->header('Cache-Control', 'no-store, private');
+    }
+
     public function adminMessages(Request $request, LiveChatConversation $conversation): JsonResponse
     {
         $filters = $request->validate([

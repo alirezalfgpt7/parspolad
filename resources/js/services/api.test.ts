@@ -1,5 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ApiError, apiMultipartRequest, apiRequest, apiUrl, mediaUrl } from './api.ts';
+import {
+  ApiError,
+  AUTH_SESSION_EXPIRED_EVENT,
+  apiMultipartRequest,
+  apiRequest,
+  apiUrl,
+  mediaUrl,
+} from './api.ts';
 
 describe('mediaUrl', () => {
   it('keeps public storage files outside the API prefix', () => {
@@ -46,5 +53,37 @@ describe('API JSON responses', () => {
       .rejects.toThrow('پاسخ API در قالب JSON معتبر نیست.');
     await expect(apiMultipartRequest('/admin/media/upload-chunk', new FormData()))
       .rejects.toBeInstanceOf(ApiError);
+  });
+
+  it('notifies the app when a protected API request receives an unauthenticated response', async () => {
+    const onExpired = vi.fn();
+    window.addEventListener(AUTH_SESSION_EXPIRED_EVENT, onExpired);
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(
+      JSON.stringify({ message: 'Unauthenticated.' }),
+      { status: 401, headers: { 'Content-Type': 'application/json' } },
+    )));
+
+    try {
+      await expect(apiRequest('/admin/dashboard')).rejects.toMatchObject({ status: 401 });
+      expect(onExpired).toHaveBeenCalledOnce();
+    } finally {
+      window.removeEventListener(AUTH_SESSION_EXPIRED_EVENT, onExpired);
+    }
+  });
+
+  it('does not expire an existing session for a rejected login attempt', async () => {
+    const onExpired = vi.fn();
+    window.addEventListener(AUTH_SESSION_EXPIRED_EVENT, onExpired);
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(
+      JSON.stringify({ message: 'Invalid credentials.' }),
+      { status: 401, headers: { 'Content-Type': 'application/json' } },
+    )));
+
+    try {
+      await expect(apiRequest('/auth/login', { method: 'POST' })).rejects.toMatchObject({ status: 401 });
+      expect(onExpired).not.toHaveBeenCalled();
+    } finally {
+      window.removeEventListener(AUTH_SESSION_EXPIRED_EVENT, onExpired);
+    }
   });
 });

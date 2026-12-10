@@ -221,6 +221,8 @@ Route::prefix('v1')->middleware(MaintenanceMode::class)->group(function (): void
             Route::put('/live-chat/conversations/{conversation}', [LiveChatController::class, 'updateStatus'])
                 ->middleware('permission:messages.manage')
                 ->whereNumber('conversation');
+            Route::delete('/live-chat/conversations/bulk', [LiveChatController::class, 'bulkDestroy'])
+                ->middleware('permission:messages.manage');
             Route::get('/tickets', [TicketController::class, 'adminIndex'])->middleware('permission:messages.view');
             Route::get('/tickets/{ticket}', [TicketController::class, 'adminShow'])->middleware('permission:messages.view');
             Route::put('/tickets/{ticket}', [TicketController::class, 'update'])->middleware('permission:messages.manage');

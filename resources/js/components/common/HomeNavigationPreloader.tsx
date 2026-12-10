@@ -10,7 +10,9 @@ export const HomeNavigationPreloader: React.FC = () => {
   const { pathname } = useLocation();
   const bootstrapPreloader = useAppStore((state) => state.bootstrap?.preloader);
   const cachedPreloader = useAppStore((state) => state.cachedPreloader);
+  const bootstrapLoading = useAppStore((state) => state.loading);
   const language = useAppStore((state) => state.language);
+  const settingsReady = Boolean(bootstrapPreloader || cachedPreloader) || !bootstrapLoading;
   const preloaderSettings = normalizePreloaderSettings(
     bootstrapPreloader ?? cachedPreloader,
   );
@@ -35,12 +37,12 @@ export const HomeNavigationPreloader: React.FC = () => {
   }, [pathname, preloaderSettings.initial.enabled, startedOnInitialRoute]);
 
   useEffect(() => {
-    if (!visible) return;
+    if (!visible || !settingsReady) return;
     const timeout = window.setTimeout(() => setVisible(false), duration);
     return () => window.clearTimeout(timeout);
-  }, [duration, visible]);
+  }, [duration, settingsReady, visible]);
 
-  if (!visible || !preloaderSettings.initial.enabled) return null;
+  if (!settingsReady || !visible || !preloaderSettings.initial.enabled) return null;
 
   return (
     <>

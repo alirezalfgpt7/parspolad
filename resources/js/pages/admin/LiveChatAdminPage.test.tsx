@@ -1,13 +1,13 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { LiveChatAdminPage } from './LiveChatAdminPage.tsx';
 
-const mocks = vi.hoisted(() => ({ apiRequest: vi.fn() }));
+const mocks = vi.hoisted(() => ({ apiRequest: vi.fn(), addToast: vi.fn() }));
 
 vi.mock('../../services/api.ts', () => ({ apiRequest: mocks.apiRequest }));
 vi.mock('../../store/useAppStore.ts', () => ({
   useAppStore: (selector?: (state: { language: string; user: { permissions: string[] } }) => unknown) => {
-    const state = { language: 'fa', user: { permissions: ['messages.manage'] } };
+    const state = { language: 'fa', user: { permissions: ['messages.manage'] }, addToast: mocks.addToast };
     return selector ? selector(state) : state;
   },
 }));
@@ -116,5 +116,47 @@ describe('LiveChatAdminPage', () => {
       '/admin/live-chat/conversations/21/messages?before_created_at=2026-01-01T10%3A01%3A00.000Z&before_id=2',
       { cache: 'no-store' },
     );
+  });
+
+  it('selects all listed conversations and confirms bulk deletion', async () => {
+    const conversations = [41, 42].map((id) => ({
+      id,
+      customer_name: `Visitor ${id}`,
+      customer_email: null,
+      customer_phone: null,
+      status: 'open' as const,
+      unread_by_admin: 0,
+      last_message: `Message ${id}`,
+      last_message_at: '2026-12-07T10:00:00Z',
+      created_at: '2026-12-07T09:00:00Z',
+      closed_at: null,
+    }));
+    mocks.apiRequest.mockImplementation((path: string) => {
+      if (path.startsWith('/admin/live-chat/conversations?')) {
+        return Promise.resolve({ data: conversations });
+      }
+      if (path === '/admin/live-chat/conversations/bulk') return Promise.resolve({ data: { deleted_count: 2 } });
+      return Promise.resolve({});
+    });
+
+    render(<LiveChatAdminPage />);
+
+    const selectAll = await screen.findByRole('checkbox', { name: 'انتخاب همهٔ گفتگوهای فهرست‌شده' });
+    fireEvent.click(selectAll);
+    expect((selectAll as HTMLInputElement).checked).toBe(true);
+
+    fireEvent.click(screen.getByRole('button', { name: 'حذف انتخاب‌شده‌ها (2)' }));
+    expect(await screen.findByRole('dialog', { name: 'حذف گفتگوهای انتخاب‌شده' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'حذف دائمی گفتگوها' }));
+
+    await waitFor(() => {
+      expect(mocks.apiRequest).toHaveBeenCalledWith('/admin/live-chat/conversations/bulk', {
+        method: 'DELETE',
+        body: JSON.stringify({ ids: [41, 42] }),
+      });
+      expect(mocks.addToast).toHaveBeenCalledWith('success', '2 گفتگو و پیام‌های وابسته حذف شد.');
+    });
+    expect(screen.queryByRole('checkbox', { name: 'انتخاب گفتگوی Visitor 41' })).toBeNull();
+    expect(screen.queryByRole('checkbox', { name: 'انتخاب گفتگوی Visitor 42' })).toBeNull();
   });
 });

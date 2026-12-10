@@ -75,6 +75,18 @@ it('returns a compact bootstrap profile for the app client while preserving shar
         ]);
 });
 
+it('keeps admin APIs behind Sanctum and per-permission authorization', function (): void {
+    $this->getJson('/api/v1/bootstrap')->assertOk();
+    $this->getJson('/api/v1/admin/dashboard')->assertUnauthorized();
+
+    $client = User::factory()->create();
+    $client->assignRole('client');
+
+    $this->actingAs($client, 'sanctum')
+        ->getJson('/api/v1/admin/settings')
+        ->assertForbidden();
+});
+
 it('authenticates seeded super admin with Sanctum token and updates theme', function (): void {
     $login = $this->postJson('/api/v1/auth/login', loginPayloadWithCaptcha($this));
 

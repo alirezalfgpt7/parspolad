@@ -29,6 +29,7 @@ describe('HomeNavigationPreloader', () => {
     Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1440 });
     Object.defineProperty(window, 'innerHeight', { configurable: true, value: 900 });
     useAppStore.setState({
+      loading: true,
       cachedPreloader: {
         ...DEFAULT_PRELOADER_SETTINGS,
         initial: { ...DEFAULT_PRELOADER_SETTINGS.initial, logo_size_desktop: 256 },
@@ -55,7 +56,7 @@ describe('HomeNavigationPreloader', () => {
     } else {
       Reflect.deleteProperty(window.navigator, 'standalone');
     }
-    useAppStore.setState({ cachedPreloader: null, bootstrap: null });
+    useAppStore.setState({ loading: true, cachedPreloader: null, bootstrap: null });
   });
 
   it('shows the initial preloader on the home route only', () => {
@@ -110,6 +111,35 @@ describe('HomeNavigationPreloader', () => {
 
     expect(screen.getByRole('status')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'رفتن به صفحهٔ اصلی' })).toBeTruthy();
+  });
+
+  it('waits for bootstrap settings on a first visit instead of flashing the default preloader', () => {
+    useAppStore.setState({ bootstrap: null, cachedPreloader: null, loading: true });
+
+    render(
+      <MemoryRouter initialEntries={['/']}>
+        <HomeNavigationPreloader />
+      </MemoryRouter>,
+    );
+
+    expect(screen.queryByRole('status')).toBeNull();
+
+    act(() => {
+      useAppStore.setState({
+        loading: false,
+        bootstrap: {
+          preloader: {
+            ...DEFAULT_PRELOADER_SETTINGS,
+            initial: {
+              ...DEFAULT_PRELOADER_SETTINGS.initial,
+              text_fa: 'پریلودر تنظیم‌شده',
+            },
+          },
+        } as BootstrapPayload,
+      });
+    });
+
+    expect(screen.getByText('پریلودر تنظیم‌شده')).toBeTruthy();
   });
 
   it('lets the home preloader button reveal the home page and scroll to its start', () => {

@@ -203,6 +203,53 @@ describe('OrganizationAdminPage', () => {
     expect(screen.getByText('Accountant')).toBeTruthy();
   });
 
+  it('lets admins edit the manager title shown on a department card', async () => {
+    const boardDepartment: Department = {
+      id: 7,
+      source_key: 'source-chart-board',
+      parent_id: null,
+      name_fa: 'هیئت مدیره',
+      name_en: 'Board of Directors',
+      head_name_fa: 'هیئت مدیره',
+      head_name_en: 'Board of Directors',
+      head_title_fa: 'مرجع جمعی سازمان',
+      head_title_en: 'Governing body',
+      color: '#B91C1C',
+      member_count: 1,
+      sort_order: 0,
+    };
+    mocks.apiRequest.mockImplementation((path: string) => {
+      if (path.startsWith('/admin/departments')) return Promise.resolve({ data: [boardDepartment] });
+      if (path.startsWith('/admin/team?')) return Promise.resolve({ data: [] });
+      return Promise.resolve({ data: {} });
+    });
+
+    render(<OrganizationAdminPage />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'ویرایش هیئت مدیره' }));
+    const dialog = await screen.findByRole('dialog', { name: 'ویرایش واحد سازمانی' });
+    fireEvent.click(within(dialog).getByRole('tab', { name: 'مدیر واحد' }));
+
+    const titleInput = within(dialog).getByLabelText('عنوان مسئول (فارسی)') as HTMLInputElement;
+    expect(titleInput.value).toBe('مرجع جمعی سازمان');
+    fireEvent.change(titleInput, { target: { value: 'هیئت مدیره' } });
+    fireEvent.change(within(dialog).getByLabelText('عنوان مسئول (انگلیسی)'), {
+      target: { value: 'Board of Directors' },
+    });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'ذخیره واحد سازمانی' }));
+
+    await waitFor(() => {
+      const updateCall = mocks.apiRequest.mock.calls.find(
+        ([path, options]) => path === '/admin/departments/7' && options?.method === 'PUT',
+      );
+      expect(updateCall).toBeDefined();
+      expect(JSON.parse(updateCall?.[1]?.body as string)).toMatchObject({
+        head_title_fa: 'هیئت مدیره',
+        head_title_en: 'Board of Directors',
+      });
+    });
+  });
+
   it('removes a person from a department while preserving the employee record', async () => {
     render(<OrganizationAdminPage />);
 

@@ -123,6 +123,8 @@ export const OrganizationAdminPage: React.FC = () => {
   const [deleting, setDeleting] = useState(false);
   const [saving, setSaving] = useState(false);
   const ceoDepartment = departments.find((department) => department.source_key === 'source-chart-ceo');
+  const selectedManagerWillSync = Boolean(departmentForm.head_member_id)
+    && departmentForm.head_member_id !== (editingDepartment?.head_member_id ? String(editingDepartment.head_member_id) : '');
 
   const load = async () => {
     setLoading(true);
@@ -720,10 +722,33 @@ export const OrganizationAdminPage: React.FC = () => {
               disabled={!editingDepartment || !team.some((member) => member.department_id === editingDepartment.id)}
               compact
             />
-            <p className="self-end text-xs leading-6 text-(--theme-text-muted)">
-              {editingDepartment
-                ? text('نام و سمت مدیر از اطلاعات عضو انتخاب‌شده همگام می‌شود.', 'The manager name and role are synced from the selected team member.')
-                : text('پس از ایجاد واحد، ابتدا مدیر را از بخش اعضای تیم به همین واحد اضافه کنید؛ سپس او را اینجا انتخاب کنید.', 'After creating the department, assign the manager to it in the team section, then select them here.')}
+            <label className="space-y-1 text-xs font-semibold">
+              <span>{text('عنوان مسئول (فارسی)', 'Manager title (Persian)')}</span>
+              <input
+                required
+                maxLength={255}
+                value={departmentForm.head_title_fa}
+                onChange={(event) => setDepartmentForm({ ...departmentForm, head_title_fa: event.target.value })}
+                className={inputClass}
+                disabled={selectedManagerWillSync}
+              />
+            </label>
+            <label className="space-y-1 text-xs font-semibold">
+              <span>{text('عنوان مسئول (انگلیسی)', 'Manager title (English)')}</span>
+              <input
+                required
+                maxLength={255}
+                dir="ltr"
+                value={departmentForm.head_title_en}
+                onChange={(event) => setDepartmentForm({ ...departmentForm, head_title_en: event.target.value })}
+                className={inputClass}
+                disabled={selectedManagerWillSync}
+              />
+            </label>
+            <p className="text-xs leading-6 text-(--theme-text-muted) sm:col-span-2">
+              {selectedManagerWillSync
+                ? text('با انتخاب مدیر جدید، عنوان او از سمت ثبت‌شده در پروفایلش همگام می‌شود.', 'Selecting a new manager syncs the title from their team profile.')
+                : text('عنوان نمایش‌داده‌شده در کارت اینجا قابل ویرایش است؛ اگر مدیر عضو تیم باشد، با انتخاب مجدد او عنوان از سمت پروفایلش همگام می‌شود.', 'Edit the title shown on the card here. Selecting a team member as manager syncs their profile role.')}
             </p>
           </div>
         </TabbedFormPanel>

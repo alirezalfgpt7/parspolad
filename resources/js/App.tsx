@@ -2,6 +2,7 @@ import React, { lazy, Suspense, useEffect } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { useAppStore } from './store/useAppStore.ts';
 import { GlobalSearchModal } from './components/common/GlobalSearchModal.tsx';
+import { AuthSessionSync } from './components/common/AuthSessionSync.tsx';
 import { HomeNavigationPreloader } from './components/common/HomeNavigationPreloader.tsx';
 import { RouteScrollReset } from './components/common/RouteScrollReset.tsx';
 import { OfflineIndicator } from './components/common/OfflineIndicator.tsx';
@@ -101,6 +102,7 @@ export default function App() {
 
   return (
     <BrowserRouter>
+      <AuthSessionSync />
       <RouteScrollReset />
       <ScrollingTitleEffect />
       <PageViewTracker />

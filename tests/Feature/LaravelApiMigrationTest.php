@@ -80,7 +80,8 @@ it('supports protected admin content and requires explicit opt-in for public acc
     $this->withToken($token)
         ->getJson('/api/v1/admin/pages')
         ->assertOk()
-        ->assertJsonCount(17, 'data');
+        ->assertJsonCount(18, 'data')
+        ->assertJsonFragment(['slug' => 'org-team']);
     $this->withToken($token)->getJson('/api/v1/admin/contracts')->assertOk()->assertJsonCount(10, 'data');
     $this->withToken($token)->getJson('/api/v1/admin/licenses')->assertOk()->assertJsonCount(10, 'data');
     $this->withToken($token)->getJson('/api/v1/admin/settings')

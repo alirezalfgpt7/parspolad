@@ -1,4 +1,17 @@
 const API_BASE = import.meta.env.VITE_API_BASE_URL || '/api/v1';
+export const AUTH_SESSION_EXPIRED_EVENT = 'ppa:auth-session-expired';
+
+function notifyAuthSessionExpired(path: string, status: number): void {
+  if (status !== 401 || typeof window === 'undefined') return;
+
+  const endpoint = apiUrl(path);
+  const pathname = endpoint.startsWith('http')
+    ? new URL(endpoint).pathname
+    : endpoint;
+  if (pathname.endsWith('/auth/login') || pathname.endsWith('/auth/register')) return;
+
+  window.dispatchEvent(new Event(AUTH_SESSION_EXPIRED_EVENT));
+}
 
 function currentLanguage(): string {
   const language = document.documentElement.lang;
@@ -40,6 +53,7 @@ export class ApiError extends Error {
 async function parseJsonResponse<T>(response: Response, path: string): Promise<T> {
   const endpoint = apiUrl(path);
   const isEnglish = currentLanguage() === 'en';
+  notifyAuthSessionExpired(path, response.status);
   const body = await response.text();
   let data: unknown;
 
@@ -112,6 +126,7 @@ export async function apiBlob(path: string): Promise<Blob> {
   }
 
   if (!response.ok) {
+    notifyAuthSessionExpired(path, response.status);
     let message = currentLanguage() === 'en'
       ? `File download failed with HTTP ${response.status}.`
       : `دریافت فایل با خطای HTTP ${response.status} ناموفق بود.`;

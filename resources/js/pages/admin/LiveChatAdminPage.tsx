@@ -1,8 +1,9 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, Check, Circle, ChevronUp, LoaderCircle, MessageSquare, RefreshCw, Search, Send, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, Circle, ChevronUp, LoaderCircle, MessageSquare, RefreshCw, Search, Send, Trash2, X } from 'lucide-react';
 import { apiRequest } from '../../services/api.ts';
 import { useAppStore } from '../../store/useAppStore.ts';
 import { AdminPageHeader } from '../../components/admin/AdminPageHeader.tsx';
+import { ConfirmDialog } from '../../components/ui/ConfirmDialog.tsx';
 import { mergeLiveChatMessages, type LiveChatMessagePageMeta } from '../../utils/liveChatMessages.ts';
 import './LiveChatAdminPage.css';
 
@@ -31,6 +32,12 @@ interface ConversationListResponse {
   data: LiveChatConversation[];
 }
 
+interface BulkDeleteResponse {
+  data: {
+    deleted_count: number;
+  };
+}
+
 interface ConversationMessagesResponse {
   data: {
     conversation: LiveChatConversation;
@@ -40,13 +47,16 @@ interface ConversationMessagesResponse {
 }
 
 export const LiveChatAdminPage: React.FC = () => {
-  const { language, user } = useAppStore();
+  const { language, user, addToast } = useAppStore();
   const isPersian = language === 'fa';
   const canManage = Boolean(user?.permissions.includes('messages.manage'));
   const [statusFilter, setStatusFilter] = useState<'open' | 'closed'>('open');
   const [searchInput, setSearchInput] = useState('');
   const [search, setSearch] = useState('');
   const [conversations, setConversations] = useState<LiveChatConversation[]>([]);
+  const [selectedConversationIds, setSelectedConversationIds] = useState<number[]>([]);
+  const [confirmBulkDelete, setConfirmBulkDelete] = useState(false);
+  const [deletingSelected, setDeletingSelected] = useState(false);
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [selectedConversation, setSelectedConversation] = useState<LiveChatConversation | null>(null);
   const [messages, setMessages] = useState<LiveChatMessage[]>([]);
@@ -59,11 +69,13 @@ export const LiveChatAdminPage: React.FC = () => {
   const [updatingStatus, setUpdatingStatus] = useState(false);
   const [error, setError] = useState('');
   const selectedIdRef = useRef<number | null>(null);
+  const conversationsRequestRef = useRef(0);
   const messagesContainerRef = useRef<HTMLDivElement>(null);
   const scrollAdjustmentRef = useRef<{ scrollHeight: number; scrollTop: number } | null>(null);
   const hasLoadedOlderRef = useRef(false);
 
   const loadConversations = useCallback(async () => {
+    const requestId = ++conversationsRequestRef.current;
     const params = new URLSearchParams({ status: statusFilter });
     if (search) params.set('q', search);
     try {
@@ -71,16 +83,21 @@ export const LiveChatAdminPage: React.FC = () => {
         `/admin/live-chat/conversations?${params.toString()}`,
         { cache: 'no-store' },
       );
+      if (requestId !== conversationsRequestRef.current) return;
       setConversations(response.data);
+      const visibleIds = new Set(response.data.map((conversation) => conversation.id));
+      setSelectedConversationIds((current) => current.filter((id) => visibleIds.has(id)));
       setSelectedId((current) => {
         if (current && response.data.some((conversation) => conversation.id === current)) return current;
         return response.data[0]?.id ?? null;
       });
       setError('');
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : isPersian ? 'دریافت گفتگوها ناموفق بود.' : 'Failed to load conversations.');
+      if (requestId === conversationsRequestRef.current) {
+        setError(cause instanceof Error ? cause.message : isPersian ? 'دریافت گفتگوها ناموفق بود.' : 'Failed to load conversations.');
+      }
     } finally {
-      setLoadingList(false);
+      if (requestId === conversationsRequestRef.current) setLoadingList(false);
     }
   }, [search, statusFilter]);
 
@@ -179,7 +196,61 @@ export const LiveChatAdminPage: React.FC = () => {
 
   const submitSearch = (event: React.FormEvent) => {
     event.preventDefault();
+    setSelectedConversationIds([]);
     setSearch(searchInput.trim());
+  };
+
+  const toggleAllVisibleConversations = () => {
+    const visibleIds = conversations.map((conversation) => conversation.id);
+    const allVisibleSelected = visibleIds.length > 0
+      && visibleIds.every((id) => selectedConversationIds.includes(id));
+    setSelectedConversationIds((current) => {
+      const selected = new Set(current);
+      for (const id of visibleIds) {
+        if (allVisibleSelected) selected.delete(id);
+        else selected.add(id);
+      }
+      return [...selected];
+    });
+  };
+
+  const deleteSelectedConversations = async () => {
+    if (!canManage || selectedConversationIds.length === 0 || deletingSelected) return;
+    const idsToDelete = [...selectedConversationIds];
+    const deletingIds = new Set(idsToDelete);
+    setDeletingSelected(true);
+    setError('');
+    try {
+      const response = await apiRequest<BulkDeleteResponse>('/admin/live-chat/conversations/bulk', {
+        method: 'DELETE',
+        body: JSON.stringify({ ids: idsToDelete }),
+      });
+      conversationsRequestRef.current += 1;
+      setConversations((current) => current.filter((conversation) => !deletingIds.has(conversation.id)));
+      setSelectedConversationIds((current) => current.filter((id) => !deletingIds.has(id)));
+      if (selectedId !== null && deletingIds.has(selectedId)) {
+        selectedIdRef.current = null;
+        setSelectedId(null);
+        setSelectedConversation(null);
+        setMessages([]);
+        setMessagesMeta(null);
+        hasLoadedOlderRef.current = false;
+        setMobileConversationOpen(false);
+      }
+      setConfirmBulkDelete(false);
+      addToast(
+        'success',
+        isPersian
+          ? `${response.data.deleted_count} گفتگو و پیام‌های وابسته حذف شد.`
+          : `${response.data.deleted_count} conversations and their messages were deleted.`,
+      );
+    } catch (cause) {
+      setError(cause instanceof Error
+        ? cause.message
+        : isPersian ? 'حذف گفتگوهای انتخاب‌شده ناموفق بود.' : 'Failed to delete selected conversations.');
+    } finally {
+      setDeletingSelected(false);
+    }
   };
 
   const sendReply = async (event: React.FormEvent) => {
@@ -271,7 +342,10 @@ export const LiveChatAdminPage: React.FC = () => {
                 <button
                   type="button"
                   key={status}
-                  onClick={() => setStatusFilter(status)}
+                  onClick={() => {
+                    setSelectedConversationIds([]);
+                    setStatusFilter(status);
+                  }}
                   aria-pressed={statusFilter === status}
                   className={`flex-1 rounded-xl px-3 py-2 text-xs font-semibold transition-colors ${
                     statusFilter === status
@@ -293,11 +367,39 @@ export const LiveChatAdminPage: React.FC = () => {
                 className="min-w-0 flex-1 bg-transparent py-2.5 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none"
               />
               {searchInput && (
-                <button type="button" onClick={() => { setSearchInput(''); setSearch(''); }} aria-label={isPersian ? 'پاک کردن جستجو' : 'Clear search'}>
+                <button type="button" onClick={() => { setSearchInput(''); setSearch(''); setSelectedConversationIds([]); }} aria-label={isPersian ? 'پاک کردن جستجو' : 'Clear search'}>
                   <X className="h-4 w-4 text-(--theme-text-muted)" />
                 </button>
               )}
             </form>
+            {canManage && conversations.length > 0 && (
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                <label className="inline-flex cursor-pointer items-center gap-2 text-(--theme-text-muted)">
+                  <input
+                    type="checkbox"
+                    aria-label={isPersian ? 'انتخاب همهٔ گفتگوهای فهرست‌شده' : 'Select all listed conversations'}
+                    checked={conversations.every((conversation) => selectedConversationIds.includes(conversation.id))}
+                    onChange={toggleAllVisibleConversations}
+                    disabled={deletingSelected}
+                    className="h-4 w-4 accent-(--theme-primary)"
+                  />
+                  <span>{isPersian ? `انتخاب همهٔ فهرست (${conversations.length})` : `Select all listed (${conversations.length})`}</span>
+                </label>
+                {selectedConversationIds.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setConfirmBulkDelete(true)}
+                    disabled={deletingSelected}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-red-700 px-2.5 py-1.5 font-semibold text-white transition hover:bg-red-800 disabled:opacity-50"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                    {isPersian
+                      ? `حذف انتخاب‌شده‌ها (${selectedConversationIds.length})`
+                      : `Delete selected (${selectedConversationIds.length})`}
+                  </button>
+                )}
+              </div>
+            )}
           </div>
 
           <div className="min-h-40 flex-1 overflow-y-auto">
@@ -309,33 +411,52 @@ export const LiveChatAdminPage: React.FC = () => {
                 {isPersian ? 'گفتگویی در این بخش وجود ندارد.' : 'No conversations found.'}
               </div>
             ) : conversations.map((conversation) => (
-              <button
-                type="button"
-                key={conversation.id}
-                onClick={() => {
-                  setSelectedId(conversation.id);
-                  setMobileConversationOpen(true);
-                }}
-                className={`block w-full border-b border-(--theme-border) px-4 py-3 text-start transition hover:bg-(--theme-surface-muted) ${
-                  selectedId === conversation.id ? 'bg-(--theme-primary)/10' : ''
-                }`}
-              >
-                <span className="flex items-center justify-between gap-2">
-                  <span className="truncate text-sm font-semibold text-(--theme-text)">{conversation.customer_name}</span>
-                  <span className="shrink-0 text-[10px] text-(--theme-text-muted)">{formatDate(conversation.last_message_at || conversation.created_at)}</span>
-                </span>
-                {(conversation.customer_email || conversation.customer_phone) && (
-                  <span className="mt-1 block truncate text-[10px] text-(--theme-text-muted)" dir="ltr">
-                    {conversation.customer_email || conversation.customer_phone}
-                  </span>
+              <div key={conversation.id} className="flex border-b border-(--theme-border)">
+                {canManage && (
+                  <label className="grid shrink-0 cursor-pointer place-items-center px-3">
+                    <input
+                      type="checkbox"
+                      aria-label={isPersian
+                        ? `انتخاب گفتگوی ${conversation.customer_name}`
+                        : `Select conversation with ${conversation.customer_name}`}
+                      checked={selectedConversationIds.includes(conversation.id)}
+                      onChange={() => setSelectedConversationIds((current) => (
+                        current.includes(conversation.id)
+                          ? current.filter((id) => id !== conversation.id)
+                          : [...current, conversation.id]
+                      ))}
+                      disabled={deletingSelected}
+                      className="h-4 w-4 accent-(--theme-primary)"
+                    />
+                  </label>
                 )}
-                <span className="mt-1 flex items-center justify-between gap-2">
-                  <span className="truncate text-xs text-(--theme-text-muted)">{conversation.last_message || (isPersian ? 'بدون پیام' : 'No messages')}</span>
-                  {conversation.unread_by_admin > 0 && (
-                    <span className="grid h-5 min-w-5 shrink-0 place-items-center rounded-full bg-(--theme-primary) px-1 text-[10px] font-bold text-(--theme-primary-foreground)">{conversation.unread_by_admin}</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedId(conversation.id);
+                    setMobileConversationOpen(true);
+                  }}
+                  className={`block min-w-0 flex-1 px-4 py-3 text-start transition hover:bg-(--theme-surface-muted) ${
+                    selectedId === conversation.id ? 'bg-(--theme-primary)/10' : ''
+                  }`}
+                >
+                  <span className="flex items-center justify-between gap-2">
+                    <span className="truncate text-sm font-semibold text-(--theme-text)">{conversation.customer_name}</span>
+                    <span className="shrink-0 text-[10px] text-(--theme-text-muted)">{formatDate(conversation.last_message_at || conversation.created_at)}</span>
+                  </span>
+                  {(conversation.customer_email || conversation.customer_phone) && (
+                    <span className="mt-1 block truncate text-[10px] text-(--theme-text-muted)" dir="ltr">
+                      {conversation.customer_email || conversation.customer_phone}
+                    </span>
                   )}
-                </span>
-              </button>
+                  <span className="mt-1 flex items-center justify-between gap-2">
+                    <span className="truncate text-xs text-(--theme-text-muted)">{conversation.last_message || (isPersian ? 'بدون پیام' : 'No messages')}</span>
+                    {conversation.unread_by_admin > 0 && (
+                      <span className="grid h-5 min-w-5 shrink-0 place-items-center rounded-full bg-(--theme-primary) px-1 text-[10px] font-bold text-(--theme-primary-foreground)">{conversation.unread_by_admin}</span>
+                    )}
+                  </span>
+                </button>
+              </div>
             ))}
           </div>
         </aside>
@@ -471,6 +592,19 @@ export const LiveChatAdminPage: React.FC = () => {
           )}
         </section>
       </div>
+      <ConfirmDialog
+        open={confirmBulkDelete}
+        onClose={() => {
+          if (!deletingSelected) setConfirmBulkDelete(false);
+        }}
+        onConfirm={() => void deleteSelectedConversations()}
+        title={isPersian ? 'حذف گفتگوهای انتخاب‌شده' : 'Delete selected conversations'}
+        message={isPersian
+          ? `تعداد ${selectedConversationIds.length} گفتگو و همهٔ پیام‌های وابسته برای همیشه حذف می‌شوند و قابل بازگشت نیستند. ادامه می‌دهید؟`
+          : `${selectedConversationIds.length} selected conversations and all their messages will be permanently deleted and cannot be restored. Continue?`}
+        confirmLabel={isPersian ? 'حذف دائمی گفتگوها' : 'Permanently delete conversations'}
+        loading={deletingSelected}
+      />
     </div>
   );
 };

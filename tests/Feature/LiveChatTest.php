@@ -128,6 +128,32 @@ it('requires admin permissions to read and manage conversations', function (): v
     ], ['X-Chat-Token' => $start->json('data.visitor_token')])->assertStatus(409);
 });
 
+it('bulk deletes selected conversations and cascades their messages for authorized admins', function (): void {
+    $conversation = LiveChatConversation::query()->create([
+        'visitor_token_hash' => hash('sha256', 'bulk-delete-conversation-token'),
+        'customer_name' => 'Bulk delete test',
+        'status' => 'closed',
+    ]);
+    $message = $conversation->messages()->create([
+        'sender_type' => 'customer',
+        'body' => 'Conversation content to delete',
+    ]);
+    $admin = User::query()->where('email', env('SUPER_ADMIN_EMAIL', 'admin@parspooladaghaei.ir'))->firstOrFail();
+
+    $this->actingAs(User::factory()->create(), 'sanctum')
+        ->deleteJson('/api/v1/admin/live-chat/conversations/bulk', ['ids' => [$conversation->id]])
+        ->assertForbidden();
+
+    $this->actingAs($admin, 'sanctum')
+        ->deleteJson('/api/v1/admin/live-chat/conversations/bulk', ['ids' => [$conversation->id]])
+        ->assertOk()
+        ->assertHeader('Cache-Control', 'no-store, private')
+        ->assertJsonPath('data.deleted_count', 1);
+
+    expect(LiveChatConversation::query()->find($conversation->id))->toBeNull()
+        ->and($message->newQuery()->find($message->id))->toBeNull();
+});
+
 it('requires a name and either a valid email address or phone number to start a conversation', function (): void {
     $this->postJson('/api/v1/live-chat/conversations', [
         'customer_name' => 'Visitor',
