@@ -1,11 +1,13 @@
 <?php
 
 use App\Services\SitemapService;
+use App\Http\Controllers\PwaManifestController;
 use App\Http\Controllers\SpaController;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [SpaController::class, 'show']);
+Route::get('/manifest.webmanifest', PwaManifestController::class);
 
 Route::get('/sitemap.xml', function (SitemapService $sitemap): Response {
     $xml = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n";

@@ -672,6 +672,9 @@ export interface BrandLogosSettings {
   mega_menu: string;
   about: string;
   favicon: string;
+  pwa_icon_192: string;
+  pwa_icon_512: string;
+  pwa_icon_maskable_512: string;
   seo_share: string;
 }
 

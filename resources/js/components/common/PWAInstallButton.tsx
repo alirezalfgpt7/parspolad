@@ -8,6 +8,7 @@ export const PWAInstallButton: React.FC = () => {
   const { isInstallable, isInstalled, isIOS, install } = usePWAInstall();
   const [showInstallGuide, setShowInstallGuide] = useState(false);
   const language = useAppStore((s) => s.language);
+  const addToast = useAppStore((s) => s.addToast);
   const t = useT(language);
 
   if (isInstalled) return null;
@@ -19,7 +20,14 @@ export const PWAInstallButton: React.FC = () => {
         type="button"
         onClick={() => {
           if (isInstallable) {
-            void install();
+            void install().catch((error: unknown) => {
+              addToast(
+                'error',
+                error instanceof Error
+                  ? error.message
+                  : isPersian ? 'شروع نصب وب‌اپلیکیشن ناموفق بود.' : 'Could not start installing the web app.',
+              );
+            });
           } else {
             setShowInstallGuide(true);
           }

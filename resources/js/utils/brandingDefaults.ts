@@ -205,6 +205,9 @@ export const DEFAULT_BRAND_LOGOS: BrandLogosSettings = {
   mega_menu: '/storage/logos/preloader.gif',
   about: '/storage/videos/logo-3d.mp4',
   favicon: '/pwa-192x192.png',
+  pwa_icon_192: '/pwa-192x192.png',
+  pwa_icon_512: '/pwa-512x512.png',
+  pwa_icon_maskable_512: '/pwa-maskable-512x512.png',
   seo_share: '/storage/logos/logo-main.png',
 };
 

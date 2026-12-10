@@ -227,6 +227,19 @@ describe('LoginAppearanceAdminPage', () => {
     });
   });
 
+  it('exposes separate static PNG settings for PWA installation icons', async () => {
+    const { container } = render(<LoginAppearanceAdminPage />);
+
+    fireEvent.click(await screen.findByRole('tab', { name: 'لوگوها و فایل‌های متحرک' }));
+    const logoPicker = screen.getByRole('combobox', { name: 'انتخاب نوع لوگو یا فایل متحرک برای ویرایش' });
+    fireEvent.click(logoPicker);
+    fireEvent.click(screen.getByRole('option', { name: 'آیکون نصب PWA (۵۱۲×۵۱۲)' }));
+
+    expect(screen.getByDisplayValue(DEFAULT_BRAND_LOGOS.pwa_icon_512)).toBeTruthy();
+    expect(screen.getByText(/PNG مربعی با اندازهٔ ۵۱۲×۵۱۲/)).toBeTruthy();
+    expect(container.querySelector<HTMLInputElement>('input[type="file"]')?.accept).toBe('.png');
+  });
+
   it('keeps homepage section settings out of the system-page editor', async () => {
     render(<LoginAppearanceAdminPage />);
 

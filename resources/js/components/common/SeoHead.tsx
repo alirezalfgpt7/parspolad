@@ -63,6 +63,7 @@ export const SeoHead: React.FC<SeoHeadProps> = ({
     ? rawSeoShare
     : company?.logo_url || '/storage/logos/logo-main.png';
   const configuredFavicon = previewLogos?.favicon || logos?.favicon;
+  const configuredPwaIcon = previewLogos?.pwa_icon_192 || logos?.pwa_icon_192;
   const legacyFaviconDefaults = [
     DEFAULT_BRAND_LOGOS.favicon,
     '/storage/logos/logo-main.png',
@@ -73,6 +74,7 @@ export const SeoHead: React.FC<SeoHeadProps> = ({
     : '/pwa-192x192.png';
   const faviconUrl = absoluteWebUrl(rawFavicon) || '/pwa-192x192.png';
   const favicon = `${faviconUrl}${faviconUrl.includes('?') ? '&' : '?'}v=20261208`;
+  const appleTouchIcon = absoluteWebUrl(configuredPwaIcon) || '/pwa-192x192.png';
 
   useEffect(() => {
     const pageTitle = title.trim() || siteTitle;
@@ -121,6 +123,14 @@ export const SeoHead: React.FC<SeoHeadProps> = ({
       document.head.append(faviconLink);
     }
     faviconLink.href = favicon;
+
+    let appleTouchIconLink = document.head.querySelector<HTMLLinkElement>('link[rel="apple-touch-icon"]');
+    if (!appleTouchIconLink) {
+      appleTouchIconLink = document.createElement('link');
+      appleTouchIconLink.rel = 'apple-touch-icon';
+      document.head.append(appleTouchIconLink);
+    }
+    appleTouchIconLink.href = appleTouchIcon;
 
     let canonicalLink = document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]');
     if (!canonicalLink) {
@@ -183,6 +193,7 @@ export const SeoHead: React.FC<SeoHeadProps> = ({
     keywords,
     robots,
     configuredImage,
+    appleTouchIcon,
     favicon,
   ]);
 

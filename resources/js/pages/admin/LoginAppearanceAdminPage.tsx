@@ -87,7 +87,10 @@ const LOGO_FIELDS: Array<{ key: LogoEditorKey; label: string; hint: string }> = 
   { key: 'preloader', label: 'آرم / انیمیشن پیش‌بارگذاری (Preloader)', hint: 'فقط برای صفحه پیش‌بارگذاری است و لوگوی سایدبار را تغییر نمی‌دهد.' },
   { key: 'mega_menu', label: 'تصویر پیش‌فرض پیش‌نمایش مگا منو', hint: 'وقتی برای زیرمنوی مگا منو تصویر جداگانه‌ای انتخاب نشده باشد، این تصویر نمایش داده می‌شود.' },
   { key: 'about', label: 'آرم متحرک صفحه «درباره ما»', hint: 'نمایش در هدر صفحه درباره ما (مثلاً logo-3d.mp4)' },
-  { key: 'favicon', label: 'آیکون تب مرورگر (Favicon)', hint: 'PNG یا GIF کوچک برای تب مرورگر' },
+  { key: 'favicon', label: 'آیکون تب مرورگر (Favicon)', hint: 'فقط آیکون تب مرورگر؛ آیکون‌های نصب PWA در گزینه‌های جداگانه تنظیم می‌شوند.' },
+  { key: 'pwa_icon_192', label: 'آیکون نصب PWA (۱۹۲×۱۹۲)', hint: 'PNG مربعی با اندازهٔ ۱۹۲×۱۹۲؛ برای نصب و صفحهٔ اصلی اندروید.' },
+  { key: 'pwa_icon_512', label: 'آیکون نصب PWA (۵۱۲×۵۱۲)', hint: 'PNG مربعی با اندازهٔ ۵۱۲×۵۱۲؛ آیکون اصلی برنامهٔ نصب‌شده.' },
+  { key: 'pwa_icon_maskable_512', label: 'آیکون maskable برنامه (۵۱۲×۵۱۲)', hint: 'PNG مربعی ۵۱۲×۵۱۲ با لوگو در محدودهٔ امن مرکزی، تا برش شکل آیکون آن را نپوشاند.' },
   { key: 'seo_share', label: 'تصویر اشتراک‌گذاری (SEO / OpenGraph)', hint: 'تصویر پیش‌فرض در تلگرام، لینکدین و موتورهای جستجو (PNG/JPG)' },
   { key: 'default_image', label: 'تصویر پیش‌فرض محتوای بدون تصویر', hint: 'این تصویر جایگزین محتوای فاقد تصویر در تمام صفحات عمومی و مدیریتی است.' },
 ];
@@ -100,7 +103,10 @@ const LOGO_FIELD_COPY_EN: Record<LogoEditorKey, { label: string; hint: string }>
   preloader: { label: 'Preloader logo / animation', hint: 'Used only by the preloader and does not change the sidebar logo.' },
   mega_menu: { label: 'Default mega-menu preview image', hint: 'Shown when a mega-menu submenu does not have its own image.' },
   about: { label: 'Animated About page logo', hint: 'Shown in the About page header (for example, logo-3d.mp4).' },
-  favicon: { label: 'Browser tab icon (favicon)', hint: 'Small PNG or GIF shown in the browser tab.' },
+  favicon: { label: 'Browser tab icon (favicon)', hint: 'Changes only the browser tab icon; installed PWA icons have separate settings.' },
+  pwa_icon_192: { label: 'PWA install icon (192×192)', hint: 'Square 192×192 PNG for Android installation and home screen.' },
+  pwa_icon_512: { label: 'PWA install icon (512×512)', hint: 'Square 512×512 PNG used as the main installed app icon.' },
+  pwa_icon_maskable_512: { label: 'Maskable app icon (512×512)', hint: 'Square 512×512 PNG with the logo inside the central safe area.' },
   seo_share: { label: 'Social sharing image (SEO / Open Graph)', hint: 'Default image for messaging apps, LinkedIn, and search engines (PNG/JPG).' },
   default_image: { label: 'Default image for content without an image', hint: 'Used for content without an image across public and admin pages.' },
 };
@@ -785,6 +791,7 @@ export const LoginAppearanceAdminPage: React.FC = () => {
           {LOGO_FIELDS.filter((field) => field.key === selectedLogoKey).map((field) => {
             const fieldLabel = isEnglish ? LOGO_FIELD_COPY_EN[field.key].label : field.label;
             const fieldHint = isEnglish ? LOGO_FIELD_COPY_EN[field.key].hint : field.hint;
+            const isPwaIcon = field.key.startsWith('pwa_icon_');
             return (
             <div key={field.key} className="space-y-2 rounded-xl border border-(--theme-border) bg-(--theme-surface-muted) p-4">
               {field.key === 'default_image' ? (
@@ -807,7 +814,9 @@ export const LoginAppearanceAdminPage: React.FC = () => {
                   value={logosCfg[field.key]}
                   onChange={(url) => setLogosCfg({ ...logosCfg, [field.key]: url })}
                   folder="logos"
-                  showAnimatedPresets
+                  accept={isPwaIcon ? '.png' : undefined}
+                  publicOnly={isPwaIcon}
+                  showAnimatedPresets={!isPwaIcon}
                   hint={fieldHint}
                 />
               )}

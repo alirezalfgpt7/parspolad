@@ -32,7 +32,8 @@ export function usePWAInstall() {
     setIsPWA(installed);
 
     const ua = window.navigator.userAgent.toLowerCase();
-    setIsIOS(/iphone|ipad|ipod/.test(ua));
+    const isIPadOS = window.navigator.platform === 'MacIntel' && window.navigator.maxTouchPoints > 1;
+    setIsIOS(/iphone|ipad|ipod/.test(ua) || isIPadOS);
 
     const onBeforeInstall = (e: Event) => {
       e.preventDefault();
@@ -40,6 +41,7 @@ export function usePWAInstall() {
     };
     const onInstalled = () => {
       setIsInstalled(true);
+      setIsPWA(isStandalonePWA());
       setDeferredPrompt(null);
     };
 
@@ -53,11 +55,12 @@ export function usePWAInstall() {
 
   const install = async () => {
     if (!deferredPrompt) return false;
-    await deferredPrompt.prompt();
-    const { outcome } = await deferredPrompt.userChoice;
+    const promptEvent = deferredPrompt;
+    setDeferredPrompt(null);
+    await promptEvent.prompt();
+    const { outcome } = await promptEvent.userChoice;
     if (outcome === 'accepted') {
       setIsInstalled(true);
-      setDeferredPrompt(null);
       return true;
     }
     return false;
