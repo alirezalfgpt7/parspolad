@@ -2,8 +2,35 @@ import laravel from 'laravel-vite-plugin';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import path from 'path';
 import { defineConfig } from 'vite';
+
+const pwaAssetManifestEntries = [
+  { file: 'pwa-192x192.png', url: '/pwa-192x192.png?v=20261208' },
+  { file: 'pwa-512x512.png', url: '/pwa-512x512.png?v=20261208' },
+  { file: 'pwa-maskable-512x512.png', url: '/pwa-maskable-512x512.png?v=20261208' },
+  { file: 'apple-touch-icon.png', url: '/apple-touch-icon.png?v=20261208' },
+  { file: 'icon.svg', url: '/icon.svg?v=20261208' },
+].map(({ file, url }) => ({
+  url,
+  revision: createHash('sha256')
+    .update(readFileSync(path.resolve(import.meta.dirname, 'public', file)))
+    .digest('hex'),
+}));
+
+const offlinePagePlugin = {
+  name: 'portal-offline-page',
+  apply: 'build' as const,
+  generateBundle(this: { emitFile: (asset: { type: 'asset'; fileName: string; source: string }) => void }) {
+    this.emitFile({
+      type: 'asset',
+      fileName: 'offline.html',
+      source: readFileSync(path.resolve(import.meta.dirname, 'resources/pwa/offline.html'), 'utf8'),
+    });
+  },
+};
 
 export default defineConfig({
   base: '/build/',
@@ -15,6 +42,7 @@ export default defineConfig({
     }),
     react(),
     tailwindcss(),
+    offlinePagePlugin,
     VitePWA({
       registerType: 'autoUpdate',
       injectRegister: false,
@@ -24,9 +52,9 @@ export default defineConfig({
       scope: '/',
       manifest: {
         id: '/',
-        name: 'شرکت پارس پولاد آقایی | Pars Poolad Aghaee',
+        name: 'پارس پولاد آقایی',
         short_name: 'پارس پولاد',
-        description: 'طراحی، ساخت، تأمین و اجرای تجهیزات سرچاهی و درون‌چاهی صنعت نفت، گاز و پتروشیمی',
+        description: 'پارس پولاد آقایی؛ طراحی و تأمین تجهیزات صنعت نفت، گاز و پتروشیمی.',
         theme_color: '#B91C1C',
         background_color: '#F8FAFC',
         display_override: ['fullscreen', 'standalone'],
@@ -59,8 +87,26 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,ico,png,svg,gif,woff,woff2}'],
         modifyURLPrefix: { 'assets/': '/build/assets/' },
+        navigateFallback: null,
+        additionalManifestEntries: pwaAssetManifestEntries,
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
         runtimeCaching: [
+          {
+            urlPattern: ({ request, url }) =>
+              request.mode === 'navigate' && url.origin === self.location.origin,
+            handler: 'NetworkFirst',
+            options: {
+              cacheName: 'html-pages-v1',
+              networkTimeoutSeconds: 3,
+              cacheableResponse: { statuses: [200] },
+              expiration: {
+                maxEntries: 20,
+                maxAgeSeconds: 7 * 24 * 60 * 60,
+                purgeOnQuotaError: true,
+              },
+              precacheFallback: { fallbackURL: '/build/offline.html' },
+            },
+          },
           {
             // Uploaded media is immutable by UUID; other public media may be replaced.
             urlPattern: ({ url }) =>

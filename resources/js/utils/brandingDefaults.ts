@@ -202,6 +202,7 @@ export const DEFAULT_BRAND_LOGOS: BrandLogosSettings = {
   login: '/storage/logos/logo-small.png',
   register: '/storage/logos/logo-small.png',
   preloader: '/storage/videos/logo-3d.mp4',
+  mega_menu: '/storage/logos/preloader.gif',
   about: '/storage/videos/logo-3d.mp4',
   favicon: '/pwa-192x192.png',
   seo_share: '/storage/logos/logo-main.png',

@@ -4,6 +4,8 @@ import { normalizePublicListingLimits, type PublicListingKey } from '../utils/ho
 export const usePublicListingLimit = (key: PublicListingKey): number => {
   return useAppStore((state) => {
     const metadata = state.bootstrap?.pages?.find((page) => page.slug === 'home-spotlight')?.metadata;
-    return normalizePublicListingLimits(metadata?.public_listing_limits)[key];
+    const configuredLimits = state.bootstrap?.site?.public_listing_limits
+      ?? metadata?.public_listing_limits;
+    return normalizePublicListingLimits(configuredLimits)[key];
   });
 };

@@ -173,6 +173,7 @@ export interface Slide {
   button_text_color?: string | null;
   overlay_gradient: string | null;
   duration_ms: number;
+  media_loop?: boolean;
   transition_duration_ms: number;
   effect: SlideEffect;
   text_animation: SlideTextAnimation;
@@ -668,6 +669,7 @@ export interface BrandLogosSettings {
   login: string;
   register: string;
   preloader: string;
+  mega_menu: string;
   about: string;
   favicon: string;
   seo_share: string;
@@ -965,6 +967,7 @@ export interface SiteSettings {
     info_bar_phone_sync_with_theme?: boolean;
     info_bar_phone_icon_color?: string;
     info_bar_phone_hover_color?: string;
+    public_listing_limits?: Record<string, number>;
     social_links?: SocialLinkSetting[];
     mobile_quick_nav?: MobileQuickNavItem[];
     contact_form_content?: Partial<Record<keyof ContactFormContent, Partial<LocalizedPortalText>>>;

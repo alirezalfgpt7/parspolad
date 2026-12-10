@@ -47,12 +47,12 @@ describe('ServicesPage', () => {
     expect(await screen.findByRole('heading', { name: 'طراحی مهندسی' })).toBeTruthy();
     expect(screen.queryByRole('heading', { name: 'فرآیند ارائه خدمات' })).toBeNull();
     await waitFor(() => {
-      expect(apiRequest).toHaveBeenCalledWith('/services?page=1&per_page=3');
+      expect(apiRequest).toHaveBeenCalledWith('/services?page=1&per_page=9');
     });
 
     fireEvent.click(screen.getByRole('button', { name: 'صفحه بعد' }));
     await waitFor(() => {
-      expect(apiRequest).toHaveBeenCalledWith('/services?page=2&per_page=3');
+      expect(apiRequest).toHaveBeenCalledWith('/services?page=2&per_page=9');
     });
   });
 });

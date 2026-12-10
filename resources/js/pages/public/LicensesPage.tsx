@@ -51,11 +51,8 @@ export const LicensesPage: React.FC = () => {
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
       <CmsPageIntro slug="licenses" />
       <section>
-        <h2 className="mb-5 text-xl font-bold text-(--theme-text)">
-          {language === 'fa' ? 'گواهینامه‌ها و تأییدیه‌ها' : 'Certificates and Accreditations'}
-        </h2>
         {licenses.length > 0 ? (
-          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3">
             {licenses.map((license) => {
               const title = localizedText(language, license.title_fa, license.title_en);
               const issuer = localizedText(language, license.issuer_fa, license.issuer_en);

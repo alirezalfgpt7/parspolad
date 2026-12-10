@@ -140,9 +140,6 @@ export const ContractsPage: React.FC = () => {
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
       <CmsPageIntro slug="contracts" />
       <section>
-        <h2 className="mb-5 text-xl font-bold text-(--theme-text)">
-          {language === 'fa' ? 'فهرست قراردادهای شاخص سرچاهی و درون‌چاهی' : 'Selected Wellhead and Downhole Contracts'}
-        </h2>
         <DataTable
           data={contracts}
           columns={contractCols}

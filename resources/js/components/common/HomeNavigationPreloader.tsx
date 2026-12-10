@@ -6,17 +6,6 @@ import { normalizePreloaderSettings } from '../../utils/brandingDefaults.ts';
 import { PagePreloader } from './PagePreloader.tsx';
 import { usePrefersReducedMotion } from '../../hooks/usePrefersReducedMotion.ts';
 
-const HOME_PRELOADER_SESSION_KEY = 'ppa_home_preloader_seen_v3';
-
-const hasSeenHomePreloader = (): boolean => {
-  try {
-    return window.sessionStorage.getItem(HOME_PRELOADER_SESSION_KEY) === 'true';
-  } catch (error) {
-    console.warn('Could not read the home preloader session state:', error);
-    return false;
-  }
-};
-
 export const HomeNavigationPreloader: React.FC = () => {
   const { pathname } = useLocation();
   const bootstrapPreloader = useAppStore((state) => state.bootstrap?.preloader);
@@ -26,36 +15,24 @@ export const HomeNavigationPreloader: React.FC = () => {
     bootstrapPreloader ?? cachedPreloader,
   );
   const duration = preloaderSettings.initial_display_duration_ms;
-  const [seenOnInitialRender] = useState(hasSeenHomePreloader);
   const [visible, setVisible] = useState(
-    () => pathname === '/' && preloaderSettings.initial.enabled && !seenOnInitialRender,
+    () => pathname === '/' && preloaderSettings.initial.enabled,
   );
-  const [startedThisSession, setStartedThisSession] = useState(
-    () => pathname === '/' && seenOnInitialRender,
-  );
+  const [startedOnInitialRoute, setStartedOnInitialRoute] = useState(pathname !== '/');
   const shouldReduceMotion = usePrefersReducedMotion();
 
   useEffect(() => {
     if (pathname !== '/') {
       setVisible(false);
+      setStartedOnInitialRoute(true);
       return;
     }
 
-    if (startedThisSession || !preloaderSettings.initial.enabled) return;
+    if (startedOnInitialRoute || !preloaderSettings.initial.enabled) return;
 
-    try {
-      if (window.sessionStorage.getItem(HOME_PRELOADER_SESSION_KEY) === 'true') {
-        setStartedThisSession(true);
-        return;
-      }
-      window.sessionStorage.setItem(HOME_PRELOADER_SESSION_KEY, 'true');
-    } catch (error) {
-      console.warn('Could not persist the home preloader session state:', error);
-    }
-
-    setStartedThisSession(true);
+    setStartedOnInitialRoute(true);
     setVisible(true);
-  }, [pathname, preloaderSettings.initial.enabled, startedThisSession]);
+  }, [pathname, preloaderSettings.initial.enabled, startedOnInitialRoute]);
 
   useEffect(() => {
     if (!visible) return;
@@ -83,7 +60,7 @@ export const HomeNavigationPreloader: React.FC = () => {
             behavior: shouldReduceMotion ? 'auto' : 'smooth',
           });
         }}
-        className="home-preloader-home-button fixed right-4 top-4 z-[101] grid h-12 w-12 place-items-center rounded-2xl border border-white/30 bg-black/35 text-white shadow-lg backdrop-blur-md transition hover:bg-black/55 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950"
+        className="home-preloader-home-button fixed right-4 bottom-4 z-[101] grid h-12 w-12 place-items-center rounded-2xl border border-white/30 bg-black/35 text-white shadow-lg backdrop-blur-md transition hover:bg-black/55 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950"
       >
         <Home className="h-5 w-5" strokeWidth={2.2} />
       </button>

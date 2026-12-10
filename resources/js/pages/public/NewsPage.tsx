@@ -506,8 +506,8 @@ export const NewsPage: React.FC = () => {
 
         <section className="min-w-0" aria-busy={articlesLoading}>
           {articlesLoading ? (
-            <div className="grid grid-cols-1 gap-5 md:grid-cols-2 2xl:grid-cols-3">
-              {Array.from({ length: 3 }, (_, index) => (
+            <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
+              {Array.from({ length: perPage }, (_, index) => (
                 <div key={index} className="h-[25rem] animate-pulse rounded-2xl bg-(--theme-surface-muted)" />
               ))}
             </div>
@@ -520,7 +520,7 @@ export const NewsPage: React.FC = () => {
               {language === 'fa' ? 'مقاله‌ای با این جستجو و فیلترها پیدا نشد.' : 'No articles match these search and filter options.'}
             </div>
           ) : (
-            <div className="grid grid-cols-1 items-stretch gap-5 md:grid-cols-2 2xl:grid-cols-3">
+            <div className="grid grid-cols-1 items-stretch gap-5 md:grid-cols-2 xl:grid-cols-3">
               {articles.map((article) => (
                 <NewsArticleCard key={article.id} article={article} language={language} />
               ))}

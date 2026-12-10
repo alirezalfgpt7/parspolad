@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowLeftRight, ArrowRight, Bell, Globe, Home, LayoutDashboard, LogOut, Moon, MoreHorizontal, Sun, UserCircle } from 'lucide-react';
+import { ArrowLeftRight, Bell, Globe, Home, LayoutDashboard, LogOut, Moon, MoreHorizontal, Sun, Undo2, UserCircle } from 'lucide-react';
 import type { ColorMode, Language, User } from '../../types/index.ts';
 import { useAppStore } from '../../store/useAppStore.ts';
 import { ZeroBrokenImage } from '../ui/ZeroBrokenImage.tsx';
@@ -355,7 +355,7 @@ export const AdminTopbar: React.FC<AdminTopbarProps> = ({
           aria-label={language === 'fa' ? 'بازگشت به صفحه قبل' : 'Go back'}
           title={language === 'fa' ? 'بازگشت' : 'Back'}
         >
-          <ArrowRight className="h-4 w-4" />
+          <Undo2 className="h-4 w-4" style={{ transform: language === 'en' ? 'scaleX(-1)' : undefined }} />
         </button>
       </div>
     </header>

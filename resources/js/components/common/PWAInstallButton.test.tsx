@@ -37,4 +37,14 @@ describe('PWAInstallButton', () => {
 
     expect(prompt).toHaveBeenCalledOnce();
   });
+
+  it('hides the install action after the browser confirms installation', () => {
+    render(<PWAInstallButton />);
+
+    act(() => {
+      window.dispatchEvent(new Event('appinstalled'));
+    });
+
+    expect(screen.queryByRole('button', { name: 'نصب نسخه وب‌اپلیکیشن' })).toBeNull();
+  });
 });

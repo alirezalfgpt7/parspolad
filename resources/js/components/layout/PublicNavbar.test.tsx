@@ -1,18 +1,20 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, useLocation, useNavigate } from 'react-router-dom';
 import { PublicNavbar } from './PublicNavbar.tsx';
 
 const mocks = vi.hoisted(() => ({
   bootstrap: null as unknown,
+  language: 'fa' as 'fa' | 'en',
+  user: null as { id: number } | null,
 }));
 
 vi.mock('../../store/useAppStore.ts', () => ({
   useAppStore: (selector?: (state: Record<string, unknown>) => unknown) => {
     const state = {
       bootstrap: mocks.bootstrap,
-      language: 'fa',
-      user: null,
+      language: mocks.language,
+      user: mocks.user,
       colorMode: 'light',
       previewMode: null,
       toggleColorMode: vi.fn(),
@@ -28,11 +30,26 @@ vi.mock('../../utils/bodyScrollLock.ts', () => ({
   acquireBodyScrollLock: () => vi.fn(),
 }));
 
+const NavigationHarness = () => {
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
+
+  return (
+    <>
+      <button type="button" onClick={() => navigate('/projects')}>Open projects</button>
+      <output data-testid="current-path">{pathname}</output>
+      <PublicNavbar />
+    </>
+  );
+};
+
 describe('PublicNavbar', () => {
   afterEach(() => {
     cleanup();
     vi.clearAllMocks();
     vi.useRealTimers();
+    mocks.language = 'fa';
+    mocks.user = null;
   });
 
   it('expands matching parent menus while searching mobile navigation', () => {
@@ -108,9 +125,62 @@ describe('PublicNavbar', () => {
     expect(screen.queryByRole('button', { name: 'جستجو' })).toBeNull();
   });
 
+  it('shows a correctly placed back action on public inner pages and returns to the previous route', () => {
+    const { container } = render(
+      <MemoryRouter initialEntries={['/about']}>
+        <NavigationHarness />
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Open projects' }));
+    expect(screen.getByTestId('current-path').textContent).toBe('/projects');
+
+    const backButton = screen.getByRole('button', { name: 'بازگشت به صفحهٔ قبل' });
+    expect(backButton.className).toContain('left-4');
+    expect(backButton.className).toContain('lg:static');
+    expect(backButton.parentElement).toBe(container.querySelector('.public-navbar .flex.shrink-0'));
+    fireEvent.click(backButton);
+
+    expect(screen.getByTestId('current-path').textContent).toBe('/about');
+  });
+
+  it('places the inner-page back action on the right and mirrors it in English', () => {
+    mocks.language = 'en';
+    const { container } = render(
+      <MemoryRouter initialEntries={['/about']}>
+        <PublicNavbar />
+      </MemoryRouter>,
+    );
+
+    const backButton = screen.getByRole('button', { name: 'Go back to previous page' });
+    expect(backButton.className).toContain('right-4');
+    expect(backButton.className).toContain('lg:static');
+    expect(backButton.querySelector('svg')?.getAttribute('style')).toContain('scaleX(-1)');
+    expect(backButton.parentElement).toBe(container.querySelector('.public-navbar .flex.shrink-0'));
+    expect(container.querySelector('.public-navbar .flex.shrink-0')?.className).toContain('lg:pr-0');
+  });
+
+  it('uses the dashboard icon for the desktop admin action on inner pages', () => {
+    mocks.user = { id: 1 };
+    const { container } = render(
+      <MemoryRouter initialEntries={['/about']}>
+        <PublicNavbar />
+      </MemoryRouter>,
+    );
+
+    const dashboardLink = screen.getByRole('link', { name: 'پنل مدیریت' });
+    expect(dashboardLink.getAttribute('href')).toBe('/admin');
+    expect(dashboardLink.querySelector('svg')).not.toBeNull();
+    expect(dashboardLink.querySelector('span')?.className).toContain('lg:hidden');
+    expect(dashboardLink.className).toContain('lg:w-9');
+    expect(container.querySelector('.public-navbar .flex.shrink-0')?.lastElementChild?.getAttribute('aria-label'))
+      .toBe('بازگشت به صفحهٔ قبل');
+  });
+
   it('keeps submenu items compact and lets the pointer move from the navbar into the menu', () => {
     vi.useFakeTimers();
     mocks.bootstrap = {
+      logos: { mega_menu: '/storage/uploads/custom-mega-preview.gif' },
       menus: [{
         key: 'header',
         items: [{
@@ -146,6 +216,14 @@ describe('PublicNavbar', () => {
 
     const submenu = screen.getByRole('navigation', { name: 'زیرمنوهای پروژه‌ها' });
     const submenuLink = screen.getByRole('link', { name: /پروژه‌های سرچاهی/ });
+    const defaultPreview = container.querySelector<HTMLImageElement>(
+      '.public-navbar .theme-popover img[alt="شرکت پارس پولاد آقایی"]',
+    );
+    expect(defaultPreview?.getAttribute('src')).toBe('/storage/uploads/custom-mega-preview.gif');
+    expect(defaultPreview?.style.filter).toBe('');
+    fireEvent.mouseEnter(submenuLink);
+    expect(screen.getByRole('heading', { name: 'پروژه‌های سرچاهی' }).className)
+      .toContain('mega-menu-preview-title');
     const header = container.querySelector('.public-navbar');
     const panel = submenu.parentElement?.parentElement;
     if (!header || !panel) throw new Error('Mega menu did not render inside the public navbar.');

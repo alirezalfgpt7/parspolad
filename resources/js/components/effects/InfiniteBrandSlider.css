@@ -100,22 +100,6 @@
 
 @media (max-width: 767px) {
   .effect-brand-strip {
-    overflow-x: auto;
-    overscroll-behavior-inline: contain;
-    scroll-snap-type: x mandatory;
-    scrollbar-width: none;
-    mask-image: none;
-  }
-
-  .effect-brand-strip::-webkit-scrollbar {
-    display: none;
-  }
-
-  .effect-brand-track[data-loop="true"] {
-    animation: none;
-  }
-
-  .effect-brand-slide {
-    scroll-snap-align: center;
+    mask-image: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent);
   }
 }

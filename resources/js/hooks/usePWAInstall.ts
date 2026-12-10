@@ -5,6 +5,21 @@ interface BeforeInstallPromptEvent extends Event {
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed'; platform: string }>;
 }
 
+interface NavigatorWithStandalone extends Navigator {
+  standalone?: boolean;
+}
+
+export const isStandalonePWA = (): boolean => {
+  const supportsStandalone = typeof window.matchMedia === 'function';
+  return Boolean(
+    (supportsStandalone && (
+      window.matchMedia('(display-mode: standalone)').matches ||
+      window.matchMedia('(display-mode: fullscreen)').matches
+    )) ||
+    (window.navigator as NavigatorWithStandalone).standalone === true,
+  );
+};
+
 export function usePWAInstall() {
   const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [isInstalled, setIsInstalled] = useState(false);
@@ -12,13 +27,7 @@ export function usePWAInstall() {
   const [isIOS, setIsIOS] = useState(false);
 
   useEffect(() => {
-    const supportsStandalone = typeof window.matchMedia === 'function';
-    const installed =
-      (supportsStandalone && (
-        window.matchMedia('(display-mode: standalone)').matches ||
-        window.matchMedia('(display-mode: fullscreen)').matches
-      )) ||
-      (window.navigator as unknown as { standalone?: boolean }).standalone === true;
+    const installed = isStandalonePWA();
     setIsInstalled(installed);
     setIsPWA(installed);
 
@@ -54,14 +63,5 @@ export function usePWAInstall() {
     return false;
   };
 
-  const exitApp = (onBlocked?: () => void) => {
-    if (!isPWA) return false;
-    window.close();
-    window.setTimeout(() => {
-      if (!document.hidden) onBlocked?.();
-    }, 500);
-    return true;
-  };
-
-  return { isInstallable: Boolean(deferredPrompt), isInstalled, isPWA, isIOS, install, exitApp };
+  return { isInstallable: Boolean(deferredPrompt), isInstalled, isPWA, isIOS, install };
 }

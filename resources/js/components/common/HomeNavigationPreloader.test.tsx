@@ -10,7 +10,8 @@ const NavigationHarness = () => {
 
   return (
     <>
-      <button type="button" onClick={() => navigate('/')}>Home</button>
+      <button type="button" onClick={() => navigate('/about')}>About</button>
+      <button type="button" onClick={() => navigate(-1)}>Back home</button>
       <HomeNavigationPreloader />
     </>
   );
@@ -19,10 +20,10 @@ const NavigationHarness = () => {
 describe('HomeNavigationPreloader', () => {
   let originalViewportWidth = 0;
   let originalViewportHeight = 0;
+  const standaloneDescriptor = Object.getOwnPropertyDescriptor(window.navigator, 'standalone');
 
   beforeEach(() => {
     vi.useFakeTimers();
-    window.sessionStorage.clear();
     originalViewportWidth = window.innerWidth;
     originalViewportHeight = window.innerHeight;
     Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1440 });
@@ -49,6 +50,11 @@ describe('HomeNavigationPreloader', () => {
     vi.useRealTimers();
     Object.defineProperty(window, 'innerWidth', { configurable: true, value: originalViewportWidth });
     Object.defineProperty(window, 'innerHeight', { configurable: true, value: originalViewportHeight });
+    if (standaloneDescriptor) {
+      Object.defineProperty(window.navigator, 'standalone', standaloneDescriptor);
+    } else {
+      Reflect.deleteProperty(window.navigator, 'standalone');
+    }
     useAppStore.setState({ cachedPreloader: null, bootstrap: null });
   });
 
@@ -60,7 +66,8 @@ describe('HomeNavigationPreloader', () => {
     );
 
     expect(screen.getByRole('status')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'رفتن به صفحهٔ اصلی' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'رفتن به صفحهٔ اصلی' }).className)
+      .toContain('bottom-4');
     unmount();
 
     render(
@@ -73,7 +80,7 @@ describe('HomeNavigationPreloader', () => {
     expect(screen.queryByRole('button', { name: 'رفتن به صفحهٔ اصلی' })).toBeNull();
   });
 
-  it('does not show the preloader again after a reload in the same session', () => {
+  it('shows the preloader again after a full page reload', () => {
     const first = render(
       <MemoryRouter initialEntries={['/']}>
         <HomeNavigationPreloader />
@@ -89,11 +96,11 @@ describe('HomeNavigationPreloader', () => {
       </MemoryRouter>,
     );
 
-    expect(screen.queryByRole('status')).toBeNull();
+    expect(screen.getByRole('status')).toBeTruthy();
   });
 
-  it('shows once when only the previous session marker exists', () => {
-    window.sessionStorage.setItem('ppa_home_preloader_seen_v2', 'true');
+  it('shows the website preloader when launched as an installed app', () => {
+    Object.defineProperty(window.navigator, 'standalone', { configurable: true, value: true });
 
     render(
       <MemoryRouter initialEntries={['/']}>
@@ -102,6 +109,7 @@ describe('HomeNavigationPreloader', () => {
     );
 
     expect(screen.getByRole('status')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'رفتن به صفحهٔ اصلی' })).toBeTruthy();
   });
 
   it('lets the home preloader button reveal the home page and scroll to its start', () => {
@@ -141,13 +149,10 @@ describe('HomeNavigationPreloader', () => {
 
   it('uses fresh bootstrap size and duration instead of stale cached settings', () => {
     render(
-      <MemoryRouter initialEntries={['/about']}>
-        <NavigationHarness />
+      <MemoryRouter initialEntries={['/']}>
+        <HomeNavigationPreloader />
       </MemoryRouter>,
     );
-
-    expect(screen.queryByRole('status')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Home' }));
 
     expect(screen.getByRole('status')).toBeTruthy();
     expect(document.querySelector('.effect-preloader-logo-frame')?.getAttribute('style'))
@@ -157,6 +162,21 @@ describe('HomeNavigationPreloader', () => {
     expect(screen.getByRole('status')).toBeTruthy();
 
     act(() => vi.advanceTimersByTime(1));
+    expect(screen.queryByRole('status')).toBeNull();
+  });
+
+  it('does not show the preloader when browser back returns to home', () => {
+    render(
+      <MemoryRouter initialEntries={['/']}>
+        <NavigationHarness />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByRole('status')).toBeTruthy();
+    act(() => vi.advanceTimersByTime(1200));
+    fireEvent.click(screen.getByRole('button', { name: 'About' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Back home' }));
+
     expect(screen.queryByRole('status')).toBeNull();
   });
 });

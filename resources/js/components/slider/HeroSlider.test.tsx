@@ -98,6 +98,39 @@ describe('HeroSlider responsive media', () => {
     expect(video?.hasAttribute('loop')).toBe(true);
   });
 
+  it('plays non-looping video once and holds its final frame until slide duration ends', () => {
+    vi.useFakeTimers();
+    const nextSlide: Slide = {
+      ...videoSlide,
+      id: 3,
+      media_type: 'image',
+      desktop_media: '/storage/hero/next.jpg',
+      mobile_media: '',
+      sort_order: 2,
+      duration_ms: 3000,
+    };
+    const nonLoopingSlide = { ...videoSlide, media_loop: false, duration_ms: 3000 };
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1280 });
+
+    try {
+      const { container } = render(
+        <MemoryRouter>
+          <HeroSlider slides={[nonLoopingSlide, nextSlide]} pauseOnHover={false} />
+        </MemoryRouter>,
+      );
+      const video = container.querySelector('video');
+      expect(video?.loop).toBe(false);
+
+      if (video) fireEvent.ended(video);
+      expect(container.querySelectorAll('.effect-hero-slide')[0]?.getAttribute('data-active')).toBe('true');
+
+      act(() => vi.advanceTimersByTime(3000));
+      expect(container.querySelectorAll('.effect-hero-slide')[1]?.getAttribute('data-active')).toBe('true');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('places the star effect behind the media when configured', () => {
     const imageSlide: Slide = {
       ...videoSlide,

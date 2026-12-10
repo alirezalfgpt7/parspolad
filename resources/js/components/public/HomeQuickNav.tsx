@@ -93,6 +93,9 @@ const LEGACY_QUICK_NAV_ICONS = new Set(['House', 'BriefcaseBusiness', 'Shield', 
 const getMobileQuickNavIcon = (item: MobileQuickNavItem): string => {
   const path = item.href.split(/[?#]/, 1)[0].replace(/\/+$/, '') || '/';
   const recommendedIcon = QUICK_NAV_ROUTE_ICONS[path];
+  if (path === '/' && item.href.includes('#')) {
+    return LUCIDE_ICON_REGISTRY[item.icon] ? item.icon : 'Compass';
+  }
   if (path === '/') return 'Home';
   if (recommendedIcon && (LEGACY_QUICK_NAV_ICONS.has(item.icon) || !LUCIDE_ICON_REGISTRY[item.icon])) {
     return recommendedIcon;
@@ -152,6 +155,8 @@ export const HomeQuickNav: React.FC = () => {
   const waveBarRef = useRef<HTMLDivElement>(null);
   const slotRefs = useRef<Record<string, HTMLElement | null>>({});
   const collapseTimerRef = useRef<number | null>(null);
+  const pendingSectionObserverRef = useRef<MutationObserver | null>(null);
+  const pendingSectionTimeoutRef = useRef<number | null>(null);
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
   const clipId = `neon-wave-clip-${uid}`;
   const strokeGradId = `neon-wave-stroke-${uid}`;
@@ -170,9 +175,15 @@ export const HomeQuickNav: React.FC = () => {
   const overflowItems = hasOverflowItems ? mobileItems.slice(4) : [];
 
   const isMobileHrefActive = useCallback((href: string) => {
-    if (href === '/') return currentPath === '/';
+    const sectionId = href.startsWith('/#')
+      ? href.slice(2)
+      : href.startsWith('#')
+        ? href.slice(1)
+        : null;
+    if (sectionId) return currentPath === '/' && activeId === sectionId;
+    if (href === '/') return currentPath === '/' && activeId === items[0].id;
     return href.startsWith('/') && currentPath.startsWith(href);
-  }, [currentPath]);
+  }, [activeId, currentPath]);
 
   const hasActiveOverflow = overflowItems.some((item) => isMobileHrefActive(item.href));
   const activePrimaryItem = barPrimaryItems.find((item) => isMobileHrefActive(item.href));
@@ -222,6 +233,15 @@ export const HomeQuickNav: React.FC = () => {
     }
   }, []);
 
+  const clearPendingSectionWait = useCallback(() => {
+    pendingSectionObserverRef.current?.disconnect();
+    pendingSectionObserverRef.current = null;
+    if (pendingSectionTimeoutRef.current !== null) {
+      window.clearTimeout(pendingSectionTimeoutRef.current);
+      pendingSectionTimeoutRef.current = null;
+    }
+  }, []);
+
   const closeAllMobileMenus = useCallback(() => {
     clearCollapseTimer();
     setMoreMenuOpen(false);
@@ -243,8 +263,10 @@ export const HomeQuickNav: React.FC = () => {
   }, [clearCollapseTimer]);
 
   useEffect(() => () => clearCollapseTimer(), [clearCollapseTimer]);
+  useEffect(() => () => clearPendingSectionWait(), [clearPendingSectionWait]);
 
   const navigateMobile = (event: React.MouseEvent<HTMLAnchorElement>, href: string) => {
+    clearPendingSectionWait();
     if (
       !href.startsWith('/#')
       && !href.startsWith('#')
@@ -257,15 +279,14 @@ export const HomeQuickNav: React.FC = () => {
     event.preventDefault();
     setMoreMenuOpen(false);
     if (href.startsWith('/#')) {
-      const hash = href.slice(1);
-      window.history.pushState(null, '', hash);
+      window.history.pushState(null, '', href);
       setCurrentPath(window.location.pathname);
       window.dispatchEvent(new PopStateEvent('popstate'));
-      window.requestAnimationFrame(() => {
-        const sectionId = href.split('#')[1];
-        const section = sectionId ? document.getElementById(sectionId) : null;
-        if (section) section.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      });
+      const sectionId = href.split('#')[1];
+      if (sectionId) {
+        setActiveId(sectionId);
+        scrollToHomeSection(sectionId);
+      }
       scheduleAutoCollapse();
       return;
     }
@@ -402,8 +423,34 @@ export const HomeQuickNav: React.FC = () => {
     const top = section.getBoundingClientRect().top + window.scrollY - headerHeight;
     window.scrollTo({
       top: Math.max(0, top),
-      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+      behavior: typeof window.matchMedia === 'function'
+        && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+        ? 'auto'
+        : 'smooth',
     });
+  };
+
+  const scrollToHomeSection = (sectionId: string) => {
+    const section = document.getElementById(sectionId);
+    if (section) {
+      window.requestAnimationFrame(() => {
+        if (section.isConnected) scrollToSection(section);
+      });
+      return;
+    }
+
+    if (typeof MutationObserver === 'undefined' || !document.body) return;
+    const observer = new MutationObserver(() => {
+      const mountedSection = document.getElementById(sectionId);
+      if (!mountedSection) return;
+      clearPendingSectionWait();
+      window.requestAnimationFrame(() => {
+        if (mountedSection.isConnected) scrollToSection(mountedSection);
+      });
+    });
+    pendingSectionObserverRef.current = observer;
+    observer.observe(document.body, { childList: true, subtree: true });
+    pendingSectionTimeoutRef.current = window.setTimeout(clearPendingSectionWait, 5000);
   };
 
   useEffect(() => {

@@ -1841,6 +1841,23 @@
       }
     },
     {
+      "id": 18,
+      "slug": "machinery",
+      "title_fa": "ماشین‌آلات و تجهیزات تولیدی",
+      "title_en": "Manufacturing Machinery & Equipment",
+      "subtitle_fa": "فهرست تجهیزات کارخانه بر اساس اطلاعات ثبت‌شده در سامانه؛ مشخصات ناموجود با خط تیره نمایش داده می‌شود.",
+      "subtitle_en": "Factory equipment listed from the records maintained in this system. Unavailable details are shown as a dash.",
+      "content_fa": "",
+      "content_en": "",
+      "meta_title": "ماشین‌آلات و تجهیزات تولیدی | پارس پولاد آقایی",
+      "meta_description": "فهرست تجهیزات تولیدی کارخانه پارس پولاد آقایی.",
+      "meta_title_en": "Manufacturing Machinery & Equipment | Pars Poolad Aghaee",
+      "meta_description_en": "Machinery and equipment maintained at Pars Poolad Aghaee.",
+      "metadata": {
+        "path": "/machinery"
+      }
+    },
+    {
       "id": 8,
       "slug": "projects",
       "title_fa": "پروژه‌ها و سوابق اجرایی",

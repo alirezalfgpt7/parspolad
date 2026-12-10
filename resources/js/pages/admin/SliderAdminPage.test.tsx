@@ -63,6 +63,7 @@ vi.mock('../../services/api.ts', () => ({
             button_text_color: '#FFFFFF',
             overlay_gradient: '',
             duration_ms: 6000,
+            media_loop: true,
             transition_duration_ms: 1800,
             effect: 'ken-burns',
             text_animation: 'fade-up',
@@ -156,6 +157,27 @@ describe('SliderAdminPage', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Delete selected slider' }));
     expect(await screen.findByRole('button', { name: 'Yes, delete slider' })).toBeTruthy();
     expect(screen.getByText(/Delete slider “Home slider” and all its slides/)).toBeTruthy();
+  });
+
+  it('saves the per-slide video loop setting', async () => {
+    render(
+      <MemoryRouter>
+        <SliderAdminPage />
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(await screen.findByRole('button', { name: 'ویرایش افکت و محتوا' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'زمان‌بندی' }));
+    const loopToggle = screen.getByRole('checkbox', { name: 'تکرار ویدئو در مدت نمایش اسلاید' });
+    expect((loopToggle as HTMLInputElement).checked).toBe(true);
+    fireEvent.click(loopToggle);
+    fireEvent.click(screen.getByRole('button', { name: 'ذخیره اسلاید' }));
+
+    await waitFor(() => {
+      const saveCall = vi.mocked(apiRequest).mock.calls.find(([path]) => path === '/admin/sliders/8/slides');
+      expect(saveCall).toBeDefined();
+      expect(JSON.parse(String(saveCall?.[1]?.body)).slides[0].media_loop).toBe(false);
+    });
   });
 
   it('localizes the homepage partner-logo tab and its upload form in English', async () => {

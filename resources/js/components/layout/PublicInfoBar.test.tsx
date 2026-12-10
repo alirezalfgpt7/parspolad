@@ -1,11 +1,11 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PublicInfoBar } from './PublicInfoBar.tsx';
 import { PublicSocialLinks } from '../common/PublicSocialLinks.tsx';
 import { useAppStore } from '../../store/useAppStore.ts';
 
-const pwaMock = vi.hoisted(() => ({ isPWA: false, exitApp: vi.fn() }));
+const pwaMock = vi.hoisted(() => ({ isPWA: false }));
 
 vi.mock('../../hooks/usePWAInstall.ts', () => ({
   usePWAInstall: () => pwaMock,
@@ -14,7 +14,6 @@ vi.mock('../../hooks/usePWAInstall.ts', () => ({
 describe('PublicInfoBar icon colors', () => {
   beforeEach(() => {
     pwaMock.isPWA = false;
-    pwaMock.exitApp.mockReset();
     useAppStore.setState({
       language: 'fa',
       colorMode: 'light',
@@ -110,7 +109,7 @@ describe('PublicInfoBar icon colors', () => {
     expect(container.querySelector('.public-info-bar')?.classList.contains('public-info-bar--mobile-only')).toBe(true);
   });
 
-  it('asks before trying to close the installed app', async () => {
+  it('explains that the installed app must be closed with device controls', () => {
     pwaMock.isPWA = true;
     render(
       <MemoryRouter>
@@ -119,11 +118,11 @@ describe('PublicInfoBar icon colors', () => {
     );
 
     fireEvent.click(screen.getByRole('button', { name: 'خروج از برنامه' }));
-    expect(await screen.findByRole('dialog', { name: 'خروج از برنامه' })).toBeTruthy();
-    expect(pwaMock.exitApp).not.toHaveBeenCalled();
+    expect(screen.getByRole('dialog', { name: 'خروج از برنامه' })).toBeTruthy();
+    expect(screen.getByText(/مرورگر اجازهٔ بستن برنامه از داخل صفحه را نمی‌دهد/)).toBeTruthy();
 
-    fireEvent.click(screen.getByRole('button', { name: 'بستن برنامه' }));
-    await waitFor(() => expect(pwaMock.exitApp).toHaveBeenCalledTimes(1));
+    fireEvent.click(screen.getByRole('button', { name: 'متوجه شدم' }));
+    expect(screen.queryByRole('dialog', { name: 'خروج از برنامه' })).toBeNull();
   });
 
   it('reuses active configured social links in the footer with footer theme colors', () => {

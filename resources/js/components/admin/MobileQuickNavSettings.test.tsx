@@ -107,6 +107,24 @@ describe('MobileQuickNavSettings', () => {
     expect(mocks.fetchBootstrap).toHaveBeenCalledOnce();
   });
 
+  it('offers homepage sections as quick-nav destinations and saves their home hash links', async () => {
+    render(<MobileQuickNavSettings menus={menu} />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'بازکردن خانه' }));
+    fireEvent.click(screen.getByRole('combobox', { name: 'لینک خانه' }));
+    fireEvent.click(screen.getByRole('option', { name: /اخبار/ }));
+    expect(screen.getByRole('combobox', { name: 'لینک خانه' }).closest('article')?.textContent)
+      .toContain('/#home-news');
+
+    fireEvent.click(screen.getByRole('button', { name: 'ذخیره منوی فوری' }));
+    await waitFor(() => {
+      const saveCall = mocks.apiRequest.mock.calls.find(([, options]) => options?.method === 'PUT');
+      expect(saveCall).toBeDefined();
+      const body = JSON.parse(String(saveCall?.[1]?.body)) as { items: MobileQuickNavItem[] };
+      expect(body.items[0].href).toBe('/#home-news');
+    });
+  });
+
   it('reorders collapsed menu cards by dragging and saves the ordered positions', async () => {
     render(<MobileQuickNavSettings menus={menu} />);
 

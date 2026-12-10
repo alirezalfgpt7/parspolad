@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowRight, Clock3, RotateCcw } from 'lucide-react';
+import { Clock3, RotateCcw } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import type { Article, Language } from '../../types/index.ts';
 import { ZeroBrokenImage } from '../ui/ZeroBrokenImage.tsx';
@@ -69,23 +69,13 @@ export const NewsArticleCard: React.FC<NewsArticleCardProps> = ({ article, langu
                 onClick={() => setFlipped(true)}
                 className="mt-auto inline-flex min-h-9 items-center justify-center gap-2 rounded-lg border border-(--theme-border) px-3 py-2 text-xs font-semibold text-(--theme-primary-ink) transition-colors hover:bg-(--theme-surface-muted) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--theme-primary-ink)"
               >
+                <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                 {isPersian ? 'مشاهدهٔ جزئیات مقاله' : 'Read article details'}
-                <ArrowRight className="h-3.5 w-3.5 rtl:rotate-180" aria-hidden="true" />
               </button>
             </div>
           </div>
 
           <div className="flip-card-face flip-card-face--back border border-(--theme-card-border) bg-(--theme-surface-muted) p-5">
-            <button
-              ref={backToggleRef}
-              type="button"
-              onClick={() => setFlipped(false)}
-              className="mb-3 inline-flex min-h-8 items-center gap-1.5 self-start rounded-md px-2 text-[11px] font-semibold text-(--theme-text-muted) transition-colors hover:bg-(--theme-card-surface) hover:text-(--theme-text) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--theme-primary-ink)"
-            >
-              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-              <span className="sr-only">{isPersian ? 'بازگشت به تصویر' : 'Back to image'}</span>
-            </button>
-
             <div className="flex flex-wrap items-center gap-2 text-[11px] text-(--theme-text-muted)">
               {category && (
                 <span className="rounded-full bg-(--theme-card-surface) px-2.5 py-1">{category}</span>
@@ -108,12 +98,23 @@ export const NewsArticleCard: React.FC<NewsArticleCardProps> = ({ article, langu
               )}
               <time>{article.published_at}</time>
             </div>
-            <Link
-              to={`/news/${article.slug}`}
-              className="mt-auto inline-flex min-h-10 items-center justify-center rounded-lg bg-(--theme-primary) px-3 py-2 text-xs font-semibold text-(--theme-primary-foreground) transition-colors hover:bg-(--theme-primary-hover) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--theme-primary-ink)"
-            >
-              {isPersian ? 'خواندن مقاله' : 'Read article'}
-            </Link>
+            <div className="mt-auto flex gap-2 pt-3">
+              <button
+                ref={backToggleRef}
+                type="button"
+                onClick={() => setFlipped(false)}
+                aria-label={isPersian ? 'بازگشت به تصویر' : 'Back to image'}
+                className="inline-flex min-h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-(--theme-border) text-(--theme-text-muted) transition-colors hover:bg-(--theme-card-surface) hover:text-(--theme-text) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--theme-primary-ink)"
+              >
+                <RotateCcw className="h-4 w-4" aria-hidden="true" />
+              </button>
+              <Link
+                to={`/news/${article.slug}`}
+                className="inline-flex min-h-10 flex-1 items-center justify-center rounded-lg bg-(--theme-primary) px-3 py-2 text-xs font-semibold text-(--theme-primary-foreground) transition-colors hover:bg-(--theme-primary-hover) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--theme-primary-ink)"
+              >
+                {isPersian ? 'خواندن مقاله' : 'Read article'}
+              </Link>
+            </div>
           </div>
         </div>
       </div>

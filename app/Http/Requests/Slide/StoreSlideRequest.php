@@ -45,6 +45,7 @@ class StoreSlideRequest extends FormRequest
             'button_text_color' => ['nullable', 'string', 'max:20'],
             'overlay_gradient' => ['nullable', 'string', 'max:255'],
             'duration_ms' => ['required', 'integer', 'min:3000', 'max:30000'],
+            'media_loop' => ['sometimes', 'boolean'],
             'transition_duration_ms' => ['sometimes', 'integer', 'min:500', 'max:5000'],
             'effect' => ['required', new Enum(SlideEffectEnum::class)],
             'text_animation' => ['required', new Enum(SlideTextAnimationEnum::class)],

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ArrowUpRight, FileText, LayoutGrid, PanelTop, Save, Sparkles, Type, Wrench, type LucideIcon } from 'lucide-react';
+import { ArrowUpRight, FileText, LayoutGrid, List, PanelTop, Save, Sparkles, Type, Wrench, type LucideIcon } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { apiRequest } from '../../services/api.ts';
 import { useAppStore } from '../../store/useAppStore.ts';
@@ -13,6 +13,7 @@ import { CmsPageHeader } from '../../components/common/CmsPageHeader.tsx';
 import { ContentRecordsAdminPage } from './ContentRecordsAdminPage.tsx';
 import { AdminPageHeader } from '../../components/admin/AdminPageHeader.tsx';
 import { HomepageSectionsSettingsEditor } from '../../components/admin/HomepageSectionsSettingsEditor.tsx';
+import { PublicListingSettingsEditor } from '../../components/admin/PublicListingSettingsEditor.tsx';
 import { HomepageContentSettingsEditor } from '../../components/admin/HomepageContentSettingsEditor.tsx';
 import {
   defaultPublicListingLimits,
@@ -80,6 +81,7 @@ const publicPagePaths: Record<string, string> = {
   faq: '/faq',
   legal: '/legal',
   licenses: '/licenses',
+  machinery: '/machinery',
   news: '/news',
   'org-chart': '/org-chart',
   'org-team': '/org-team',
@@ -103,6 +105,7 @@ export const ContentCmsAdminPage: React.FC = () => {
   const [publicListingLimits, setPublicListingLimits] = useState(() => defaultPublicListingLimits());
   const [savingPage, setSavingPage] = useState(false);
   const [savingHomepageConfig, setSavingHomepageConfig] = useState(false);
+  const [savingPublicListingLimits, setSavingPublicListingLimits] = useState(false);
   const [savingHomeSeo, setSavingHomeSeo] = useState(false);
   const [homeContentSection, setHomeContentSection] = useState('');
   const [homePageConfig, setHomePageConfig] = useState<PageOverrideEntry>(() => ({
@@ -160,7 +163,9 @@ export const ContentCmsAdminPage: React.FC = () => {
     const spotlightPage = pg.data.find((page) => page.slug === 'home-spotlight') || null;
     setHomeSpotlightPage(spotlightPage);
     setHomeSections(normalizeHomepageSectionsSettings(spotlightPage?.metadata?.home_sections));
-    setPublicListingLimits(normalizePublicListingLimits(spotlightPage?.metadata?.public_listing_limits));
+    setPublicListingLimits(normalizePublicListingLimits(
+      bootstrap?.site?.public_listing_limits ?? spotlightPage?.metadata?.public_listing_limits,
+    ));
   };
 
   const saveHomeSeo = async () => {
@@ -190,7 +195,6 @@ export const ContentCmsAdminPage: React.FC = () => {
         metadata: {
           ...(homeSpotlightPage.metadata || {}),
           home_sections: homeSections,
-          public_listing_limits: publicListingLimits,
         },
       };
       await apiRequest(`/admin/pages/${homeSpotlightPage.id}`, {
@@ -204,6 +208,22 @@ export const ContentCmsAdminPage: React.FC = () => {
       addToast('error', error instanceof Error ? error.message : text('ذخیرهٔ انتساب سکشن‌ها ناموفق بود.', 'Failed to save section assignments.'));
     } finally {
       setSavingPage(false);
+    }
+  };
+
+  const savePublicListingLimits = async () => {
+    setSavingPublicListingLimits(true);
+    try {
+      await apiRequest('/admin/settings', {
+        method: 'PUT',
+        body: JSON.stringify({ site: { public_listing_limits: publicListingLimits } }),
+      });
+      await fetchBootstrap();
+      addToast('success', text('تنظیمات صفحه‌بندی صفحات عمومی ذخیره شد.', 'Public listing page sizes saved.'));
+    } catch (error) {
+      addToast('error', error instanceof Error ? error.message : text('ذخیرهٔ صفحه‌بندی صفحات عمومی ناموفق بود.', 'Failed to save public listing page sizes.'));
+    } finally {
+      setSavingPublicListingLimits(false);
     }
   };
 
@@ -238,6 +258,36 @@ export const ContentCmsAdminPage: React.FC = () => {
 
       {tab === 'pages' && (
         <div className="space-y-4">
+          <CollapsibleThemeCard
+            title={text('صفحه‌بندی فهرست‌های عمومی', 'Public listing pagination')}
+            description={text(
+              'تعداد آیتم هر صفحه را برای صفحه‌های داینامیک تنظیم کنید؛ تنظیمات سکشن‌های خانه جداگانه باقی می‌ماند.',
+              'Set the number of items per page for dynamic public pages. Homepage section limits remain separate.',
+            )}
+            icon={List}
+            defaultOpen={false}
+            lazyContent
+          >
+            <div className="space-y-4">
+              <PublicListingSettingsEditor
+                limits={publicListingLimits}
+                onChange={setPublicListingLimits}
+              />
+              <div className="flex justify-end">
+                <button
+                  type="button"
+                  disabled={savingPublicListingLimits}
+                  onClick={() => { void savePublicListingLimits(); }}
+                  className="inline-flex items-center gap-2 rounded-xl bg-(--theme-btn-bg) px-4 py-2.5 text-xs font-bold text-(--theme-btn-text) disabled:opacity-60"
+                >
+                  <Save className="h-4 w-4" />
+                  {savingPublicListingLimits
+                    ? text('در حال ذخیره...', 'Saving...')
+                    : text('ذخیرهٔ صفحه‌بندی صفحات عمومی', 'Save public page sizes')}
+                </button>
+              </div>
+            </div>
+          </CollapsibleThemeCard>
           <div className="max-w-2xl">
             <SearchableSelect
               label={text('انتخاب صفحهٔ عمومی', 'Select a public page')}
@@ -492,7 +542,7 @@ export const ContentCmsAdminPage: React.FC = () => {
                     value={getPageMetadataText('image_url')}
                     onChange={(url) => updatePageMetadata('image_url', url)}
                     folder="pages"
-                    accept=".jpg,.jpeg,.png,.webp,.gif"
+                    accept=".jpg,.jpeg,.png,.webp,.gif,.mp4,.webm"
                     placeholder="/images/factory.jpg"
                     hint={text('برای حذف تصویر، دکمهٔ پاک‌کردن کنار نشانی فایل را بزنید.', 'To remove the image, use the clear button next to its file URL.')}
                   />
@@ -635,6 +685,7 @@ export const ContentCmsAdminPage: React.FC = () => {
                     setSavingPage(true);
                     try {
                       await apiRequest(`/admin/pages/${editPage.id}`, { method: 'PUT', body: JSON.stringify(editPage) });
+                      await fetchBootstrap();
                       addToast('success', text('صفحه ذخیره شد.', 'Page saved.'));
                       await load();
                     } catch (error) {
@@ -819,10 +870,7 @@ export const ContentCmsAdminPage: React.FC = () => {
                   settings={homeSections}
                   onChange={setHomeSections}
                   selectedHomeSection=""
-                  publicListingLimits={publicListingLimits}
-                  onPublicListingLimitsChange={setPublicListingLimits}
                   showSectionSettings={false}
-                  showPublicListingLimits
                 />
                 <div className="flex justify-end">
                   <button
@@ -862,10 +910,7 @@ export const ContentCmsAdminPage: React.FC = () => {
                 settings={homeSections}
                 onChange={setHomeSections}
                 selectedHomeSection={homepageContentSectionMap[homeContentSection]}
-                publicListingLimits={publicListingLimits}
-                onPublicListingLimitsChange={setPublicListingLimits}
                 showSectionSettings
-                showPublicListingLimits={false}
               />
             )}
             <div className="flex justify-end">

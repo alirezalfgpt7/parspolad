@@ -46,7 +46,7 @@ describe('ProjectsPage', () => {
     );
 
     await waitFor(() => {
-      expect(apiRequest).toHaveBeenCalledWith('/projects?page=1&per_page=6&category=cat-drilling');
+      expect(apiRequest).toHaveBeenCalledWith('/projects?page=1&per_page=9&category=cat-drilling');
     });
     const categorySelect = screen.getByRole('combobox', { name: 'دسته‌بندی فنی' });
     expect(categorySelect.textContent).toContain('حفاری');

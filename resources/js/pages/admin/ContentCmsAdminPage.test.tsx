@@ -197,6 +197,26 @@ describe('ContentCmsAdminPage', () => {
     expect(screen.queryByRole('button', { name: 'ذخیره تغییرات صفحه' })).toBeNull();
   });
 
+  it('maps the machinery page to its public route and refreshes bootstrap after saving', async () => {
+    mocks.apiRequest.mockResolvedValueOnce({
+      data: [page(18, 'machinery', 'ماشین‌آلات و تجهیزات تولیدی')],
+    });
+
+    render(
+      <MemoryRouter>
+        <ContentCmsAdminPage />
+      </MemoryRouter>,
+    );
+
+    const pageSelect = await screen.findByRole('combobox', { name: 'انتخاب صفحهٔ عمومی' });
+    fireEvent.click(pageSelect);
+    fireEvent.click(await screen.findByRole('option', { name: /ماشین‌آلات و تجهیزات تولیدی/ }));
+    expect(screen.getByRole('link', { name: /مشاهدهٔ صفحهٔ عمومی/ }).getAttribute('href')).toBe('/machinery');
+
+    fireEvent.click(screen.getByRole('button', { name: 'ذخیره تغییرات صفحه' }));
+    await waitFor(() => expect(mocks.fetchBootstrap).toHaveBeenCalledTimes(1));
+  });
+
   it('moves populated homepage text fields beside dynamic pages and saves them as homepage settings', async () => {
     mocks.apiRequest.mockResolvedValueOnce({
       data: [

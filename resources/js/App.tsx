@@ -3,6 +3,7 @@ import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-route
 import { useAppStore } from './store/useAppStore.ts';
 import { GlobalSearchModal } from './components/common/GlobalSearchModal.tsx';
 import { HomeNavigationPreloader } from './components/common/HomeNavigationPreloader.tsx';
+import { RouteScrollReset } from './components/common/RouteScrollReset.tsx';
 import { OfflineIndicator } from './components/common/OfflineIndicator.tsx';
 import { ThemeProvider } from './components/common/ThemeProvider.tsx';
 import { AdminLayout } from './components/layout/AdminLayout.tsx';
@@ -100,6 +101,7 @@ export default function App() {
 
   return (
     <BrowserRouter>
+      <RouteScrollReset />
       <ScrollingTitleEffect />
       <PageViewTracker />
       <ThemeProvider>

@@ -49,10 +49,10 @@ describe('public contracts and licenses pages', () => {
     expect(screen.getByTestId('cms-page').textContent).toBe('contracts');
     await waitFor(() => {
       expect(apiRequest).toHaveBeenCalledWith(
-        '/contracts?page=1&per_page=10&sort_by=start_year&sort_dir=desc',
+        '/contracts?page=1&per_page=9&sort_by=start_year&sort_dir=desc',
       );
     });
-    expect(apiRequest).not.toHaveBeenCalledWith('/licenses?page=1&per_page=8');
+    expect(apiRequest).not.toHaveBeenCalledWith('/licenses?page=1&per_page=9');
   });
 
   it('loads license records on the licenses page only', async () => {
@@ -64,10 +64,10 @@ describe('public contracts and licenses pages', () => {
 
     expect(screen.getByTestId('cms-page').textContent).toBe('licenses');
     await waitFor(() => {
-      expect(apiRequest).toHaveBeenCalledWith('/licenses?page=1&per_page=8');
+      expect(apiRequest).toHaveBeenCalledWith('/licenses?page=1&per_page=9');
     });
     expect(apiRequest).not.toHaveBeenCalledWith(
-      '/contracts?page=1&per_page=10&sort_by=start_year&sort_dir=desc',
+      '/contracts?page=1&per_page=9&sort_by=start_year&sort_dir=desc',
     );
   });
 

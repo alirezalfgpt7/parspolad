@@ -32,7 +32,7 @@ vi.mock('../../services/api.ts', () => ({
           notes_fa: null,
           notes_en: null,
         }],
-        meta: { current_page: 1, last_page: 2, per_page: 12, total: 13 },
+        meta: { current_page: 1, last_page: 2, per_page: 9, total: 13 },
       })),
 }));
 
@@ -40,11 +40,30 @@ vi.mock('../../store/useAppStore.ts', () => ({
   useAppStore: (selector: (state: {
     language: string;
     previewTheme: null;
-    bootstrap: { theme: { public_page_title_settings: { title_color: string } }; pages: [] };
+    bootstrap: {
+      theme: { public_page_title_settings: { title_color: string } };
+      pages: Array<Record<string, unknown>>;
+    };
   }) => unknown) => selector({
     language: 'fa',
     previewTheme: null,
-    bootstrap: { theme: { public_page_title_settings: { title_color: '#123456' } }, pages: [] },
+    bootstrap: {
+      theme: { public_page_title_settings: { title_color: '#123456' } },
+      pages: [{
+        id: 18,
+        slug: 'machinery',
+        title_fa: 'ماشین‌آلات و تجهیزات تولیدی',
+        title_en: 'Manufacturing Machinery & Equipment',
+        subtitle_fa: 'فهرست تجهیزات کارخانه',
+        subtitle_en: 'Factory equipment register',
+        content_fa: '',
+        content_en: '',
+        meta_title: 'ماشین‌آلات و تجهیزات تولیدی',
+        meta_description: 'فهرست تجهیزات تولیدی کارخانه.',
+        metadata: { path: '/machinery' },
+        updated_at: '2026-12-10T00:00:00Z',
+      }],
+    },
   }),
 }));
 
@@ -68,7 +87,7 @@ describe('MachineryPage', () => {
     expect(screen.queryByRole('link', { name: 'بازگشت به درباره شرکت' })).toBeNull();
     expect(await screen.findByRole('link', { name: 'فهرست ماشین‌آلات کارخانه' })).toBeTruthy();
     await waitFor(() => {
-      expect(apiRequest).toHaveBeenCalledWith('/machinery?page=1&per_page=12');
+      expect(apiRequest).toHaveBeenCalledWith('/machinery?page=1&per_page=9');
     });
 
     fireEvent.click(screen.getByRole('button', { name: 'مشخصات دستگاه' }));
@@ -78,10 +97,10 @@ describe('MachineryPage', () => {
       target: { value: 'CNC' },
     });
     await waitFor(() => {
-      expect(apiRequest).toHaveBeenCalledWith('/machinery?page=1&per_page=12&search=CNC');
+      expect(apiRequest).toHaveBeenCalledWith('/machinery?page=1&per_page=9&search=CNC');
     }, { timeout: 2000 });
 
     fireEvent.click(screen.getByRole('button', { name: 'صفحه بعد' }));
-    await waitFor(() => expect(apiRequest).toHaveBeenCalledWith('/machinery?page=2&per_page=12&search=CNC'));
+    await waitFor(() => expect(apiRequest).toHaveBeenCalledWith('/machinery?page=2&per_page=9&search=CNC'));
   });
 });

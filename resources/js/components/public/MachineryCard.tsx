@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowRight, MapPin, RotateCcw, Wrench } from 'lucide-react';
+import { MapPin, RotateCcw, Wrench } from 'lucide-react';
 import type { Language } from '../../types/index.ts';
 import { ZeroBrokenImage } from '../ui/ZeroBrokenImage.tsx';
 import '../effects/FlipCard.css';
@@ -104,24 +104,13 @@ export const MachineryCard: React.FC<MachineryCardProps> = ({ asset, language })
                 onClick={() => setFlipped(true)}
                 className="mt-auto inline-flex min-h-9 items-center justify-center gap-2 rounded-lg border border-(--theme-border) px-3 py-2 text-xs font-semibold text-(--theme-primary-ink) transition-colors hover:bg-(--theme-surface-muted) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--theme-primary-ink)"
               >
+                <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                 {labels.details}
-                <ArrowRight className="h-3.5 w-3.5 rtl:rotate-180" aria-hidden="true" />
               </button>
             </div>
           </div>
 
           <div className="flip-card-face flip-card-face--back bg-(--theme-surface-muted) p-4">
-            <button
-              ref={backToggleRef}
-              type="button"
-              onClick={() => setFlipped(false)}
-              aria-label={isPersian ? 'بازگشت به تصویر' : 'Back to image'}
-              className="mb-2 inline-flex min-h-8 items-center gap-1.5 self-start rounded-md px-2 text-[11px] font-semibold text-(--theme-text-muted) transition-colors hover:bg-(--theme-card-surface) hover:text-(--theme-text) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--theme-primary-ink)"
-            >
-              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-              <span className="sr-only">{isPersian ? 'بازگشت به تصویر' : 'Back to image'}</span>
-            </button>
-
             <h2 className="line-clamp-2 text-sm font-bold leading-6 text-(--theme-text)">{name}</h2>
             <p className="mt-1 font-mono text-xs text-(--theme-text-muted)" dir="ltr">
               {printable(asset.asset_code)}
@@ -152,6 +141,15 @@ export const MachineryCard: React.FC<MachineryCardProps> = ({ asset, language })
                 </div>
               )}
             </dl>
+            <button
+              ref={backToggleRef}
+              type="button"
+              onClick={() => setFlipped(false)}
+              aria-label={isPersian ? 'بازگشت به تصویر' : 'Back to image'}
+              className="mt-auto inline-flex min-h-10 w-full items-center justify-center rounded-lg border border-(--theme-border) text-(--theme-text-muted) transition-colors hover:bg-(--theme-card-surface) hover:text-(--theme-text) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--theme-primary-ink)"
+            >
+              <RotateCcw className="h-4 w-4" aria-hidden="true" />
+            </button>
           </div>
         </div>
       </div>

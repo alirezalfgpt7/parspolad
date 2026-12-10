@@ -52,6 +52,7 @@ it('validates slide duration and media updates without clearing existing slides'
     $slides = $slider['slides'];
     $existingCount = count($slides);
     expect($slides[0]['transition_duration_ms'])->toBe(1800);
+    expect($slides[0]['media_loop'])->toBeTrue();
 
     $this->withToken($token)->putJson("/api/v1/admin/sliders/{$slider['id']}", [
         'pause_on_hover' => false,
@@ -82,6 +83,13 @@ it('validates slide duration and media updates without clearing existing slides'
         'slides' => $invalidSlides,
     ])->assertUnprocessable()
         ->assertJsonValidationErrors('slides.0.text_border_width');
+
+    $invalidSlides = $slides;
+    $invalidSlides[0]['media_loop'] = 'not-a-boolean';
+    $this->withToken($token)->putJson("/api/v1/admin/sliders/{$slider['id']}/slides", [
+        'slides' => $invalidSlides,
+    ])->assertUnprocessable()
+        ->assertJsonValidationErrors('slides.0.media_loop');
 
     $invalidSlides = $slides;
     $invalidSlides[0]['media_fit'] = 'stretch';
@@ -116,6 +124,7 @@ it('validates slide duration and media updates without clearing existing slides'
 
     $slides[0]['mobile_media'] = '/storage/videos/mobile-only.mp4';
     $slides[0]['mobile_media_type'] = 'video';
+    $slides[0]['media_loop'] = false;
     $slides[0]['transition_duration_ms'] = 2400;
     $slides[0]['media_fit'] = 'contain';
     $slides[0]['media_position'] = 'top';
@@ -135,6 +144,7 @@ it('validates slide duration and media updates without clearing existing slides'
     ])->assertOk()
         ->assertJsonPath('data.slides.0.mobile_media', '/storage/videos/mobile-only.mp4')
         ->assertJsonPath('data.slides.0.mobile_media_type', 'video')
+        ->assertJsonPath('data.slides.0.media_loop', false)
         ->assertJsonPath('data.slides.0.transition_duration_ms', 2400)
         ->assertJsonPath('data.slides.0.media_fit', 'contain')
         ->assertJsonPath('data.slides.0.media_position', 'top')
@@ -154,6 +164,7 @@ it('validates slide duration and media updates without clearing existing slides'
     $this->getJson('/api/v1/bootstrap')
         ->assertOk()
         ->assertJsonPath('sliders.0.slides.0.mobile_media_type', 'video')
+        ->assertJsonPath('sliders.0.slides.0.media_loop', false)
         ->assertJsonPath('sliders.0.slides.0.mobile_media_fit', 'cover')
         ->assertJsonPath('sliders.0.slides.0.mobile_media_position', 'bottom')
         ->assertJsonPath('sliders.0.slides.0.particles_position', 'under');

@@ -117,6 +117,7 @@ const slideFormSchema = z.object({
   button_text_color: z.string().max(20).nullish().transform((value) => value ?? ''),
   overlay_gradient: z.string().max(255).nullish().transform((value) => value ?? ''),
   duration_ms: z.number().int().min(3000).max(30000),
+  media_loop: z.boolean().default(true),
   transition_duration_ms: z.number().int().min(500).max(5000),
   effect: z.enum(['ken-burns', 'fade', 'slide', 'zoom-in', 'parallax']),
   text_animation: z.enum(['fade-up', 'split-text', 'typewriter', 'mask-reveal']),
@@ -176,6 +177,7 @@ const normalizeSlideForEditor = (slide: Slide): Slide => {
     media_position: slide.media_position || 'center',
     mobile_media_fit: slide.mobile_media_fit || slide.media_fit || 'cover',
     mobile_media_position: slide.mobile_media_position || slide.media_position || 'center',
+    media_loop: slide.media_loop ?? true,
     particles_position: slide.particles_position || 'over',
     overlay_gradient: slide.overlay_gradient || '',
   };
@@ -374,6 +376,7 @@ export const SliderAdminPage: React.FC = () => {
       button_text_color: '#FFFFFF',
       overlay_gradient: 'linear-gradient(90deg, rgba(10,15,28,0.88) 0%, rgba(15,23,42,0.4) 100%)',
       duration_ms: 6000,
+      media_loop: true,
       transition_duration_ms: DEFAULT_SLIDE_TRANSITION_DURATION_MS,
       effect: 'ken-burns',
       text_animation: 'fade-up',
@@ -715,6 +718,23 @@ export const SliderAdminPage: React.FC = () => {
                 <input type="number" min={500} max={5000} step={100} value={editing.transition_duration_ms} onChange={(e) => setEditing({ ...editing, transition_duration_ms: Number(e.target.value) })} className={slideFormControlClass} />
                 <p className="mt-1 text-[11px] text-(--theme-text-muted)">
                   {text('پیش‌فرض', 'Default')} {(DEFAULT_SLIDE_TRANSITION_DURATION_MS / 1000).toLocaleString(isEnglish ? 'en-US' : 'fa-IR')} {text('ثانیه؛ بازهٔ مجاز ۰٫۵ تا ۵ ثانیه است.', 'seconds; allowed range is 0.5–5 seconds.')}
+                </p>
+              </div>
+              <div className="space-y-2 rounded-xl border border-(--theme-border) bg-(--theme-surface) p-3">
+                <label className="flex items-center gap-2 text-xs font-medium text-(--theme-text)">
+                  <input
+                    type="checkbox"
+                    checked={editing.media_loop ?? true}
+                    onChange={(event) => setEditing({ ...editing, media_loop: event.target.checked })}
+                    className="accent-(--theme-primary)"
+                  />
+                  <span>{text('تکرار ویدئو در مدت نمایش اسلاید', 'Loop video during slide display')}</span>
+                </label>
+                <p className="text-[11px] leading-5 text-(--theme-text-muted)">
+                  {text(
+                    'اگر خاموش باشد، ویدئو یک‌بار پخش می‌شود و فریم آخر تا پایان زمان نمایش اسلاید ثابت می‌ماند.',
+                    'When off, the video plays once and holds its final frame until the slide display duration ends.',
+                  )}
                 </p>
               </div>
             </div>

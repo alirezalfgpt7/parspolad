@@ -34,8 +34,8 @@ interface PublicInfoBarProps {
 }
 
 export const PublicInfoBar: React.FC<PublicInfoBarProps> = ({ mobileOnly = false }) => {
-  const { bootstrap, language, colorMode, previewMode, toggleColorMode, setLanguage, setSearchOpen, addToast } = useAppStore();
-  const { isPWA, exitApp } = usePWAInstall();
+  const { bootstrap, language, colorMode, previewMode, toggleColorMode, setLanguage, setSearchOpen } = useAppStore();
+  const { isPWA } = usePWAInstall();
   const [confirmExit, setConfirmExit] = useState(false);
   const effectiveColorMode = previewMode || colorMode;
   const company = bootstrap?.company;
@@ -128,18 +128,12 @@ export const PublicInfoBar: React.FC<PublicInfoBarProps> = ({ mobileOnly = false
     <ConfirmDialog
       open={confirmExit}
       onClose={() => setConfirmExit(false)}
-      onConfirm={() => {
-        setConfirmExit(false);
-        exitApp(() => addToast(
-          'info',
-          language === 'fa'
-            ? 'مرورگر اجازهٔ بستن خودکار پنجره را نداد؛ برنامه را از کنترل‌های سیستم ببندید.'
-            : 'The browser blocked automatic closing. Close the app using your device controls.',
-        ));
-      }}
+      onConfirm={() => setConfirmExit(false)}
       title={language === 'fa' ? 'خروج از برنامه' : 'Exit app'}
-      message={language === 'fa' ? 'آیا می‌خواهید برنامه را ببندید؟' : 'Do you want to close the app?'}
-      confirmLabel={language === 'fa' ? 'بستن برنامه' : 'Close app'}
+      message={language === 'fa'
+        ? 'مرورگر اجازهٔ بستن برنامه از داخل صفحه را نمی‌دهد. برای خروج از دکمهٔ بازگشت یا صفحهٔ اصلی گوشی استفاده کنید.'
+        : 'Browsers do not allow web pages to close the app. Use your device’s Back or Home controls to leave it.'}
+      confirmLabel={language === 'fa' ? 'متوجه شدم' : 'Got it'}
       cancelLabel={language === 'fa' ? 'ادامهٔ استفاده' : 'Stay'}
     />
     </>

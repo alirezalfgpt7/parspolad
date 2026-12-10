@@ -39,15 +39,15 @@ export interface HomepageSectionSetting {
 export type HomepageSectionsSettings = Record<HomepageSectionKey, HomepageSectionSetting>;
 
 export const publicListingDefinitions = [
-  { key: 'products', label: 'صفحهٔ محصولات', defaultLimit: 12, maxLimit: 50 },
-  { key: 'projects', label: 'صفحهٔ پروژه‌ها', defaultLimit: 6, maxLimit: 50 },
-  { key: 'articles', label: 'صفحهٔ اخبار و مقالات', defaultLimit: 9, maxLimit: 50 },
-  { key: 'services', label: 'صفحهٔ خدمات', defaultLimit: 3, maxLimit: 50 },
-  { key: 'machinery', label: 'صفحهٔ ماشین‌آلات', defaultLimit: 12, maxLimit: 50 },
-  { key: 'contracts', label: 'صفحهٔ قراردادها', defaultLimit: 10, maxLimit: 50 },
-  { key: 'licenses', label: 'صفحهٔ گواهینامه‌ها', defaultLimit: 8, maxLimit: 50 },
-  { key: 'faqs', label: 'صفحهٔ پرسش‌های متداول', defaultLimit: 20, maxLimit: 50 },
-  { key: 'albums', label: 'صفحهٔ آلبوم‌ها', defaultLimit: 12, maxLimit: 24 },
+  { key: 'products', label: 'صفحهٔ محصولات', labelEn: 'Products page', defaultLimit: 9, maxLimit: 50 },
+  { key: 'projects', label: 'صفحهٔ پروژه‌ها', labelEn: 'Projects page', defaultLimit: 9, maxLimit: 50 },
+  { key: 'articles', label: 'صفحهٔ اخبار و مقالات', labelEn: 'News and articles page', defaultLimit: 9, maxLimit: 50 },
+  { key: 'services', label: 'صفحهٔ خدمات', labelEn: 'Services page', defaultLimit: 9, maxLimit: 50 },
+  { key: 'machinery', label: 'صفحهٔ ماشین‌آلات', labelEn: 'Machinery page', defaultLimit: 9, maxLimit: 50 },
+  { key: 'contracts', label: 'صفحهٔ قراردادها', labelEn: 'Contracts page', defaultLimit: 9, maxLimit: 50 },
+  { key: 'licenses', label: 'صفحهٔ گواهینامه‌ها', labelEn: 'Certificates page', defaultLimit: 9, maxLimit: 50 },
+  { key: 'faqs', label: 'صفحهٔ پرسش‌های متداول', labelEn: 'Frequently asked questions page', defaultLimit: 9, maxLimit: 50 },
+  { key: 'albums', label: 'صفحهٔ آلبوم‌ها', labelEn: 'Albums page', defaultLimit: 9, maxLimit: 24 },
 ] as const;
 
 export type PublicListingKey = (typeof publicListingDefinitions)[number]['key'];

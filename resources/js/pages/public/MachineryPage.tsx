@@ -2,12 +2,9 @@ import React, { useEffect, useState } from 'react';
 import { Download, Search } from 'lucide-react';
 import { apiRequest } from '../../services/api.ts';
 import { useAppStore } from '../../store/useAppStore.ts';
-import { Breadcrumb } from '../../components/ui/Breadcrumb.tsx';
 import { Pagination } from '../../components/ui/Pagination.tsx';
-import { CmsPageHeader } from '../../components/common/CmsPageHeader.tsx';
-import { SeoHead } from '../../components/common/SeoHead.tsx';
+import { CmsPageIntro } from '../../components/common/CmsPageIntro.tsx';
 import { MachineryCard, type MachineryAssetRecord } from '../../components/public/MachineryCard.tsx';
-import { DEFAULT_PUBLIC_PAGE_TITLE_SETTINGS } from '../../utils/brandingDefaults.ts';
 import { usePublicListingLimit } from '../../hooks/usePublicListingLimit.ts';
 
 interface MachineryListResponse {
@@ -27,7 +24,6 @@ interface MachineryDocument {
 
 export const MachineryPage: React.FC = () => {
   const language = useAppStore((state) => state.language);
-  const theme = useAppStore((state) => state.previewTheme || state.bootstrap?.theme);
   const perPage = usePublicListingLimit('machinery');
   const [assets, setAssets] = useState<MachineryAssetRecord[]>([]);
   const [searchInput, setSearchInput] = useState('');
@@ -41,13 +37,6 @@ export const MachineryPage: React.FC = () => {
   const [documentError, setDocumentError] = useState('');
   const [retry, setRetry] = useState(0);
   const isPersian = language === 'fa';
-  const savedTitleSettings = theme?.public_page_title_settings;
-  const legacyWaveColor = savedTitleSettings?.wave_color || DEFAULT_PUBLIC_PAGE_TITLE_SETTINGS.wave_color;
-  const titleSettings = {
-    ...DEFAULT_PUBLIC_PAGE_TITLE_SETTINGS,
-    ...savedTitleSettings,
-    wave_colors: savedTitleSettings?.wave_colors ?? [legacyWaveColor, legacyWaveColor, legacyWaveColor],
-  };
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -92,7 +81,7 @@ export const MachineryPage: React.FC = () => {
 
   useEffect(() => {
     let active = true;
-    apiRequest<{ data: { metadata?: Record<string, unknown> } }>('/pages/about')
+    apiRequest<{ data: { metadata?: Record<string, unknown> } }>('/pages/about', { cache: 'no-store' })
       .then(({ data }) => {
         if (!active) return;
         const metadata = data.metadata ?? {};
@@ -127,8 +116,6 @@ export const MachineryPage: React.FC = () => {
   const number = (value: number): string => new Intl.NumberFormat(isPersian ? 'fa-IR' : 'en-US').format(value);
   const labels = isPersian
     ? {
-        title: 'ماشین‌آلات و تجهیزات تولیدی',
-        subtitle: 'فهرست تجهیزات کارخانه بر اساس اطلاعات ثبت‌شده در سامانه؛ مشخصات ناموجود با خط تیره نمایش داده می‌شود.',
         count: 'دستگاه ثبت‌شده',
         search: 'جستجو در نام، کد، مدل یا شماره سریال',
         loading: 'در حال دریافت فهرست تجهیزات…',
@@ -140,8 +127,6 @@ export const MachineryPage: React.FC = () => {
         documentError: 'دریافت اسناد مرجع ناموفق بود.',
       }
     : {
-        title: 'Manufacturing Machinery & Equipment',
-        subtitle: 'Factory equipment listed from the records maintained in this system. Unavailable details are shown as a dash.',
         count: 'registered machines',
         search: 'Search name, asset code, model or serial number',
         loading: 'Loading equipment…',
@@ -155,22 +140,7 @@ export const MachineryPage: React.FC = () => {
 
   return (
     <main className="mx-auto max-w-7xl space-y-7 px-4 py-10 sm:px-6 lg:px-8">
-      <SeoHead
-        title={labels.title}
-        description={labels.subtitle}
-        language={language}
-      />
-      <Breadcrumb items={[{ label: isPersian ? 'درباره شرکت' : 'About Us', to: '/about' }, { label: labels.title }]} />
-
-      <section className="space-y-3">
-        <CmsPageHeader
-          title={labels.title}
-          subtitle={labels.subtitle}
-          badge={isPersian ? 'توانمندی تولید' : 'MANUFACTURING CAPABILITIES'}
-          settings={titleSettings}
-          titleClassName="text-2xl font-extrabold leading-snug sm:text-3xl"
-        />
-      </section>
+      <CmsPageIntro slug="machinery" className="mb-0" />
 
       <section className="space-y-3">
         {(documents.length > 0 || documentError) && (

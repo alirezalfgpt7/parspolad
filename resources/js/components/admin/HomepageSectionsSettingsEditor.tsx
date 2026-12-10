@@ -1,14 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import { ArrowDown, ArrowUp, Search } from 'lucide-react';
 import { apiRequest } from '../../services/api.ts';
-import { HOMEPAGE_BANNER_PLACEMENTS, publicListingDefinitions } from '../../utils/homepageSections.ts';
+import { HOMEPAGE_BANNER_PLACEMENTS } from '../../utils/homepageSections.ts';
 import type {
   HomepageSectionKey,
   HomepageSectionSetting,
   HomepageSectionsSettings,
   HomepageSelectedItem,
-  PublicListingKey,
-  PublicListingLimits,
 } from '../../utils/homepageSections.ts';
 import { SearchableSelect } from '../ui/SearchableSelect.tsx';
 import { useAppStore } from '../../store/useAppStore.ts';
@@ -17,10 +15,7 @@ interface HomepageSectionsSettingsEditorProps {
   settings: HomepageSectionsSettings;
   onChange: (settings: HomepageSectionsSettings) => void;
   selectedHomeSection: HomepageSectionKey | '';
-  publicListingLimits: PublicListingLimits;
-  onPublicListingLimitsChange: (limits: PublicListingLimits) => void;
   showSectionSettings: boolean;
-  showPublicListingLimits: boolean;
 }
 
 interface SectionDefinition {
@@ -114,18 +109,6 @@ const sectionDefinitions: SectionDefinition[] = [
     max: 50,
   },
 ];
-
-const publicListingEnglishLabels: Record<PublicListingKey, string> = {
-  products: 'Products page',
-  projects: 'Projects page',
-  articles: 'News and articles page',
-  services: 'Services page',
-  machinery: 'Machinery page',
-  contracts: 'Contracts page',
-  licenses: 'Certificates page',
-  faqs: 'Frequently asked questions page',
-  albums: 'Albums page',
-};
 
 const labelForRecord = (record: Record<string, unknown>, isEnglish: boolean): string => {
   const fields = isEnglish
@@ -313,33 +296,15 @@ export const HomepageSectionsSettingsEditor: React.FC<HomepageSectionsSettingsEd
   settings,
   onChange,
   selectedHomeSection,
-  publicListingLimits,
-  onPublicListingLimitsChange,
   showSectionSettings,
-  showPublicListingLimits,
 }) => {
   const isEnglish = useAppStore((state) => state.language === 'en');
   const text = (persian: string, english: string) => isEnglish ? english : persian;
-  const [selectedListingKey, setSelectedListingKey] = useState('');
   const selectedSection = sectionDefinitions.find((definition) => definition.key === selectedHomeSection);
   const selectedSetting = selectedSection ? settings[selectedSection.key] : undefined;
-  const selectedListing = publicListingDefinitions.find((definition) => definition.key === selectedListingKey);
-  const listingOptions = publicListingDefinitions.map((definition) => ({
-    value: definition.key,
-    label: isEnglish ? publicListingEnglishLabels[definition.key] : definition.label,
-    sublabel: text('صفحهٔ عمومی', 'Public page'),
-  }));
 
   const updateSection = (key: HomepageSectionKey, patch: Partial<HomepageSectionSetting>) => {
     onChange({ ...settings, [key]: { ...settings[key], ...patch } });
-  };
-
-  const updatePublicListingLimit = (key: PublicListingKey, value: string, max: number) => {
-    const count = Number(value);
-    onPublicListingLimitsChange({
-      ...publicListingLimits,
-      [key]: Number.isFinite(count) ? Math.min(max, Math.max(1, Math.floor(count))) : 1,
-    });
   };
 
   return (
@@ -408,57 +373,6 @@ export const HomepageSectionsSettingsEditor: React.FC<HomepageSectionsSettingsEd
         </div>
       )}
 
-      {showPublicListingLimits && (
-        <div className="space-y-4">
-          <header>
-            <h3 className="text-sm font-extrabold text-(--theme-text)">{text('تعداد نمایش صفحات عمومی', 'Public page display limits')}</h3>
-            <p className="mt-1 text-xs leading-5 text-(--theme-text-muted)">
-              {text(
-                'تعداد رکوردهای هر صفحهٔ عمومی را جدا از محتوای سکشن‌های خانه تنظیم کنید.',
-                'Set the number of records per public page independently from homepage section content.',
-              )}
-            </p>
-          </header>
-          <div className="grid items-start gap-4 lg:grid-cols-[minmax(15rem,0.8fr)_minmax(0,1.5fr)]">
-            <SearchableSelect
-              options={listingOptions}
-              value={selectedListingKey}
-              onChange={setSelectedListingKey}
-              label={text('انتخاب صفحهٔ عمومی', 'Select a public page')}
-              placeholder={text('انتخاب صفحه...', 'Select a page...')}
-            />
-            {selectedListing ? (
-              <article className="space-y-3 rounded-xl border border-(--theme-border) bg-(--theme-surface-muted) p-4">
-                <div>
-                  <h4 className="text-xs font-bold text-(--theme-text)">{isEnglish ? publicListingEnglishLabels[selectedListing.key] : selectedListing.label}</h4>
-                  <p className="mt-1 text-[11px] text-(--theme-text-muted)">
-                  {text('تعداد رکوردهای هر صفحه در فهرست عمومی.', 'Number of records per page in the public listing.')}
-                  </p>
-                </div>
-                <label className="block max-w-48 space-y-1 text-[11px] font-semibold text-(--theme-text-muted)">
-                  {text('تعداد نمایش در هر صفحه', 'Items per page')}
-                  <input
-                    type="number"
-                    min="1"
-                    max={selectedListing.maxLimit}
-                    value={publicListingLimits[selectedListing.key]}
-                    onChange={(event) => updatePublicListingLimit(
-                      selectedListing.key,
-                      event.target.value,
-                      selectedListing.maxLimit,
-                    )}
-                    className="h-10 w-full rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 text-sm text-(--theme-input-text)"
-                  />
-                </label>
-              </article>
-            ) : (
-              <p className="rounded-xl border border-dashed border-(--theme-border) p-4 text-xs leading-5 text-(--theme-text-muted)">
-                {text('برای تنظیم تعداد نمایش، یک صفحهٔ عمومی انتخاب کنید.', 'Select a public page to configure its display limit.')}
-              </p>
-            )}
-          </div>
-        </div>
-      )}
     </section>
   );
 };

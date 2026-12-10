@@ -87,7 +87,7 @@ export const ProductsPage: React.FC = () => {
         </aside>
 
         <section className="min-w-0">
-          <div id="products-list" className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          <div id="products-list" className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
             {products.map((product) => (
               <ProductCard key={product.id} product={product} language={language} />
             ))}

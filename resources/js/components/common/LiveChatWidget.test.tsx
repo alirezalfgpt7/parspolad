@@ -100,6 +100,47 @@ describe('LiveChatWidget FAQs', () => {
     );
   });
 
+  it('closes the chat panel without ending the conversation and restores its history when reopened', async () => {
+    localStorage.setItem('ppa_live_chat_session', JSON.stringify({
+      conversation: { id: 21, customer_name: 'Visitor', status: 'open' },
+      token: 'visitor-token',
+    }));
+    vi.mocked(apiRequest).mockImplementation((path) => {
+      if (String(path).startsWith('/faqs')) return Promise.resolve({ data: [] });
+      if (String(path).includes('/messages')) {
+        return Promise.resolve({
+          data: {
+            conversation: { id: 21, customer_name: 'Visitor', status: 'open' },
+            messages: [{
+              id: 4,
+              sender_type: 'customer',
+              sender_name: null,
+              body: 'Saved conversation message',
+              created_at: '2026-01-01T10:00:00Z',
+            }],
+            messages_meta: { has_more: false, before_id: null, before_created_at: null },
+          },
+        });
+      }
+      return Promise.resolve({ data: {} });
+    });
+
+    render(<LiveChatWidget />);
+    fireEvent.click(screen.getByRole('button', { name: 'باز کردن پشتیبانی آنلاین' }));
+    expect(await screen.findByText('Saved conversation message')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'بستن پنجرهٔ گفتگو' }));
+    expect(screen.queryByRole('region', { name: 'گفتگوی آنلاین' })).toBeNull();
+    expect(JSON.parse(localStorage.getItem('ppa_live_chat_session') ?? '{}')).toMatchObject({
+      conversation: { id: 21, status: 'open' },
+      token: 'visitor-token',
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'باز کردن پشتیبانی آنلاین' }));
+    expect(await screen.findByText('Saved conversation message')).toBeTruthy();
+    expect(vi.mocked(apiRequest).mock.calls.filter(([path]) => String(path).includes('/messages'))).toHaveLength(2);
+  });
+
   it('rotates the same launcher between the chat icon and close icon', () => {
     render(<LiveChatWidget />);
 

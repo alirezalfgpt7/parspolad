@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { HomeQuickNav } from './HomeQuickNav.tsx';
 import { useAppStore, type BootstrapPayload } from '../../store/useAppStore.ts';
@@ -9,6 +9,7 @@ describe('HomeQuickNav', () => {
     vi.useRealTimers();
     document.getElementById('home-slider')?.remove();
     document.getElementById('home-performance')?.remove();
+    document.getElementById('home-news')?.remove();
     window.history.replaceState(null, '', '/');
     useAppStore.setState({ bootstrap: null });
     vi.restoreAllMocks();
@@ -147,6 +148,57 @@ describe('HomeQuickNav', () => {
     const morePanel = screen.getByRole('region', { name: 'سایر بخش‌های منوی سریع' });
     const aboutLink = within(morePanel).getByRole('link', { name: '/about' });
     expect(aboutLink.querySelector('.home-mobile-quick-nav-more-title')).toBeNull();
+  });
+
+  it('navigates from an internal page to a configured homepage section after it mounts', async () => {
+    window.history.replaceState(null, '', '/about');
+    const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
+    useAppStore.setState({
+      bootstrap: {
+        site: {
+          mobile_quick_nav: [{
+            id: 'news-section',
+            label_fa: 'اخبار',
+            label_en: 'News',
+            icon: 'FolderKanban',
+            href: '/#home-news',
+            is_active: true,
+            sort_order: 0,
+          }],
+        },
+      } as BootstrapPayload,
+    });
+
+    render(<HomeQuickNav />);
+    fireEvent.click(screen.getByRole('button', { name: 'باز کردن منوی سریع' }));
+    const newsLink = screen.getByRole('link', { name: 'اخبار' });
+    expect(newsLink.querySelector('.home-mobile-quick-nav-icon')?.getAttribute('data-icon')).toBe('FolderKanban');
+    fireEvent.click(newsLink);
+    expect(window.location.pathname).toBe('/');
+    expect(window.location.hash).toBe('#home-news');
+    expect(newsLink.getAttribute('data-crest')).toBe('true');
+
+    const newsSection = document.createElement('section');
+    newsSection.id = 'home-news';
+    vi.spyOn(newsSection, 'getBoundingClientRect').mockReturnValue({
+      top: 500,
+      bottom: 900,
+      left: 0,
+      right: 100,
+      width: 100,
+      height: 400,
+      x: 0,
+      y: 500,
+      toJSON: () => ({}),
+    } as DOMRect);
+    document.body.append(newsSection);
+
+    await waitFor(() => {
+      expect(scrollTo).toHaveBeenCalledWith({
+        top: 500,
+        behavior: 'smooth',
+      });
+    });
   });
 
   it('navigates directly on tap, shifts the active crest, and auto-collapses smoothly after navigating', () => {

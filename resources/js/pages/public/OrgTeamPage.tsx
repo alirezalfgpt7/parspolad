@@ -85,7 +85,7 @@ export const OrgTeamPage: React.FC = () => {
               <h2 className="mb-5 text-lg font-extrabold text-(--theme-text)">
                 {isPersian ? 'مدیران واحدهای سازمانی' : 'Department Management'}
               </h2>
-              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
                 {visibleManagers.map((department) => {
                   return (
                     <SlidingProfileCardEffect
@@ -109,7 +109,7 @@ export const OrgTeamPage: React.FC = () => {
             </h2>
             {team.length > 0 ? (
               <>
-                <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+                <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
                   {visibleTeam.map((member) => {
                     const name = localizedText(language, member.name_fa, member.name_en);
                     const role = localizedText(language, member.role_fa, member.role_en);

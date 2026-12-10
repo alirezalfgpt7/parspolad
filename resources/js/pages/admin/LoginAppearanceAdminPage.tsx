@@ -85,6 +85,7 @@ const LOGO_FIELDS: Array<{ key: LogoEditorKey; label: string; hint: string }> = 
   { key: 'login', label: 'لوگوی صفحه ورود (Login)', hint: 'روی کارت ورود نمایش داده می‌شود' },
   { key: 'register', label: 'لوگوی صفحه ثبت‌نام (Register)', hint: 'روی کارت پشتی (چرخشی سه‌بعدی) یا صفحه ثبت‌نام' },
   { key: 'preloader', label: 'آرم / انیمیشن پیش‌بارگذاری (Preloader)', hint: 'فقط برای صفحه پیش‌بارگذاری است و لوگوی سایدبار را تغییر نمی‌دهد.' },
+  { key: 'mega_menu', label: 'تصویر پیش‌فرض پیش‌نمایش مگا منو', hint: 'وقتی برای زیرمنوی مگا منو تصویر جداگانه‌ای انتخاب نشده باشد، این تصویر نمایش داده می‌شود.' },
   { key: 'about', label: 'آرم متحرک صفحه «درباره ما»', hint: 'نمایش در هدر صفحه درباره ما (مثلاً logo-3d.mp4)' },
   { key: 'favicon', label: 'آیکون تب مرورگر (Favicon)', hint: 'PNG یا GIF کوچک برای تب مرورگر' },
   { key: 'seo_share', label: 'تصویر اشتراک‌گذاری (SEO / OpenGraph)', hint: 'تصویر پیش‌فرض در تلگرام، لینکدین و موتورهای جستجو (PNG/JPG)' },
@@ -97,6 +98,7 @@ const LOGO_FIELD_COPY_EN: Record<LogoEditorKey, { label: string; hint: string }>
   login: { label: 'Login page logo', hint: 'Shown on the login card.' },
   register: { label: 'Registration page logo', hint: 'Shown on the back of the 3D flip card or the registration page.' },
   preloader: { label: 'Preloader logo / animation', hint: 'Used only by the preloader and does not change the sidebar logo.' },
+  mega_menu: { label: 'Default mega-menu preview image', hint: 'Shown when a mega-menu submenu does not have its own image.' },
   about: { label: 'Animated About page logo', hint: 'Shown in the About page header (for example, logo-3d.mp4).' },
   favicon: { label: 'Browser tab icon (favicon)', hint: 'Small PNG or GIF shown in the browser tab.' },
   seo_share: { label: 'Social sharing image (SEO / Open Graph)', hint: 'Default image for messaging apps, LinkedIn, and search engines (PNG/JPG).' },
@@ -197,7 +199,7 @@ export const LoginAppearanceAdminPage: React.FC = () => {
         setLoginCfg({ ...DEFAULT_LOGIN_SETTINGS, ...(s.login || {}) });
         const savedLogos = { ...DEFAULT_BRAND_LOGOS, ...(s.logos || {}) };
         for (const key of Object.keys(savedLogos) as LogoPlacement[]) {
-          if (savedLogos[key] === '/storage/logos/preloader.gif') {
+          if (key !== 'mega_menu' && savedLogos[key] === '/storage/logos/preloader.gif') {
             savedLogos[key] = '/storage/videos/logo-3d.mp4';
           }
         }

@@ -149,6 +149,9 @@ export const HeroSlider: React.FC<{ slides: Slide[]; pauseOnHover?: boolean }> =
       }
 
       video.muted = true;
+      if (!(selectedSlide?.media_loop ?? true) && video.ended) {
+        video.currentTime = 0;
+      }
       try {
         void video.play().catch(() => {
           if (effectIsCurrent) {
@@ -162,7 +165,7 @@ export const HeroSlider: React.FC<{ slides: Slide[]; pauseOnHover?: boolean }> =
     return () => {
       effectIsCurrent = false;
     };
-  }, [isMobile, selectedSlide?.desktop_media, selectedSlide?.id, selectedSlide?.mobile_media]);
+  }, [isMobile, selectedSlide?.desktop_media, selectedSlide?.id, selectedSlide?.media_loop, selectedSlide?.mobile_media]);
 
   useEffect(() => {
     if (activeIndex >= activeSlides.length) setActiveIndex(0);
@@ -233,7 +236,7 @@ export const HeroSlider: React.FC<{ slides: Slide[]; pauseOnHover?: boolean }> =
                 }}
                 autoPlay={active}
                 muted
-                loop
+                loop={slide.media_loop ?? true}
                 playsInline
                 preload={active ? 'auto' : 'none'}
                 controls={videoPlaybackFailures.has(slide.id)}
@@ -251,6 +254,9 @@ export const HeroSlider: React.FC<{ slides: Slide[]; pauseOnHover?: boolean }> =
                   if (active) {
                     setVideoPlaybackFailures((current) => new Set(current).add(slide.id));
                   }
+                }}
+                onEnded={(event) => {
+                  if (!(slide.media_loop ?? true)) event.currentTarget.pause();
                 }}
                 style={{
                   objectFit: mediaFit || 'cover',

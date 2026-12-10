@@ -355,6 +355,10 @@ export const LiveChatWidget: React.FC = () => {
       : 0);
     setOpen(nextOpen);
   };
+  const closeWidget = () => {
+    setScrollbarWidth(0);
+    setOpen(false);
+  };
 
   return (
     <div
@@ -367,7 +371,7 @@ export const LiveChatWidget: React.FC = () => {
           className="theme-solid-surface flex h-[min(34rem,calc(100dvh-7rem))] w-88 max-w-[calc(100vw-2.5rem)] flex-col overflow-hidden overscroll-contain rounded-3xl border border-(--theme-border) bg-(--theme-surface) text-(--theme-text) shadow-2xl"
         >
           <header
-            className="flex items-center border-b border-(--theme-border) px-3 py-2.5 sm:px-4 sm:py-3"
+            className="flex items-center justify-between border-b border-(--theme-border) px-3 py-2.5 sm:px-4 sm:py-3"
             style={{ backgroundColor: 'color-mix(in srgb, var(--theme-primary) 7%, var(--theme-surface))' }}
           >
             <div className="flex items-center gap-3">
@@ -384,6 +388,15 @@ export const LiveChatWidget: React.FC = () => {
                 </p>
               </div>
             </div>
+            <button
+              type="button"
+              onClick={closeWidget}
+              aria-label={isPersian ? 'بستن پنجرهٔ گفتگو' : 'Close chat window'}
+              title={isPersian ? 'بستن پنجرهٔ گفتگو' : 'Close chat window'}
+              className="grid h-9 w-9 shrink-0 place-items-center rounded-xl text-(--theme-text-muted) transition hover:bg-(--theme-surface-muted) hover:text-(--theme-text) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--theme-primary)"
+            >
+              <X className="h-4 w-4" aria-hidden="true" />
+            </button>
           </header>
 
           {(loadingFaqs || faqLoadError || faqs.length > 0) && (

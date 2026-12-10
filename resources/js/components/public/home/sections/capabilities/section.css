@@ -460,8 +460,13 @@
     width: 9px;
     border: 1px solid rgb(56 189 248 / 48%);
     border-radius: 999px;
-    background: linear-gradient(180deg, #06b6d4, #38bdf8 35%, #fbbf24 70%, #f97316);
+    background-image:
+      repeating-linear-gradient(180deg, transparent 0 14px, rgb(255 255 255 / 90%) 14px 18px),
+      linear-gradient(180deg, #06b6d4, #38bdf8 35%, #fbbf24 70%, #f97316);
+    background-size: 100% 32px, 100% 100%;
+    background-repeat: repeat-y, no-repeat;
     box-shadow: 0 0 15px rgb(34 211 238 / 18%);
+    animation: roadMobileDashFlow 1.6s linear infinite;
     content: '';
   }
 
@@ -500,9 +505,15 @@
   }
 }
 
+@keyframes roadMobileDashFlow {
+  to {
+    background-position: 0 32px, 0 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
 
-  .home-road-dashes, .home-road-status-dot {
+  .home-road-dashes, .home-road-status-dot, .home-roadmap::before {
     animation: none !important;
   }
 

@@ -1,9 +1,6 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import {
-  defaultHomepageSectionsSettings,
-  defaultPublicListingLimits,
-} from '../../utils/homepageSections.ts';
+import { defaultHomepageSectionsSettings } from '../../utils/homepageSections.ts';
 import { useAppStore } from '../../store/useAppStore.ts';
 import { HomepageSectionsSettingsEditor } from './HomepageSectionsSettingsEditor.tsx';
 
@@ -22,37 +19,6 @@ describe('HomepageSectionsSettingsEditor', () => {
     useAppStore.setState({ language: 'fa' });
   });
 
-  it('searches public pages and edits their per-page display count', () => {
-    const onPublicListingLimitsChange = vi.fn();
-    render(
-      <HomepageSectionsSettingsEditor
-        settings={defaultHomepageSectionsSettings()}
-        onChange={vi.fn()}
-        selectedHomeSection=""
-        publicListingLimits={defaultPublicListingLimits()}
-        onPublicListingLimitsChange={onPublicListingLimitsChange}
-        showSectionSettings={false}
-        showPublicListingLimits
-      />,
-    );
-
-    expect(screen.queryByRole('checkbox', { name: 'نمایش این بخش در صفحهٔ خانه' })).toBeNull();
-    fireEvent.click(screen.getByRole('combobox', { name: 'انتخاب صفحهٔ عمومی' }));
-    fireEvent.change(screen.getByPlaceholderText('جستجو ...'), {
-      target: { value: 'صفحهٔ محصولات' },
-    });
-    fireEvent.click(screen.getByRole('option', { name: /صفحهٔ محصولات/ }));
-
-    const pageSize = screen.getByRole('spinbutton', { name: 'تعداد نمایش در هر صفحه' });
-    expect(pageSize).toHaveProperty('value', '12');
-    fireEvent.change(pageSize, { target: { value: '7' } });
-
-    expect(onPublicListingLimitsChange).toHaveBeenCalledWith({
-      ...defaultPublicListingLimits(),
-      products: 7,
-    });
-  });
-
   it('uses the externally selected homepage section without a second section picker', () => {
     const onChange = vi.fn();
     render(
@@ -60,10 +26,7 @@ describe('HomepageSectionsSettingsEditor', () => {
         settings={defaultHomepageSectionsSettings()}
         onChange={onChange}
         selectedHomeSection="projects"
-        publicListingLimits={defaultPublicListingLimits()}
-        onPublicListingLimitsChange={vi.fn()}
         showSectionSettings
-        showPublicListingLimits={false}
       />,
     );
 
@@ -91,10 +54,7 @@ describe('HomepageSectionsSettingsEditor', () => {
         settings={initialSettings}
         onChange={onChange}
         selectedHomeSection="products"
-        publicListingLimits={defaultPublicListingLimits()}
-        onPublicListingLimitsChange={vi.fn()}
         showSectionSettings
-        showPublicListingLimits={false}
       />,
     );
 
@@ -126,10 +86,7 @@ describe('HomepageSectionsSettingsEditor', () => {
         settings={defaultHomepageSectionsSettings()}
         onChange={onChange}
         selectedHomeSection="banners"
-        publicListingLimits={defaultPublicListingLimits()}
-        onPublicListingLimitsChange={vi.fn()}
         showSectionSettings
-        showPublicListingLimits={false}
       />,
     );
 
@@ -149,16 +106,12 @@ describe('HomepageSectionsSettingsEditor', () => {
         settings={defaultHomepageSectionsSettings()}
         onChange={vi.fn()}
         selectedHomeSection="projects"
-        publicListingLimits={defaultPublicListingLimits()}
-        onPublicListingLimitsChange={vi.fn()}
         showSectionSettings
-        showPublicListingLimits
       />,
     );
 
     expect(screen.getByText('Project portfolio')).toBeTruthy();
     expect(screen.getByRole('combobox', { name: 'Source selection method' })).toBeTruthy();
-    expect(screen.getByRole('combobox', { name: 'Select a public page' })).toBeTruthy();
-    expect(screen.getByText('Public page display limits')).toBeTruthy();
+    expect(screen.queryByRole('combobox', { name: 'Select a public page' })).toBeNull();
   });
 });

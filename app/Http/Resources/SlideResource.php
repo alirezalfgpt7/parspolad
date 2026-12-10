@@ -37,6 +37,7 @@ class SlideResource extends JsonResource
             'button_text_color' => $this->button_text_color,
             'overlay_gradient' => $this->overlay_gradient,
             'duration_ms' => $this->duration_ms,
+            'media_loop' => (bool) $this->media_loop,
             'transition_duration_ms' => $this->transition_duration_ms,
             'effect' => $this->effect?->value ?? $this->effect,
             'text_animation' => $this->text_animation?->value ?? $this->text_animation,

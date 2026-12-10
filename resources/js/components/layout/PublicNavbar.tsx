@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Link, useLocation } from 'react-router-dom';
-import { ChevronDown, ChevronLeft, Globe, LayoutDashboard, LogOut, Search, UserRound, X } from 'lucide-react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { ChevronDown, ChevronLeft, Globe, LayoutDashboard, LogOut, Search, Undo2, UserRound, X } from 'lucide-react';
 import { useAppStore } from '../../store/useAppStore.ts';
 import { acquireBodyScrollLock } from '../../utils/bodyScrollLock.ts';
 import { BrandLogo } from '../common/BrandLogo.tsx';
@@ -22,6 +22,7 @@ export const PublicNavbar: React.FC = () => {
   const { bootstrap, language, user, colorMode, previewMode, toggleColorMode, setLanguage, setSearchOpen, logout } = useAppStore();
   const effectiveColorMode = previewMode || colorMode;
   const { pathname } = useLocation();
+  const navigate = useNavigate();
   const [activeMegaId, setActiveMegaId] = useState<number | null>(null);
   const [activeMegaChildId, setActiveMegaChildId] = useState<number | null>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -30,6 +31,19 @@ export const PublicNavbar: React.FC = () => {
   const [confirmLogout, setConfirmLogout] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const megaMenuCloseTimer = useRef<number | null>(null);
+  const publicHistory = useRef<string[]>([]);
+
+  useEffect(() => {
+    if (publicHistory.current.at(-1) !== pathname) {
+      publicHistory.current.push(pathname);
+      if (publicHistory.current.length > 20) publicHistory.current.shift();
+    }
+  }, [pathname]);
+
+  const goBack = () => {
+    if (publicHistory.current.at(-1) === pathname) publicHistory.current.pop();
+    navigate(publicHistory.current.pop() || '/');
+  };
 
   const cancelMegaMenuClose = () => {
     if (megaMenuCloseTimer.current !== null) {
@@ -133,6 +147,22 @@ export const PublicNavbar: React.FC = () => {
       );
     }
 
+    if (user) {
+      return (
+        <EffectAction
+          as={Link}
+          to="/admin"
+          style={ctaStyle}
+          className={`${ctaClassName} inline-flex h-9 items-center gap-2 lg:w-9 lg:justify-center lg:px-0 lg:py-0`}
+          aria-label={language === 'fa' ? 'پنل مدیریت' : 'Admin dashboard'}
+          title={language === 'fa' ? 'پنل مدیریت' : 'Admin dashboard'}
+        >
+          <LayoutDashboard className="hidden h-4.5 w-4.5 lg:block" aria-hidden="true" />
+          <span className="lg:hidden">{ctaLabel}</span>
+        </EffectAction>
+      );
+    }
+
     return ctaUrl.startsWith('/')
       ? <EffectAction as={Link} to={user ? '/admin' : ctaUrl} style={ctaStyle} className={ctaClassName}>{ctaLabel}</EffectAction>
       : <EffectAction as="a" href={user ? '/admin' : ctaUrl} rel="noreferrer" style={ctaStyle} className={ctaClassName}>{ctaLabel}</EffectAction>;
@@ -146,6 +176,7 @@ export const PublicNavbar: React.FC = () => {
   const activeMegaItem = navItems.find((i) => i.id === activeMegaId && i.children?.length);
   const activeMegaChild = activeMegaItem?.children?.find((child) => child.id === activeMegaChildId);
   const activeMegaImage = activeMegaChild?.image?.trim();
+  const defaultMegaMenuImage = bootstrap?.logos?.mega_menu?.trim() || '/storage/logos/preloader.gif';
 
   return (
     <>
@@ -169,9 +200,12 @@ export const PublicNavbar: React.FC = () => {
         scrolled ? 'is-scrolled shadow-lg shadow-slate-950/10' : 'shadow-none'
       }`}
     >
-      <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-2 px-4 sm:gap-4 sm:px-6 xl:gap-8 lg:px-8">
+      <div className="relative mx-auto flex h-14 max-w-7xl items-center justify-between gap-2 px-4 sm:gap-4 sm:px-6 xl:gap-8 lg:px-8">
         {/* Zone 1: Menu control and brand */}
-        <div className="flex min-w-0 flex-1 items-center gap-2.5 lg:flex-none" dir={language === 'fa' ? 'rtl' : 'ltr'}>
+        <div
+          className={`flex min-w-0 flex-1 items-center gap-2.5 lg:flex-none ${pathname !== '/' && language === 'fa' ? 'pl-12 lg:pl-0' : ''}`}
+          dir={language === 'fa' ? 'rtl' : 'ltr'}
+        >
           <button
             type="button"
             onClick={() => {
@@ -238,7 +272,7 @@ export const PublicNavbar: React.FC = () => {
         </nav>
 
         {/* Zone 3: Search, Theme Toggle, Login & Primary CTA */}
-        <div className="flex items-center gap-2.5 shrink-0">
+        <div className={`flex shrink-0 items-center gap-2.5 ${pathname !== '/' && language === 'en' ? 'pr-12 lg:pr-0' : ''}`}>
           {pathname !== '/' && (
             <>
               <div className="hidden lg:block">
@@ -276,6 +310,23 @@ export const PublicNavbar: React.FC = () => {
             </Link>
           )}
           <div className="hidden items-center gap-2 sm:flex">{renderCta()}</div>
+          {pathname !== '/' && (
+            <button
+              type="button"
+              onClick={goBack}
+              className={`effect-navbar-control absolute top-1/2 inline-flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg lg:static lg:translate-y-0 ${
+                language === 'fa' ? 'left-4' : 'right-4'
+              }`}
+              aria-label={language === 'fa' ? 'بازگشت به صفحهٔ قبل' : 'Go back to previous page'}
+              title={language === 'fa' ? 'بازگشت' : 'Back'}
+            >
+              <Undo2
+                className="h-4 w-4"
+                style={{ transform: language === 'en' ? 'scaleX(-1)' : undefined }}
+                aria-hidden="true"
+              />
+            </button>
+          )}
         </div>
       </div>
 
@@ -331,8 +382,8 @@ export const PublicNavbar: React.FC = () => {
             </nav>
             <div className="flex min-w-0 items-center justify-center gap-3 py-1">
               <ZeroBrokenImage
-                key={activeMegaImage || 'brand-preview'}
-                src={activeMegaImage || '/storage/logos/preloader.gif'}
+                key={activeMegaImage || defaultMegaMenuImage}
+                src={activeMegaImage || defaultMegaMenuImage}
                 alt={activeMegaChild ? (language === 'fa' ? activeMegaChild.title_fa : activeMegaChild.title_en) : menuBrandName}
                 loading="lazy"
                 className={`h-20 w-28 shrink-0 rounded-lg ${activeMegaImage ? 'object-cover' : 'object-contain'}`}
@@ -340,7 +391,7 @@ export const PublicNavbar: React.FC = () => {
               <div className="min-w-0">
                 {activeMegaChild ? (
                   <>
-                    <h2 className="truncate text-xs font-bold text-(--theme-text)">
+                    <h2 className="mega-menu-preview-title truncate text-xs font-bold text-(--theme-text)">
                       {language === 'fa' ? activeMegaChild.title_fa : activeMegaChild.title_en}
                     </h2>
                     {(activeMegaChild.description_fa || activeMegaChild.description_en) && (

@@ -46,25 +46,17 @@ export const ServicesPage: React.FC = () => {
       <CmsPageIntro slug="services" />
 
       <section id="services-list" aria-busy={isLoading}>
-        <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <h2 className="text-xl font-extrabold text-(--theme-text)">
-              {language === 'fa' ? 'خدمات تخصصی' : 'Specialized Services'}
-            </h2>
-            <p className="mt-1 text-sm text-(--theme-text-muted)">
-              {language === 'fa' ? 'راهکارهای مهندسی و اجرایی متناسب با نیاز صنعت.' : 'Engineering and field solutions tailored to your operation.'}
-            </p>
-          </div>
-          {!isLoading && services.length > 0 && (
+        {!isLoading && services.length > 0 && (
+          <div className="mb-5 flex justify-end">
             <span className="text-xs text-(--theme-text-muted)">
               {language === 'fa' ? `${services.length} خدمت در این صفحه` : `${services.length} services on this page`}
             </span>
-          )}
-        </div>
+          </div>
+        )}
 
         {isLoading ? (
           <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
-            {Array.from({ length: 3 }, (_, index) => (
+            {Array.from({ length: perPage }, (_, index) => (
               <div key={index} className="overflow-hidden rounded-2xl border border-(--theme-card-border) bg-(--theme-card-surface)">
                 <div className="aspect-16/10 animate-pulse bg-(--theme-surface-muted)" />
                 <div className="space-y-3 p-5">
@@ -98,7 +90,7 @@ export const ServicesPage: React.FC = () => {
                           className="h-full w-full object-contain transition-transform duration-500 group-hover/flip:scale-105"
                         />
                         <span className="absolute inset-s-4 top-4 rounded-full border border-(--theme-border) bg-(--theme-surface)/92 px-2.5 py-1 font-mono text-[11px] font-bold text-(--theme-primary-ink) shadow-sm backdrop-blur-sm">
-                          {String((page - 1) * 3 + idx + 1).padStart(2, '0')}
+                          {String((page - 1) * perPage + idx + 1).padStart(2, '0')}
                         </span>
                       </div>
                       <div className="px-5 pb-5 pt-4">
@@ -118,7 +110,7 @@ export const ServicesPage: React.FC = () => {
                       className="flip-card-face flip-card-face--back relative bg-(--theme-surface-muted) p-6"
                     >
                       <span className="absolute inset-e-5 top-3 font-mono text-6xl font-black text-(--theme-primary)/12">
-                        {String((page - 1) * 3 + idx + 1).padStart(2, '0')}
+                        {String((page - 1) * perPage + idx + 1).padStart(2, '0')}
                       </span>
                       <div className="relative flex h-full flex-col">
                         <span className="mb-4 h-1 w-12 rounded-full bg-(--theme-primary)" />

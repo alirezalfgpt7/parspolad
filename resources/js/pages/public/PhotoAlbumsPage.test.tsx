@@ -108,7 +108,7 @@ describe('PhotoAlbumsPage', () => {
     expect(await screen.findByRole('heading', { name: 'عملیات میدانی' })).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'آلبوم تصاویر', level: 1 })).toBeTruthy();
     expect(screen.getByRole('img', { name: 'عملیات میدانی' }).getAttribute('src')).toBe('/storage/cover-thumb.webp');
-    expect(apiRequest).toHaveBeenCalledWith('/albums?page=1&per_page=12');
+    expect(apiRequest).toHaveBeenCalledWith('/albums?page=1&per_page=9');
   });
 
   it('keeps the dark fullscreen shell while preserving each gallery mode', async () => {

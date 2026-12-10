@@ -267,8 +267,8 @@ export const ProjectsPage: React.FC = () => {
 
         <section className="min-w-0">
           {loading ? (
-            <div className="grid grid-cols-1 gap-5 md:grid-cols-2 2xl:grid-cols-3">
-              {Array.from({ length: 3 }).map((_, index) => (
+            <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
+              {Array.from({ length: perPage }).map((_, index) => (
                 <div key={index} className="h-96 animate-pulse rounded-2xl bg-(--theme-surface-muted)" />
               ))}
             </div>
@@ -277,7 +277,7 @@ export const ProjectsPage: React.FC = () => {
               {language === 'fa' ? 'پروژه‌ای با فیلترهای انتخاب‌شده یافت نشد.' : 'No projects match the selected filters.'}
             </div>
           ) : (
-            <div className="grid grid-cols-1 gap-5 md:grid-cols-2 2xl:grid-cols-3">
+            <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
               {projects.map((project) => (
                 <ProjectCard key={project.id} project={project} language={language} />
               ))}

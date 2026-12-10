@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowRight, Download, RotateCcw } from 'lucide-react';
+import { Download, RotateCcw } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import type { Language, Product } from '../../types/index.ts';
 import { ZeroBrokenImage } from '../ui/ZeroBrokenImage.tsx';
@@ -27,7 +27,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, language }) =
   const summary = localizedText(language, product.summary_fa, product.summary_en);
   const category = localizedText(language, product.category_fa, product.category_en);
   const specs = language === 'fa' ? product.specs || {} : product.specs_en || product.specs || {};
-  const detailsLabel = language === 'fa' ? 'مشاهده جزئیات محصول' : 'View product details';
+  const detailsLabel = language === 'fa' ? 'جزئیات' : 'Details';
 
   return (
     <article className="flex h-full flex-col overflow-hidden rounded-2xl border border-(--theme-card-border) bg-(--theme-card-surface) shadow-(--theme-card-shadow) transition-shadow hover:shadow-(--theme-card-shadow-hover)">
@@ -62,23 +62,13 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, language }) =
                 onClick={() => setFlipped(true)}
                 className="mt-auto inline-flex min-h-9 items-center justify-center gap-2 rounded-lg border border-(--theme-border) px-3 py-2 text-xs font-semibold text-(--theme-primary-ink) transition-colors hover:bg-(--theme-surface-muted) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--theme-primary-ink)"
               >
+                <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                 {language === 'fa' ? 'اطلاعات فنی' : 'Technical details'}
-                <ArrowRight className="h-3.5 w-3.5 rtl:rotate-180" aria-hidden="true" />
               </button>
             </div>
           </div>
 
           <div className="flip-card-face flip-card-face--back bg-(--theme-surface-muted) p-4">
-            <button
-              ref={backToggleRef}
-              type="button"
-              onClick={() => setFlipped(false)}
-              className="mb-2 inline-flex min-h-8 items-center gap-1.5 self-start rounded-md px-2 text-[11px] font-semibold text-(--theme-text-muted) transition-colors hover:bg-(--theme-card-surface) hover:text-(--theme-text) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--theme-primary-ink)"
-            >
-              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-              <span className="sr-only">{language === 'fa' ? 'بازگشت به تصویر' : 'Back to image'}</span>
-            </button>
-
             <p className="text-[11px] text-(--theme-text-muted)">{category}</p>
             <h2 className="mt-1 line-clamp-2 text-sm font-bold leading-6 text-(--theme-text)">
               {name}
@@ -104,6 +94,15 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, language }) =
             )}
 
             <div className="mt-auto flex gap-2 pt-3">
+              <button
+                ref={backToggleRef}
+                type="button"
+                onClick={() => setFlipped(false)}
+                aria-label={language === 'fa' ? 'بازگشت به تصویر' : 'Back to image'}
+                className="inline-flex min-h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-(--theme-border) text-(--theme-text-muted) transition-colors hover:bg-(--theme-card-surface) hover:text-(--theme-text) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--theme-primary-ink)"
+              >
+                <RotateCcw className="h-4 w-4" aria-hidden="true" />
+              </button>
               <Link
                 to={`/products/${product.slug}`}
                 className="inline-flex min-h-9 flex-1 items-center justify-center gap-1 rounded-lg bg-(--theme-primary) px-2 py-2 text-[11px] font-semibold text-(--theme-primary-foreground) transition-colors hover:bg-(--theme-primary-hover)"

@@ -30,10 +30,12 @@ describe('ProductCard', () => {
     const flipContainer = container.querySelector('.product-card-flip');
     const frontButton = container.querySelector<HTMLButtonElement>('.flip-card-face--front button');
     const backButton = container.querySelector<HTMLButtonElement>('.flip-card-face--back button');
+    const detailsLink = container.querySelector('.flip-card-face--back a');
 
     expect(flipContainer?.getAttribute('data-flipped')).toBe('false');
     expect(frontButton).not.toBeNull();
     expect(backButton).not.toBeNull();
+    expect(detailsLink?.textContent?.trim()).toBe('جزئیات');
     if (!flipContainer || !frontButton || !backButton) {
       throw new Error('Product card flip controls were not rendered.');
     }

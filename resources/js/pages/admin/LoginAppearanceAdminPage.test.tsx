@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useAppStore } from '../../store/useAppStore.ts';
 import {
   DEFAULT_APPEARANCE_SETTINGS,
+  DEFAULT_BRAND_LOGOS,
   DEFAULT_PRELOADER_SETTINGS,
   DEFAULT_SITE_IMAGE_URL,
 } from '../../utils/brandingDefaults.ts';
@@ -201,6 +202,29 @@ describe('LoginAppearanceAdminPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'پاک کردن' }));
     expect(screen.queryByDisplayValue(DEFAULT_SITE_IMAGE_URL)).toBeNull();
     expect(container.querySelector('[aria-label="پیش‌نمایش لوگوی سایدبار"]')).toBeNull();
+  });
+
+  it('lets admins configure the default mega-menu preview image independently', async () => {
+    render(<LoginAppearanceAdminPage />);
+
+    fireEvent.click(await screen.findByRole('tab', { name: 'لوگوها و فایل‌های متحرک' }));
+    const logoPicker = screen.getByRole('combobox', { name: 'انتخاب نوع لوگو یا فایل متحرک برای ویرایش' });
+    fireEvent.click(logoPicker);
+    fireEvent.click(screen.getByRole('option', { name: 'تصویر پیش‌فرض پیش‌نمایش مگا منو' }));
+    expect(screen.getByDisplayValue(DEFAULT_BRAND_LOGOS.mega_menu)).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'ذخیره و انتشار لوگوها' }));
+
+    await waitFor(() => {
+      const request = mocks.apiRequest.mock.calls.find(([path, options]) => (
+        path === '/admin/settings' && options?.method === 'PUT'
+      ));
+      expect(request).toBeDefined();
+      const payload = JSON.parse((request?.[1] as RequestInit).body as string) as {
+        logos: { mega_menu: string };
+      };
+      expect(payload.logos.mega_menu).toBe(DEFAULT_BRAND_LOGOS.mega_menu);
+    });
   });
 
   it('keeps homepage section settings out of the system-page editor', async () => {

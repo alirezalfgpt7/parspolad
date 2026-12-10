@@ -35,6 +35,17 @@ const isInternalHref = (href: string): boolean => (
   href.startsWith('/') && !href.startsWith('//')
 ) || href.startsWith('#');
 
+const homeSectionLinks = [
+  { id: 'home-slider', labelFa: 'خانه', labelEn: 'Home' },
+  { id: 'home-performance', labelFa: 'شاخص‌ها', labelEn: 'Performance' },
+  { id: 'home-capabilities', labelFa: 'توانمندی‌ها', labelEn: 'Capabilities' },
+  { id: 'home-products', labelFa: 'تجهیزات', labelEn: 'Products' },
+  { id: 'home-spotlight', labelFa: 'معرفی', labelEn: 'Overview' },
+  { id: 'home-projects', labelFa: 'پروژه‌ها', labelEn: 'Projects' },
+  { id: 'home-partners', labelFa: 'همکاران', labelEn: 'Partners' },
+  { id: 'home-news', labelFa: 'اخبار', labelEn: 'News' },
+];
+
 const addMenuLinks = (
   items: MenuItem[],
   menuTitle: string,
@@ -128,6 +139,16 @@ export const MobileQuickNavSettings: React.FC<MobileQuickNavSettingsProps> = ({ 
         ? menu.key === 'header' ? 'Header menu' : 'Footer menu'
         : menu.title_fa || menu.key;
       addMenuLinks(menu.items, menuTitle, optionsByHref, isEnglish);
+    }
+    for (const section of homeSectionLinks) {
+      const href = `/#${section.id}`;
+      if (!optionsByHref.has(href)) {
+        optionsByHref.set(href, {
+          value: href,
+          label: isEnglish ? section.labelEn : section.labelFa,
+          sublabel: `${isEnglish ? 'Homepage section' : 'بخش صفحه اصلی'} · ${href}`,
+        });
+      }
     }
     return [...optionsByHref.values()];
   }, [isEnglish, menus]);
@@ -288,7 +309,7 @@ export const MobileQuickNavSettings: React.FC<MobileQuickNavSettingsProps> = ({ 
       </div>
 
       <p className="rounded-xl border border-(--theme-border) bg-(--theme-surface-muted) px-3 py-2 text-xs leading-6 text-(--theme-text-muted)">
-        {text('انتخاب آیکن و لینک از فهرست منوهای سایت انجام می‌شود. نام فارسی و انگلیسی اختیاری است؛ اگر نام خالی بماند، در سایت فقط آیکن نمایش داده می‌شود.', 'Choose icons and links from the site menus. Persian and English labels are optional; if both are empty, only the icon appears on the site.')}
+        {text('مقصد را از منوهای سایت یا بخش‌های صفحه اصلی انتخاب کنید. نام فارسی و انگلیسی اختیاری است؛ اگر نام خالی بماند، در سایت فقط آیکن نمایش داده می‌شود.', 'Choose a destination from the site menus or homepage sections. Persian and English labels are optional; if both are empty, only the icon appears on the site.')}
       </p>
 
       <div className="space-y-3">
@@ -448,13 +469,13 @@ export const MobileQuickNavSettings: React.FC<MobileQuickNavSettingsProps> = ({ 
                   />
                 </div>
                 <div className="space-y-1 text-xs font-medium text-(--theme-text)">
-                  <span className="block">{text('لینک منو', 'Menu link')}</span>
+                  <span className="block">{text('مقصد', 'Destination')}</span>
                   <SearchableSelect
                     ariaLabel={`${text('لینک', 'Link')} ${itemLabel}`}
                     value={item.href}
                     onChange={(href) => updateItem(index, { href })}
                     options={itemLinkOptions}
-                    placeholder={text('یک صفحه از منو انتخاب کنید', 'Select a page from the menu')}
+                    placeholder={text('یک صفحه یا بخش از صفحه اصلی انتخاب کنید', 'Select a page or homepage section')}
                     compact
                     portal
                     startAdornment={<Compass className="h-4 w-4 text-(--theme-text-muted)" aria-hidden="true" />}
