@@ -130,8 +130,9 @@
 }
 
 .home-product-chain-card {
-  height: 100%;
-  min-height: 330px;
+  height: 390px;
+  min-height: 390px;
+  max-height: 390px;
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -190,10 +191,22 @@
   font-size: 1rem;
   line-height: 1.45;
   font-weight: 500;
+  display: -webkit-box;
+  min-height: 2.9em;
+  max-height: 2.9em;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 
 .home-product-chain-card p {
-  min-height: 48px;
+  height: 72px;
+  min-height: 72px;
+  max-height: 72px;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
   color: #9eacbb;
   font-size: 0.82rem;
   line-height: 1.9;

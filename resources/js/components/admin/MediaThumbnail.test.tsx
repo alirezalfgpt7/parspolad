@@ -41,6 +41,22 @@ describe('MediaThumbnail', () => {
     expect(apiBlobMock).not.toHaveBeenCalled();
   });
 
+  it('applies the same preloader CSS filter to image thumbnails', async () => {
+    render(
+      <MediaThumbnail
+        mediaId={10}
+        alt="Filtered photo"
+        isVideo={false}
+        originalUrl="/api/v1/media/10/preview"
+        thumbnailUrl="/api/v1/media/10/thumbnail"
+        removeWhiteBackground
+      />,
+    );
+
+    const image = await screen.findByRole('img', { name: 'Filtered photo' });
+    expect(image.getAttribute('style')).toContain('filter: url(');
+  });
+
   it('shows a native metadata-only preview when no saved video poster exists', async () => {
     const { container } = render(
       <MediaThumbnail

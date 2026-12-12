@@ -483,6 +483,7 @@ class AdminResourceController extends Controller
             'alt_text' => ['sometimes', 'nullable', 'string', 'max:255'],
             'alt_text_en' => ['sometimes', 'nullable', 'string', 'max:255'],
             'description' => ['sometimes', 'nullable', 'string', 'max:5000'],
+            'remove_white_background' => ['sometimes', 'boolean'],
             'category_id' => ['sometimes', 'nullable', 'integer', 'exists:media_categories,id'],
         ]);
         if (array_key_exists('requires_auth', $data)) {

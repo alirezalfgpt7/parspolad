@@ -36,6 +36,9 @@ describe('ProductCard', () => {
     expect(frontButton).not.toBeNull();
     expect(backButton).not.toBeNull();
     expect(detailsLink?.textContent?.trim()).toBe('جزئیات');
+    expect(container.querySelector('article')?.getAttribute('dir')).toBe('rtl');
+    expect(container.querySelector('.flip-card-face--back p.line-clamp-2')?.className).toContain('text-justify');
+    expect(container.querySelector('.flip-card-face--back dd')?.className).toContain('flex-1');
     if (!flipContainer || !frontButton || !backButton) {
       throw new Error('Product card flip controls were not rendered.');
     }

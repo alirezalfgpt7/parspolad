@@ -8,8 +8,16 @@ export const useCmsPage = (slug: string) => {
   const previewOverride = useAppStore((state) => state.previewPagesConfig?.[slug]);
   const override = { ...(bootstrapOverride || {}), ...(previewOverride || {}) };
 
-  const cmsTitle = page ? localizedText(language, page.title_fa, page.title_en) : '';
-  const cmsSubtitle = page ? localizedText(language, page.subtitle_fa, page.subtitle_en) : '';
+  const cmsTitle = page
+    ? language === 'fa'
+      ? page.title_fa?.trim() || ''
+      : localizedText(language, page.title_fa, page.title_en)
+    : '';
+  const cmsSubtitle = page
+    ? language === 'fa'
+      ? page.subtitle_fa?.trim() || ''
+      : localizedText(language, page.subtitle_fa, page.subtitle_en)
+    : '';
   const metadataValue = (key: string): string | undefined => {
     const value = page?.metadata?.[key];
     return typeof value === 'string' ? value : undefined;
@@ -24,7 +32,11 @@ export const useCmsPage = (slug: string) => {
     logoUrl: metadataValue('logo_url') ?? override.logo_url ?? '',
     title: cmsTitle,
     subtitle: cmsSubtitle,
-    content: page ? localizedText(language, page.content_fa, page.content_en) : '',
+    content: page
+      ? language === 'fa'
+        ? page.content_fa?.trim() || ''
+        : localizedText(language, page.content_fa, page.content_en)
+      : '',
     metaTitle: page
       ? language === 'fa'
         ? page.meta_title || page.title_fa

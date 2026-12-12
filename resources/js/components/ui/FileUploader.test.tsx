@@ -485,11 +485,13 @@ describe('FileUploader', () => {
       id: 74,
       name: 'equipment.png',
       url: '/storage/uploads/equipment.png',
+      preview_url: '/api/v1/media/74/preview?remove_white_background=1',
       mime_type: 'image/png',
       extension: 'png',
       size_bytes: 4096,
       folder: 'pages',
       requires_auth: false,
+      remove_white_background: true,
       created_at: '2026-01-01T00:00:00Z',
     };
     const onUploaded = vi.fn();
@@ -526,6 +528,6 @@ describe('FileUploader', () => {
     await waitFor(() => {
       expect(mocks.apiBlob).toHaveBeenCalledWith('/admin/media/74/thumbnail');
     });
-    expect(onUploaded).toHaveBeenCalledWith(libraryImage.url, libraryImage);
+    expect(onUploaded).toHaveBeenCalledWith(libraryImage.preview_url, libraryImage);
   });
 });

@@ -54,6 +54,23 @@ describe('MediaLibraryPreview', () => {
     expect(container.querySelector('img')?.getAttribute('src')).toBe('/api/v1/media/2/preview');
   });
 
+  it('preserves GIF animation while applying the white-background effect', () => {
+    const { container } = render(
+      <MediaLibraryPreview item={mediaFile({
+        url: '/storage/uploads/animated.gif',
+        preview_url: '/api/v1/media/2/preview?remove_white_background=1',
+        thumbnail_url: '/api/v1/media/2/thumbnail?remove_white_background=1',
+        mime_type: 'image/gif',
+        extension: 'gif',
+        remove_white_background: true,
+      })} />,
+    );
+
+    const image = container.querySelector('img');
+    expect(image?.getAttribute('src')).toBe('/api/v1/media/2/preview?remove_white_background=1');
+    expect(image?.getAttribute('style')).toContain('filter: url(');
+  });
+
   it('uses the English alt text when English is active', async () => {
     storeMocks.language = 'en';
     render(

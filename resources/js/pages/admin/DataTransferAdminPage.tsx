@@ -564,6 +564,7 @@ export const DataTransferAdminPage: React.FC = () => {
               value={datasetKey}
               onChange={setDatasetKey}
               placeholder={text('انتخاب بخش...', 'Select a section...')}
+              allowClear
               disabled={loadingDatasets || importing || exporting || previewing}
               compact
             />

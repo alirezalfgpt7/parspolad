@@ -24,6 +24,25 @@ export function localizedText(
   return primary?.trim() || fallback?.trim() || '';
 }
 
+const specLabels: Record<string, { fa: string; en: string }> = {
+  catalog_model: { fa: 'مدل کاتالوگ', en: 'Catalog model' },
+  advantages_fa: { fa: 'مزایا', en: 'Advantages' },
+  disadvantages_fa: { fa: 'محدودیت‌ها', en: 'Limitations' },
+  advantages_en: { fa: 'مزایا', en: 'Advantages' },
+  disadvantages_en: { fa: 'محدودیت‌ها', en: 'Limitations' },
+  application_en: { fa: 'کاربرد', en: 'Application' },
+  pressure: { fa: 'فشار کاری', en: 'Pressure rating' },
+  pressure_range: { fa: 'محدودهٔ فشار', en: 'Pressure range' },
+  size: { fa: 'اندازه', en: 'Size' },
+  equipment: { fa: 'تجهیز', en: 'Equipment' },
+  connection: { fa: 'اتصال', en: 'Connection' },
+};
+
+export function specLabel(language: Language, key: string): string {
+  return specLabels[key]?.[language]
+    ?? (language === 'fa' ? 'مشخصهٔ فنی' : 'Technical detail');
+}
+
 export const translations = {
   fa: {
     brandName: 'پارس پولاد آقایی',

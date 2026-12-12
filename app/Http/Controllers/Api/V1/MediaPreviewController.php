@@ -7,7 +7,7 @@ use App\Models\MediaFile;
 use App\Services\PrivateMediaStorageService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
-use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use Symfony\Component\HttpFoundation\Response;
 
 class MediaPreviewController extends Controller
 {
@@ -15,7 +15,7 @@ class MediaPreviewController extends Controller
         Request $request,
         MediaFile $media,
         PrivateMediaStorageService $storage,
-    ): BinaryFileResponse {
+    ): Response {
         if ($media->requires_auth) {
             abort_unless($request->hasValidSignature(), 403);
         }
@@ -29,7 +29,9 @@ class MediaPreviewController extends Controller
         $disk = $media->requires_auth ? 'local' : 'public';
         abort_unless(filled($media->storage_path) && Storage::disk($disk)->exists($media->storage_path), 404);
 
-        $response = response()->file(Storage::disk($disk)->path($media->storage_path), [
+        $path = Storage::disk($disk)->path($media->storage_path);
+
+        $response = response()->file($path, [
             'Content-Type' => $media->mime_type,
             'Cache-Control' => $media->requires_auth ? 'private, no-store' : 'public, max-age=3600',
             'X-Content-Type-Options' => 'nosniff',

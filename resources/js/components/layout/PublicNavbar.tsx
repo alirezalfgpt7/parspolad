@@ -511,7 +511,10 @@ export const PublicNavbar: React.FC = () => {
                               aria-current={pathname === child.url ? 'page' : undefined}
                               className="effect-mobile-menu-link effect-mobile-menu-child"
                             >
-                              {localizedText(language, child.title_fa, child.title_en)}
+                              <span className="flex items-center gap-2">
+                                {child.icon && <DynamicLucideIcon name={child.icon} className="h-4 w-4" />}
+                                <span>{localizedText(language, child.title_fa, child.title_en)}</span>
+                              </span>
                             </Link>
                           ))}
                         </div>

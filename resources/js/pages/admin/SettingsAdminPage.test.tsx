@@ -139,7 +139,7 @@ describe('SettingsAdminPage', () => {
 
     fireEvent.click(screen.getByRole('tab', { name: /Map, SEO & maintenance/ }));
     expect(screen.getByText('Search engine indexing policy')).toBeTruthy();
-    expect(screen.getByPlaceholderText('Site SEO title (Persian)')).toBeTruthy();
+    expect(screen.getByText('Site SEO title (Persian)')).toBeTruthy();
 
     fireEvent.click(screen.getByRole('tab', { name: /Database backup/ }));
     expect(await screen.findByText('Backup files contain sensitive information')).toBeTruthy();

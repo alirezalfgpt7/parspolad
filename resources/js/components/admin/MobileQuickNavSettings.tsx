@@ -291,27 +291,6 @@ export const MobileQuickNavSettings: React.FC<MobileQuickNavSettingsProps> = ({ 
         </button>
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-3">
-        <div className="rounded-xl border border-(--theme-border) bg-(--theme-surface-muted) p-3">
-          <p className="text-[11px] font-medium text-(--theme-text-muted)">{text('آیتم‌های فعال', 'Active items')}</p>
-          <p className="mt-1 text-lg font-bold text-(--theme-text)">{activeCount.toLocaleString(isEnglish ? 'en-US' : 'fa-IR')} <span className="text-xs font-medium">{text('از', 'of')} {items.length.toLocaleString(isEnglish ? 'en-US' : 'fa-IR')}</span></p>
-        </div>
-        <div className="rounded-xl border border-sky-200 bg-sky-50/70 p-3 dark:border-sky-900 dark:bg-sky-950/20">
-          <p className="text-[11px] font-medium text-sky-700 dark:text-sky-300">{text('نوار اصلی', 'Main bar')}</p>
-          <p className="mt-1 text-sm font-bold text-sky-900 dark:text-sky-100">{hasOverflowItems ? text('چهار آیتم نخست', 'First four items') : text('همهٔ آیتم‌های فعال', 'All active items')}</p>
-        </div>
-        <div className="rounded-xl border border-violet-200 bg-violet-50/70 p-3 dark:border-violet-900 dark:bg-violet-950/20">
-          <p className="text-[11px] font-medium text-violet-700 dark:text-violet-300">{text('منوی بیشتر', 'More menu')}</p>
-          <p className="mt-1 text-sm font-bold text-violet-900 dark:text-violet-100">{hasOverflowItems
-            ? `${(activeCount - 4).toLocaleString(isEnglish ? 'en-US' : 'fa-IR')} ${text('آیتم', 'items')}`
-            : text('با افزودن بیش از ۵ آیتم فعال می‌شود', 'Shown when more than 5 items are active')}</p>
-        </div>
-      </div>
-
-      <p className="rounded-xl border border-(--theme-border) bg-(--theme-surface-muted) px-3 py-2 text-xs leading-6 text-(--theme-text-muted)">
-        {text('مقصد را از منوهای سایت یا بخش‌های صفحه اصلی انتخاب کنید. نام فارسی و انگلیسی اختیاری است؛ اگر نام خالی بماند، در سایت فقط آیکن نمایش داده می‌شود.', 'Choose a destination from the site menus or homepage sections. Persian and English labels are optional; if both are empty, only the icon appears on the site.')}
-      </p>
-
       <div className="space-y-3">
         {items.map((item, index) => {
           const accent = menuItemAccents[index % menuItemAccents.length];
@@ -342,21 +321,21 @@ export const MobileQuickNavSettings: React.FC<MobileQuickNavSettingsProps> = ({ 
                 draggedItemId === item.id ? 'opacity-50' : ''
               } ${item.is_active ? '' : 'opacity-70'}`}
             >
-              <div className={`flex flex-wrap items-center border-b ${accent.header}`}>
+              <div className={`flex min-h-14 items-stretch border-b ${accent.header}`}>
                 <button
                   type="button"
                   aria-label={`${isCollapsed ? text('بازکردن', 'Expand') : text('بستن', 'Collapse')} ${itemLabel}`}
                   aria-expanded={!isCollapsed}
                   onClick={() => toggleItemCollapsed(item.id)}
-                  className="flex min-w-0 flex-1 items-center gap-3 px-3 py-3 text-start sm:px-5"
+                  className="flex min-w-0 flex-1 items-center gap-3 self-stretch px-3 py-2.5 text-start sm:px-5"
                 >
                   <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg text-xs font-extrabold ${accent.badge}`}>
                     {String(index + 1).padStart(2, '0')}
                   </span>
                   <DynamicLucideIcon name={item.icon} fallback="Compass" className="h-4 w-4 shrink-0 text-(--theme-primary-ink)" />
-                  <span className="min-w-0 flex-1">
+                  <span className="min-w-0 flex-1 " >
                     <span className="block truncate text-xs font-bold text-(--theme-text)">{itemLabel}</span>
-                    <span dir="ltr" className="mt-0.5 block truncate text-[10px] font-normal text-(--theme-text-muted)">{item.href}</span>
+                    <span dir="ltr" className="mt-0.5 justify-center truncate text-[10px] font-normal text-(--theme-text-muted)">{item.href}</span>
                   </span>
                   <span className={`hidden shrink-0 rounded-full px-2 py-1 text-[10px] font-semibold sm:inline-flex ${
                     !item.is_active
@@ -371,7 +350,7 @@ export const MobileQuickNavSettings: React.FC<MobileQuickNavSettingsProps> = ({ 
                   </span>
                   <ChevronDown className={`h-4 w-4 shrink-0 text-(--theme-text-muted) transition-transform duration-200 ${isCollapsed ? '-rotate-90' : ''}`} />
                 </button>
-                <div className="flex shrink-0 items-center gap-0.5 pe-2 sm:gap-1 sm:pe-3">
+                <div className="flex shrink-0 items-center self-stretch gap-0.5 pe-2 sm:gap-1 sm:pe-3">
                   <label className="inline-flex items-center gap-1.5 px-1 text-[10px] font-medium text-(--theme-text-muted) sm:px-2 sm:text-xs">
                     <input
                       type="checkbox"

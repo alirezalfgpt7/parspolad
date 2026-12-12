@@ -323,6 +323,23 @@ export const ContentCmsAdminPage: React.FC = () => {
                   </Link>
                 </div>
               )}
+              {editPage.slug === 'contact' && (
+                <CollapsibleThemeCard
+                  title={text('آدرس و موقعیت نقشهٔ تماس', 'Contact address and map location')}
+                  description={text('آدرس‌ها، تلفن‌ها و مختصات کارخانه و دفتر مرکزی در تنظیمات سایت مدیریت می‌شوند.', 'Addresses, phones, and factory/office coordinates are managed in Site Settings.')}
+                  icon={PanelTop}
+                  defaultOpen={false}
+                  lazyContent
+                >
+                  <Link
+                    to="/admin/settings"
+                    className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-(--theme-border) bg-(--theme-surface) px-4 py-2 text-xs font-semibold text-(--theme-text) hover:border-(--theme-primary)"
+                  >
+                    {text('رفتن به تنظیمات نقشه و آدرس شرکت', 'Open company address and map settings')}
+                    <ArrowUpRight className="h-3.5 w-3.5" />
+                  </Link>
+                </CollapsibleThemeCard>
+              )}
               {!isHomeSpotlight && (
                 <CollapsibleThemeCard
                   title={text('عنوان و توضیحات سربرگ', 'Page heading and introduction')}

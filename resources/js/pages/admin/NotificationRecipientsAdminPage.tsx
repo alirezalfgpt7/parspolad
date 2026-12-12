@@ -179,6 +179,16 @@ export const NotificationRecipientsAdminPage: React.FC = () => {
         eyebrow="Notification recipients"
         title={text('دفترچهٔ ایمیل و شماره‌ها', 'Email & phone directory')}
         description={text('اطلاعات تماس را دسته‌بندی، ویرایش و با عملیات گروهی مدیریت کنید.', 'Organize, edit, and bulk-manage contact information.')}
+        actions={
+          <button
+            type="button"
+            onClick={resetForm}
+            className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-(--theme-btn-bg) px-4 py-2.5 text-sm font-semibold text-(--theme-btn-text) hover:bg-(--theme-btn-hover)"
+          >
+            <Plus className="h-4 w-4" />
+            {text('افزودن مخاطب', 'Add recipient')}
+          </button>
+        }
       />
       <section className="space-y-4 rounded-2xl border border-(--theme-card-border) bg-(--theme-card-surface) p-4 shadow-(--theme-card-shadow) sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -186,7 +196,6 @@ export const NotificationRecipientsAdminPage: React.FC = () => {
             <h2 className="text-sm font-bold text-(--theme-text)">{text('مخاطبان سازمان', 'Organization contacts')}</h2>
             <p className="mt-1 text-xs text-(--theme-text-muted)">{text('برای ثبت هر مخاطب، دست‌کم یک ایمیل یا شمارهٔ تماس وارد کنید.', 'Each recipient must have at least an email address or phone number.')}</p>
           </div>
-          <button type="button" onClick={resetForm} className={BUTTON_CLASS}><Plus className="h-4 w-4" /> {text('مخاطب تازه', 'New recipient')}</button>
         </div>
         <Modal
           open={formOpen}
@@ -209,6 +218,7 @@ export const NotificationRecipientsAdminPage: React.FC = () => {
             onChange={(group_id) => setForm({ ...form, group_id })}
             options={[{ value: '', label: text('بدون گروه', 'No group') }, ...groups.map((group) => ({ value: String(group.id), label: (isEnglish ? group.name_en : group.name_fa) || group.name_fa }))]}
             compact
+            portal
           />
           <div className="flex flex-wrap items-center gap-2">
             <label className="flex items-center gap-2 text-xs text-(--theme-text)"><input type="checkbox" checked={form.is_active} onChange={(event) => setForm({ ...form, is_active: event.target.checked })} className="h-4 w-4 accent-(--theme-primary)" /> {text('فعال', 'Active')}</label>

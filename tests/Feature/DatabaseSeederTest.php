@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\Contract;
+use App\Models\Article;
 use App\Models\Department;
 use App\Models\License;
 use App\Models\MachineryAsset;
@@ -9,6 +10,7 @@ use App\Models\MediaFile;
 use App\Models\Page;
 use App\Models\Product;
 use App\Models\ProductCategory;
+use App\Models\Project;
 use App\Models\ProjectCategory;
 use App\Models\User;
 use App\Models\TeamMember;
@@ -36,8 +38,13 @@ it('migrates the database cache and safely seeds portal content more than once',
 
     expect(ProjectCategory::query()->count())->toBe(4);
     expect(ProductCategory::query()->count())->toBeGreaterThan(0);
-    $this->assertDatabaseCount('projects', 6);
-    $this->assertDatabaseCount('products', 37);
+    $projectCatalog = json_decode(
+        file_get_contents(database_path('seeders/data/project-catalog.json')),
+        true,
+        flags: JSON_THROW_ON_ERROR,
+    );
+    $this->assertDatabaseCount('projects', count($projectCatalog['projects']) + 1);
+    $this->assertDatabaseCount('products', 44);
     expect(Product::query()->whereNotNull('category_id')->count())->toBeGreaterThan(0);
     $this->assertDatabaseCount('contracts', 140);
     $this->assertDatabaseCount('licenses', 24);
@@ -53,6 +60,21 @@ it('migrates the database cache and safely seeds portal content more than once',
     $this->assertDatabaseHas('projects', ['slug' => 'nisoc-wellhead-150-liner-hanger']);
     $this->assertDatabaseHas('products', ['slug' => 'ppa-lh001', 'model_code' => 'PPA/LH001']);
     $this->assertDatabaseHas('products', ['slug' => 'ppa-p003', 'model_code' => 'PPA/P003']);
+    $this->assertDatabaseHas('products', ['slug' => 'check-valve-6000psi']);
+    expect(Product::query()->where('slug', 'ppa-lh001')->firstOrFail()->specs_en)
+        ->toHaveKeys(['catalog_model', 'advantages_en', 'disadvantages_en']);
+    $this->assertDatabaseHas('articles', [
+        'slug' => 'downhole-packers-types-performance',
+        'author_fa' => 'علیرضا لباف',
+    ]);
+    expect(Article::query()->where('slug', 'rotary-liner-hanger-cementing-efficiency')
+        ->firstOrFail()->content_en)->toContain('<h2>');
+    expect(Article::query()->where('slug', 'production-packers-well-integrity')
+        ->firstOrFail()->content_fa)->toContain('<h2>');
+    expect(Project::query()->where('slug', 'source-007b80b8e91d')
+        ->firstOrFail()->title_en)->toStartWith('Source project record');
+    expect(is_file(public_path('storage/documents/packer-article.docx')))->toBeTrue()
+        ->and(is_file(public_path('storage/articles/packer-figure-1.png')))->toBeTrue();
     $this->assertDatabaseHas('contracts', ['contract_number' => '792667', 'start_year' => 1400]);
     $this->assertDatabaseHas('contracts', ['contract_number' => '9831082', 'start_year' => 1398]);
     $this->assertDatabaseHas('contracts', ['contract_number' => '0305014', 'start_year' => null]);

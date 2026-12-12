@@ -7,6 +7,7 @@ import { localizedText } from '../../utils/i18n.ts';
 import { useAppStore } from '../../store/useAppStore.ts';
 import { MediaThumbnail } from './MediaThumbnail.tsx';
 import { ZeroBrokenImage } from '../ui/ZeroBrokenImage.tsx';
+import { useWhiteBackgroundFilter } from '../ui/useWhiteBackgroundFilter.tsx';
 
 interface MediaLibraryPreviewProps {
   item: MediaFile;
@@ -22,7 +23,9 @@ export const MediaLibraryPreview: React.FC<MediaLibraryPreviewProps> = ({ item }
   const originalUrl = mediaUrl(item.preview_url || item.url);
   const thumbnailUrl = item.thumbnail_url ? mediaUrl(item.thumbnail_url) : undefined;
   const imageUrl = gif ? originalUrl : thumbnailUrl || originalUrl;
-
+  const { filterDefinition, filterStyle } = useWhiteBackgroundFilter(
+    item.remove_white_background === true,
+  );
   useEffect(() => {
     setVideoFailed(false);
     setThumbnailFailed(false);
@@ -77,11 +80,15 @@ export const MediaLibraryPreview: React.FC<MediaLibraryPreviewProps> = ({ item }
   }
 
   return (
-    <ZeroBrokenImage
-      src={imageUrl}
-      alt={localizedText(language, item.alt_text, item.alt_text_en) || item.name}
-      className="h-full w-full object-contain"
-      loading="eager"
-    />
+    <>
+      {filterDefinition}
+      <ZeroBrokenImage
+        src={imageUrl}
+        alt={localizedText(language, item.alt_text, item.alt_text_en) || item.name}
+        className="h-full w-full object-contain"
+        style={filterStyle}
+        loading="eager"
+      />
+    </>
   );
 };

@@ -95,6 +95,12 @@ export default function App() {
     document.documentElement.lang = language;
     document.documentElement.dir = language === 'fa' ? 'rtl' : 'ltr';
     document.documentElement.dataset.colorMode = colorMode;
+    try {
+      document.documentElement.dataset.adminDashboardCards =
+        localStorage.getItem('ppa:admin-dashboard-card-style') === 'glass' ? 'glass' : 'solid';
+    } catch {
+      document.documentElement.dataset.adminDashboardCards = 'solid';
+    }
     if (colorMode === 'dark') document.documentElement.classList.add('dark');
     fetchBootstrap();
     fetchMe();

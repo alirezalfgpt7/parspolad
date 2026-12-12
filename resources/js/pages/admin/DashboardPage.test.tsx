@@ -106,6 +106,10 @@ describe('DashboardPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'انجام شد' }));
 
     expect(screen.queryByText('لاگ‌های اخیر سیستم')).toBeNull();
+    expect(screen.getByRole('button', { name: 'جمع کردن تعداد نمایش صفحه‌های عمومی' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'جمع کردن تعداد پروژه‌ها به تفکیک دسته فنی' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'جمع کردن وضعیت فعلی پروژه‌ها' })).toBeTruthy();
+
   });
 
   it('localizes dashboard widgets, charts, activity, and analytics controls in English', async () => {

@@ -285,6 +285,25 @@ class PortalContentSeeder extends Seeder
         }
 
         foreach ($data['pages'] as $page) {
+            if (empty($page['title_en'])) {
+                $page['title_en'] = $page['title_fa'] ?? '';
+            }
+            if (empty($page['subtitle_en'])) {
+                $page['subtitle_en'] = $page['subtitle_fa'] ?? '';
+            }
+            if (empty($page['content_en'])) {
+                $page['content_en'] = ! empty($page['content_fa'])
+                    ? $page['content_fa']
+                    : (! empty($page['subtitle_en'])
+                        ? $page['subtitle_en']
+                        : ($page['title_en'] ?? ''));
+            }
+            if (empty($page['meta_title_en'])) {
+                $page['meta_title_en'] = $page['meta_title'] ?? '';
+            }
+            if (empty($page['meta_description_en'])) {
+                $page['meta_description_en'] = $page['meta_description'] ?? '';
+            }
             $this->upsert(Page::class, 'slug', $page);
         }
 

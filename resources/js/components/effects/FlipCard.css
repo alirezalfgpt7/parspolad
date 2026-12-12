@@ -23,6 +23,26 @@
   transition: visibility 0s linear 425ms;
 }
 
+.product-card-flip .flip-card {
+  height: 21rem;
+  min-height: 21rem;
+  max-height: 21rem;
+}
+
+.project-card-flip .flip-card,
+.home-project-card-flip .flip-card {
+  height: 25rem;
+  min-height: 25rem;
+  max-height: 25rem;
+}
+
+.product-card-flip .flip-card-face,
+.project-card-flip .flip-card-face,
+.home-project-card-flip .flip-card-face {
+  height: 100%;
+  max-height: 100%;
+}
+
 .flip-card-face--front {
   transition-delay: 0s;
 }

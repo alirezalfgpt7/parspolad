@@ -14,6 +14,7 @@ import { AdminPageHeader } from '../../components/admin/AdminPageHeader.tsx';
 import { MediaThumbnail } from '../../components/admin/MediaThumbnail.tsx';
 import { TabbedFormModal, TabbedFormPanel } from '../../components/admin/TabbedFormModal.tsx';
 import { localizedText } from '../../utils/i18n.ts';
+import { useWhiteBackgroundFilter } from '../../components/ui/useWhiteBackgroundFilter.tsx';
 
 type MediaTypeFilter = 'all' | 'images' | 'gifs' | 'videos' | 'documents' | 'other';
 type MediaSort = 'newest' | 'largest';
@@ -42,12 +43,14 @@ export const MediaLibraryPage: React.FC = () => {
     alt_text_en: string;
     description: string;
     category_id: number | null;
+    remove_white_background: boolean;
   }>({
     name: '',
     alt_text: '',
     alt_text_en: '',
     description: '',
     category_id: null,
+    remove_white_background: false,
   });
   const [savingMetadata, setSavingMetadata] = useState(false);
   const [manageCategories, setManageCategories] = useState(false);
@@ -65,7 +68,11 @@ export const MediaLibraryPage: React.FC = () => {
   });
   const [thumbnailRefreshVersion, setThumbnailRefreshVersion] = useState(0);
   const loadSequence = useRef(0);
-
+  const { filterDefinition: previewFilterDefinition, filterStyle: previewFilterStyle } =
+    useWhiteBackgroundFilter(
+      previewFile?.remove_white_background === true
+        && previewFile.mime_type.startsWith('image/'),
+    );
   const load = async (targetPage = page) => {
     const sequence = ++loadSequence.current;
     setLoading(true);
@@ -242,6 +249,7 @@ export const MediaLibraryPage: React.FC = () => {
       alt_text_en: file.alt_text_en || '',
       description: file.description || '',
       category_id: file.category_id ?? null,
+      remove_white_background: file.remove_white_background === true,
     });
   };
 
@@ -475,6 +483,7 @@ export const MediaLibraryPage: React.FC = () => {
                         originalUrl={f.preview_url || f.url}
                         thumbnailUrl={f.thumbnail_url}
                         sourceAvailable={f.source_available}
+                        removeWhiteBackground={f.remove_white_background}
                       />
                     </button>
                   ) : (
@@ -532,7 +541,7 @@ export const MediaLibraryPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => {
-                    void copyMediaUrl(f.url);
+                    void copyMediaUrl(f.preview_url || f.url);
                   }}
                   className="rounded-lg p-1.5 text-(--theme-text-muted) hover:bg-(--theme-surface-muted) hover:text-(--theme-text)"
                   title={text('کپی آدرس', 'Copy URL')}
@@ -548,19 +557,20 @@ export const MediaLibraryPage: React.FC = () => {
                   <Trash2 className="h-3.5 w-3.5" />
                 </button>
               </div>
-              <ConfirmDialog
-                open={Boolean(deleteFile)}
-                onClose={() => setDeleteFile(null)}
-                onConfirm={confirmDelete}
-                message={text('این فایل از کتابخانه پنهان می‌شود و فایل ذخیره‌شده برای حذف فیزیکی پاک نمی‌شود. ادامه می‌دهید؟', 'This file will be hidden from the library but will remain in storage. Continue?')}
-                loading={deleting}
-              />
             </div>
           </div>
           );
         })}
       </div>
       )}
+      <ConfirmDialog
+        open={Boolean(deleteFile)}
+        onClose={() => setDeleteFile(null)}
+        onConfirm={confirmDelete}
+        title={text('حذف فایل از کتابخانه', 'Delete media file')}
+        message={text('این فایل از کتابخانه پنهان می‌شود و فایل ذخیره‌شده برای حذف فیزیکی پاک نمی‌شود. ادامه می‌دهید؟', 'This file will be hidden from the library but will remain in storage. Continue?')}
+        loading={deleting}
+      />
       {!loading && <Pagination page={page} lastPage={lastPage} onChange={setPage} />}
       <TabbedFormModal
         open={Boolean(editingFile)}
@@ -612,6 +622,28 @@ export const MediaLibraryPage: React.FC = () => {
               )}
             </div>
           </label>
+          {editingFile?.mime_type.startsWith('image/') && (
+            <div className="space-y-2 rounded-xl border border-(--theme-border) p-3">
+              <label className="flex items-center gap-2 text-xs font-semibold text-(--theme-text)">
+                <input
+                  type="checkbox"
+                  checked={editForm.remove_white_background}
+                  onChange={(event) => setEditForm({
+                    ...editForm,
+                    remove_white_background: event.target.checked,
+                  })}
+                  className="h-4 w-4 accent-(--theme-primary)"
+                />
+                {text('حذف بکگراند سفید', 'Remove white background')}
+              </label>
+              <p className="text-[11px] leading-5 text-(--theme-text-muted)">
+                {text(
+                  'تصاویر ثابت پردازش می‌شوند؛ GIF متحرک به تصویر ثابت تبدیل نمی‌شود و حذف پس‌زمینه در نمایش متحرک باقی می‌ماند. فایل اصلی همیشه تغییر نمی‌کند.',
+                  'Static images are processed; animated GIFs remain animated and white-background treatment stays in rendering. The original file is never changed.',
+                )}
+              </p>
+            </div>
+          )}
           <label className="block space-y-1">
             <span className="text-xs font-semibold text-(--theme-text)">{text('نام فایل در کتابخانه', 'File name in library')}</span>
             <input
@@ -815,12 +847,18 @@ export const MediaLibraryPage: React.FC = () => {
                 onError={() => setVideoPreviewFailed(true)}
                 className="mx-auto max-h-[75vh] max-w-full"
               />
-            : <img
-              src={mediaUrl(previewFile.preview_url || previewFile.url)}
-              alt={localizedText(language, previewFile.alt_text, previewFile.alt_text_en) || previewFile.name}
-              onError={() => addToast('error', text('فایل اصلی تصویر در فضای ذخیره‌سازی پیدا نشد.', 'The original image could not be found in storage.'))}
-              className="mx-auto max-h-[75vh] max-w-full object-contain"
-            />
+            : (
+              <>
+                {previewFilterDefinition}
+                <img
+                  src={mediaUrl(previewFile.preview_url || previewFile.url)}
+                  alt={localizedText(language, previewFile.alt_text, previewFile.alt_text_en) || previewFile.name}
+                  onError={() => addToast('error', text('فایل اصلی تصویر در فضای ذخیره‌سازی پیدا نشد.', 'The original image could not be found in storage.'))}
+                  className="mx-auto max-h-[75vh] max-w-full object-contain"
+                  style={previewFilterStyle}
+                />
+              </>
+            )
         )}
       </Modal>
       </div>

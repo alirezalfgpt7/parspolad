@@ -165,6 +165,7 @@ export const NotificationEventsPanel: React.FC<NotificationEventsPanelProps> = (
               sublabel: localizedText(language, event.description_fa, event.description_en),
             }))}
             placeholder={text('رویداد را انتخاب کنید...', 'Select an event...')}
+            allowClear
           />
           {activeEvent && (
             <p className="rounded-xl border border-(--theme-border) bg-(--theme-surface) p-3 text-xs leading-6 text-(--theme-text-muted)">

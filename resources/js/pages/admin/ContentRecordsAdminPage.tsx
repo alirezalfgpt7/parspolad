@@ -282,8 +282,8 @@ export const ContentRecordsAdminPage: React.FC<ContentRecordsAdminPageProps> = (
       .then(({ data }) => {
         if (!active) return;
         setResources(data);
-        const preferred = initialResource ?? searchParams.get('resource') ?? resource;
-        setResource(data.some((item) => item.key === preferred) ? preferred : data[0]?.key ?? '');
+        const preferred = initialResource ?? searchParams.get('resource') ?? '';
+        setResource(data.some((item) => item.key === preferred) ? preferred : '');
       })
       .catch((error: unknown) => {
         if (active) addToast('error', error instanceof Error ? error.message : text('دریافت بخش‌های محتوا ناموفق بود.', 'Failed to load content sections.'));
@@ -780,6 +780,10 @@ export const ContentRecordsAdminPage: React.FC<ContentRecordsAdminPageProps> = (
                 sublabel: `${isEnglish ? item.label_fa : item.label_en} · ${item.count.toLocaleString(isEnglish ? 'en-US' : 'fa-IR')}`,
                 }))}
                 value={resource}
+                placeholder={loadingResources
+                  ? isEnglish ? 'Loading sections...' : 'در حال دریافت بخش‌ها...'
+                  : isEnglish ? 'No section selected' : 'بدون انتخاب'}
+                allowClear
                 onChange={(value) => {
                   setResource(value);
                   setFields([]);
@@ -791,9 +795,6 @@ export const ContentRecordsAdminPage: React.FC<ContentRecordsAdminPageProps> = (
                   setSortOrder('desc');
                   setFormMode(null);
                 }}
-                placeholder={loadingResources
-                  ? isEnglish ? 'Loading sections...' : 'در حال دریافت بخش‌ها...'
-                  : isEnglish ? 'Select a section' : 'انتخاب بخش'}
                 disabled={loadingResources || availableResources.length === 0}
                 className="flex-1"
               />
@@ -854,6 +855,14 @@ export const ContentRecordsAdminPage: React.FC<ContentRecordsAdminPageProps> = (
           </p>
         </div>
       ) : (
+        !resource ? (
+          <div className="rounded-2xl border border-dashed border-(--theme-border-strong) bg-(--theme-card-surface) p-12 text-center shadow-(--theme-card-shadow)">
+            <Database className="mx-auto h-8 w-8 text-(--theme-text-muted)" />
+            <p className="mt-3 font-semibold text-(--theme-text)">
+              {isEnglish ? 'Select a content section to display records.' : 'برای نمایش رکوردها یک بخش محتوا را انتخاب کنید.'}
+            </p>
+          </div>
+        ) : (
         <>
           <DataTable
             data={records}
@@ -943,6 +952,7 @@ export const ContentRecordsAdminPage: React.FC<ContentRecordsAdminPageProps> = (
             }}
           />
         </>
+        )
       )}
 
       <TabbedFormModal

@@ -26,6 +26,17 @@ export const ThemeAdminPage: React.FC = () => {
   const [newPresetName, setNewPresetName] = useState('');
   const [saving, setSaving] = useState(false);
   const [creatingPreset, setCreatingPreset] = useState(false);
+  const [dashboardCardStyle, setDashboardCardStyle] = useState<'solid' | 'glass'>(() => {
+    try {
+      return localStorage.getItem('ppa:admin-dashboard-card-style') === 'glass' ? 'glass' : 'solid';
+    } catch {
+      return 'solid';
+    }
+  });
+
+  useEffect(() => {
+    document.documentElement.dataset.adminDashboardCards = dashboardCardStyle;
+  }, [dashboardCardStyle]);
 
   useEffect(() => {
     let active = true;
@@ -422,6 +433,40 @@ export const ThemeAdminPage: React.FC = () => {
         values={scopeValues}
         onChange={updateScope}
       />
+
+      {scope === 'admin' && (
+        <CollapsibleThemeCard
+          title={text('تنظیمات ظاهری داشبورد', 'Dashboard appearance')}
+          description={text('نمای کارت‌ها و ویجت‌های داشبورد مدیریت را تنظیم کنید.', 'Configure dashboard cards and widgets in the admin panel.')}
+          icon={Palette}
+        >
+          <div className="grid gap-3 sm:grid-cols-2">
+            {([
+              ['solid', text('کارت‌های استاندارد', 'Standard cards')],
+              ['glass', text('کارت‌های شیشه‌ای', 'Glass cards')],
+            ] as const).map(([value, label]) => (
+              <label key={value} className="flex cursor-pointer items-center gap-3 rounded-xl border border-(--theme-border) bg-(--theme-surface-muted) p-3 text-xs font-semibold text-(--theme-text)">
+                <input
+                  type="radio"
+                  name="dashboard-card-style"
+                  checked={dashboardCardStyle === value}
+                  onChange={() => {
+                    setDashboardCardStyle(value);
+                    try {
+                      localStorage.setItem('ppa:admin-dashboard-card-style', value);
+                      document.documentElement.dataset.adminDashboardCards = value;
+                    } catch {
+                      // Keep the preview active even if local storage is unavailable.
+                    }
+                  }}
+                  className="accent-(--theme-primary)"
+                />
+                {label}
+              </label>
+            ))}
+          </div>
+        </CollapsibleThemeCard>
+      )}
 
       {scope === 'landing' && (
         <LandingHeaderSettingsEditor

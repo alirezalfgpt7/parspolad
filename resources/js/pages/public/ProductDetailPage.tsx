@@ -8,7 +8,7 @@ import { SeoHead } from '../../components/common/SeoHead.tsx';
 import { Breadcrumb } from '../../components/ui/Breadcrumb.tsx';
 import { PagePreloader } from '../../components/common/PagePreloader.tsx';
 import { MediaGallery } from '../../components/common/MediaGallery.tsx';
-import { localizedText } from '../../utils/i18n.ts';
+import { localizedText, specLabel } from '../../utils/i18n.ts';
 
 export const ProductDetailPage: React.FC = () => {
   const { slug } = useParams();
@@ -85,6 +85,7 @@ export const ProductDetailPage: React.FC = () => {
   const name = localizedText(language, product.name_fa, product.name_en);
   const summary = localizedText(language, product.summary_fa, product.summary_en);
   const specs = language === 'fa' ? product.specs || {} : product.specs_en || product.specs || {};
+  const direction = language === 'fa' ? 'rtl' : 'ltr';
   const brandName = localizedText(language, bootstrap?.company?.name_fa, bootstrap?.company?.name_en)
     || (language === 'fa' ? 'پارس پولاد آقایی' : 'Pars Poolad Aghaee');
 
@@ -114,7 +115,10 @@ export const ProductDetailPage: React.FC = () => {
         ]}
       />
 
-      <article className="grid gap-8 rounded-2xl border border-(--theme-card-border) bg-(--theme-card-surface) p-5 shadow-(--theme-card-shadow) md:grid-cols-2 md:p-8">
+      <article
+        dir={direction}
+        className="grid gap-8 rounded-2xl border border-(--theme-card-border) bg-(--theme-card-surface) p-5 shadow-(--theme-card-shadow) md:grid-cols-2 md:p-8"
+      >
         <MediaGallery
           coverImage={product.image_url}
           images={product.images}
@@ -135,14 +139,18 @@ export const ProductDetailPage: React.FC = () => {
             {product.standard && <span>{language === 'fa' ? 'استاندارد' : 'Standard'}: {product.standard}</span>}
             {product.pressure_rating && <span>{language === 'fa' ? 'فشار کاری' : 'Pressure rating'}: {product.pressure_rating}</span>}
           </div>
-          {summary && <p className="mt-6 text-sm leading-8 text-(--theme-text-muted)">{summary}</p>}
+          {summary && (
+            <p className="mt-6 text-justify text-sm leading-8 text-(--theme-text-muted)">
+              {summary}
+            </p>
+          )}
 
           {Object.keys(specs).length > 0 && (
             <dl className="mt-6 space-y-2 border-t border-(--theme-border) pt-4 text-sm">
               {Object.entries(specs).map(([label, value]) => (
-                <div key={label} className="flex justify-between gap-4">
-                  <dt className="text-(--theme-text-muted)">{label}</dt>
-                  <dd className="text-end font-semibold text-(--theme-text)">{value}</dd>
+                <div key={label} className="flex items-start justify-between gap-4">
+                  <dt className="text-start text-(--theme-text-muted)">{specLabel(language, label)}</dt>
+                  <dd className="min-w-0 flex-1 text-justify font-semibold text-(--theme-text)">{value}</dd>
                 </div>
               ))}
             </dl>

@@ -150,8 +150,7 @@ describe('MobileQuickNavSettings', () => {
     render(<MobileQuickNavSettings menus={menu} />);
 
     expect(await screen.findByRole('heading', { name: 'Mobile quick navigation' })).toBeTruthy();
-    expect(screen.getByText('Active items')).toBeTruthy();
-    expect(screen.getAllByText('Main bar').length).toBeGreaterThan(0);
+    expect(screen.queryByText('Active items')).toBeNull();
     expect(await screen.findByRole('button', { name: 'Expand Home' })).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: 'Expand Home' }));

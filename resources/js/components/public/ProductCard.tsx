@@ -3,7 +3,7 @@ import { Download, RotateCcw } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import type { Language, Product } from '../../types/index.ts';
 import { ZeroBrokenImage } from '../ui/ZeroBrokenImage.tsx';
-import { localizedText } from '../../utils/i18n.ts';
+import { localizedText, specLabel } from '../../utils/i18n.ts';
 import '../effects/FlipCard.css';
 
 interface ProductCardProps {
@@ -28,11 +28,15 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, language }) =
   const category = localizedText(language, product.category_fa, product.category_en);
   const specs = language === 'fa' ? product.specs || {} : product.specs_en || product.specs || {};
   const detailsLabel = language === 'fa' ? 'جزئیات' : 'Details';
+  const direction = language === 'fa' ? 'rtl' : 'ltr';
 
   return (
-    <article className="flex h-full flex-col overflow-hidden rounded-2xl border border-(--theme-card-border) bg-(--theme-card-surface) shadow-(--theme-card-shadow) transition-shadow hover:shadow-(--theme-card-shadow-hover)">
+    <article
+      dir={direction}
+      className="flex h-full flex-col overflow-hidden rounded-2xl border border-(--theme-card-border) bg-(--theme-card-surface) shadow-(--theme-card-shadow) transition-shadow hover:shadow-(--theme-card-shadow-hover)"
+    >
       <div
-        className="flip-card-container interactive-flip-card product-card-flip h-full"
+        className="flip-card-container interactive-flip-card product-card-flip h-[21rem]"
         data-flipped={flipped ? 'true' : 'false'}
         onPointerEnter={(event) => {
           if (event.pointerType === 'mouse') setFlipped(true);
@@ -80,14 +84,18 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, language }) =
               {product.pressure_rating && <span className="rounded-md bg-(--theme-card-surface) px-2 py-1">{product.pressure_rating}</span>}
             </div>
 
-            {summary && <p className="mt-2 line-clamp-2 text-xs leading-5 text-(--theme-text-muted)">{summary}</p>}
+            {summary && (
+              <p className="mt-2 line-clamp-2 text-justify text-xs leading-5 text-(--theme-text-muted)">
+                {summary}
+              </p>
+            )}
 
             {Object.keys(specs).length > 0 && (
               <dl className="mt-2 space-y-1 border-t border-(--theme-border) pt-2 text-[10px]">
                 {Object.entries(specs).slice(0, 3).map(([label, value]) => (
-                  <div key={label} className="flex justify-between gap-2">
-                    <dt className="text-(--theme-text-muted)">{label}</dt>
-                    <dd className="text-end font-semibold text-(--theme-text)">{value}</dd>
+                  <div key={label} className="flex items-start justify-between gap-2">
+                    <dt className="text-start text-(--theme-text-muted)">{specLabel(language, label)}</dt>
+                    <dd className="min-w-0 flex-1 text-justify font-semibold text-(--theme-text)">{value}</dd>
                   </div>
                 ))}
               </dl>

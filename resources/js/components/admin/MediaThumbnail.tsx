@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Film, Image as ImageIcon } from 'lucide-react';
 import { apiBlob, mediaUrl } from '../../services/api.ts';
 import { useAppStore } from '../../store/useAppStore.ts';
+import { useWhiteBackgroundFilter } from '../ui/useWhiteBackgroundFilter.tsx';
 
 interface MediaThumbnailProps {
   mediaId: number;
@@ -10,6 +11,7 @@ interface MediaThumbnailProps {
   originalUrl?: string;
   thumbnailUrl?: string | null;
   sourceAvailable?: boolean;
+  removeWhiteBackground?: boolean;
 }
 
 export const MediaThumbnail: React.FC<MediaThumbnailProps> = ({
@@ -19,6 +21,7 @@ export const MediaThumbnail: React.FC<MediaThumbnailProps> = ({
   originalUrl,
   thumbnailUrl,
   sourceAvailable,
+  removeWhiteBackground = false,
 }) => {
   const language = useAppStore((state) => state.language);
   const isEnglish = language === 'en';
@@ -27,6 +30,9 @@ export const MediaThumbnail: React.FC<MediaThumbnailProps> = ({
   const [source, setSource] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
   const [usingOriginal, setUsingOriginal] = useState(false);
+  const { filterDefinition, filterStyle } = useWhiteBackgroundFilter(
+    removeWhiteBackground && !isVideo,
+  );
 
   useEffect(() => {
     const element = containerRef.current;
@@ -97,6 +103,7 @@ export const MediaThumbnail: React.FC<MediaThumbnailProps> = ({
 
   return (
     <div ref={containerRef} className="flex h-full w-full items-center justify-center overflow-hidden">
+      {filterDefinition}
       {source ? (
         isVideo && usingOriginal ? (
           <video
@@ -107,6 +114,7 @@ export const MediaThumbnail: React.FC<MediaThumbnailProps> = ({
             muted
             playsInline
             onError={handlePreviewError}
+            style={filterStyle}
             className="h-full w-full object-cover"
           />
         ) : (
@@ -116,6 +124,7 @@ export const MediaThumbnail: React.FC<MediaThumbnailProps> = ({
             loading="lazy"
             decoding="async"
             onError={handlePreviewError}
+            style={filterStyle}
             className="h-full w-full object-contain"
           />
         )

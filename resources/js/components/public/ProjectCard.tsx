@@ -40,7 +40,7 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({ project, language }) =
   return (
     <article className="flex h-full flex-col overflow-hidden rounded-2xl border border-(--theme-card-border) bg-(--theme-card-surface) shadow-(--theme-card-shadow) transition-shadow hover:shadow-(--theme-card-shadow-hover)">
       <div
-        className="flip-card-container interactive-flip-card project-card-flip h-full"
+        className="flip-card-container interactive-flip-card project-card-flip h-[25rem]"
         data-flipped={flipped ? 'true' : 'false'}
         onPointerEnter={(event) => {
           if (event.pointerType === 'mouse') setFlipped(true);

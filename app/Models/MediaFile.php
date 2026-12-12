@@ -26,6 +26,7 @@ class MediaFile extends Model
         'alt_text',
         'alt_text_en',
         'description',
+        'remove_white_background',
     ];
 
     protected function casts(): array
@@ -35,6 +36,7 @@ class MediaFile extends Model
             'requires_auth' => 'boolean',
             'source_media_id' => 'integer',
             'category_id' => 'integer',
+            'remove_white_background' => 'boolean',
         ];
     }
 

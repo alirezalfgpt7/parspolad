@@ -7,6 +7,7 @@ import { ConfirmDialog } from '../ui/ConfirmDialog.tsx';
 import { FileUploader } from '../ui/FileUploader.tsx';
 import { PagePreloader } from '../common/PagePreloader.tsx';
 import { ZeroBrokenImage } from '../ui/ZeroBrokenImage.tsx';
+import { Modal } from '../ui/Modal.tsx';
 
 interface PartnerDraft {
   name_fa: string;
@@ -31,6 +32,7 @@ export const PartnerLogoManager: React.FC = () => {
   const [loadError, setLoadError] = useState('');
   const [partnerToDelete, setPartnerToDelete] = useState<Partner | null>(null);
   const [editingPartner, setEditingPartner] = useState<Partner | null>(null);
+  const [formOpen, setFormOpen] = useState(false);
 
   const loadPartners = useCallback(async () => {
     const response = await apiRequest<{ data: Partner[] }>('/admin/partners?per_page=100');
@@ -65,6 +67,7 @@ export const PartnerLogoManager: React.FC = () => {
         }),
       });
       setDraft(emptyDraft);
+      setFormOpen(false);
       await refreshAfterChange();
       addToast('success', text('لوگوی همکار به اسلایدر صفحه اصلی اضافه شد.', 'Partner logo added to the homepage slider.'));
     } catch (error) {
@@ -84,6 +87,7 @@ export const PartnerLogoManager: React.FC = () => {
       sector_en: partner.sector_en || '',
       website: partner.website || '',
     });
+    setFormOpen(true);
   };
 
   const savePartner = async () => {
@@ -101,6 +105,7 @@ export const PartnerLogoManager: React.FC = () => {
       });
       setEditingPartner(null);
       setDraft(emptyDraft);
+      setFormOpen(false);
       await refreshAfterChange();
       addToast('success', text('اطلاعات و لوگوی همکار بروزرسانی شد.', 'Partner details and logo updated.'));
     } catch (error) {
@@ -144,102 +149,25 @@ export const PartnerLogoManager: React.FC = () => {
   return (
     <div className="space-y-5">
       <section className="rounded-2xl border border-(--theme-card-border) bg-(--theme-card-surface) p-5 shadow-(--theme-card-shadow)">
-        <div>
-          <h2 className="text-base font-extrabold text-(--theme-text)">{text('لوگوهای اسلایدر صفحه اصلی', 'Homepage slider logos')}</h2>
-          <p className="mt-1 text-xs leading-6 text-(--theme-text-muted)">
-            {text(
-              'لوگوهای فعال در نوار متحرک همکاران نمایش داده می‌شوند. فایل‌ها از فضای رسانه‌ای همین سامانه بارگذاری می‌شوند.',
-              'Active logos appear in the moving partner strip. Upload files from this system’s media library.',
-            )}
-          </p>
-        </div>
-
-        <div className="mt-5 grid gap-3 md:grid-cols-2">
-          <label className="text-xs font-medium text-(--theme-text)">
-            {text('نام فارسی', 'Name (Persian)')}
-            <input
-              value={draft.name_fa}
-              onChange={(event) => setDraft((current) => ({ ...current, name_fa: event.target.value }))}
-              maxLength={255}
-              className="mt-1.5 w-full rounded-xl border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2.5 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none focus:border-(--theme-primary)"
-            />
-          </label>
-          <label className="text-xs font-medium text-(--theme-text)">
-            {text('نام انگلیسی', 'Name (English)')}
-            <input
-              dir="ltr"
-              value={draft.name_en}
-              onChange={(event) => setDraft((current) => ({ ...current, name_en: event.target.value }))}
-              maxLength={255}
-              className="mt-1.5 w-full rounded-xl border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2.5 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none focus:border-(--theme-primary)"
-            />
-          </label>
-          <FileUploader
-            folder="partners"
-            accept=".png,.jpg,.jpeg,.webp,.gif"
-            currentUrl={draft.logo_url}
-            label={text('بارگذاری لوگو', 'Upload logo')}
-            onUploaded={(logo_url) => setDraft((current) => ({ ...current, logo_url }))}
-          />
-          <label className="text-xs font-medium text-(--theme-text)">
-            {text('حوزه فعالیت', 'Sector (Persian)')}
-            <input
-              value={draft.sector_fa}
-              onChange={(event) => setDraft((current) => ({ ...current, sector_fa: event.target.value }))}
-              maxLength={255}
-              className="mt-1.5 w-full rounded-xl border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2.5 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none focus:border-(--theme-primary)"
-            />
-          </label>
-          <label className="text-xs font-medium text-(--theme-text)">
-            Sector (English)
-            <input
-              dir="ltr"
-              value={draft.sector_en}
-              onChange={(event) => setDraft((current) => ({ ...current, sector_en: event.target.value }))}
-              maxLength={255}
-              className="mt-1.5 w-full rounded-xl border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2.5 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none focus:border-(--theme-primary)"
-            />
-          </label>
-          <label className="text-xs font-medium text-(--theme-text)">
-            {text('وب‌سایت', 'Website')}
-            <input
-              dir="ltr"
-              type="url"
-              value={draft.website}
-              onChange={(event) => setDraft((current) => ({ ...current, website: event.target.value }))}
-              maxLength={2048}
-              placeholder="https://example.com"
-              className="mt-1.5 w-full rounded-xl border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2.5 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none focus:border-(--theme-primary)"
-            />
-          </label>
-          <div className="flex items-end justify-end">
-            <button
-              type="button"
-              onClick={editingPartner ? savePartner : addPartner}
-              disabled={saving}
-              className="inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl bg-(--theme-btn-bg) px-4 py-2 text-xs font-bold text-(--theme-btn-text) transition-colors hover:bg-(--theme-btn-hover) disabled:opacity-50 sm:w-auto"
-            >
-              {editingPartner ? <Save className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
-              {saving
-                ? text('در حال ذخیره...', 'Saving...')
-                : editingPartner
-                  ? text('ذخیره ویرایش', 'Save changes')
-                  : text('افزودن به اسلایدر', 'Add to slider')}
-            </button>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 className="text-base font-extrabold text-(--theme-text)">{text('لوگوهای اسلایدر صفحه اصلی', 'Homepage slider logos')}</h2>
+            <p className="mt-1 text-xs leading-6 text-(--theme-text-muted)">
+              {text('لوگوهای فعال در نوار متحرک همکاران نمایش داده می‌شوند. فایل‌ها از کتابخانه رسانه بارگذاری می‌شوند.', 'Active logos appear in the homepage partner strip. Upload files from the media library.')}
+            </p>
           </div>
-          {editingPartner && (
-            <button
-              type="button"
-              onClick={() => {
-                setEditingPartner(null);
-                setDraft(emptyDraft);
-              }}
-              className="inline-flex items-center gap-1.5 text-xs text-(--theme-text-muted) hover:text-(--theme-text)"
-            >
-              <X className="h-4 w-4" />
-              {text('انصراف از ویرایش', 'Cancel editing')}
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={() => {
+              setEditingPartner(null);
+              setDraft(emptyDraft);
+              setFormOpen(true);
+            }}
+            className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-(--theme-btn-bg) px-4 py-2 text-xs font-bold text-(--theme-btn-text)"
+          >
+            <Plus className="h-4 w-4" />
+            {text('افزودن لوگو', 'Add logo')}
+          </button>
         </div>
       </section>
 
@@ -317,6 +245,100 @@ export const PartnerLogoManager: React.FC = () => {
           </div>
         )}
       </section>
+
+      <Modal
+        open={formOpen}
+        onClose={() => {
+          if (saving) return;
+          setFormOpen(false);
+          setEditingPartner(null);
+          setDraft(emptyDraft);
+        }}
+        title={editingPartner ? text('ویرایش لوگو همکار', 'Edit partner logo') : text('افزودن لوگو همکار', 'Add partner logo')}
+        size="lg"
+      >
+        <div className="grid gap-3 md:grid-cols-2">
+          <label className="text-xs font-medium text-(--theme-text)">
+            {text('نام فارسی', 'Name (Persian)')}
+            <input
+              value={draft.name_fa}
+              onChange={(event) => setDraft((current) => ({ ...current, name_fa: event.target.value }))}
+              maxLength={255}
+              className="mt-1.5 w-full rounded-xl border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2.5 text-sm text-(--theme-input-text)"
+            />
+          </label>
+          <label className="text-xs font-medium text-(--theme-text)">
+            {text('نام انگلیسی', 'Name (English)')}
+            <input
+              dir="ltr"
+              value={draft.name_en}
+              onChange={(event) => setDraft((current) => ({ ...current, name_en: event.target.value }))}
+              maxLength={255}
+              className="mt-1.5 w-full rounded-xl border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2.5 text-sm text-(--theme-input-text)"
+            />
+          </label>
+          <FileUploader
+            folder="partners"
+            accept=".png,.jpg,.jpeg,.webp,.gif"
+            currentUrl={draft.logo_url}
+            label={text('بارگذاری لوگو', 'Upload logo')}
+            onUploaded={(logo_url) => setDraft((current) => ({ ...current, logo_url }))}
+          />
+          <label className="text-xs font-medium text-(--theme-text)">
+            {text('حوزه فعالیت', 'Sector (Persian)')}
+            <input
+              value={draft.sector_fa}
+              onChange={(event) => setDraft((current) => ({ ...current, sector_fa: event.target.value }))}
+              maxLength={255}
+              className="mt-1.5 w-full rounded-xl border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2.5 text-sm text-(--theme-input-text)"
+            />
+          </label>
+          <label className="text-xs font-medium text-(--theme-text)">
+            Sector (English)
+            <input
+              dir="ltr"
+              value={draft.sector_en}
+              onChange={(event) => setDraft((current) => ({ ...current, sector_en: event.target.value }))}
+              maxLength={255}
+              className="mt-1.5 w-full rounded-xl border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2.5 text-sm text-(--theme-input-text)"
+            />
+          </label>
+          <label className="text-xs font-medium text-(--theme-text)">
+            {text('وب‌سایت', 'Website')}
+            <input
+              dir="ltr"
+              type="url"
+              value={draft.website}
+              onChange={(event) => setDraft((current) => ({ ...current, website: event.target.value }))}
+              maxLength={2048}
+              placeholder="https://example.com"
+              className="mt-1.5 w-full rounded-xl border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2.5 text-sm text-(--theme-input-text)"
+            />
+          </label>
+        </div>
+        <div className="mt-5 flex justify-end gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              setFormOpen(false);
+              setEditingPartner(null);
+              setDraft(emptyDraft);
+            }}
+            className="rounded-xl border border-(--theme-border) px-4 py-2 text-xs font-semibold text-(--theme-text)"
+          >
+            {text('انصراف', 'Cancel')}
+          </button>
+          <button
+            type="button"
+            onClick={editingPartner ? savePartner : addPartner}
+            disabled={saving}
+            className="inline-flex items-center gap-2 rounded-xl bg-(--theme-btn-bg) px-4 py-2 text-xs font-bold text-(--theme-btn-text) disabled:opacity-50"
+          >
+            {editingPartner ? <Save className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
+            {saving ? text('در حال ذخیره...', 'Saving...') : editingPartner ? text('ذخیره ویرایش', 'Save changes') : text('افزودن لوگو', 'Add logo')}
+          </button>
+        </div>
+      </Modal>
 
       <ConfirmDialog
         open={Boolean(partnerToDelete)}

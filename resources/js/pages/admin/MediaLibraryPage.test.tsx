@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { apiBlob, apiMultipartRequest, apiRequest } from '../../services/api.ts';
 import { MediaLibraryPage } from './MediaLibraryPage.tsx';
 
@@ -115,5 +115,37 @@ describe('MediaLibraryPage thumbnail repair', () => {
     expect(screen.getByText('Login required')).toBeTruthy();
     expect(screen.getByText('Alt: English image description')).toBeTruthy();
     expect(screen.queryByText('کتابخانه رسانه')).toBeNull();
+  });
+
+  it('persists the remove-white-background option for an image', async () => {
+    const existing = mediaFile(110, true);
+    mocks.apiRequest.mockImplementation((path: string) => {
+      if (path === '/admin/media/categories') return Promise.resolve({ data: [] });
+      if (path.includes('thumbnail_scan=1')) {
+        return Promise.resolve({ data: [], meta: { last_page: 1 } });
+      }
+      if (path.startsWith('/admin/media?')) {
+        return Promise.resolve({ data: [existing], meta: { last_page: 1, total: 1 } });
+      }
+      return Promise.resolve({});
+    });
+
+    render(<MediaLibraryPage />);
+    fireEvent.click(await screen.findByRole('button', { name: /ویرایش مشخصات/ }));
+    const checkbox = await screen.findByRole('checkbox', { name: 'حذف بکگراند سفید' });
+    expect((checkbox as HTMLInputElement).checked).toBe(false);
+    fireEvent.click(checkbox);
+    fireEvent.click(screen.getByRole('button', { name: 'ذخیره مشخصات' }));
+
+    await waitFor(() => {
+      const updateCall = mocks.apiRequest.mock.calls.find(
+        ([path, options]) => path === '/admin/media/110' && options?.method === 'PUT',
+      );
+      expect(updateCall).toBeTruthy();
+      const body = JSON.parse(updateCall?.[1].body as string) as {
+        remove_white_background: boolean;
+      };
+      expect(body.remove_white_background).toBe(true);
+    });
   });
 });

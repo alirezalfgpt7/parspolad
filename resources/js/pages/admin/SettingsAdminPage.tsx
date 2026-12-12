@@ -612,12 +612,20 @@ export const SettingsAdminPage: React.FC = () => {
             <input value={settings.company.factory_address_fa} onChange={(e) => setSettings({ ...settings, company: { ...settings.company, factory_address_fa: e.target.value } })} className="w-full rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none focus:border-(--theme-primary)" />
           </div>
           <div>
+            <label className="mb-1 block text-xs font-medium text-(--theme-text)">Factory address (English)</label>
+            <input dir="ltr" value={settings.company.factory_address_en || ''} onChange={(e) => setSettings({ ...settings, company: { ...settings.company, factory_address_en: e.target.value } })} className="w-full rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none focus:border-(--theme-primary)" />
+          </div>
+          <div>
             <label className="mb-1 block text-xs font-medium text-(--theme-text)">{text('تلفن کارخانه', 'Factory phone')}</label>
             <input dir="ltr" value={settings.company.factory_phone} onChange={(e) => setSettings({ ...settings, company: { ...settings.company, factory_phone: e.target.value } })} className="w-full rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none focus:border-(--theme-primary)" />
           </div>
           <div>
             <label className="mb-1 block text-xs font-medium text-(--theme-text)">{text('آدرس دفتر مرکزی', 'Head office address (Persian)')}</label>
             <input value={settings.company.office_address_fa} onChange={(e) => setSettings({ ...settings, company: { ...settings.company, office_address_fa: e.target.value } })} className="w-full rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none focus:border-(--theme-primary)" />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-medium text-(--theme-text)">Head office address (English)</label>
+            <input dir="ltr" value={settings.company.office_address_en || ''} onChange={(e) => setSettings({ ...settings, company: { ...settings.company, office_address_en: e.target.value } })} className="w-full rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none focus:border-(--theme-primary)" />
           </div>
           <div>
             <label className="mb-1 block text-xs font-medium text-(--theme-text)">{text('تلفن دفتر مرکزی', 'Head office phone')}</label>
@@ -1009,15 +1017,42 @@ export const SettingsAdminPage: React.FC = () => {
           icon={MapPinned}
         >
         <EffectTabPanel className="grid gap-4 p-5 sm:grid-cols-2">
-          <input value={settings.site.header_cta_text_fa || ''} onChange={(e) => setSettings({ ...settings, site: { ...settings.site, header_cta_text_fa: e.target.value } })} placeholder={text('متن دکمه اصلی هدر (فارسی)', 'Header primary button text (Persian)')} className="rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none transition focus:border-(--theme-primary)" />
-          <input dir="ltr" value={settings.site.header_cta_text_en || ''} onChange={(e) => setSettings({ ...settings, site: { ...settings.site, header_cta_text_en: e.target.value } })} placeholder="Header CTA text (English)" className="rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none transition focus:border-(--theme-primary)" />
-          <input dir="ltr" value={settings.site.header_cta_url || ''} onChange={(e) => setSettings({ ...settings, site: { ...settings.site, header_cta_url: e.target.value } })} placeholder="Header CTA URL" className="rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none transition focus:border-(--theme-primary)" />
-          <input value={settings.seo.site_title} onChange={(e) => setSettings({ ...settings, seo: { ...settings.seo, site_title: e.target.value } })} placeholder={text('عنوان سئو سایت (فارسی)', 'Site SEO title (Persian)')} className="rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none transition focus:border-(--theme-primary)" />
-          <input dir="ltr" value={settings.seo.site_title_en || ''} onChange={(e) => setSettings({ ...settings, seo: { ...settings.seo, site_title_en: e.target.value } })} placeholder="SEO site title (English)" className="rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none transition focus:border-(--theme-primary)" />
-          <textarea value={settings.seo.meta_description || ''} onChange={(e) => setSettings({ ...settings, seo: { ...settings.seo, meta_description: e.target.value } })} placeholder={text('توضیحات متای سایت (فارسی)', 'Site meta description (Persian)')} rows={3} className="rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none transition focus:border-(--theme-primary)" />
-          <textarea dir="ltr" value={settings.seo.meta_description_en || ''} onChange={(e) => setSettings({ ...settings, seo: { ...settings.seo, meta_description_en: e.target.value } })} placeholder="Meta description (English)" rows={3} className="rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none transition focus:border-(--theme-primary)" />
-          <input value={settings.seo.keywords || ''} onChange={(e) => setSettings({ ...settings, seo: { ...settings.seo, keywords: e.target.value } })} placeholder={text('کلمات کلیدی (فارسی)', 'Keywords (Persian)')} className="rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none transition focus:border-(--theme-primary)" />
-          <input dir="ltr" value={settings.seo.keywords_en || ''} onChange={(e) => setSettings({ ...settings, seo: { ...settings.seo, keywords_en: e.target.value } })} placeholder="SEO keywords (English)" className="rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none transition focus:border-(--theme-primary)" />
+          <label className="space-y-1.5 text-xs font-semibold text-(--theme-text)">
+            {text('متن دکمه اصلی هدر (فارسی)', 'Header primary button text (Persian)')}
+            <input value={settings.site.header_cta_text_fa || ''} onChange={(e) => setSettings({ ...settings, site: { ...settings.site, header_cta_text_fa: e.target.value } })} className="w-full rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) outline-none transition focus:border-(--theme-primary)" />
+          </label>
+          <label className="space-y-1.5 text-xs font-semibold text-(--theme-text)">
+            Header CTA text (English)
+            <input dir="ltr" value={settings.site.header_cta_text_en || ''} onChange={(e) => setSettings({ ...settings, site: { ...settings.site, header_cta_text_en: e.target.value } })} className="w-full rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) outline-none transition focus:border-(--theme-primary)" />
+          </label>
+          <label className="space-y-1.5 text-xs font-semibold text-(--theme-text)">
+            Header CTA URL
+            <input dir="ltr" value={settings.site.header_cta_url || ''} onChange={(e) => setSettings({ ...settings, site: { ...settings.site, header_cta_url: e.target.value } })} className="w-full rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) outline-none transition focus:border-(--theme-primary)" />
+          </label>
+          <label className="space-y-1.5 text-xs font-semibold text-(--theme-text)">
+            {text('عنوان سئو سایت (فارسی)', 'Site SEO title (Persian)')}
+            <input value={settings.seo.site_title} onChange={(e) => setSettings({ ...settings, seo: { ...settings.seo, site_title: e.target.value } })} className="w-full rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) outline-none transition focus:border-(--theme-primary)" />
+          </label>
+          <label className="space-y-1.5 text-xs font-semibold text-(--theme-text)">
+            SEO site title (English)
+            <input dir="ltr" value={settings.seo.site_title_en || ''} onChange={(e) => setSettings({ ...settings, seo: { ...settings.seo, site_title_en: e.target.value } })} className="w-full rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) outline-none transition focus:border-(--theme-primary)" />
+          </label>
+          <label className="space-y-1.5 text-xs font-semibold text-(--theme-text)">
+            {text('توضیحات متای سایت (فارسی)', 'Site meta description (Persian)')}
+            <textarea value={settings.seo.meta_description || ''} onChange={(e) => setSettings({ ...settings, seo: { ...settings.seo, meta_description: e.target.value } })} rows={3} className="w-full rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) outline-none transition focus:border-(--theme-primary)" />
+          </label>
+          <label className="space-y-1.5 text-xs font-semibold text-(--theme-text)">
+            Meta description (English)
+            <textarea dir="ltr" value={settings.seo.meta_description_en || ''} onChange={(e) => setSettings({ ...settings, seo: { ...settings.seo, meta_description_en: e.target.value } })} rows={3} className="w-full rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) outline-none transition focus:border-(--theme-primary)" />
+          </label>
+          <label className="space-y-1.5 text-xs font-semibold text-(--theme-text)">
+            {text('کلمات کلیدی (فارسی)', 'Keywords (Persian)')}
+            <input value={settings.seo.keywords || ''} onChange={(e) => setSettings({ ...settings, seo: { ...settings.seo, keywords: e.target.value } })} className="w-full rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) outline-none transition focus:border-(--theme-primary)" />
+          </label>
+          <label className="space-y-1.5 text-xs font-semibold text-(--theme-text)">
+            SEO keywords (English)
+            <input dir="ltr" value={settings.seo.keywords_en || ''} onChange={(e) => setSettings({ ...settings, seo: { ...settings.seo, keywords_en: e.target.value } })} className="w-full rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) outline-none transition focus:border-(--theme-primary)" />
+          </label>
           <SearchableSelect
               label={text('سیاست نمایه‌سازی موتورهای جستجو', 'Search engine indexing policy')}
               value={settings.seo.robots || 'index,follow'}
@@ -1039,8 +1074,26 @@ export const SettingsAdminPage: React.FC = () => {
               placeholder="/storage/logos/logo-main.png"
             />
           </div>
-          <input type="number" step="0.0001" dir="ltr" value={settings.map.factory_lat} onChange={(e) => setSettings({ ...settings, map: { ...settings.map, factory_lat: Number(e.target.value) } })} placeholder="Lat" className="rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none transition focus:border-(--theme-primary)" />
-          <input type="number" step="0.0001" dir="ltr" value={settings.map.factory_lng} onChange={(e) => setSettings({ ...settings, map: { ...settings.map, factory_lng: Number(e.target.value) } })} placeholder="Lng" className="rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder) outline-none transition focus:border-(--theme-primary)" />
+          <label className="space-y-1.5 text-xs font-semibold text-(--theme-text)">
+            {text('عرض جغرافیایی کارخانه', 'Factory latitude')}
+            <input type="number" step="0.0001" dir="ltr" value={settings.map.factory_lat} onChange={(e) => setSettings({ ...settings, map: { ...settings.map, factory_lat: Number(e.target.value) } })} className="w-full rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) outline-none transition focus:border-(--theme-primary)" />
+          </label>
+          <label className="space-y-1.5 text-xs font-semibold text-(--theme-text)">
+            {text('طول جغرافیایی کارخانه', 'Factory longitude')}
+            <input type="number" step="0.0001" dir="ltr" value={settings.map.factory_lng} onChange={(e) => setSettings({ ...settings, map: { ...settings.map, factory_lng: Number(e.target.value) } })} className="w-full rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) outline-none transition focus:border-(--theme-primary)" />
+          </label>
+          <label className="space-y-1.5 text-xs font-semibold text-(--theme-text)">
+            {text('عرض جغرافیایی دفتر مرکزی', 'Office latitude')}
+            <input type="number" step="0.0001" dir="ltr" value={settings.map.office_lat} onChange={(e) => setSettings({ ...settings, map: { ...settings.map, office_lat: Number(e.target.value) } })} className="w-full rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) outline-none transition focus:border-(--theme-primary)" />
+          </label>
+          <label className="space-y-1.5 text-xs font-semibold text-(--theme-text)">
+            {text('طول جغرافیایی دفتر مرکزی', 'Office longitude')}
+            <input type="number" step="0.0001" dir="ltr" value={settings.map.office_lng} onChange={(e) => setSettings({ ...settings, map: { ...settings.map, office_lng: Number(e.target.value) } })} className="w-full rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) outline-none transition focus:border-(--theme-primary)" />
+          </label>
+          <label className="space-y-1.5 text-xs font-semibold text-(--theme-text)">
+            {text('بزرگ‌نمایی نقشه', 'Map zoom')}
+            <input type="number" min="1" max="20" dir="ltr" value={settings.map.zoom} onChange={(e) => setSettings({ ...settings, map: { ...settings.map, zoom: Number(e.target.value) } })} className="w-full rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-sm text-(--theme-input-text) outline-none transition focus:border-(--theme-primary)" />
+          </label>
           <label className="flex items-center gap-2 text-xs font-semibold text-amber-700 dark:text-amber-300 sm:col-span-2">
             <input type="checkbox" checked={settings.site.maintenance_mode} onChange={(e) => setSettings({ ...settings, site: { ...settings.site, maintenance_mode: e.target.checked } })} className="accent-amber-600" />
             <span>{text('فعال‌سازی حالت نگهداری موقت سایت (Maintenance Mode) برای بازدیدکنندگان عمومی', 'Enable temporary maintenance mode for public visitors')}</span>

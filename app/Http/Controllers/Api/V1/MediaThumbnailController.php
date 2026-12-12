@@ -24,7 +24,8 @@ class MediaThumbnailController extends Controller
             abort_unless($request->hasValidSignature(), 403);
         }
 
-        return response($thumbnails->thumbnail($media, $storage), 200, [
+        $contents = $thumbnails->thumbnail($media, $storage);
+        return response($contents, 200, [
             'Content-Type' => str_starts_with($media->mime_type, 'video/') || $media->variant === 'poster'
                 ? 'image/jpeg'
                 : 'image/webp',

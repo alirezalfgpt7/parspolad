@@ -48,7 +48,7 @@ export const Modal: React.FC<ModalProps> = ({
 
   return createPortal(
     <div className={cn(
-      'effect-modal-backdrop fixed inset-0 z-100 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs',
+      'effect-modal-backdrop fixed inset-0 z-100 flex items-center justify-center bg-slate-950/35 p-4 backdrop-blur-[2px]',
       mobileFullHeight && 'max-sm:p-2',
     )}>
       <div

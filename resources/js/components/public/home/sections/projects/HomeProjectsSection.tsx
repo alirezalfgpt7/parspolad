@@ -31,7 +31,7 @@ const HomeProjectCard: React.FC<HomeProjectCardProps> = ({ project, index, langu
 
   return (
     <div
-      className="flip-card-container interactive-flip-card group/flip h-full"
+      className="flip-card-container interactive-flip-card home-project-card-flip group/flip h-[25rem]"
       data-flipped={flipped ? 'true' : 'false'}
       onPointerEnter={(event) => {
         if (event.pointerType === 'mouse') setFlipped(true);

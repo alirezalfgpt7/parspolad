@@ -18,7 +18,7 @@ import {
   Newspaper,
   Package,
   Settings2,
-  ShieldCheck,
+  ScrollText,
   Users,
   UserRound,
 } from 'lucide-react';
@@ -31,6 +31,7 @@ import { PagePreloader } from '../../components/common/PagePreloader.tsx';
 import { InlineLoader } from '../../components/common/InlineLoader.tsx';
 import { AdminPageHeader } from '../../components/admin/AdminPageHeader.tsx';
 import { Modal } from '../../components/ui/Modal.tsx';
+import { ChevronDown } from 'lucide-react';
 
 interface AnalyticsPoint {
   date: string;
@@ -257,6 +258,7 @@ const DEFAULT_DASHBOARD_WIDGETS: Record<DashboardWidgetKey, boolean> = {
   stat_users: true,
 };
 const DASHBOARD_WIDGETS_STORAGE_KEY = 'ppa:admin-dashboard-widgets';
+const DASHBOARD_COLLAPSED_STORAGE_KEY = 'ppa:admin-dashboard-collapsed';
 
 const readDashboardWidgets = (): Record<DashboardWidgetKey, boolean> => {
   try {
@@ -285,6 +287,21 @@ export const DashboardPage: React.FC = () => {
   const [loadError, setLoadError] = useState('');
   const [widgetSettingsOpen, setWidgetSettingsOpen] = useState(false);
   const [visibleWidgets, setVisibleWidgets] = useState(readDashboardWidgets);
+  const [collapsedSections, setCollapsedSections] = useState<Record<string, boolean>>(() => {
+    try {
+      const stored = JSON.parse(localStorage.getItem(DASHBOARD_COLLAPSED_STORAGE_KEY) || '{}');
+      return stored && typeof stored === 'object' ? stored : {};
+    } catch {
+      return {};
+    }
+  });
+  const [dashboardCardStyle, setDashboardCardStyle] = useState<'solid' | 'glass'>(() => {
+    try {
+      return localStorage.getItem('ppa:admin-dashboard-card-style') === 'glass' ? 'glass' : 'solid';
+    } catch {
+      return 'solid';
+    }
+  });
   const [analytics, setAnalytics] = useState<AnalyticsData | null>(null);
   const [rangeFrom, setRangeFrom] = useState('');
   const [rangeTo, setRangeTo] = useState('');
@@ -320,6 +337,10 @@ export const DashboardPage: React.FC = () => {
       .catch((error: unknown) => setLoadError(error instanceof Error ? error.message : text.loadError));
     loadAnalytics();
   }, []);
+
+  useEffect(() => {
+    document.documentElement.dataset.adminDashboardCards = dashboardCardStyle;
+  }, [dashboardCardStyle]);
 
   if (!data) {
     return loadError
@@ -387,6 +408,18 @@ export const DashboardPage: React.FC = () => {
     });
   };
 
+  const toggleCollapsedSection = (key: string) => {
+    setCollapsedSections((current) => {
+      const next = { ...current, [key]: !current[key] };
+      try {
+        localStorage.setItem(DASHBOARD_COLLAPSED_STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        // Collapse state is optional if storage is unavailable.
+      }
+      return next;
+    });
+  };
+
   return (
     <div className="space-y-6" dir={language === 'fa' ? 'rtl' : 'ltr'}>
       <AdminPageHeader
@@ -395,6 +428,7 @@ export const DashboardPage: React.FC = () => {
         title={text.title}
         description={text.description}
         actions={(
+          <div className="flex flex-wrap items-center justify-end gap-2">
           <button
             type="button"
             onClick={() => setWidgetSettingsOpen(true)}
@@ -403,6 +437,7 @@ export const DashboardPage: React.FC = () => {
             <Settings2 className="h-4 w-4" aria-hidden="true" />
             {text.widgetSettings}
           </button>
+          </div>
         )}
       />
       <Modal
@@ -439,31 +474,49 @@ export const DashboardPage: React.FC = () => {
         {cards.filter((card) => visibleWidgets[card.key]).map((c) => {
           const Icon = c.icon;
           return (
-            <Link
-              key={c.label}
-              to={c.to}
-              className={`group relative flex min-h-24 items-center justify-between overflow-hidden rounded-2xl border border-(--theme-card-border) bg-(--theme-card-surface) bg-gradient-to-br p-3 shadow-(--theme-card-shadow) transition-all duration-300 motion-safe:hover:-translate-y-1 motion-safe:hover:shadow-lg motion-safe:focus-visible:-translate-y-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--theme-primary) sm:min-h-28 sm:p-5 ${cardColors[c.color]}`}
+            <div
+              key={c.key}
+              className={`dashboard-glass-card relative overflow-hidden rounded-2xl border border-(--theme-card-border) bg-(--theme-card-surface) bg-gradient-to-br shadow-(--theme-card-shadow) ${cardColors[c.color]} min-h-24 sm:min-h-28`}
             >
-              <span className="pointer-events-none absolute -end-8 -top-8 h-24 w-24 rounded-full bg-current opacity-[0.035] transition-transform duration-500 motion-safe:group-hover:scale-150" />
-              <div className="relative">
-                <p className="text-xs text-(--theme-text-muted) transition-colors group-hover:text-current">{c.label}</p>
-                <p className="mt-1.5 text-xl font-extrabold text-(--theme-text)">{c.val.toLocaleString(numberLocale)}</p>
-              </div>
-              <div className="relative rounded-xl bg-current/10 p-2.5 transition-transform duration-300 motion-safe:group-hover:rotate-6 motion-safe:group-hover:scale-110">
-                <Icon className="h-5 w-5 text-current" />
-              </div>
-            </Link>
+              <Link
+                to={c.to}
+                className="group relative flex min-h-24 items-center justify-between p-3 transition-all duration-300 motion-safe:hover:-translate-y-1 motion-safe:hover:shadow-lg motion-safe:focus-visible:-translate-y-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--theme-primary) sm:min-h-28 sm:p-5"
+              >
+                  <span className="pointer-events-none absolute -end-8 -top-8 h-24 w-24 rounded-full bg-current opacity-[0.035] transition-transform duration-500 motion-safe:group-hover:scale-150" />
+                  <div className="relative">
+                    <p className="text-xs text-(--theme-text-muted) transition-colors group-hover:text-current">{c.label}</p>
+                    <p className="mt-1.5 text-xl font-extrabold text-(--theme-text)">{c.val.toLocaleString(numberLocale)}</p>
+                  </div>
+                  <div className="relative rounded-xl bg-current/10 p-2.5 transition-transform duration-300 motion-safe:group-hover:rotate-6 motion-safe:group-hover:scale-110">
+                    <Icon className="h-5 w-5 text-current" />
+                  </div>
+              </Link>
+            </div>
           );
         })}
       </div>}
 
-      {visibleWidgets.analytics && <section className="space-y-5 rounded-2xl border border-(--theme-card-border) bg-(--theme-card-surface) p-5 shadow-(--theme-card-shadow)">
+      {visibleWidgets.analytics && <section className="dashboard-glass-section space-y-5 rounded-2xl border border-(--theme-card-border) bg-(--theme-card-surface) p-5 shadow-(--theme-card-shadow)">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <h2 className="text-sm font-bold text-(--theme-text)">{text.pageViews}</h2>
             <p className="mt-1 max-w-3xl text-xs leading-5 text-(--theme-text-muted)">{text.pageViewsDescription}</p>
           </div>
-          <div className="flex flex-wrap items-end gap-3">
+          <button
+            type="button"
+            onClick={() => toggleCollapsedSection('analytics')}
+            className="grid h-9 w-9 place-items-center rounded-lg border border-(--theme-border) text-(--theme-text-muted)"
+            aria-label={collapsedSections.analytics
+              ? (language === 'fa' ? 'بازکردن تعداد نمایش صفحه‌های عمومی' : 'Expand public page views')
+              : (language === 'fa' ? 'جمع کردن تعداد نمایش صفحه‌های عمومی' : 'Collapse public page views')}
+            aria-expanded={!collapsedSections.analytics}
+          >
+            <ChevronDown className={`h-4 w-4 transition-transform ${collapsedSections.analytics ? '-rotate-90' : 'rotate-180'}`} />
+          </button>
+        </div>
+        {!collapsedSections.analytics && (
+          <>
+          <div className="flex flex-wrap items-end justify-end gap-3">
             <label className="w-40 text-xs text-(--theme-text)">
               {text.fromDate}
               {language === 'fa'
@@ -501,7 +554,6 @@ export const DashboardPage: React.FC = () => {
               {analyticsLoading ? <InlineLoader label={text.loadingAnalytics} /> : text.applyRange}
             </button>
           </div>
-        </div>
 
         {analyticsError && <p role="alert" className="text-xs text-red-600 dark:text-red-400">{analyticsError}</p>}
 
@@ -526,26 +578,60 @@ export const DashboardPage: React.FC = () => {
             </div>
           </>
         )}
+          </>
+        )}
       </section>}
 
       {visibleWidgets.project_charts && <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <div className="rounded-2xl border border-(--theme-card-border) bg-(--theme-card-surface) p-5 shadow-(--theme-card-shadow)">
-          <h2 className="mb-4 text-sm font-bold text-(--theme-text)">{text.projectsByCategory}</h2>
-          <CategoryBarChart data={projectCategories} language={language} />
+        <div className="dashboard-glass-card rounded-2xl border border-(--theme-card-border) bg-(--theme-card-surface) p-5 shadow-(--theme-card-shadow)">
+          <div className="mb-4 flex items-center justify-between gap-3">
+            <h2 className="text-sm font-bold text-(--theme-text)">{text.projectsByCategory}</h2>
+            <button
+              type="button"
+              onClick={() => toggleCollapsedSection('project_categories')}
+              className="grid h-8 w-8 place-items-center rounded-lg border border-(--theme-border) text-(--theme-text-muted)"
+              aria-label={collapsedSections.project_categories
+                ? (language === 'fa' ? 'بازکردن تعداد پروژه‌ها به تفکیک دسته فنی' : 'Expand projects by category')
+                : (language === 'fa' ? 'جمع کردن تعداد پروژه‌ها به تفکیک دسته فنی' : 'Collapse projects by category')}
+              aria-expanded={!collapsedSections.project_categories}
+            >
+              <ChevronDown className={`h-4 w-4 transition-transform ${collapsedSections.project_categories ? '-rotate-90' : 'rotate-180'}`} />
+            </button>
+          </div>
+          {!collapsedSections.project_categories && <CategoryBarChart data={projectCategories} language={language} />}
         </div>
-        <div className="rounded-2xl border border-(--theme-card-border) bg-(--theme-card-surface) p-5 shadow-(--theme-card-shadow)">
-          <h2 className="mb-4 text-sm font-bold text-(--theme-text)">{text.projectStatuses}</h2>
-          <CategoryBarChart data={projectStatuses} language={language} />
+        <div className="dashboard-glass-card rounded-2xl border border-(--theme-card-border) bg-(--theme-card-surface) p-5 shadow-(--theme-card-shadow)">
+          <div className="mb-4 flex items-center justify-between gap-3">
+            <h2 className="text-sm font-bold text-(--theme-text)">{text.projectStatuses}</h2>
+            <button
+              type="button"
+              onClick={() => toggleCollapsedSection('project_statuses')}
+              className="grid h-8 w-8 place-items-center rounded-lg border border-(--theme-border) text-(--theme-text-muted)"
+              aria-label={collapsedSections.project_statuses
+                ? (language === 'fa' ? 'بازکردن وضعیت فعلی پروژه‌ها' : 'Expand project status')
+                : (language === 'fa' ? 'جمع کردن وضعیت فعلی پروژه‌ها' : 'Collapse project status')}
+              aria-expanded={!collapsedSections.project_statuses}
+            >
+              <ChevronDown className={`h-4 w-4 transition-transform ${collapsedSections.project_statuses ? '-rotate-90' : 'rotate-180'}`} />
+            </button>
+          </div>
+          {!collapsedSections.project_statuses && <CategoryBarChart data={projectStatuses} language={language} />}
         </div>
       </div>}
 
       {(visibleWidgets.recent_messages || visibleWidgets.recent_logs || visibleWidgets.notifications) && <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         {visibleWidgets.recent_messages && (
-        <div className="rounded-2xl border border-(--theme-card-border) bg-(--theme-card-surface) p-5 shadow-(--theme-card-shadow)">
+        <div className="dashboard-glass-card rounded-2xl border border-(--theme-card-border) bg-(--theme-card-surface) p-5 shadow-(--theme-card-shadow)">
           <div className="mb-3 flex items-center justify-between">
             <h2 className="text-sm font-bold text-(--theme-text)">{text.recentMessages}</h2>
-            <Link to="/admin/messages" className="text-xs font-semibold text-(--theme-link) hover:underline">{text.all}</Link>
+            <div className="flex items-center gap-2">
+              <Link to="/admin/messages" className="text-xs font-semibold text-(--theme-link) hover:underline">{text.all}</Link>
+              <button type="button" onClick={() => toggleCollapsedSection('recent_messages')} className="grid h-8 w-8 place-items-center rounded-lg border border-(--theme-border) text-(--theme-text-muted)" aria-label={collapsedSections.recent_messages ? 'Expand recent messages' : 'Collapse recent messages'}>
+                <ChevronDown className={`h-4 w-4 transition-transform ${collapsedSections.recent_messages ? '-rotate-90' : 'rotate-180'}`} />
+              </button>
+            </div>
           </div>
+          {!collapsedSections.recent_messages && (
           <div tabIndex={0} className="h-72 space-y-3 overflow-y-auto md:overflow-hidden md:hover:overflow-y-auto md:focus-within:overflow-y-auto">
             {data.recent_messages.map((m) => (
               <div key={m.id} className="border-b border-(--theme-border) pb-2.5 text-xs last:border-0">
@@ -554,18 +640,25 @@ export const DashboardPage: React.FC = () => {
               </div>
             ))}
           </div>
+          )}
         </div>
         )}
 
         {visibleWidgets.recent_logs && (
-        <div className="rounded-2xl border border-(--theme-card-border) bg-(--theme-card-surface) p-5 shadow-(--theme-card-shadow)">
+        <div className="dashboard-glass-card rounded-2xl border border-(--theme-card-border) bg-(--theme-card-surface) p-5 shadow-(--theme-card-shadow)">
           <div className="mb-3 flex items-center justify-between">
             <h2 className="flex items-center gap-1.5 text-sm font-bold text-(--theme-text)">
-              <ShieldCheck className="h-4 w-4 text-(--theme-primary-ink)" />
+              <ScrollText className="h-4 w-4 text-(--theme-primary-ink)" />
               <span>{text.recentLogs}</span>
             </h2>
-            <Link to="/admin/reports" className="text-xs font-semibold text-(--theme-link) hover:underline">{text.view}</Link>
+            <div className="flex items-center gap-2">
+              <Link to="/admin/reports" className="text-xs font-semibold text-(--theme-link) hover:underline">{text.view}</Link>
+              <button type="button" onClick={() => toggleCollapsedSection('recent_logs')} className="grid h-8 w-8 place-items-center rounded-lg border border-(--theme-border) text-(--theme-text-muted)" aria-label={collapsedSections.recent_logs ? 'Expand recent logs' : 'Collapse recent logs'}>
+                <ChevronDown className={`h-4 w-4 transition-transform ${collapsedSections.recent_logs ? '-rotate-90' : 'rotate-180'}`} />
+              </button>
+            </div>
           </div>
+          {!collapsedSections.recent_logs && (
           <div tabIndex={0} className="h-72 space-y-2.5 overflow-y-auto md:overflow-hidden md:hover:overflow-y-auto md:focus-within:overflow-y-auto">
             {data.recent_logs.map((l) => (
               <div key={l.id} className="border-b border-(--theme-border) pb-2 text-xs last:border-0">
@@ -583,18 +676,25 @@ export const DashboardPage: React.FC = () => {
               </div>
             ))}
           </div>
+          )}
         </div>
         )}
 
         {visibleWidgets.notifications && (
-        <div className="rounded-2xl border border-(--theme-card-border) bg-(--theme-card-surface) p-5 shadow-(--theme-card-shadow)">
+        <div className="dashboard-glass-card rounded-2xl border border-(--theme-card-border) bg-(--theme-card-surface) p-5 shadow-(--theme-card-shadow)">
           <div className="mb-3 flex items-center justify-between">
             <h2 className="flex items-center gap-1.5 text-sm font-bold text-(--theme-text)">
               <Bell className="h-4 w-4 text-amber-500" />
               <span>{text.recentNotifications}</span>
             </h2>
-            <Link to="/admin/notifications" className="text-xs font-semibold text-(--theme-link) hover:underline">{text.notificationsCenter}</Link>
+            <div className="flex items-center gap-2">
+              <Link to="/admin/notifications" className="text-xs font-semibold text-(--theme-link) hover:underline">{text.notificationsCenter}</Link>
+              <button type="button" onClick={() => toggleCollapsedSection('notifications')} className="grid h-8 w-8 place-items-center rounded-lg border border-(--theme-border) text-(--theme-text-muted)" aria-label={collapsedSections.notifications ? 'Expand recent notifications' : 'Collapse recent notifications'}>
+                <ChevronDown className={`h-4 w-4 transition-transform ${collapsedSections.notifications ? '-rotate-90' : 'rotate-180'}`} />
+              </button>
+            </div>
           </div>
+          {!collapsedSections.notifications && (
           <div tabIndex={0} className="h-72 space-y-3 overflow-y-auto md:overflow-hidden md:hover:overflow-y-auto md:focus-within:overflow-y-auto">
             {data.notifications.map((n) => (
               <div key={n.id} className="border-b border-(--theme-border) pb-2.5 text-xs last:border-0">
@@ -603,6 +703,7 @@ export const DashboardPage: React.FC = () => {
               </div>
             ))}
           </div>
+          )}
         </div>
         )}
       </div>}

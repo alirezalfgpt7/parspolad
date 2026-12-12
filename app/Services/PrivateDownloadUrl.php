@@ -39,14 +39,24 @@ class PrivateDownloadUrl
                 return null;
             }
 
+            $params = ['media' => $media->id];
+            if ($media->remove_white_background) {
+                $params['remove_white_background'] = 1;
+            }
+
             return URL::temporarySignedRoute(
                 'media.preview',
                 $this->previewExpiration($request),
-                ['media' => $media->id],
+                $params,
             );
         }
 
-        return route('media.preview', ['media' => $media->id], false);
+        $params = ['media' => $media->id];
+        if ($media->remove_white_background) {
+            $params['remove_white_background'] = 1;
+        }
+
+        return route('media.preview', $params, false);
     }
 
     public function resolvePreloaderMediaSettings(array $settings): array
@@ -72,7 +82,11 @@ class PrivateDownloadUrl
                 }
 
                 $isVideo = str_starts_with($media->mime_type, 'video/');
-                $previewUrl = route('media.preview', ['media' => $media->id], false);
+                $previewParams = ['media' => $media->id];
+                if ($media->remove_white_background) {
+                    $previewParams['remove_white_background'] = 1;
+                }
+                $previewUrl = route('media.preview', $previewParams, false);
 
                 $settings[$mode][$field] = $isVideo ? "{$previewUrl}#video" : $previewUrl;
             }
@@ -88,14 +102,24 @@ class PrivateDownloadUrl
                 return null;
             }
 
+            $params = ['media' => $media->id];
+            if ($media->remove_white_background) {
+                $params['remove_white_background'] = 1;
+            }
+
             return URL::temporarySignedRoute(
                 'media.thumbnail',
                 $this->previewExpiration($request),
-                ['media' => $media->id],
+                $params,
             );
         }
 
-        return route('media.thumbnail', ['media' => $media->id], false);
+        $params = ['media' => $media->id];
+        if ($media->remove_white_background) {
+            $params['remove_white_background'] = 1;
+        }
+
+        return route('media.thumbnail', $params, false);
     }
 
     private function previewExpiration(Request $request): Carbon

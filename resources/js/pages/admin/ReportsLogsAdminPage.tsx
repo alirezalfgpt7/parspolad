@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Eraser, FileSpreadsheet, Trash2 } from 'lucide-react';
+import { Eraser, FileSpreadsheet, ScrollText, Trash2 } from 'lucide-react';
 import { apiBlob, apiRequest } from '../../services/api.ts';
 import { useAppStore } from '../../store/useAppStore.ts';
 import type { ActivityLog } from '../../types/index.ts';
@@ -118,12 +118,12 @@ export const ReportsLogsAdminPage: React.FC = () => {
   return (
     <div className="space-y-6">
       <AdminPageHeader
-        icon={FileSpreadsheet}
+        icon={ScrollText}
         eyebrow="Reports & activity logs"
         title={isEnglish ? 'System activity logs' : 'لاگ فعالیت‌های سیستم'}
         description={isEnglish ? 'View, export, and clean up system activity logs.' : 'مشاهده، خروجی اکسل و پاک‌سازی لاگ‌های فعالیت سیستم'}
         actions={(
-          <div className="grid w-full grid-cols-1 gap-2 sm:grid-cols-2">
+          <div className="flex w-full flex-wrap items-center justify-end gap-2">
           <button type="button" onClick={() => void exportLogs()} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-(--theme-border) bg-(--theme-surface) px-3.5 py-2.5 text-center text-xs font-semibold text-(--theme-text) transition hover:border-(--theme-primary)/40 hover:bg-(--theme-surface-muted) focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--theme-primary) focus-visible:ring-offset-2">
             <FileSpreadsheet className="h-4 w-4" />
             <span>{isEnglish ? 'Export logs to Excel' : 'خروجی اکسل لاگ‌ها'}</span>
@@ -141,7 +141,7 @@ export const ReportsLogsAdminPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setLogMaintenanceAction('reset')}
-                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-red-700 px-3.5 py-2.5 text-center text-xs font-semibold text-white shadow-sm transition hover:bg-red-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:ring-offset-2"
+                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-red-700 px-4 py-2.5 text-center text-xs font-semibold text-white shadow-sm transition hover:bg-red-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:ring-offset-2"
               >
                 <Trash2 className="h-4 w-4" />
                 <span>{isEnglish ? 'Reset all logs' : 'ریست همه لاگ‌ها'}</span>

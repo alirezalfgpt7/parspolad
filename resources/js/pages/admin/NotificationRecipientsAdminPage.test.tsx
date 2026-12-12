@@ -25,7 +25,7 @@ describe('NotificationRecipientsAdminPage', () => {
     });
 
     render(<NotificationRecipientsAdminPage />);
-    fireEvent.click(await screen.findByRole('button', { name: /مخاطب تازه/ }));
+    fireEvent.click(await screen.findByRole('button', { name: /افزودن مخاطب/ }));
 
     const dialog = screen.getByRole('dialog', { name: 'افزودن مخاطب' });
     fireEvent.change(screen.getByLabelText('نام مخاطب'), { target: { value: 'واحد فروش' } });

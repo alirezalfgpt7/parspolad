@@ -518,6 +518,7 @@ export interface MediaFile {
   alt_text?: string | null;
   alt_text_en?: string | null;
   description?: string | null;
+  remove_white_background?: boolean;
   created_at: string;
 }
 

@@ -40,6 +40,7 @@ describe('ReportsLogsAdminPage', () => {
     render(<ReportsLogsAdminPage />);
 
     expect(await screen.findByRole('heading', { name: 'System activity logs' })).toBeTruthy();
+    expect(document.querySelector('header svg.lucide-scroll-text')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Export logs to Excel' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Prune expired logs' })).toBeTruthy();
     expect(screen.getByRole('searchbox', { name: 'Search activity logs' }).getAttribute('placeholder'))

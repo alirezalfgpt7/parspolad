@@ -190,6 +190,8 @@ describe('SliderAdminPage', () => {
 
     fireEvent.click(await screen.findByRole('tab', { name: 'Homepage partner logos' }));
     expect(await screen.findByRole('heading', { name: 'Homepage slider logos' })).toBeTruthy();
+    fireEvent.click(await screen.findByRole('button', { name: 'Add logo' }));
+    expect(await screen.findByRole('dialog', { name: 'Add partner logo' })).toBeTruthy();
     expect(screen.getByText('Name (Persian)')).toBeTruthy();
     expect(screen.getByText('Name (English)')).toBeTruthy();
     expect(screen.getByText('No logos have been added to the slider yet.')).toBeTruthy();

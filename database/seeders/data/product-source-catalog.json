@@ -1,0 +1,1362 @@
+{
+  "source": "منابع سایت/my-header-kit/product",
+  "products": [
+    {
+      "slug": "ppa-lh001",
+      "name_fa": "لاینر هنگر هیدرولیک ست سلیپس پاکتی تک مخروطه",
+      "name_en": "Hydraulic Set Pocket-Slip Liner Hanger, Single Cone",
+      "category_fa": "ادوات درون‌چاهی (Liner Hanger)",
+      "category_en": "Downhole Tools",
+      "model_code": "PPA/LH001",
+      "pressure_rating": null,
+      "standard": "",
+      "summary_fa": "این نوع هنگرها توسط اختلاف فشار بین سیلندر و بدنه هنگر ست می شوند که برای جلوگیری از بالا آمدن سیلندر در هنگام رانش، سیلندر در محل خود با شیرپین به بدنه متصل است. ست شدن یک لاینر هنگر هیدرولیک معمولی نیازمند انداختن بال و قرارگرفتن بال در مقر، افزایش فشار و ثابت نگه داشتن آن و اعمال وزن روی لاینر هنگر که باعث ست شدن آن می شود. افزایش چشمگیر ظرفیت آویزان به دلیل طراحی منحصر به فرد Slip and Cone است.که قادر به آویزان کردن آسترهای بسیار سنگین است.",
+      "summary_en": "A single-cone pocket-slip hanger set hydraulically to suspend a liner.",
+      "specs": {
+        "catalog_model": "Liner Hanger/HPS SINGLE",
+        "advantages_fa": "افزایش سرعت رانش. منطقه گردشی بیشتر. افزایش تحمل ظرفیت بار. به حداقل رساندن آسیب به بدنه جداری. ساخت و ساز بدون جوشکاری بروی بدنه. عدم نیاز به چرخش و اعمال کار ویژه بروی لوله های حفاری در جهت ست شدن هنگر. ست شدن با اعمال فشار هایدرولیک. استفاده از تفلون و نشت بند ویژه مخصوص دمای بالا و فشار بالا. طراحی سلیپس های بزرگ جهت تحمل بار بیشتر و آستری های سنگین. مناسب جهت چاه های افقی یا با انحراف زیاد.",
+        "disadvantages_fa": "با توجه به طراحی سلیپس و با اعمال بار محوری، منجر به تنش‌های یکنواخت‌تر در بدنه اصلی می‌شود. مجهز به غلتک مخروطی ثابت شده که حتی پس از نصب آویز و در حین سیمان کاری چرخش را ارائه می دهد. قابل حفاری با مته مخروطی."
+      },
+      "image_url": "/storage/products/liner-hanger-hps-single.webp",
+      "source_images": [
+        {
+          "source": "linerhanger/لاینر هنگر هایدرولیک ست سلیپس پاکتی تک مخروطه -Hydraulic Set Single-Cone Pocket Slip Liner Hanger.webp",
+          "url": "/storage/products/liner-hanger-hps-single.webp"
+        },
+        {
+          "source": "9-pic for web sit-99-09-29/hanger.jpg",
+          "url": "/storage/products/liner-hanger-hps-single-gallery.jpg"
+        },
+        {
+          "source": "linerhanger/lh-1m.jpg",
+          "url": "/storage/products/liner-hanger-hps-single-detail.jpg"
+        }
+      ],
+      "specs_en": {
+        "catalog_model": "Liner Hanger/HPS SINGLE",
+        "advantages_en": "A single-cone pocket-slip hanger set hydraulically to suspend a liner.",
+        "disadvantages_en": "Operating limits and application constraints must be verified against the technical catalog."
+      }
+    },
+    {
+      "slug": "ppa-lh002",
+      "name_fa": "لاینر هنگر هیدرولیک ست سلیپس پاکتی دو مخروطه",
+      "name_en": "Hydraulic Set Pocket-Slip Liner Hanger, Tandem Cone",
+      "category_fa": "ادوات درون‌چاهی (Liner Hanger)",
+      "category_en": "Downhole Tools",
+      "model_code": "PPA/LH002",
+      "pressure_rating": null,
+      "standard": "",
+      "summary_fa": "این نوع هنگرها توسط اختلاف فشار بین سیلندر و بدنه هنگر ست می شوند که برای جلوگیری از بالا آمدن سیلندر در هنگام رانش، سیلندر در محل خود با شیرپین به بدنه متصل است. ست شدن یک لاینر هنگر هیدرولیک معمولی نیازمند انداختن بال و قرارگرفتن بال در مقر، افزایش فشار و ثابت نگه داشتن آن و اعمال وزن روی لاینر هنگر که باعث ست شدن آن می شود. افزایش چشمگیر ظرفیت آویزان به دلیل طراحی منحصر به فرد Slip and Cone است.که قادر به آویزان کردن آسترهای بسیار سنگین است.",
+      "summary_en": "A tandem-cone pocket-slip hanger set hydraulically to suspend a liner.",
+      "specs": {
+        "catalog_model": "Liner Hanger/HPS TANDEM",
+        "advantages_fa": "افزایش سرعت رانش. منطقه گردشی بیشتر. افزایش تحمل ظرفیت بار. به حداقل رساندن آسیب به بدنه جداری. ساخت و ساز بدون جوشکاری بروی بدنه. عدم نیاز به چرخش و اعمال کار ویژه بروی لوله های حفاری در جهت ست شدن هنگر. ست شدن با اعمال فشار هایدرولیک. استفاده از تفلون و نشت بند ویژه مخصوص دمای بالا و فشار بالا. طراحی سلیپس های بزرگ جهت تحمل بار بیشتر و آستری های سنگین. مناسب جهت چاه های افقی یا با انحراف زیاد.",
+        "disadvantages_fa": "با توجه به طراحی سلیپس و با اعمال بار محوری، منجر به تنش‌های یکنواخت‌تر در بدنه اصلی می‌شود. مجهز به غلتک مخروطی ثابت شده که حتی پس از نصب آویز و در حین سیمان کاری چرخش را ارائه می دهد. قابل حفاری با مته مخروطی. توانایی بیشترین تحمل بار با داشتن دو مخروط."
+      },
+      "image_url": "/storage/products/liner-hanger-hps-tandem.webp",
+      "source_images": [
+        {
+          "source": "linerhanger/لاینر هنگر هایدرولیک ست سلیپس پاکتی دو مخروطه -Hydraulic Set Double-Cone Pocket Slip Liner Hanger.webp",
+          "url": "/storage/products/liner-hanger-hps-tandem.webp"
+        },
+        {
+          "source": "linerhanger/lh-2m.jpg",
+          "url": "/storage/products/liner-hanger-hps-tandem-detail.jpg"
+        }
+      ],
+      "specs_en": {
+        "catalog_model": "Liner Hanger/HPS TANDEM",
+        "advantages_en": "A tandem-cone pocket-slip hanger set hydraulically to suspend a liner.",
+        "disadvantages_en": "Operating limits and application constraints must be verified against the technical catalog."
+      }
+    },
+    {
+      "slug": "ppa-lh003",
+      "name_fa": "لاینر هنگر هیدرولیک ست چرخشی تک مخروطه",
+      "name_en": "Hydraulic Set Rotating Liner Hanger, Single Cone",
+      "category_fa": "ادوات درون‌چاهی (Liner Hanger)",
+      "category_en": "Downhole Tools",
+      "model_code": "PPA/LH003",
+      "pressure_rating": null,
+      "standard": "",
+      "summary_fa": "هنگرهای قابل چرخش توانایی چرخش در ته چاه را دارد. این چرخش قبل از ست شدن اعمال می شود که برای مواقع گیر می باشد که با چرخش، توانایی عبور آستری تا ته چاه را دارد. وجود بیرینگ در هنگرهای چرخشی این اجازه را می دهد که بدنه لاینر هنگر براساس محل سلیپس بر روی مخروطها در حین عملیات سیمان بچرخد که باعث یکنواخت بودن سیمان در پشت آستری می گردد.",
+      "summary_en": "A single-cone rotating hanger that can rotate during cementing operations.",
+      "specs": {
+        "catalog_model": "Liner Hanger/HR SINGLE",
+        "advantages_fa": "لاینرها تا محل مورد نظر به راحتی رانده می شوند. راندمان جابجایی و کیفیت سیمان بهبود می یابد. حل مشکل سیمان کاری در چاه هایی با فاصله کم فضای حلقوی. راندمان جابه جایی را در چاه های زاویه دار را بهبود می بخشد و از مهاجرت کردن سیال سازند در فضای حلقوی جلوگیری می کند.",
+        "disadvantages_fa": "قابل حفاری با مته مخروطی. ست شدن با اعمال فشار هایدرولیک. استفاده از تفلون و نشت بند ویژه مخصوص دمای بالا و فشار بالا. طراحی سلیپس های بزرگ جهت تحمل بار بیشتر و آستری های سنگین."
+      },
+      "image_url": "/storage/products/liner-hanger-rotating-single.webp",
+      "source_images": [
+        {
+          "source": "linerhanger/لاینر هنگر هیدرولیک ست چرخشی تک مخروطه -Hydraulic Set Single-Cone Rotating Liner Hanger.webp",
+          "url": "/storage/products/liner-hanger-rotating-single.webp"
+        },
+        {
+          "source": "linerhanger/hchr-high-capacity-hydraulic-rotating-liner-hanger-card.jpg",
+          "url": "/storage/products/liner-hanger-rotating-single-detail.jpg"
+        },
+        {
+          "source": "linerhanger/Rotating Hanger - هنگر چرخشی.webp",
+          "url": "/storage/products/liner-hanger-rotating-single-gallery.webp"
+        }
+      ],
+      "specs_en": {
+        "catalog_model": "Liner Hanger/HR SINGLE",
+        "advantages_en": "A single-cone rotating hanger that can rotate during cementing operations.",
+        "disadvantages_en": "Operating limits and application constraints must be verified against the technical catalog."
+      }
+    },
+    {
+      "slug": "ppa-lh004",
+      "name_fa": "لاینر هنگر هیدرولیک ست چرخشی دو مخروطه",
+      "name_en": "Hydraulic Set Rotating Liner Hanger, Tandem Cone",
+      "category_fa": "ادوات درون‌چاهی (Liner Hanger)",
+      "category_en": "Downhole Tools",
+      "model_code": "PPA/LH004",
+      "pressure_rating": null,
+      "standard": "",
+      "summary_fa": "هنگرهای قابل چرخش توانایی چرخش در ته چاه را دارد. این چرخش قبل از ست شدن اعمال می شود که برای مواقع گیر می باشد که با چرخش، توانایی عبور آستری تا ته چاه را دارد. وجود بیرینگ در هنگرهای چرخشی این اجازه را می دهد که بدنه لاینر هنگر براساس محل سلیپس بر روی مخروطها در حین عملیات سیمان بچرخد که باعث یکنواخت بودن سیمان در پشت آستری می گردد.",
+      "summary_en": "A tandem-cone rotating hanger that can rotate during cementing operations.",
+      "specs": {
+        "catalog_model": "Liner Hanger/HR TANDEM",
+        "advantages_fa": "لاینرها تا محل مورد نظر به راحتی رانده می شوند. راندمان جابجایی و کیفیت سیمان بهبود می یابد. حل مشکل سیمان کاری در چاه هایی با فاصله کم فضای حلقوی. راندمان جابه جایی را در چاه های زاویه دار را بهبود می بخشد و از مهاجرت کردن سیال سازند در فضای حلقوی جلوگیری می کند.",
+        "disadvantages_fa": "قابل حفاری با مته مخروطی. وانایی بیشترین تحمل بار با داشتن دو مخروط."
+      },
+      "image_url": "/storage/products/liner-hanger-rotating-tandem.webp",
+      "source_images": [
+        {
+          "source": "linerhanger/لاینر هنگر هیدرولیک ست چرخشی دو مخروطه -Hydraulic Set Double-Cone Rotating Liner Hanger.webp",
+          "url": "/storage/products/liner-hanger-rotating-tandem.webp"
+        }
+      ],
+      "specs_en": {
+        "catalog_model": "Liner Hanger/HR TANDEM",
+        "advantages_en": "A tandem-cone rotating hanger that can rotate during cementing operations.",
+        "disadvantages_en": "Operating limits and application constraints must be verified against the technical catalog."
+      }
+    },
+    {
+      "slug": "ppa-lh005",
+      "name_fa": "لاینر هنگر هیدرولیک ست سلیپس نرمال تک مخروطه",
+      "name_en": "Hydraulic Set Normal-Slip Liner Hanger, Single Cone",
+      "category_fa": "ادوات درون‌چاهی (Liner Hanger)",
+      "category_en": "Downhole Tools",
+      "model_code": "PPA/LH005",
+      "pressure_rating": null,
+      "standard": "",
+      "summary_fa": "این نوع هنگرها توسط اختلاف فشار بین سیلندر و بدنه هنگر ست می شوند که برای جلوگیری از بالا آمدن سیلندر در هنگام رانش، سیلندر در محل خود با شیرپین به بدنه متصل است. ست شدن یک لاینر هنگر هیدرولیک معمولی نیازمند انداختن بال و قرارگرفتن بال در مقر، افزایش فشار و ثابت نگه داشتن آن و اعمال وزن روی لاینر هنگر که باعث ست شدن آن می شود.",
+      "summary_en": "A hydraulically set, non-rotating single-cone hanger with normal slips.",
+      "specs": {
+        "catalog_model": "Liner Hanger/HNS SINGLE",
+        "advantages_fa": "عدم نیاز به چرخش و اعمال کار ویژه بروی لوله های حفاری در جهت ست شدن هنگر. ست شدن با اعمال فشار هایدرولیک. استفاده از تفلون و نشت بند ویژه مخصوص دمای بالا و فشار بالا. طراحی سلیپس های بزرگ جهت تحمل بار بیشتر و آستری های سنگین. مناسب جهت چاه های افقی یا با انحراف زیاد.",
+        "disadvantages_fa": "لاینر هنگر هایدرولیک غیر چرخشی مناسب جهت چاه های بدون چرخش استرینگ. افزایش سرعت رانش در OPEN HOLE. قابل حفاری با مته مخروطی."
+      },
+      "image_url": "/storage/products/liner-hanger-hns-single.webp",
+      "source_images": [
+        {
+          "source": "linerhanger/لاینر هنگر هیدرولیک ست سلیپس نرمال تک مخروطه -Hydraulic Set Single-Cone Normal Slips Liner Hanger.webp",
+          "url": "/storage/products/liner-hanger-hns-single.webp"
+        }
+      ],
+      "specs_en": {
+        "catalog_model": "Liner Hanger/HNS SINGLE",
+        "advantages_en": "A hydraulically set, non-rotating single-cone hanger with normal slips.",
+        "disadvantages_en": "Operating limits and application constraints must be verified against the technical catalog."
+      }
+    },
+    {
+      "slug": "ppa-lh006",
+      "name_fa": "لاینر هنگر هیدرولیک ست سلیپس نرمال دو مخروطه",
+      "name_en": "Hydraulic Set Normal-Slip Liner Hanger, Tandem Cone",
+      "category_fa": "ادوات درون‌چاهی (Liner Hanger)",
+      "category_en": "Downhole Tools",
+      "model_code": "PPA/LH006",
+      "pressure_rating": null,
+      "standard": "",
+      "summary_fa": "این نوع هنگرها توسط اختلاف فشار بین سیلندر و بدنه هنگر ست می شوند که برای جلوگیری از بالا آمدن سیلندر در هنگام رانش، سیلندر در محل خود با شیرپین به بدنه متصل است. ست شدن یک لاینر هنگر هیدرولیک معمولی نیازمند انداختن بال و قرارگرفتن بال در مقر، افزایش فشار و ثابت نگه داشتن آن و اعمال وزن روی لاینر هنگر که باعث ست شدن آن می شود.",
+      "summary_en": "A hydraulically set, non-rotating tandem-cone hanger with normal slips.",
+      "specs": {
+        "catalog_model": "Liner Hanger/HNS TANDEM",
+        "advantages_fa": "توانایی بیشترین تحمل بار با داشتن دو مخروط. عدم نیاز به چرخش و اعمال کار ویژه بروی لوله های حفاری در جهت ست شدن هنگر. ست شدن با اعمال فشار هایدرولیک. استفاده از تفلون و نشت بند ویژه مخصوص دمای بالا و فشار بالا. طراحی سلیپس های بزرگ جهت تحمل بار بیشتر و آستری های سنگین. مناسب جهت چاه های افقی یا با انحراف زیاد.",
+        "disadvantages_fa": "لاینر هنگر هایدرولیک غیر چرخشی مناسب جهت چاه های بدون چرخش استرینگ. افزایش سرعت رانش در OPEN HOLE. قابل حفاری با مته مخروطی."
+      },
+      "image_url": "/storage/products/liner-hanger-hns-tandem.webp",
+      "source_images": [
+        {
+          "source": "linerhanger/لاینر هنگر هیدرولیک ست سلیپس نرمال دو مخروطه-Hydraulic Set Double-Cone Normal Slips Liner Hanger.webp",
+          "url": "/storage/products/liner-hanger-hns-tandem.webp"
+        }
+      ],
+      "specs_en": {
+        "catalog_model": "Liner Hanger/HNS TANDEM",
+        "advantages_en": "A hydraulically set, non-rotating tandem-cone hanger with normal slips.",
+        "disadvantages_en": "Operating limits and application constraints must be verified against the technical catalog."
+      }
+    },
+    {
+      "slug": "ppa-lh007",
+      "name_fa": "لاینر هنگر مکانیکال ست تک مخروطه",
+      "name_en": "Mechanical Set Liner Hanger, Single Cone",
+      "category_fa": "ادوات درون‌چاهی (Liner Hanger)",
+      "category_en": "Downhole Tools",
+      "model_code": "PPA/LH007",
+      "pressure_rating": null,
+      "standard": "",
+      "summary_fa": "این نوع لاینر هنگر توسط استرینگ و مکانیکی ست میشوند و ساده ترین روش ست شدن هنگرهای مکانیکی، مکانیزم j است.این طراحی باعث آسان شدن عملیات و قابل اطمینان بودن آن شده است.نحوه ست شدن لاینر هنگر مکانیکی بلند کردن استرینگ، چرخاندن آن و اعمال وزن رو به پایین و ست شدن هنگر می باشد.",
+      "summary_en": "A single-cone mechanical hanger set by string movement and weight using a J-slot mechanism.",
+      "specs": {
+        "catalog_model": "Liner Hanger/MS SINGLE",
+        "advantages_fa": "قابلیت چرخش J به راست و چپ با توجه به درخواست کارفرما. طراحی اتوماتیک J این اجازه را به هنگر می دهد که در حین مسیر به راحتی در حالت غیر ست قرار بگیرد. طراحی سلیپس های بزرگ جهت تحمل بار بیشتر و آستری های سنگین.",
+        "disadvantages_fa": "افزایش سرعت رانش در OPEN HOLE. قابل حفاری با مته مخروطی."
+      },
+      "image_url": "/storage/products/liner-hanger-mechanical-single.webp",
+      "source_images": [
+        {
+          "source": "linerhanger/لاینر هنگر مکانیکال ست تک مخروطه -Mechanical Set Single-Cone Liner Hanger.webp",
+          "url": "/storage/products/liner-hanger-mechanical-single.webp"
+        }
+      ],
+      "specs_en": {
+        "catalog_model": "Liner Hanger/MS SINGLE",
+        "advantages_en": "A single-cone mechanical hanger set by string movement and weight using a J-slot mechanism.",
+        "disadvantages_en": "Operating limits and application constraints must be verified against the technical catalog."
+      }
+    },
+    {
+      "slug": "ppa-lh008",
+      "name_fa": "لاینر هنگر مکانیکال ست دو مخروطه",
+      "name_en": "Mechanical Set Liner Hanger, Tandem Cone",
+      "category_fa": "ادوات درون‌چاهی (Liner Hanger)",
+      "category_en": "Downhole Tools",
+      "model_code": "PPA/LH008",
+      "pressure_rating": null,
+      "standard": "",
+      "summary_fa": "این نوع لاینر هنگر توسط استرینگ و مکانیکی ست میشوند و ساده ترین روش ست شدن هنگرهای مکانیکی، مکانیزم j است.این طراحی باعث آسان شدن عملیات و قابل اطمینان بودن آن شده است.نحوه ست شدن لاینر هنگر مکانیکی بلند کردن استرینگ، چرخاندن آن و اعمال وزن رو به پایین و ست شدن هنگر می باشد.",
+      "summary_en": "A tandem-cone mechanical hanger set by string movement and weight using a J-slot mechanism.",
+      "specs": {
+        "catalog_model": "Liner Hanger/MS TANDEM",
+        "advantages_fa": "توانایی بیشترین تحمل بار با داشتن دو مخروط. قابلیت چرخش J به راست و چپ با توجه به درخواست کارفرما. طراحی اتوماتیک J این اجازه را به هنگر می دهد که در حین مسیر به راحتی در حالت غیر ست قرار بگیرد. طراحی سلیپس های بزرگ جهت تحمل بار بیشتر و آستری های سنگین.",
+        "disadvantages_fa": "افزایش سرعت رانش در OPEN HOLE. قابل حفاری با مته مخروطی."
+      },
+      "image_url": "/storage/products/liner-hanger-mechanical-tandem.webp",
+      "source_images": [
+        {
+          "source": "linerhanger/لاینر هنگر مکانیکال ست دو مخروطه -Mechanical Set Double-Cone Liner Hanger.webp",
+          "url": "/storage/products/liner-hanger-mechanical-tandem.webp"
+        }
+      ],
+      "specs_en": {
+        "catalog_model": "Liner Hanger/MS TANDEM",
+        "advantages_en": "A tandem-cone mechanical hanger set by string movement and weight using a J-slot mechanism.",
+        "disadvantages_en": "Operating limits and application constraints must be verified against the technical catalog."
+      }
+    },
+    {
+      "slug": "ppa-lh009",
+      "name_fa": "لاینر هنگر هیدرولیک ست حرارتی تک مخروطه",
+      "name_en": "Hydraulic Set Thermal Liner Hanger, Single Cone",
+      "category_fa": "ادوات درون‌چاهی (Liner Hanger)",
+      "category_en": "Downhole Tools",
+      "model_code": "PPA/LH009",
+      "pressure_rating": null,
+      "standard": "",
+      "summary_fa": "با توجه به شرایط خاص بعضی از میادین در مورد گردیان دما و درخواست کارفرما برای ساخت آویزه آستری هایدرولیک ست و مکانیکال ریلیز با تحمل دمایی ۳۵۰ درجه سانتی گراد (۶۵۰ درجه فارنهایت) برای اولین بار در ایران و عملیات رانش آن با موفقیت در میادین کشور عمان. بهبود قابلیت اطمینان در شرایط حرارتی با لاینر هنگر از دسته هیدرولیک حرارتی که دارای یک عنصر حرارتی غیر الاستومری اختصاصی برای غلبه بر محدودیت‌های دمایی الاستومر در کاربردهای حرارتی (تزریق یا تولید) است.",
+      "summary_en": "A single-cone thermal variant of the hydraulic-set liner hanger; no operating temperature is specified in the source.",
+      "specs": {
+        "catalog_model": "Liner Hanger/HT SINGLE",
+        "advantages_fa": "عدم نیاز به چرخش و اعمال کار ویژه بروی لوله های حفاری در جهت ست شدن هنگر. ست شدن با اعمال فشار هایدرولیک. استفاده از عنصر حرارتی غیرالاستومری ویژه مخصوص دمای بالا و فشار بالا. طراحی سلیپس های بزرگ جهت تحمل بار بیشتر و آستری های سنگین.",
+        "disadvantages_fa": "تحمل دمایی ۳۵۰ درجه سانتی گراد. قابلیت حفاری با مته مخروطی. قابل ساخت در سایز های مختلف. قابل ساخت همراه با پکر فوقانی. استفاده از سیستم چرخشی در این نوع هنگر با توجه به درخواست کارفرما."
+      },
+      "image_url": "/storage/products/liner-hanger-thermal-single.webp",
+      "source_images": [
+        {
+          "source": "linerhanger/لاینر هنگر هیدرولیک ست حرارتی تک مخروطه -Hydraulic Set Single-Cone Thermal Liner Hanger.webp",
+          "url": "/storage/products/liner-hanger-thermal-single.webp"
+        }
+      ],
+      "specs_en": {
+        "catalog_model": "Liner Hanger/HT SINGLE",
+        "advantages_en": "A single-cone thermal variant of the hydraulic-set liner hanger; no operating temperature is specified in the source.",
+        "disadvantages_en": "Operating limits and application constraints must be verified against the technical catalog."
+      }
+    },
+    {
+      "slug": "ppa-lh0010",
+      "name_fa": "لاینر هنگر هیدرولیک ست حرارتی دو مخروطه",
+      "name_en": "Hydraulic Set Thermal Liner Hanger, Tandem Cone",
+      "category_fa": "ادوات درون‌چاهی (Liner Hanger)",
+      "category_en": "Downhole Tools",
+      "model_code": "PPA/LH0010",
+      "pressure_rating": null,
+      "standard": "",
+      "summary_fa": "با توجه به شرایط خاص بعضی از میادین در مورد گردیان دما و درخواست کارفرما برای ساخت آویزه آستری هایدرولیک ست و مکانیکال ریلیز با تحمل دمایی ۳۵۰ درجه سانتی گراد (۶۵۰ درجه فارنهایت) برای اولین بار در ایران و عملیات رانش آن با موفقیت در میادین کشور عمان. بهبود قابلیت اطمینان در شرایط حرارتی با لاینر هنگر از دسته هیدرولیک حرارتی که دارای یک عنصر حرارتی غیر الاستومری اختصاصی برای غلبه بر محدودیت‌های دمایی الاستومر در کاربردهای حرارتی (تزریق یا تولید) است.",
+      "summary_en": "A tandem-cone thermal variant of the hydraulic-set liner hanger; no operating temperature is specified in the source.",
+      "specs": {
+        "catalog_model": "Liner Hanger/HT TANDEM",
+        "advantages_fa": "عدم نیاز به چرخش و اعمال کار ویژه بروی لوله های حفاری در جهت ست شدن هنگر. ست شدن با اعمال فشار هایدرولیک. استفاده از عنصر حرارتی غیرالاستومری ویژه مخصوص دمای بالا و فشار بالا. طراحی سلیپس های بزرگ جهت تحمل بار بیشتر و آستری های سنگین. توانایی بیشترین تحمل بار با داشتن دو مخروط.",
+        "disadvantages_fa": "تحمل دمایی ۳۵۰ درجه سانتی گراد. قابلیت حفاری با مته مخروطی. قابل ساخت در سایز های مختلف. قابل ساخت همراه با پکر فوقانی. استفاده از سیستم چرخشی در این نوع هنگر با توجه به درخواست کارفرما."
+      },
+      "image_url": "/storage/products/liner-hanger-thermal-tandem.webp",
+      "source_images": [
+        {
+          "source": "linerhanger/لاینر هنگر هیدرولیک ست حرارتی دو مخروطه -Hydraulic Set Double-Cone Thermal Liner Hanger.webp",
+          "url": "/storage/products/liner-hanger-thermal-tandem.webp"
+        }
+      ],
+      "specs_en": {
+        "catalog_model": "Liner Hanger/HT TANDEM",
+        "advantages_en": "A tandem-cone thermal variant of the hydraulic-set liner hanger; no operating temperature is specified in the source.",
+        "disadvantages_en": "Operating limits and application constraints must be verified against the technical catalog."
+      }
+    },
+    {
+      "slug": "ppa-lh0011",
+      "name_fa": "لاینر هنگر هیدرولیک ست همراه با پکر فوقانی",
+      "name_en": "Hydraulic Set Liner Hanger with Upper Packer",
+      "category_fa": "ادوات درون‌چاهی (Liner Hanger)",
+      "category_en": "Downhole Tools",
+      "model_code": "PPA/LH0011",
+      "pressure_rating": null,
+      "standard": "",
+      "summary_fa": "این مدل هنگر برای محیط HPHT طراحی شده است. المان پکر فوقانی در برابر فشار و درجه حرارت بالا مقاومت می کند و در برابر جدا شدن سواب و آسیب مکانیکی در حین کار بسیار مقاوم است. تاپ پکر با اعمال وزن بر روی تای بک اسلیو ست می شود و باید از داگ ساب استفاده شود.تحمل دمایی این نوع پکر ۳۰۰ درجه فارنهایت و تحمل فشاری آن ۵۰۰۰ پام می باشد و مناسب برای درخواست هایی که تحمل فشاری و دمایی آن در حد مجاز این نوع پکر باشد.",
+      "summary_en": "A hydraulic-set liner hanger supplied with an upper packer, as listed in the product catalog.",
+      "specs": {
+        "catalog_model": "Liner Hanger/HS WITH TOP PACKER",
+        "advantages_fa": "ایزوله کردن فشار سازند زبر تاپ لاینر از جداری بالا. ایزوله کردن روند تغییرات فشار، زیر تاپ لاینر در طول اسید کاری. ایزوله کردن از سیالات سازند، زمانی که عملیات سیمان کاری انجام می شود به دلیل جلوگیری از نشت گاز. ایزوله کردن از منطقه هرزروی. به حداقل رساندن آسیب به بدنه جداری",
+        "disadvantages_fa": "مجهز به سیستم پکر یک تکه. سلیپس های محافظت کننده. تحمل ظرفیت بالا."
+      },
+      "image_url": "/storage/products/liner-hanger-hydraulic-top-packer.webp",
+      "source_images": [
+        {
+          "source": "linerhanger/لاینر هنگر هیدرولیک ست همراه با پکر فوقانی -Hydraulic Set Liner Hanger with Upper Packer.webp",
+          "url": "/storage/products/liner-hanger-hydraulic-top-packer.webp"
+        }
+      ],
+      "specs_en": {
+        "catalog_model": "Liner Hanger/HS WITH TOP PACKER",
+        "advantages_en": "A hydraulic-set liner hanger supplied with an upper packer, as listed in the product catalog.",
+        "disadvantages_en": "Operating limits and application constraints must be verified against the technical catalog."
+      }
+    },
+    {
+      "slug": "ppa-lh0012",
+      "name_fa": "لاینر هنگر مکانیکال ست همراه با پکر فوقانی",
+      "name_en": "Mechanical Set Liner Hanger with Upper Packer",
+      "category_fa": "ادوات درون‌چاهی (Liner Hanger)",
+      "category_en": "Downhole Tools",
+      "model_code": "PPA/LH0012",
+      "pressure_rating": null,
+      "standard": "",
+      "summary_fa": "این مدل هنگر برای محیط HPHT طراحی شده است. المان پکر فوقانی در برابر فشار و درجه حرارت بالا مقاومت می کند و در برابر جدا شدن سواب و آسیب مکانیکی در حین کار بسیار مقاوم است. تاپ پکر با اعمال وزن بر روی تای بک اسلیو ست می شود و باید از داگ ساب استفاده شود.تحمل دمایی این نوع پکر ۳۰۰ درجه فارنهایت و تحمل فشاری آن ۵۰۰۰ پام می باشد و مناسب برای درخواست هایی که تحمل فشاری و دمایی آن در حد مجاز این نوع پکر باشد.",
+      "summary_en": "A mechanical-set liner hanger supplied with an upper packer, as listed in the product catalog.",
+      "specs": {
+        "catalog_model": "Liner Hanger/MS WITH TOP PACKER",
+        "advantages_fa": "",
+        "disadvantages_fa": "مجهز به سیستم پکر یک تکه. سلیپس های محافظت کننده. تحمل ظرفیت بالا.. قابل حفاری با مته مخروطی."
+      },
+      "image_url": "/storage/products/liner-hanger-mechanical-top-packer.webp",
+      "source_images": [
+        {
+          "source": "linerhanger/Liner Hanger-MS WITH TOP PACKER-لاینر هنگر مکانیکال ست همراه با پکر فوقانی.webp",
+          "url": "/storage/products/liner-hanger-mechanical-top-packer.webp"
+        },
+        {
+          "source": "linerhanger/MatchSet_mech_LH_with_packer_header.webp",
+          "url": "/storage/products/liner-hanger-mechanical-top-packer-gallery.webp"
+        }
+      ],
+      "specs_en": {
+        "catalog_model": "Liner Hanger/MS WITH TOP PACKER",
+        "advantages_en": "A mechanical-set liner hanger supplied with an upper packer, as listed in the product catalog.",
+        "disadvantages_en": "Operating limits and application constraints must be verified against the technical catalog."
+      }
+    },
+    {
+      "slug": "ppa-lh0013",
+      "name_fa": "لاینر هنگر هیدرولیک ست چرخشی اسلات لاینر",
+      "name_en": "Hydraulic Set Rotating Slotted-Liner Hanger",
+      "category_fa": "ادوات درون‌چاهی (Liner Hanger)",
+      "category_en": "Downhole Tools",
+      "model_code": "PPA/LH0013",
+      "pressure_rating": null,
+      "standard": "",
+      "summary_fa": "با توجه به نیاز برای راندن آستری های اسلات(SLOT) و مشکلات هنگرهای مکانیکال نیاز به طراحی و ساخت هنگر هایدرولیک می باشد که این واحد توانست برای اولین بار در جهان موفق به طراحی و ساخت این نوع هنگر که بدون داشتن پک آف بوشینگ و ال دی سی و ست شدن آن با فشار گردشی مورد نیاز و آزاد سازی مکانیکال آن گردید.",
+      "summary_en": "A hydraulic-set rotating hanger for slotted liner, as listed in the product catalog.",
+      "specs": {
+        "catalog_model": "Liner Hanger/HSR SLOTED LINER",
+        "advantages_fa": "ضریب اطمینان بالا برای لاینر های سنگین و متراژ بالا. مناسب برای چاههای عمیق و انحرافی. در مواقع گیر و استاک نیز ست میشود و نیاز به چرخش ندارد. سهولت کار و تسریع در راندن. عدم ست شدن در مسیر با توجه به چرخش و چاههای انحرافی. با توجه به عدم وجود پک آف بوشینگ و ال دی سی کاهش زمان حفاری داخل لاینر.",
+        "disadvantages_fa": "قابل حفاری با مته مخروطی. ست شدن با اعمال فشار هایدرولیک. استفاده از تفلون و نشت بند ویژه مخصوص دمای بالا و فشار بالا. طراحی سلیپس های بزرگ جهت تحمل بار بیشتر و آستری های سنگین."
+      },
+      "image_url": "/storage/products/liner-hanger-slotted-rotating.webp",
+      "source_images": [
+        {
+          "source": "linerhanger/لاینر هنگر هیدرولیک ست چرخشی -Slot Liner Hanger.webp",
+          "url": "/storage/products/liner-hanger-slotted-rotating.webp"
+        },
+        {
+          "source": "linerhanger/WC-RBS_Presp4K-01-3.png",
+          "url": "/storage/products/liner-hanger-slotted-rotating-gallery.png"
+        }
+      ],
+      "specs_en": {
+        "catalog_model": "Liner Hanger/HSR SLOTED LINER",
+        "advantages_en": "A hydraulic-set rotating hanger for slotted liner, as listed in the product catalog.",
+        "disadvantages_en": "Operating limits and application constraints must be verified against the technical catalog."
+      }
+    },
+    {
+      "slug": "ppa-p001",
+      "name_fa": "سیل نیپل پکر همراه با پک‌آف بوشینگ",
+      "name_en": "Seal Nipple Packer with Pack-Off Bushing",
+      "category_fa": "ادوات درون‌چاهی (Packers)",
+      "category_en": "Downhole Tools",
+      "model_code": "PPA/P001",
+      "pressure_rating": null,
+      "standard": "",
+      "summary_fa": "بیشتردر چاههایی که فشار نفت و گاز زیاد است وخطر نشتی از لبه آستری یا جداری زیاد می باشد استفاده و رانده می شوند. توپکها دارای دو دست سیلیپس است که جهت دندانه هایشان مخالف یکدیگر است تا وقتی توپک نصب شد از حرکت آن هم به سمت پایین و هم به سمت بالا جلوگیری کنند. این سیلیپس ها هنگام راندن با یک سری Shear Pin نگاهداشته شده اند. بین این دو سری سیلیپس هم قسمتی لاستیکی فشرده وجود دارد که با اعمال فشار به این قسمت، باد می کند (Packing Part ) . به عبارت دیگر از طول این قسمت کاسته شده و بر قطرش افزوده می شود. وقتی که توپک به عمق مورد نظر رسید سیالی را با فشار به درون لوله های آستری پمپ می کنند که این سیال با عبوراز درون توپک موجب بریده شدن Shear Pin های آن شده و سليپس های آن آزاد شده و به درون لولهای جداری می چسبند. با چسبیدن سیلیپس ها به درون لوله جداری و گذاشتن مقداری وزن روی پکر، قسمت لاستیکی افزایش قطر داده و محکم به درون لوله ی جداری کیپ می شود",
+      "summary_en": "A seal-nipple packer assembly with pack-off bushing; dimensions and pressure rating are not given in the source row.",
+      "specs": {
+        "catalog_model": "PACKER/SN WITH POB",
+        "advantages_fa": "قابلیت تست پکر قبل از آزاد سازی. ایزوله کردن فشار سازند زبر تاپ لاینر از جداری بالا. ایزوله کردن روند تغییرات فشار، زیر تاپ لاینر در طول اسید کاری. ایزوله کردن از سیالات سازند، زمانی که عملیات سیمان کاری انجام می شود به دلیل جلوگیری از نشت گاز. ایزوله کردن از منطقه هرزروی. تنها راه ایزوله کردن بالای لاینرهای اسلات. استفاده لاینر تاپ پکر در عملیات های پس آویز و عملیات های پکر",
+        "disadvantages_fa": "مقاوم بودن المان لاستیکی و متالی در برابر ضربه زدن و آسیب های مکانیکی در هنگام رانش. طراحی منحصر به فرد، نیروهای لوله را از انتقال به عنصر Packer حذف می کند. قابلیت ساخت در طول های استاندارد. استفاده از المان پکینگ جهت در مرکز قرار دادن سیل نیپل و حفظ نشت بند. انواع المان های نشت بند موجود برای سازگاری با شرایط چاه پیش بینی شده. شکل Mule مانند سیل یونیت که وارد کردن آن را به PBR آسان می کند. قابل حفاری با مته مخروطی."
+      },
+      "image_url": "/storage/products/hydraulic-packer.png",
+      "source_images": [],
+      "specs_en": {
+        "catalog_model": "PACKER/SN WITH POB",
+        "advantages_en": "A seal-nipple packer assembly with pack-off bushing; dimensions and pressure rating are not given in the source row.",
+        "disadvantages_en": "Operating limits and application constraints must be verified against the technical catalog."
+      }
+    },
+    {
+      "slug": "ppa-p002",
+      "name_fa": "سیل نیپل پکر",
+      "name_en": "Seal Nipple Packer",
+      "category_fa": "ادوات درون‌چاهی (Packers)",
+      "category_en": "Downhole Tools",
+      "model_code": "PPA/P002",
+      "pressure_rating": null,
+      "standard": "",
+      "summary_fa": "بیشتردر چاههایی که فشار نفت و گاز زیاد است وخطر نشتی از لبه آستری یا جداری زیاد می باشد استفاده و رانده می شوند. توپکها دارای دو دست سیلیپس است که جهت دندانه هایشان مخالف یکدیگر است تا وقتی توپک نصب شد از حرکت آن هم به سمت پایین و هم به سمت بالا جلوگیری کنند. این سیلیپس ها هنگام راندن با یک سری Shear Pin نگاهداشته شده اند. بین این دو سری سیلیپس هم قسمتی لاستیکی فشرده وجود دارد که با اعمال فشار به این قسمت، باد می کند (Packing Part ) . به عبارت دیگر از طول این قسمت کاسته شده و بر قطرش افزوده می شود. وقتی که توپک به عمق مورد نظر رسید سیالی را با فشار به درون لوله های آستری پمپ می کنند که این سیال با عبوراز درون توپک موجب بریده شدن Shear Pin های آن شده و سليپس های آن آزاد شده و به درون لولهای جداری می چسبند. با چسبیدن سیلیپس ها به درون لوله جداری و گذاشتن مقداری وزن روی پکر، قسمت لاستیکی افزایش قطر داده و محکم به درون لوله ی جداری کیپ می شود",
+      "summary_en": "A seal-nipple packer listed with its product-specific code in the company catalog.",
+      "specs": {
+        "catalog_model": "PACKER/SN",
+        "advantages_fa": "ایزوله کردن فشار سازند زبر تاپ لاینر از جداری بالا. ایزوله کردن روند تغییرات فشار، زیر تاپ لاینر در طول اسید کاری. ایزوله کردن از سیالات سازند، زمانی که عملیات سیمان کاری انجام می شود به دلیل جلوگیری از نشت گاز. ایزوله کردن از منطقه هرزروی. تنها راه ایزوله کردن بالای لاینرهای اسلات. استفاده لاینر تاپ پکر در عملیات های پس آویز و عملیات های پکر",
+        "disadvantages_fa": "قابلیت ساخت در طول های استاندارد. استفاده از المان پکینگ جهت در مرکز قرار دادن سیل نیپل و حفظ نشت بند. انواع المان های نشت بند موجود برای سازگاری با شرایط چاه پیش بینی شده. شکل Mule مانند سیل یونیت که وارد کردن آن را به PBR آسان می کند. قابل حفاری با مته مخروطی."
+      },
+      "image_url": "/storage/products/mechanical-production-packer.png",
+      "source_images": [],
+      "specs_en": {
+        "catalog_model": "PACKER/SN",
+        "advantages_en": "A seal-nipple packer listed with its product-specific code in the company catalog.",
+        "disadvantages_en": "Operating limits and application constraints must be verified against the technical catalog."
+      }
+    },
+    {
+      "slug": "ppa-p003",
+      "name_fa": "سیل نیپل تای‌بک",
+      "name_en": "Tie-Back Seal Nipple",
+      "category_fa": "ادوات درون‌چاهی",
+      "category_en": "Downhole Tools",
+      "model_code": "PPA/P003",
+      "pressure_rating": null,
+      "standard": "",
+      "summary_fa": "گاه به دلایل زیر بعد از راندن آستری و عملیاتهای منحصر به آن، لاینر را تا محل مشخص و یا دهانه چاه امتداد می دهند که این عملیات را Tie back کردن می نامند.",
+      "summary_en": "A seal nipple for liner tie-back operations, used to extend the liner to a specified location or wellhead; the source notes standard-length construction and sealing-element options.",
+      "specs": {
+        "catalog_model": "PACKER/SEAL NIPPLE TIE BACK",
+        "advantages_fa": "قابلیت ساخت در طول های استاندارد. استفاده از المان پکینگ جهت در مرکز قرار دادن سیل نیپل و حفظ نشت بند.",
+        "disadvantages_fa": "انواع المان های نشت بند موجود برای سازگاری با شرایط چاه پیش بینی شده. شکل Mule مانند سیل یونیت که وارد کردن آن را به PBR آسان می کند. پورت های روی بدنه برای تسهیل عملیات سیمان کاری. قابل حفاری با مته مخروطی."
+      },
+      "image_url": "/storage/products/tieback-nipple.webp",
+      "source_images": [
+        {
+          "source": "linerhanger/سیل نیپل تایبک -Tie-Back Seal Nipple.webp",
+          "url": "/storage/products/tieback-nipple.webp"
+        },
+        {
+          "source": "9-pic for web sit-99-09-29/SEAL NIPPLE.JPG",
+          "url": "/storage/products/tieback-nipple-gallery.jpg"
+        }
+      ],
+      "specs_en": {
+        "catalog_model": "PACKER/SEAL NIPPLE TIE BACK",
+        "advantages_en": "A seal nipple for liner tie-back operations, used to extend the liner to a specified location or wellhead; the source notes standard-length construction and sealing-element options.",
+        "disadvantages_en": "Operating limits and application constraints must be verified against the technical catalog."
+      }
+    },
+    {
+      "slug": "ppa-p004",
+      "name_fa": "فلوت‌شوی تای‌بک",
+      "name_en": "Tie-Back Float Shoe",
+      "category_fa": "متعلقات سیمان‌کاری",
+      "category_en": "Cementing Accessories",
+      "model_code": "PPA/P004",
+      "pressure_rating": null,
+      "standard": "",
+      "summary_fa": "در بعضی از چاههای قدیمی که اطلاعاتی از ابزار رانده شده (لاینر هنگر) آن در دسترس نیست در مورد ابعاد PBR درون چاه و نیز از طرفی نیاز به راندن عملیات تای بک با توجه به شرایط چاه می باشد. به جای استفاده از سیل یونیت از فلوت شو استفاده می گردد.",
+      "summary_en": "A float shoe for tie-back assemblies; size and operating specifications are not listed in the source.",
+      "specs": {
+        "catalog_model": "PACKER/FLOAT SHOE TIE BACK",
+        "advantages_fa": "قابل اجرا در همه سایزهای آُستری. قابلیت حفاری با مته مخروطی. نگه داشتن فشار بامپ جهت جلوگیری از برگشت سیال به درون آستری.",
+        "disadvantages_fa": "امکان پمپاژ سیمان و عملیات جابجایی. امکان مشاهده بامپینگ بر خلاف عملیات تای بک همراه با سیل یونیت. آزاد سازی ابزار نصب قبل از عملیات سیمانکاری."
+      },
+      "image_url": "/storage/products/cementing-accessories.png",
+      "source_images": [
+        {
+          "source": "linerhanger/linerhanger2.jpg",
+          "url": "/storage/products/float-shoe-tieback-gallery.jpg"
+        }
+      ],
+      "specs_en": {
+        "catalog_model": "PACKER/FLOAT SHOE TIE BACK",
+        "advantages_en": "A float shoe for tie-back assemblies; size and operating specifications are not listed in the source.",
+        "disadvantages_en": "Operating limits and application constraints must be verified against the technical catalog."
+      }
+    },
+    {
+      "slug": "ppa-cm001",
+      "name_fa": "شبکه سیمان‌زنی از نوع تاپ‌درایو",
+      "name_en": "Top-Drive Cementing Manifold",
+      "category_fa": "تجهیزات سیمان‌کاری",
+      "category_en": "Cementing Equipment",
+      "model_code": "PPA/CM001",
+      "pressure_rating": null,
+      "standard": "",
+      "summary_fa": "دارای دو پلاگ ولو و یک محل برای رها کردن بال و دارای سویول که به براحتی امکان چرخش را می دهد و مناسب برای دکل های مجهز به تاپ درایو می باشد.محل انداختن بال و رها سازی پلاگ تماما با دست توسط فرمان هایی در بدنه خارجی آن انجام می شود.",
+      "summary_en": "A cementing manifold designed for top-drive configurations, as categorized in the product catalog.",
+      "specs": {
+        "catalog_model": "C.M/TOP DRIVE",
+        "advantages_fa": "",
+        "disadvantages_fa": ""
+      },
+      "image_url": "/storage/products/cementing-network.png",
+      "source_images": [],
+      "specs_en": {
+        "catalog_model": "C.M/TOP DRIVE",
+        "advantages_en": "A cementing manifold designed for top-drive configurations, as categorized in the product catalog.",
+        "disadvantages_en": "Operating limits and application constraints must be verified against the technical catalog."
+      }
+    },
+    {
+      "slug": "ppa-cm002",
+      "name_fa": "شبکه سیمان‌زنی از نوع کیلی",
+      "name_en": "Kelly-Drive Cementing Manifold",
+      "category_fa": "تجهیزات سیمان‌کاری",
+      "category_en": "Cementing Equipment",
+      "model_code": "PPA/CM002",
+      "pressure_rating": null,
+      "standard": "",
+      "summary_fa": "این نوع شبکه سیمانزنی طراحی شده برای دکل های کیلی و نیز از سویول استفاده شده است. رها سازی بال و پلاگ ولو آن نیز همگی با دست از طریق فرمان انجام میشود.",
+      "summary_en": "A cementing manifold for Kelly-drive configurations, as categorized in the product catalog.",
+      "specs": {
+        "catalog_model": "C.M/KELLY DRIVE",
+        "advantages_fa": "",
+        "disadvantages_fa": ""
+      },
+      "image_url": "/storage/products/cementing-network.png",
+      "source_images": [],
+      "specs_en": {
+        "catalog_model": "C.M/KELLY DRIVE",
+        "advantages_en": "A cementing manifold for Kelly-drive configurations, as categorized in the product catalog.",
+        "disadvantages_en": "Operating limits and application constraints must be verified against the technical catalog."
+      }
+    },
+    {
+      "slug": "ppa-ass001",
+      "name_fa": "فلوت‌شو",
+      "name_en": "Float Shoe",
+      "category_fa": "متعلقات سیمان‌کاری",
+      "category_en": "Cementing Accessories",
+      "model_code": "PPA/ASS001",
+      "pressure_rating": null,
+      "standard": "",
+      "summary_fa": "این كفشكها علاوه بر هدایت لولهای آستری در درون خود یك شیر شناور دارند كه كار شیر یك طرفه را می كند و مانع حركت سیال از پایین به بالا می شود .از آنجا كه اغلب آستری ها در لایه های تولیدی (گازی و یا نفتی) رانده می شوند از این نمونه كفشك استفاده می شود و بعنوان یك شیر یكطرفه است و اجازه نمی دهد هنگام راندن آستری در چاه، لوله ها از زیر پر شوند اما هنگام رسیدن به ته چاه و یا هر زمان كه نیاز بود می توان از طریق آن گردش گل نمود.",
+      "summary_en": "A float shoe listed among the company's cementing accessories.",
+      "specs": {
+        "catalog_model": "ASS/F.SHOE",
+        "advantages_fa": "دارای پورت از بغل می باشد که اجازه افزایش فشار گردشی در هنگام رسیدن به ته چاه را نمی دهد. استفاده از نشت بنده های مناسب جهت داشتن گردش از یک سمت. اجازه پر شدن استرینگ از یک طرف. قابلیت حفاری با کمترین junk.",
+        "disadvantages_fa": "دارای دماغه بیل با باله های ضد چرخش است که اجازه می دهد لاینر ثابت بماند. سازگار برای حفاری سریع و آسان. قابل ساخت در سایزهای مختلف. قابل حفاری با مته مخروطی."
+      },
+      "image_url": "/storage/products/cementing-accessories.png",
+      "source_images": [],
+      "specs_en": {
+        "catalog_model": "ASS/F.SHOE",
+        "advantages_en": "A float shoe listed among the company's cementing accessories.",
+        "disadvantages_en": "Operating limits and application constraints must be verified against the technical catalog."
+      }
+    },
+    {
+      "slug": "ppa-ass002",
+      "name_fa": "گایدشو",
+      "name_en": "Guide Shoe",
+      "category_fa": "متعلقات سیمان‌کاری",
+      "category_en": "Cementing Accessories",
+      "model_code": "PPA/ASS002",
+      "pressure_rating": null,
+      "standard": "",
+      "summary_fa": "كفشكها وسیله ای است كه در زیر اولین شاخه لوله آستری بسته می شود و قبل از همه وارد چاه می گردد و وظیفه آن به طور عمده هدایت رشته آستری در چاه است. دماغه سهمی شكل آن معمولا از جنس آلومینیوم یا كانكریت یا پلاستیك فشرده است و بسادگی قابل حفاری میباشد. معمولا محل اتصال كفشك ها را به اولین شاخه استری، آغشته به چسب آهن می كنند تا در حین حفاری كردن آن اتصال باز نشود.",
+      "summary_en": "A guide shoe listed among the company's cementing accessories.",
+      "specs": {
+        "catalog_model": "ASS/G.SHOE",
+        "advantages_fa": "قابلیت حفاری با کمترین junk. قابلیت پر شدن استرینگ در هنگام رانش.",
+        "disadvantages_fa": "قابل ساخت در سایزهای مختلف. قابل حفاری با مته مخروطی."
+      },
+      "image_url": "/storage/products/cementing-accessories.png",
+      "source_images": [],
+      "specs_en": {
+        "catalog_model": "ASS/G.SHOE",
+        "advantages_en": "A guide shoe listed among the company's cementing accessories.",
+        "disadvantages_en": "Operating limits and application constraints must be verified against the technical catalog."
+      }
+    },
+    {
+      "slug": "ppa-ass003",
+      "name_fa": "ریمرشو",
+      "name_en": "Reamer Shoe",
+      "category_fa": "متعلقات سیمان‌کاری",
+      "category_en": "Cementing Accessories",
+      "model_code": "PPA/ASS003",
+      "pressure_rating": null,
+      "standard": "",
+      "summary_fa": "طراحی کفشک گشادکننده به صورتی است که با ساختار تیغه های برشی و برش های الماس های موجود بروی بدنه آن این اطمینان را می دهد که جداری و آستری به صورت ایمن تا ته چاه رانده شود و نیز چرخش و دیگر موارد متقابل را تسهیل می بخشد. کارایی موثرکفشک های گشاد کننده در اطراف لبه ها, شیل های متورم و ازدیاد کیک گل در سازندهای متخلخل یا تنگناهای شنی Sand Bridge) (که در چاه اتفاق می افتد دیده میشود.",
+      "summary_en": "A reamer shoe listed among the company's cementing accessories.",
+      "specs": {
+        "catalog_model": "ASS/R.SHOE",
+        "advantages_fa": "حمایت کننده جداری یا آستری از سایش و ارتعاشات بیش از حد در چاه( با توجه به شکل پروفیل آن و وجود تنگستن کاربید بروی بدنه آن). توانایی گشاد کردن حفره تا ته چاه جهت بازیابی حفره حفاری شده.",
+        "disadvantages_fa": "توانایی جهت دادن به آستری یا جداری از میان حفره های سخت. اریب بودن نوک کفشک گشاده کننده به در مرکز قرار دادن رشته (سنتر نگه داشتن) با توجه به ماهیت شکل آن کمک می کند."
+      },
+      "image_url": "/storage/products/cementing-accessories.png",
+      "source_images": [],
+      "specs_en": {
+        "catalog_model": "ASS/R.SHOE",
+        "advantages_en": "A reamer shoe listed among the company's cementing accessories.",
+        "disadvantages_en": "Operating limits and application constraints must be verified against the technical catalog."
+      }
+    },
+    {
+      "slug": "ppa-ass004",
+      "name_fa": "فلوت کالر",
+      "name_en": "Float Collar",
+      "category_fa": "متعلقات سیمان‌کاری",
+      "category_en": "Cementing Accessories",
+      "model_code": "PPA/ASS004",
+      "pressure_rating": null,
+      "standard": "",
+      "summary_fa": "فلوت ها انواع مختلفی دارند که بسته به نوع درخواست کاربردهای متفاوتی نیز دارند.همه ی فلوت ها شامل ولو Sure-Seal می باشند که براساس استاندارد API و مشخصه RP۱۰F ساخته می شوند.استفاده از این نوع ابزار باعث افزایش ایمنی در هنگام رانش آستری در مواقع فوران چاه و یا جلوگیری از برگشت سیال به درون استرینگ می شود.",
+      "summary_en": "A float collar listed among the company's cementing accessories.",
+      "specs": {
+        "catalog_model": "ASS/F.COLLAR",
+        "advantages_fa": "اجازه پر شدن استرینگ از یک طرف. قابلیت حفاری با کمترین junk.",
+        "disadvantages_fa": "قابل ساخت در سایزهای مختلف. قابل حفاری با مته مخروطی."
+      },
+      "image_url": "/storage/products/cementing-accessories.png",
+      "source_images": [],
+      "specs_en": {
+        "catalog_model": "ASS/F.COLLAR",
+        "advantages_en": "A float collar listed among the company's cementing accessories.",
+        "disadvantages_en": "Operating limits and application constraints must be verified against the technical catalog."
+      }
+    },
+    {
+      "slug": "ppa-ass005",
+      "name_fa": "لندینگ کالر هیدرولیک",
+      "name_en": "Hydraulic Landing Collar",
+      "category_fa": "متعلقات سیمان‌کاری",
+      "category_en": "Cementing Accessories",
+      "model_code": "PPA/ASS005",
+      "pressure_rating": null,
+      "standard": "",
+      "summary_fa": "لندینگ کالر برای طوقه ای است برای نشستن بال و نگه داشتن پلاگ ها قبل از رسیدن به فلوت استفاده می شود. این نوع لندینگ کالر دارای مقر برای نشستن پلاگ ها و نیز جایگاهی برای نشستن بال می باشد که مخصوص هنگرهای هیدرولیک است.",
+      "summary_en": "A hydraulic landing collar listed among the company's cementing accessories.",
+      "specs": {
+        "catalog_model": "ASS/LDC.H",
+        "advantages_fa": "قابلیت شیر شدن پس از فشار مورد نیاز ست شدن هنگر. استحکام بالا در برابر خوردگی مواد جامد موجود در سیال در گردش های احتمالی. دارای زاویه مناسب در جهت نشستن راحت بال در چاه های زاویه دار یا افقی.",
+        "disadvantages_fa": "قابل ساخت در سایزهای مختلف. دارای قفل لچ کننده درون آن جهت قفل شدن پلاگ. استفاده از آلیاژ مناسب جهت بال سیت بدلیل ضربه نزدن به فلوت کالر در هنگام شیر شدن. قابل حفاری با مته مخروطی."
+      },
+      "image_url": "/storage/products/cementing-accessories.png",
+      "source_images": [],
+      "specs_en": {
+        "catalog_model": "ASS/LDC.H",
+        "advantages_en": "A hydraulic landing collar listed among the company's cementing accessories.",
+        "disadvantages_en": "Operating limits and application constraints must be verified against the technical catalog."
+      }
+    },
+    {
+      "slug": "ppa-ass006",
+      "name_fa": "لندینگ کالر مکانیکال",
+      "name_en": "Mechanical Landing Collar",
+      "category_fa": "متعلقات سیمان‌کاری",
+      "category_en": "Cementing Accessories",
+      "model_code": "PPA/ASS006",
+      "pressure_rating": null,
+      "standard": "",
+      "summary_fa": "لندینگ کالر برای طوقه ای است برای نشستن و نگه داشتن پلاگ ها قبل از رسیدن به فلوت استفاده می شود. این نوع لندینگ کالر مناسب برای لاینر هنگر مکانیکال است که فقط دارای جایگاه برای نشستن پلاگ ها می باشد.",
+      "summary_en": "A mechanical landing collar listed among the company's cementing accessories.",
+      "specs": {
+        "catalog_model": "ASS/LDC.M",
+        "advantages_fa": "استحکام بالا در برابر خوردگی مواد جامد موجود در سیال در گردش های احتمالی.",
+        "disadvantages_fa": "قابل ساخت در سایزهای مختلف. دارای قفل لچ کننده درون آن جهت قفل شدن پلاگ. قابل حفاری با مته مخروطی."
+      },
+      "image_url": "/storage/products/cementing-accessories.png",
+      "source_images": [],
+      "specs_en": {
+        "catalog_model": "ASS/LDC.M",
+        "advantages_en": "A mechanical landing collar listed among the company's cementing accessories.",
+        "disadvantages_en": "Operating limits and application constraints must be verified against the technical catalog."
+      }
+    },
+    {
+      "slug": "ppa-ass007",
+      "name_fa": "وایپر پلاگ",
+      "name_en": "Wiper Plug",
+      "category_fa": "متعلقات سیمان‌کاری",
+      "category_en": "Cementing Accessories",
+      "model_code": "PPA/ASS007",
+      "pressure_rating": null,
+      "standard": "",
+      "summary_fa": "لاینر وایپر پلاگ به عنوان یک حايل بین سیمان و سیال جابجاکننده و همچنین به عنوان تمیز کننده قطر داخلی لاینر و از بین بردن هرگونه سیمان سختی که ممکن است درون آستری باشد استفاده می شود.",
+      "summary_en": "A wiper plug listed among the company's cementing accessories.",
+      "specs": {
+        "catalog_model": "ASS/W.P",
+        "advantages_fa": "چرخش بدنه اصلی و ثابت موندن رابر در هنگام استفاده از لاینر هنگر چرخشی. استفاده از ۳ عدد رابر جهت افزایش راندمان تمیز کردن آستری. استفاده از رابر یک تکه در بوش محافظ جهت جلوگیری از آُسیب احتمالی مانند پارگی رابر.",
+        "disadvantages_fa": "قابل ساخت در سایزهای مختلف. قابل ساخت از جنس های مختلف المان لاستیک با توجه به درخواست کارفرما. لچ قفل شونده در لندینگ کالر و تحمل فشار از بالا و پایین. قابل حفاری با مته مخروطی."
+      },
+      "image_url": "/storage/products/cementing-plug.jpg",
+      "source_images": [],
+      "specs_en": {
+        "catalog_model": "ASS/W.P",
+        "advantages_en": "A wiper plug listed among the company's cementing accessories.",
+        "disadvantages_en": "Operating limits and application constraints must be verified against the technical catalog."
+      }
+    },
+    {
+      "slug": "ppa-ass008",
+      "name_fa": "پمپ‌دان پلاگ",
+      "name_en": "Pump-Down Plug",
+      "category_fa": "متعلقات سیمان‌کاری",
+      "category_en": "Cementing Accessories",
+      "model_code": "PPA/ASS008",
+      "pressure_rating": null,
+      "standard": "",
+      "summary_fa": "پمپ دان پلاگ تمیز کننده قطر داخلی لوله های حفاری می باشد که درون وایپر پلاگ که در آخر ابزار رانش قرار گرفته است قفل می شود.",
+      "summary_en": "A pump-down plug listed among the company's cementing accessories.",
+      "specs": {
+        "catalog_model": "ASS/P.D.P",
+        "advantages_fa": "قابلیت تمیز کردن ۲ سایز لوله ی حفاری در یک رانش. استفاده از رابر راهنما بدلیل جهت دادن به پلاگ. استفاده از رابر یک تکه در بوش محافظ جهت جلوگیری از آُسیب احتمالی مانند پارگی رابر.",
+        "disadvantages_fa": "قابل ساخت در سایزهای مختلف. قابل ساخت از جنس های مختلف المان لاستیک با توجه به درخواست کارفرما. لچ قفل شونده در وایپر پلاگ و تحمل فشار از بالا و پایین. قابل حفاری با مته مخروطی."
+      },
+      "image_url": "/storage/products/cementing-plug.jpg",
+      "source_images": [],
+      "specs_en": {
+        "catalog_model": "ASS/P.D.P",
+        "advantages_en": "A pump-down plug listed among the company's cementing accessories.",
+        "disadvantages_en": "Operating limits and application constraints must be verified against the technical catalog."
+      }
+    },
+    {
+      "slug": "ppa-ass009",
+      "name_fa": "تمیزکننده تای‌بک",
+      "name_en": "Tie-Back Cleanout PBR",
+      "category_fa": "متعلقات سیمان‌کاری",
+      "category_en": "Cementing Accessories",
+      "model_code": "PPA/ASS009",
+      "pressure_rating": null,
+      "standard": "",
+      "summary_fa": "تمیز کننده تای بک جهت تمیز کردن درون PBR و لبه PBR به صورت همزمان با یک رانش استفاده می شود. پس از عملیات لاینر هنگر و قبل از عملیات پس آویز (Tie Back)، تمیز کننده تای بک توانایی تمیز کردن سیمان داخل PBR و نیز لبه لاینر را دارد، به گونه ای که هیچ مانع و وجود سیمانی در درون PBR بر جا نمانده تا عملیات پس آویز با ضریب اطمینان کامل انجام گردد و اورینگ های سیل یونیت وظیفه نشت بندی خود را با کارایی کامل انجام دهند.",
+      "summary_en": "A tie-back cleanout PBR listed among the company's cementing accessories.",
+      "specs": {
+        "catalog_model": "ASS/CLEAN OUT PBR",
+        "advantages_fa": "تمیز کننده تای بک به گونه ای طراحی شده است (با توجه به قطر داخلی PBR )که تمامی فضای داخلی PBR را تمیز کرده و هیچ گونه آثاری از سیمان درون آن نمی گذارد. تمیز کننده تای بک از مواد نرم تری نسبت به مواد استفاده شده در PBR ساخته شده است که در هنگام تمیز سازی به PBR آسیبی نرساند. با توجه به تمیز کردن داخل PBR و لبه PBR در یک رانش به طور همزمان، در هزینه های دکل نیز صرفه جویی می شود. تمیز کننده تای بک قابلیت ساخت در سایز های استاندارد و طول های مختلف PBR را دارد.",
+        "disadvantages_fa": "قبل از عملیات پس آویز و یا پکرهای مورد نیاز، رانش تمیز کننده تای بک انجام می شود. تمیز کننده تای بک، لبه لاینر را نیز صیقل داده تا در هنگام ورود سیل یونیت در حین عملیات پس آویز مورد خاصی پیش نیاید. فابلیت اتصال به لوله های حفاری و ادوات دکل را با توجه به استاندارد ها دارد که برای رانش مشکلی از لحاظ اتصال و تورک بوجود نیاید."
+      },
+      "image_url": "/storage/products/cementing-accessories.png",
+      "source_images": [],
+      "specs_en": {
+        "catalog_model": "ASS/CLEAN OUT PBR",
+        "advantages_en": "A tie-back cleanout PBR listed among the company's cementing accessories.",
+        "disadvantages_en": "Operating limits and application constraints must be verified against the technical catalog."
+      }
+    },
+    {
+      "slug": "ppa-ass0010",
+      "name_fa": "درسینگ میل",
+      "name_en": "Dressing Mill",
+      "category_fa": "متعلقات سیمان‌کاری",
+      "category_en": "Cementing Accessories",
+      "model_code": "PPA/ASS0010",
+      "pressure_rating": null,
+      "standard": "",
+      "summary_fa": "برای تمیز کردن لبه آستری جهت عملیات پس آویز و راندن پکر نیاز به ابزاری است که بروی PBR درون چاه هیچ گونه آثاری از خود به جای نگذارد. استفاده از درسینگ میل فول گیج جهت آماده سازی PBR برای حصول اطمینان از ورود پکر یا سیل نیپل.",
+      "summary_en": "A dressing mill listed among the company's cementing accessories.",
+      "specs": {
+        "catalog_model": "ASS/D.M PBR",
+        "advantages_fa": "از مواد نرم تری نسبت به مواد استفاده شده در PBR ساخته شده است که در هنگام تمیز سازی به PBR آسیبی نرساند. قابلیت ساخت در سایز های استاندارد. مواد جامد سیمان و گل، خراشه ها و رسوب لوله را از بین می برد. عملکرد پاک کنندگی شیمیایی را افزایش می دهد.",
+        "disadvantages_fa": "به لاینر را نیز صیقل داده تا در هنگام ورود سیل یونیت در حین عملیات پس آویز مورد خاصی پیش نیاید. قابلیت اتصال به لوله های حفاری و ادوات دکل را با توجه به استاندارد ها دارد که برای رانش مشکلی از لحاظ اتصال و تورک بوجود نیاید."
+      },
+      "image_url": "/storage/products/cementing-accessories.png",
+      "source_images": [],
+      "specs_en": {
+        "catalog_model": "ASS/D.M PBR",
+        "advantages_en": "A dressing mill listed among the company's cementing accessories.",
+        "disadvantages_en": "Operating limits and application constraints must be verified against the technical catalog."
+      }
+    },
+    {
+      "slug": "ppa-ass0011",
+      "name_fa": "پالیش میل",
+      "name_en": "Polishing Mill",
+      "category_fa": "متعلقات سیمان‌کاری",
+      "category_en": "Cementing Accessories",
+      "model_code": "PPA/ASS0011",
+      "pressure_rating": null,
+      "standard": "",
+      "summary_fa": "جهت عملیات پس آویز و راندن پکر نیاز به ابزاری است که درون PBR را تمیز کرده و اطمینان از ورود راحت به داخل آن را فراهم کند.پالیش میل این اجازه را می دهد که وارد PBR شده و هیچ گونه آثاری از خود به جای نگذارد و بروی ال جی نشسته و اقدام به گرفتن مارک از روی آن کرده که اطمینان بیشتری را جهت ورود آسان به ما بدهد. پس از عملیات لاینر هنگر و قبل از عملیات پس آویز (Tie Back)، پالیش میل توانایی تمیز کردن سیمان داخل PBR را دارد، به گونه ای که هیچ مانع و وجود سیمانی در درون PBR بر جا نمانده تا عملیات پس آویز با ضریب اطمینان کامل انجام گردد و اورینگ های سیل یونیت وظیفه نشت بندی خود را با کارایی کامل انجام دهند.",
+      "summary_en": "A polishing mill listed among the company's cementing accessories.",
+      "specs": {
+        "catalog_model": "ASS/P.M PBR",
+        "advantages_fa": "از مواد نرم تری نسبت به مواد استفاده شده در PBR ساخته شده است که در هنگام تمیز سازی به PBR آسیبی نرساند. قابلیت ساخت در سایز های استاندارد. مواد جامد سیمان و گل، خراشه ها و رسوب لوله را از بین می برد. عملکرد پاک کنندگی شیمیایی را افزایش می دهد. قابلیت ساخت در سایز های استاندارد و طول های مختلف PBR را دارد.",
+        "disadvantages_fa": "قابلیت اتصال به لوله های حفاری و ادوات دکل را با توجه به استاندارد ها دارد که برای رانش مشکلی از لحاظ اتصال و تورک بوجود نیاید. اطمینان از ورود آن پس از گرفتن مارک ال جی."
+      },
+      "image_url": "/storage/products/cementing-accessories.png",
+      "source_images": [],
+      "specs_en": {
+        "catalog_model": "ASS/P.M PBR",
+        "advantages_en": "A polishing mill listed among the company's cementing accessories.",
+        "disadvantages_en": "Operating limits and application constraints must be verified against the technical catalog."
+      }
+    },
+    {
+      "slug": "ppa-ass0012",
+      "name_fa": "تمیزکننده جداری چاه",
+      "name_en": "Casing Scraper Brush",
+      "category_fa": "متعلقات سیمان‌کاری",
+      "category_en": "Cementing Accessories",
+      "model_code": "PPA/ASS0012",
+      "pressure_rating": null,
+      "standard": "",
+      "summary_fa": "تجهیز تمیز کننده جداری چاه (CASING SCRAPPER BRUSH) با توجه به حساسیت تکمیل چاه های نفت و گاز و نصب پکر (Packer)و هنگر (Hanger)که می بایست به درستی در محل خود نصب شوند نیاز به این تجهیزات اجتناب ناپذیر می باشد. قبل از رانش پکر و هنگر به درون چاه می بایست محل نصب آنها به خوبی تمیز گردد.",
+      "summary_en": "A casing scraper brush for cleaning the casing's inner surface, as described in the company product catalog.",
+      "specs": {
+        "catalog_model": "ASS/CASING SCRAPPER BRUSH",
+        "advantages_fa": "افزایش کیفیت عملیات تمیز سازی و افزایش ضریب ایمنی کار. راندمان بالاتر نسبت به تحهیزات موجود مانند اسکراپر. طراحی با مقاومت بالا. اطمینان حاصل پیدا کردن از نبودن ذرات و آشغال درون جداری قبل از راندن عملیات مورد نظر. تمیز کردن سطح ۳۶۰ درجه جداری درون چاه.",
+        "disadvantages_fa": "تمیز کردن جای نصب پکر و هنگر در جهت افزایش راندمان نصب قبل از عملیات رانش پکر و هنگر. یک تکه بودن بدنه(نداشتن خطر مانده درون چاه). طراحی داخلی بدون وجود اتصال(Connection). طراحی یکپارچه المان های آهنربایی روی بدنه."
+      },
+      "image_url": "/storage/products/cementing-accessories.png",
+      "source_images": [],
+      "specs_en": {
+        "catalog_model": "ASS/CASING SCRAPPER BRUSH",
+        "advantages_en": "A casing scraper brush for cleaning the casing's inner surface, as described in the company product catalog.",
+        "disadvantages_en": "Operating limits and application constraints must be verified against the technical catalog."
+      }
+    },
+    {
+      "id": 1,
+      "slug": "hydraulic-rotating-liner-hanger",
+      "name_fa": "لاینر هنگر هیدرولیک چرخشی (Hydraulic Rotating Liner Hanger)",
+      "name_en": "Hydraulic Set Rotating Liner Hanger",
+      "category_fa": "ادوات درون‌چاهی (Liner Hanger)",
+      "category_en": "Downhole Tools",
+      "model_code": "",
+      "pressure_rating": null,
+      "standard": "",
+      "summary_fa": "هنگرهای قابل چرخش توانایی چرخش در ته چاه را دارد. این چرخش قبل از ست شدن اعمال می شود که برای مواقع گیر می باشد که با چرخش، توانایی عبور آستری تا ته چاه را دارد. وجود بیرینگ در هنگرهای چرخشی این اجازه را می دهد که بدنه لاینر هنگر براساس محل سلیپس بر روی مخروطها در حین عملیات سیمان بچرخد که باعث یکنواخت بودن سیمان در پشت آستری می گردد.",
+      "summary_en": "A hydraulic rotating liner hanger for suspending and rotating the liner during well completion.",
+      "specs": {
+        "advantages_fa": "لاینرها تا محل مورد نظر به راحتی رانده می شوند. راندمان جابجایی و کیفیت سیمان بهبود می یابد. حل مشکل سیمان کاری در چاه هایی با فاصله کم فضای حلقوی. راندمان جابه جایی را در چاه های زاویه دار را بهبود می بخشد و از مهاجرت کردن سیال سازند در فضای حلقوی جلوگیری می کند.",
+        "disadvantages_fa": "قابل حفاری با مته مخروطی. ست شدن با اعمال فشار هایدرولیک. استفاده از تفلون و نشت بند ویژه مخصوص دمای بالا و فشار بالا. طراحی سلیپس های بزرگ جهت تحمل بار بیشتر و آستری های سنگین."
+      },
+      "image_url": "/storage/products/rotating-hanger.webp",
+      "catalog_url": "/storage/documents/downhole-completed-projects.pdf",
+      "source_images": [
+        {
+          "source": "linerhanger/Rotating Hanger - هنگر چرخشی.webp",
+          "url": "/storage/products/rotating-hanger.webp"
+        }
+      ],
+      "specs_en": {
+        "advantages_en": "A hydraulic rotating liner hanger for suspending and rotating the liner during well completion.",
+        "disadvantages_en": "Operating limits and application constraints must be verified against the technical catalog."
+      }
+    },
+    {
+      "id": 2,
+      "slug": "mechanical-liner-hanger",
+      "name_fa": "لاینر هنگر مکانیکال ست (Mechanical Set Liner Hanger)",
+      "name_en": "Mechanical Set Liner Hanger (J-Slot)",
+      "category_fa": "ادوات درون‌چاهی (Liner Hanger)",
+      "category_en": "Downhole Tools",
+      "model_code": "",
+      "pressure_rating": null,
+      "standard": "",
+      "summary_fa": "این نوع لاینر هنگر توسط استرینگ و مکانیکی ست میشوند و ساده ترین روش ست شدن هنگرهای مکانیکی، مکانیزم j است.این طراحی باعث آسان شدن عملیات و قابل اطمینان بودن آن شده است.نحوه ست شدن لاینر هنگر مکانیکی بلند کردن استرینگ، چرخاندن آن و اعمال وزن رو به پایین و ست شدن هنگر می باشد.",
+      "summary_en": "A mechanical-set liner hanger for suspending the liner during well completion.",
+      "specs": {
+        "advantages_fa": "قابلیت چرخش J به راست و چپ با توجه به درخواست کارفرما. طراحی اتوماتیک J این اجازه را به هنگر می دهد که در حین مسیر به راحتی در حالت غیر ست قرار بگیرد. طراحی سلیپس های بزرگ جهت تحمل بار بیشتر و آستری های سنگین.",
+        "disadvantages_fa": "افزایش سرعت رانش در OPEN HOLE. قابل حفاری با مته مخروطی."
+      },
+      "image_url": "/storage/products/liner-hanger.webp",
+      "catalog_url": "/storage/documents/downhole-completed-projects.pdf",
+      "source_images": [
+        {
+          "source": "linerhanger/Liner-Hangers.webp",
+          "url": "/storage/products/liner-hanger.webp"
+        }
+      ],
+      "specs_en": {
+        "advantages_en": "A mechanical-set liner hanger for suspending the liner during well completion.",
+        "disadvantages_en": "Operating limits and application constraints must be verified against the technical catalog."
+      }
+    },
+    {
+      "id": 4,
+      "slug": "hydraulic-production-packer",
+      "name_fa": "پکرهای تولیدی هیدرولیک و مکانیکال (Production Packers)",
+      "name_en": "Hydraulic & Mechanical Production Packers",
+      "category_fa": "ادوات درون‌چاهی (Packers)",
+      "category_en": "Downhole Tools",
+      "model_code": "",
+      "pressure_rating": null,
+      "standard": "",
+      "summary_fa": "بیشتردر چاههایی که فشار نفت و گاز زیاد است وخطر نشتی از لبه آستری یا جداری زیاد می باشد استفاده و رانده می شوند. توپکها دارای دو دست سیلیپس است که جهت دندانه هایشان مخالف یکدیگر است تا وقتی توپک نصب شد از حرکت آن هم به سمت پایین و هم به سمت بالا جلوگیری کنند. این سیلیپس ها هنگام راندن با یک سری Shear Pin نگاهداشته شده اند. بین این دو سری سیلیپس هم قسمتی لاستیکی فشرده وجود دارد که با اعمال فشار به این قسمت، باد می کند (Packing Part ) . به عبارت دیگر از طول این قسمت کاسته شده و بر قطرش افزوده می شود. وقتی که توپک به عمق مورد نظر رسید سیالی را با فشار به درون لوله های آستری پمپ می کنند که این سیال با عبوراز درون توپک موجب بریده شدن Shear Pin های آن شده و سليپس های آن آزاد شده و به درون لولهای جداری می چسبند. با چسبیدن سیلیپس ها به درون لوله جداری و گذاشتن مقداری وزن روی پکر، قسمت لاستیکی افزایش قطر داده و محکم به درون لوله ی جداری کیپ می شود",
+      "summary_en": "Production packers for sealing and isolating well sections during completion and production.",
+      "specs": {
+        "advantages_fa": "ایزوله کردن فشار سازند زبر تاپ لاینر از جداری بالا. ایزوله کردن روند تغییرات فشار، زیر تاپ لاینر در طول اسید کاری. ایزوله کردن از سیالات سازند، زمانی که عملیات سیمان کاری انجام می شود به دلیل جلوگیری از نشت گاز. ایزوله کردن از منطقه هرزروی. تنها راه ایزوله کردن بالای لاینرهای اسلات. استفاده لاینر تاپ پکر در عملیات های پس آویز و عملیات های پکر",
+        "disadvantages_fa": "قابلیت ساخت در طول های استاندارد. استفاده از المان پکینگ جهت در مرکز قرار دادن سیل نیپل و حفظ نشت بند. انواع المان های نشت بند موجود برای سازگاری با شرایط چاه پیش بینی شده. شکل Mule مانند سیل یونیت که وارد کردن آن را به PBR آسان می کند. قابل حفاری با مته مخروطی."
+      },
+      "image_url": "/storage/products/hydraulic-production-packer-general.png",
+      "source_images": [
+        {
+          "source": "linerhanger/سیل یونیت-Seal Unit.webp",
+          "url": "/storage/products/hydraulic-production-packer-general.png"
+        }
+      ],
+      "specs_en": {
+        "advantages_en": "Production packers for sealing and isolating well sections during completion and production.",
+        "disadvantages_en": "Operating limits and application constraints must be verified against the technical catalog."
+      }
+    },
+    {
+      "id": 5,
+      "slug": "tieback-seal-unit",
+      "name_fa": "سیل یونیت و تای‌بک نیپل (Seal Unit & Tie-Back Nipple)",
+      "name_en": "Liner Top Seal Unit & Tie-Back Assembly",
+      "category_fa": "ادوات درون‌چاهی (Liner Hanger)",
+      "category_en": "Downhole Tools",
+      "model_code": "",
+      "pressure_rating": null,
+      "standard": "",
+      "summary_fa": "گاه به دلایل زیر بعد از راندن آستری و عملیاتهای منحصر به آن، لاینر را تا محل مشخص و یا دهانه چاه امتداد می دهند که این عملیات را Tie back کردن می نامند.",
+      "summary_en": "Seal units and tie-back nipples are used to connect and seal liner assemblies.",
+      "specs": {
+        "advantages_fa": "قابلیت ساخت در طول های استاندارد. استفاده از المان پکینگ جهت در مرکز قرار دادن سیل نیپل و حفظ نشت بند.",
+        "disadvantages_fa": "انواع المان های نشت بند موجود برای سازگاری با شرایط چاه پیش بینی شده. شکل Mule مانند سیل یونیت که وارد کردن آن را به PBR آسان می کند. پورت های روی بدنه برای تسهیل عملیات سیمان کاری. قابل حفاری با مته مخروطی."
+      },
+      "image_url": "/storage/products/seal-unit.webp",
+      "source_images": [
+        {
+          "source": "linerhanger/سیل یونیت-Seal Unit.webp",
+          "url": "/storage/products/seal-unit.webp"
+        }
+      ],
+      "specs_en": {
+        "advantages_en": "Seal units and tie-back nipples are used to connect and seal liner assemblies.",
+        "disadvantages_en": "Operating limits and application constraints must be verified against the technical catalog."
+      }
+    },
+    {
+      "id": 6,
+      "slug": "string-magnet-ppaass0013",
+      "name_fa": "استرینگ مگنت درون‌چاهی (String Magnet PPAASS0013)",
+      "name_en": "Downhole String Magnet (PPAASS0013)",
+      "category_fa": "ادوات مانده‌یابی و تمیزکاری",
+      "category_en": "Fishing & Cleanout Tools",
+      "model_code": "PPAASS0013",
+      "pressure_rating": null,
+      "standard": "",
+      "summary_fa": "ساخت تجهیز خارج کننده ذرّات حاصل از تمیزکاری به برون چاه (STRING MAGNET) با توجه به حساسیت تکمیل چاه های نفت و گازش و نصب پکر (Packer)و هنگر (Hanger)که می بایست به درستی در محل خود نصب شوند نیاز به این تجهیزات اجتناب ناپذیر می باشد. با استفاده از خارج کننده ذرات جدید که توان موثر آن نسبت به تجهیزات قدیمی افزایش و تا دمای بالای ۱۵۰ درجه سانتیگراد کارایی دارد،",
+      "summary_en": "A string magnet for collecting metallic debris during wellbore cleanout operations.",
+      "specs": {
+        "advantages_fa": "ایجاد میدان مغناطیسی قوی با استفاده از آهنرباهای پوشیده شده از فولاد ضد زنگ برای تمیز کردن آسان و بهتر جداری. جذب کنده های فلزی با بالاترین قدرت. طراحی با مقاومت بالا.",
+        "disadvantages_fa": "خارج کننده ذرّات حاصل از تمیزکاری به برون چاه. یک تکه بودن بدنه(نداشتن خطر مانده درون چاه). طراحی داخلی بدون وجود اتصال(Connection)."
+      },
+      "image_url": "/storage/products/string-magnet.webp",
+      "catalog_url": "/storage/documents/string-magnet-catalog.pdf",
+      "source_images": [
+        {
+          "source": "linerhanger/ASS-STRING MAGNET-استرینگ مگنت.webp",
+          "url": "/storage/products/string-magnet.webp"
+        }
+      ],
+      "documents": [
+        {
+          "title_fa": "کاتالوگ استرینگ مگنت",
+          "title_en": "String Magnet Catalog",
+          "source": "کاتالوگ محصول-ASSSTRING MAGNET-PPAASS۰۰۱۳.pdf",
+          "file_url": "/storage/documents/string-magnet-catalog.pdf",
+          "file_type": "pdf"
+        }
+      ],
+      "specs_en": {
+        "advantages_en": "A string magnet for collecting metallic debris during wellbore cleanout operations.",
+        "disadvantages_en": "Operating limits and application constraints must be verified against the technical catalog."
+      }
+    },
+    {
+      "id": 3,
+      "slug": "api-6a-wellhead-christmas-tree",
+      "name_fa": "مجموعه کامل سرچاهی و درخت کریسمس (API 6A Wellhead & X-Mas Tree)",
+      "name_en": "API 6A Wellhead & Christmas Tree System",
+      "category_fa": "تجهیزات سرچاهی (Wellhead)",
+      "category_en": "Wellhead Equipment",
+      "model_code": "",
+      "pressure_rating": null,
+      "standard": "API Spec 6A / API 6FA / ISO 10423",
+      "summary_fa": "مجموعه تجهیزات سرچاهی و درخت کریسمس؛ ترکیب اجزا و مشخصات نهایی بر اساس طراحی و سفارش پروژه تعیین می‌شود.",
+      "summary_en": "Wellhead and Christmas tree equipment, configured to the design and requirements of each project.",
+      "specs": {},
+      "image_url": "/storage/products/wellhead-api6a.png",
+      "catalog_url": "/storage/documents/wellhead-completed-projects.pdf",
+      "source_images": [
+        {
+          "source": "welhead/Hartmann-Wellhead-6A-Double-Barrier-Design-960x960.png",
+          "url": "/storage/products/wellhead-api6a.png"
+        },
+        {
+          "source": "welhead/BMC-COMPACT.jpg",
+          "url": "/storage/products/wellhead-compact.jpg"
+        },
+        {
+          "source": "welhead/Conventional_BS.png",
+          "url": "/storage/products/wellhead-conventional.png"
+        },
+        {
+          "source": "welhead/welhead-ولهد.webp",
+          "url": "/storage/products/wellhead-olhed.webp"
+        }
+      ],
+      "documents": [
+        {
+          "title_fa": "کاتالوگ اسپل و هوزینگ",
+          "title_en": "Spool & Housing Catalog",
+          "source": "9-pic for web sit-99-09-29/SPOOL & housing.pdf",
+          "file_url": "/storage/documents/spool-housing.pdf",
+          "file_type": "pdf"
+        }
+      ],
+      "specs_en": {
+        "catalog_model": "API Spec 6A / API 6FA / ISO 10423",
+        "application_en": "Configured to the design and requirements of each project."
+      }
+    },
+    {
+      "slug": "cementing-network-general",
+      "name_fa": "چندراهه سیمان‌زنی",
+      "name_en": "Cementing Network",
+      "category_fa": "شبکه سیمان‌زنی",
+      "category_en": "Cementing Networks",
+      "model_code": "",
+      "pressure_rating": null,
+      "standard": "",
+      "summary_fa": "دارای دو پلاگ ولو و یک محل برای رها کردن بال و دارای سویول که به براحتی امکان چرخش را می دهد و مناسب برای دکل های مجهز به تاپ درایو می باشد.محل انداختن بال و رها سازی پلاگ تماما با دست توسط فرمان هایی در بدنه خارجی آن انجام می شود.",
+      "summary_en": "A cementing network for directing drilling fluid and cement through the liner string.",
+      "specs": {
+        "advantages_fa": "",
+        "disadvantages_fa": ""
+      },
+      "image_url": "/storage/products/cementing-network.png",
+      "source_images": [],
+      "specs_en": {
+        "advantages_en": "A cementing network for directing drilling fluid and cement through the liner string.",
+        "disadvantages_en": "Operating limits and application constraints must be verified against the technical catalog."
+      }
+    },
+    {
+      "slug": "check-valve-6000psi",
+      "name_fa": "شیر یکطرفه 3×2-3/4 اینچ 6000 PSI",
+      "name_en": "Check Valve 3x2-3/4 inch 6000 PSI",
+      "category_fa": "تجهیزات سرچاهی (Wellhead)",
+      "category_en": "Wellhead Equipment",
+      "model_code": "",
+      "pressure_rating": "6000 psi",
+      "standard": "",
+      "summary_fa": "شیر یکطرفه 3×2-3/4 اینچ با فشار کاری 6000 PSI؛ تصویر و مشخصات اصلی از سند منبع استخراج شده است.",
+      "summary_en": "A 3x2-3/4 inch check valve rated at 6000 PSI.",
+      "specs": {
+        "size": "3x2-3/4 inch",
+        "pressure": "6000 psi"
+      },
+      "image_url": "/storage/products/check-valve-6000psi.jpg",
+      "source_images": [
+        {
+          "source": "9-pic for web sit-99-09-29/CHEK VALNE.jpg",
+          "url": "/storage/products/check-valve-6000psi.jpg"
+        },
+        {
+          "source": "9-pic for web sit-99-09-29/CHEK-VALNE.jpg",
+          "url": "/storage/products/check-valve-6000psi-detail.jpg"
+        }
+      ],
+      "specs_en": {
+        "size": "3x2-3/4 inch",
+        "pressure": "6000 psi"
+      }
+    },
+    {
+      "slug": "christmas-tree-cap",
+      "name_fa": "کلاهک درخت کریسمس",
+      "name_en": "Christmas Tree Cap",
+      "category_fa": "تجهیزات سرچاهی (Wellhead)",
+      "category_en": "Wellhead Equipment",
+      "model_code": "",
+      "pressure_rating": "3000-10000 psi",
+      "standard": "API Spec 6A / ISO 10423",
+      "summary_fa": "کلاهک درخت کریسمس برای دسترسی و پایش فشار چاه؛ مشخصات فشار و سایز در سند منبع درج شده است.",
+      "summary_en": "A Christmas tree cap providing access and pressure monitoring for the wellhead.",
+      "specs": {
+        "pressure_range": "3000-10000 psi"
+      },
+      "image_url": "/storage/products/christmas-tree-cap.jpg",
+      "source_images": [
+        {
+          "source": "9-pic for web sit-99-09-29/CRIS MAS TREE CAP.jpg",
+          "url": "/storage/products/christmas-tree-cap.jpg"
+        },
+        {
+          "source": "9-pic for web sit-99-09-29/CRIS MAS TRE CAP.jpg",
+          "url": "/storage/products/christmas-tree-cap-spec.jpg"
+        },
+        {
+          "source": "9-pic for web sit-99-09-29/cap 7 1,16.jpg",
+          "url": "/storage/products/christmas-tree-cap-7-1-16.jpg"
+        }
+      ],
+      "specs_en": {
+        "pressure_range": "3000-10000 psi"
+      }
+    },
+    {
+      "slug": "plug-6-5-16-5000psi",
+      "name_fa": "پلاگ 6.5/16 اینچ 5000 PSI",
+      "name_en": "Plug 6.5/16 inch 5000 PSI",
+      "category_fa": "تجهیزات سرچاهی (Wellhead)",
+      "category_en": "Wellhead Equipment",
+      "model_code": "",
+      "pressure_rating": "5000 psi",
+      "standard": "",
+      "summary_fa": "پلاگ 6.5/16 اینچ با فشار کاری 5000 PSI؛ تصویر و مشخصات از سند منبع استخراج شده است.",
+      "summary_en": "A 6.5/16 inch plug rated at 5000 PSI.",
+      "specs": {
+        "size": "6.5/16 inch",
+        "pressure": "5000 psi"
+      },
+      "image_url": "/storage/products/wellhead-plug-5000psi.jpg",
+      "source_images": [
+        {
+          "source": "9-pic for web sit-99-09-29/PLUG-01.jpg",
+          "url": "/storage/products/wellhead-plug-5000psi.jpg"
+        }
+      ],
+      "specs_en": {
+        "size": "6.5/16 inch",
+        "pressure": "5000 psi"
+      }
+    },
+    {
+      "slug": "slips-seal-assembly-13-3-8",
+      "name_fa": "مجموعه اسلیپس و سیل 13-3/8 اینچ",
+      "name_en": "Slips & Seal Assembly 13-3/8 inch",
+      "category_fa": "تجهیزات سرچاهی (Wellhead)",
+      "category_en": "Wellhead Equipment",
+      "model_code": "",
+      "pressure_rating": "",
+      "standard": "API 6A",
+      "summary_fa": "مجموعه اسلیپس و سیل برای کاسینگ هد هاوسینگ PPA H-03؛ اطلاعات سازنده و سایز از سند منبع استخراج شده است.",
+      "summary_en": "A slips and seal assembly for PPA H-03 casing head housing.",
+      "specs": {
+        "size": "13-3/8 inch",
+        "equipment": "PPA H-03"
+      },
+      "image_url": "/storage/products/slips-seal-assembly.jpg",
+      "source_images": [
+        {
+          "source": "9-pic for web sit-99-09-29/SILIPS-03.jpg",
+          "url": "/storage/products/slips-seal-assembly.jpg"
+        },
+        {
+          "source": "9-pic for web sit-99-09-29/SLIPS-01.jpg",
+          "url": "/storage/products/slips-seal-assembly-detail.jpg"
+        }
+      ],
+      "specs_en": {
+        "size": "13-3/8 inch",
+        "equipment": "PPA H-03"
+      }
+    },
+    {
+      "slug": "stone-trap-6-inch",
+      "name_fa": "استون تراپ 6 اینچ",
+      "name_en": "Stone Trap 6 inch",
+      "category_fa": "تجهیزات سرچاهی (Wellhead)",
+      "category_en": "Wellhead Equipment",
+      "model_code": "",
+      "pressure_rating": "3000 psi",
+      "standard": "",
+      "summary_fa": "استون تراپ 6 اینچ با فشار کاری 3000 PSI؛ مشخصات اصلی از سند منبع استخراج شده است.",
+      "summary_en": "A 6-inch stone trap rated at 3000 PSI.",
+      "specs": {
+        "size": "6 inch",
+        "pressure": "3000 psi"
+      },
+      "image_url": "/storage/products/stone-trap-6-inch.jpg",
+      "source_images": [
+        {
+          "source": "9-pic for web sit-99-09-29/STON.jpg",
+          "url": "/storage/products/stone-trap-6-inch.jpg"
+        }
+      ],
+      "specs_en": {
+        "size": "6 inch",
+        "pressure": "3000 psi"
+      }
+    },
+    {
+      "slug": "tubing-hanger-bpv-6-5-16",
+      "name_fa": "توبینگ هنگر BPV 6-5/16 اینچ",
+      "name_en": "Tubing Hanger BPV 6-5/16 inch",
+      "category_fa": "تجهیزات سرچاهی (Wellhead)",
+      "category_en": "Wellhead Equipment",
+      "model_code": "",
+      "pressure_rating": "",
+      "standard": "",
+      "summary_fa": "توبینگ هنگر BPV 6-5/16 اینچ؛ مشخصات اتصال و اندازه‌ها در سند منبع درج شده است.",
+      "summary_en": "A tubing hanger with BPV 6-5/16 inch connection.",
+      "specs": {
+        "connection": "BPV 6-5/16 inch"
+      },
+      "image_url": "/storage/products/tubing-hanger-bpv.jpg",
+      "source_images": [
+        {
+          "source": "9-pic for web sit-99-09-29/TUBING HANGER.jpg",
+          "url": "/storage/products/tubing-hanger-bpv.jpg"
+        }
+      ],
+      "specs_en": {
+        "connection": "BPV 6-5/16 inch"
+      }
+    }
+  ],
+  "articles": [
+    {
+      "slug": "downhole-packers-types-performance",
+      "title_fa": "پکرهای درون‌چاهی",
+      "title_en": "Downhole Packers",
+      "excerpt_fa": "انواع، اجزا، سازوکار عملکرد، کاربردها و فناوری‌های نوین پکرهای درون‌چاهی.",
+      "excerpt_en": "Types, components, operating mechanisms, applications and modern technologies for downhole packers.",
+      "content_fa": "<h1>پکرهای درون‌چاهی</h1>\n<p class=\"article-subtitle\">انواع، اجزا، سازوکار عملکرد، کاربردها و فناوری‌های نوین</p>\n<p class=\"article-kicker\">DOWNHOLE PACKERS</p>\n<p>نمای شماتیک یک پکر تولیدی در چاه</p>\n<p>راهنمای فنی مهندسی تکمیل و تولید چاه‌های نفت و گاز</p>\n<p>نویسنده: علیرضا لباف</p>\n<p>ایمیل: alirezalf@gmail.com | تلفن: 09196600545</p>\n<p>شرکت پارس پولاد آقایی</p>\n<h2>چکیده</h2>\n<p>پکر (Packer) از اجزای کلیدی سامانه تکمیل چاه است که با ایجاد مانع آب‌بند در فضای حلقوی میان رشته تولیدی و جداره چاه، امکان کنترل مسیر جریان و مدیریت فشار را فراهم می‌کند. این ابزار می‌تواند سیالات تولیدی یا تزریقی را از جداره و نواحی دیگر سازند جدا کند، از تماس نامطلوب سیالات با فضای حلقوی بکاهد و شرایط لازم برای تولید انتخابی، تزریق، آزمون و عملیات تحریک را فراهم آورد.</p>\n<p>عملکرد قابل‌اعتماد پکر تنها به انبساط یک المان لاستیکی محدود نیست؛ مجموعه‌ای از اجزای مکانیکی، آب‌بندی، نگهدارنده و قفل‌کننده باید در برابر اختلاف فشار، بار محوری، چرخه‌های دمایی، ترکیب شیمیایی سیال و شرایط هندسی چاه مقاومت کند. انتخاب نادرست نوع پکر یا نادیده‌گرفتن شرایط نصب می‌تواند به نشت، جابه‌جایی ابزار، آسیب به جداره یا توقف تولید منجر شود.</p>\n<p>این مقاله مبانی عملکرد پکر، اجزای اصلی، طبقه‌بندی بر اساس قابلیت بازیابی و روش تنظیم، انواع متداول، کاربردهای عملیاتی، معیارهای انتخاب، عوامل خرابی و روندهای نوین فناوری را بررسی می‌کند. طبقه‌بندی‌های مختلف پکر مکمل یکدیگرند؛ برای نمونه یک پکر می‌تواند هم‌زمان دائمی، هیدرولیکی و دارای المان آب‌بندی الاستومری باشد.</p>\n<h2>واژگان کلیدی</h2>\n<p>پکر، پکر تولیدی، پکر دائمی، پکر قابل‌بازیابی، پکر هیدرولیکی، پکر مکانیکی، پکر متورم‌شونده، ایزولاسیون ناحیه‌ای، تکمیل چاه، اختلاف فشار.</p>\n<h2>۱. پکر چیست و چه نقشی در تکمیل چاه دارد؟</h2>\n<p>پکر ابزاری درون‌چاهی است که پس از قرارگیری در عمق طراحی‌شده، فضای حلقوی بین لوله تولیدی و لوله جداری، لاینر یا دیواره چاه را مسدود می‌کند. در تکمیل متداول، سیال تولیدی از درون لوله مغزی به سطح منتقل می‌شود و پکر مانع عبور کنترل‌نشده سیال در فضای حلقوی اطراف آن می‌گردد. بنابراین پکر بخشی از مرزبندی فشار در چاه است، نه صرفاً یک قطعه لاستیکی.</p>\n<p>در چاه‌های چندلایه، پکرها می‌توانند نواحی تولیدی را از یکدیگر جدا کنند تا هر لایه به‌صورت مستقل تولید یا تزریق شود. همچنین در چاه‌های دارای آب‌دهی یا گازدهی ناخواسته، قرارگیری پکر در موقعیت مناسب می‌تواند به ایزوله‌کردن ناحیه مسئله‌دار کمک کند؛ البته موفقیت این راهکار به پیوستگی جداره، وضعیت سیمان، هندسه چاه و تشخیص صحیح منبع ورود سیال وابسته است.</p>\n<figure><img src=\"/storage/articles/packer-figure-1.png\" alt=\"شکل ۱ ـ آرایش مفهومی پکر تولیدی در فضای حلقوی میان لوله تولیدی و جداره.\" loading=\"lazy\"><figcaption>شکل ۱ ـ آرایش مفهومی پکر تولیدی در فضای حلقوی میان لوله تولیدی و جداره.</figcaption></figure>\n<h3>۱ـ۱. اهمیت ایزولاسیون فضای حلقوی</h3>\n<p class=\"article-bullet\">• کنترل مسیر جریان و جلوگیری از مهاجرت سیال بین لایه‌ها.</p>\n<p class=\"article-bullet\">• کاهش تماس نامطلوب سیالات تولیدی یا تزریقی با جداره در بخش‌های مشخص.</p>\n<p class=\"article-bullet\">• مدیریت فشار و فراهم‌کردن مرز فشار برای آزمون‌ها و عملیات.</p>\n<p class=\"article-bullet\">• افزایش قابلیت مداخله و تعمیر رشته تولیدی در برخی آرایش‌ها.</p>\n<p class=\"article-bullet\">• امکان جداسازی انتخابی نواحی و تزریق مرحله‌ای آب یا گاز.</p>\n<p>پکر جایگزین طراحی صحیح سیمان‌کاری، سلامت جداره یا سامانه کنترل چاه نیست. این ابزار تنها در محدوده طراحی و پس از تنظیم و آزمون معتبر می‌تواند نقش مانع مورد انتظار را ایفا کند.</p>\n<h2>۲. سازوکار عملکرد و اجزای اصلی پکر</h2>\n<p>در یک پکر مکانیکی یا هیدرولیکی متداول، نیروی تنظیم باعث حرکت نسبی اجزای داخلی و فشرده‌شدن المان آب‌بندی می‌شود. المان الاستومری در اثر این فشردگی در راستای شعاعی منبسط شده و به سطح داخلی جداره تماس پیدا می‌کند. هم‌زمان، لغزش‌ها (Slips) با حرکت روی سطح مخروطی (Cone) به بیرون رانده می‌شوند و با درگیری کنترل‌شده با جداره، از حرکت محوری ابزار جلوگیری می‌کنند. سازوکار قفل نیز وضعیت تنظیم‌شده را حفظ می‌کند.</p>\n<figure><img src=\"/storage/articles/packer-figure-2.png\" alt=\"شکل ۲ ـ نمای ساده‌شده اجزای اصلی پکر؛ آرایش واقعی با توجه به سازنده و مدل متفاوت است.\" loading=\"lazy\"><figcaption>شکل ۲ ـ نمای ساده‌شده اجزای اصلی پکر؛ آرایش واقعی با توجه به سازنده و مدل متفاوت است.</figcaption></figure>\n<h3>۲ـ۱. اجزای اصلی</h3>\n<p>جزء</p>\n<p>وظیفه مهندسی</p>\n<p>نکته طراحی</p>\n<p>مندرل (Mandrel)</p>\n<p>بدنه لوله‌ای مرکزی و مسیر عبور سیال</p>\n<p>استحکام، قطر داخلی و مقاومت خوردگی</p>\n<p>المان آب‌بندی</p>\n<p>تماس فشاری با جداره و مسدودکردن مسیر حلقوی</p>\n<p>سازگاری شیمیایی، دما و مقاومت اکستروژن</p>\n<p>لغزش‌ها (Slips)</p>\n<p>مهار پکر در برابر بارهای محوری</p>\n<p>جهت دندانه، سختی و کیفیت جداره</p>\n<p>مخروط (Cone)</p>\n<p>تبدیل حرکت محوری به حرکت شعاعی لغزش‌ها</p>\n<p>زاویه مخروط و اصطکاک</p>\n<p>حلقه پشتیبان</p>\n<p>محدودکردن بیرون‌زدگی الاستومر</p>\n<p>مقاومت فشار و دما</p>\n<p>مکانیزم قفل/آزادسازی</p>\n<p>حفظ حالت تنظیم و امکان بازیابی</p>\n<p>ظرفیت نگهداری بار و قابلیت اطمینان</p>\n<h3>۲ـ۲. نقش المان آب‌بندی</h3>\n<p>المان آب‌بندی معمولاً از ترکیبات الاستومری مهندسی‌شده ساخته می‌شود. انتخاب ترکیب آن باید بر اساس نوع سیال، دمای کار، فشار تفاضلی، گازهای همراه، مواد شیمیایی تزریقی و مدت زمان سرویس انجام شود. الاستومری که در آب شور عملکرد مناسبی دارد، الزاماً در تماس با نفت خام دارای آروماتیک یا گاز ترش نیز مناسب نیست.</p>\n<p>در فشارهای بالا، الاستومر ممکن است به فضای خالی میان قطعات فلزی رانده شود؛ پدیده‌ای که اکستروژن نام دارد. استفاده از حلقه‌های پشتیبان، طراحی چندالمانه با سختی‌های متفاوت و کنترل فاصله‌های آزاد از روش‌های متداول کاهش این خطر است.</p>\n<h3>۲ـ۳. نقش لغزش‌ها و جهت اختلاف فشار</h3>\n<p>لغزش‌ها باید نیروهای ناشی از اختلاف فشار دو سوی پکر، انبساط یا انقباض رشته و بارهای عملیاتی را تحمل کنند. بعضی پکرها دارای لغزش یک‌طرفه‌اند و برای جهت غالب بار طراحی می‌شوند؛ درحالی‌که مدل‌های دوطرفه یا دارای مجموعه نگهدارنده مکمل، مقاومت بیشتری در برابر حرکت از هر دو جهت ایجاد می‌کنند. جهت فشار محتمل باید در طراحی تکمیل مشخص شود.</p>\n<h2>۳. طبقه‌بندی پکرها؛ چند محور مستقل</h2>\n<p>در منابع فنی، پکرها بر اساس معیارهای متفاوتی طبقه‌بندی می‌شوند. اشتباه رایج آن است که دائمی، هیدرولیکی، بادی و متورم‌شونده در یک فهرست هم‌سطح قرار گیرند؛ درحالی‌که این واژه‌ها به پرسش‌های متفاوتی پاسخ می‌دهند: آیا ابزار قابل بازیابی است؟ چگونه تنظیم می‌شود؟ و آب‌بندی آن با چه سازوکاری ایجاد می‌شود؟</p>\n<figure><img src=\"/storage/articles/packer-figure-3.png\" alt=\"شکل ۳ ـ محورهای مستقل طبقه‌بندی پکرها.\" loading=\"lazy\"><figcaption>شکل ۳ ـ محورهای مستقل طبقه‌بندی پکرها.</figcaption></figure>\n<h3>۳ـ۱. بر اساس قابلیت بازیابی</h3>\n<p>پکر دائمی (Permanent Packer)</p>\n<p>پکر دائمی پس از تنظیم برای باقی‌ماندن در چاه طراحی می‌شود و معمولاً برای خارج‌کردن آن باید از عملیات فرزکاری یا روش‌های تخریبی کنترل‌شده استفاده کرد. این گروه در بسیاری از طراحی‌ها آب‌بندی و ظرفیت تحمل بار بالایی ارائه می‌دهد و می‌تواند برای تکمیل‌های بلندمدت، فشار و دمای بالا یا آرایش‌هایی که نیاز به قطر داخلی مناسب دارند انتخاب شود. با این حال، «دائمی» به معنی غیرقابل‌خرابی یا مناسب‌بودن برای تمام شرایط نیست؛ دسترسی و هزینه مداخله آینده باید از ابتدا بررسی شود.</p>\n<p>پکر قابل‌بازیابی (Retrievable Packer)</p>\n<p>پکر قابل‌بازیابی با مکانیزم آزادسازی از جداره جدا می‌شود و می‌تواند برای تعمیر، تغییر آرایش تکمیل یا عملیات مداخله‌ای از چاه خارج گردد. این قابلیت، انعطاف‌پذیری عملیاتی ایجاد می‌کند؛ اما پیچیدگی بیشتر مکانیزم، محدودیت‌های طراحی و نیاز به سرویس و بازرسی پس از بازیابی باید در نظر گرفته شود. قابلیت استفاده مجدد به وضعیت واقعی ابزار و تأیید سازنده وابسته است.</p>\n<p>معیار</p>\n<p>دائمی</p>\n<p>قابل‌بازیابی</p>\n<p>هدف</p>\n<p>ماندن بلندمدت در چاه</p>\n<p>امکان آزادسازی و خروج</p>\n<p>مداخله آینده</p>\n<p>معمولاً فرزکاری یا روش ویژه</p>\n<p>آزادسازی مکانیکی/هیدرولیکی</p>\n<p>انعطاف‌پذیری</p>\n<p>کمتر پس از نصب</p>\n<p>بیشتر</p>\n<p>کاربرد شاخص</p>\n<p>تکمیل بلندمدت و شرایط سخت</p>\n<p>آزمون، تعمیر و تغییر آرایش</p>\n<h3>۳ـ۲. بر اساس روش تنظیم</h3>\n<p>روش تنظیم، شیوه اعمال نیروی لازم برای گسترش المان و درگیرکردن لغزش‌ها را توصیف می‌کند. این دسته‌بندی مستقل از دائمی یا بازیافت‌پذیر بودن ابزار است.</p>\n<p class=\"article-bullet\">• مکانیکی: نیروی کشش، فشار یا چرخش از طریق رشته لوله به مکانیزم منتقل می‌شود. طرح‌های مبتنی بر شیار J و پین از نمونه‌های شناخته‌شده‌اند.</p>\n<p class=\"article-bullet\">• هیدرولیکی: فشار سیال درون رشته یا محفظه تنظیم به پیستون وارد می‌شود و حرکت پیستون، مخروط و المان آب‌بندی را فعال می‌کند.</p>\n<p class=\"article-bullet\">• تنظیم با وایرلاین یا الکترومکانیکی: ابزار تنظیم از طریق سیم یا وایرلاین به عمق برده می‌شود و فرمان تنظیم با سازوکار مکانیکی، الکتریکی یا انرژی ذخیره‌شده انجام می‌گیرد.</p>\n<p class=\"article-bullet\">• تنظیم با فشار تفاضلی: در برخی طراحی‌ها، اختلاف فشار کنترل‌شده برای فعال‌کردن پیستون یا مکانیزم تنظیم به‌کار می‌رود.</p>\n<p>اصطلاح «الکتریکی» معمولاً به روش انتقال فرمان یا ابزار تنظیم اشاره دارد و به‌تنهایی یک خانواده مستقل از سازوکار آب‌بندی نیست. همچنین «بادی» در کاربرد رایج صنعت بیشتر به پکر بادشونده (Inflatable Packer) اشاره دارد که با فشار سیال، محفظه انعطاف‌پذیر آن منبسط می‌شود؛ این مفهوم با پکرهای هیدرولیکی متداول یکسان نیست.</p>\n<h2>۴. خانواده‌های مهم پکر و ویژگی‌های عملکردی</h2>\n<h3>۴ـ۱. پکر مکانیکی</h3>\n<p>در پکر مکانیکی، حرکت رشته تولیدی یا لوله کاری نیروی لازم برای تنظیم را فراهم می‌کند. بسته به طراحی، ابزار ممکن است با چرخش، پایین‌راندن، کشیدن یا ترکیبی از این حرکات تنظیم شود. سادگی نسبی و عدم نیاز به مدار فشار مستقل از مزایای برخی مدل‌هاست. در مقابل، انحراف چاه، اصطکاک رشته، تغییر طول لوله در اثر دما و فشار و دشواری انتقال حرکت دقیق به عمق هدف می‌تواند بر قابلیت اطمینان اثر بگذارد.</p>\n<h3>۴ـ۲. پکر هیدرولیکی</h3>\n<p>در پکر هیدرولیکی، فشار سیال به پیستون یا محفظه تنظیم اعمال می‌شود. حرکت پیستون، نیروی محوری را به اجزای فشرده‌کننده منتقل می‌کند و در نهایت المان آب‌بندی و لغزش‌ها درگیر می‌شوند. این روش در چاه‌های انحرافی یا آرایش‌هایی که انتقال حرکت مکانیکی دشوار است، مزیت دارد. طراحی باید فشار تنظیم، فشار شکست اجزای ضعیف‌تر، احتمال فعال‌شدن ناخواسته و امکان تأیید تنظیم را لحاظ کند.</p>\n<h3>۴ـ۳. پکر بادشونده (Inflatable Packer)</h3>\n<p>پکر بادشونده از یک غلاف یا محفظه انعطاف‌پذیر تقویت‌شده تشکیل می‌شود که با تزریق سیال تحت فشار منبسط می‌گردد. این ابزار می‌تواند در برخی چاه‌های باز، قطرهای متغیر یا شرایطی که تماس گسترده با دیواره لازم است مفید باشد. حساسیت به آسیب مکانیکی، محدودیت فشار تفاضلی در برخی مدل‌ها، سازگاری غلاف با سیال و کنترل فشار بادکردن از ملاحظات مهم انتخاب آن است.</p>\n<h3>۴ـ۴. پکر متورم‌شونده (Swellable Packer)</h3>\n<p>در پکر متورم‌شونده، المان الاستومری در تماس با سیال مشخصی مانند آب یا نفت، به‌تدریج حجم خود را افزایش می‌دهد و فضای حلقوی را می‌بندد. این ابزار معمولاً فاقد قطعات متحرک تنظیم‌کننده است و پس از قرارگیری در عمق مناسب، با گذشت زمان و تماس با سیال فعال می‌شود. نوع آب‌متورم‌شونده و نفت‌متورم‌شونده بر اساس محیط هدف انتخاب می‌شوند.</p>\n<figure><img src=\"/storage/articles/packer-figure-4.png\" alt=\"شکل ۴ ـ سازوکار مفهومی انبساط المان پکر متورم‌شونده در تماس با سیال.\" loading=\"lazy\"><figcaption>شکل ۴ ـ سازوکار مفهومی انبساط المان پکر متورم‌شونده در تماس با سیال.</figcaption></figure>\n<p>سرعت و میزان تورم به ترکیب پلیمر، شوری، دما، pH، نوع سیال و طراحی هندسی وابسته است. شوری بالاتر در برخی ترکیبات آب‌متورم‌شونده می‌تواند سرعت یا میزان تورم را کاهش دهد؛ بنابراین نمی‌توان عملکرد را صرفاً از نام نوع پکر پیش‌بینی کرد. مطالعات آزمایشگاهی و مقیاس واقعی نشان می‌دهند که رفتار ماده و کیفیت آب‌بندی باید در شرایط نزدیک به محیط چاه ارزیابی شود.</p>\n<h3>۴ـ۵. پکرهای ویژه و چندمنظوره</h3>\n<p>پکرهای چندمنظوره ممکن است دارای مجراهای عبور سیال، پورت‌های هیدرولیکی، خطوط کنترل یا مسیرهای الکتریکی باشند تا با تکمیل‌های هوشمند، کنترل شیرها و پایش ناحیه‌ای یکپارچه شوند. پکرهای شکست هیدرولیکی، پکرهای شن‌ریزی، پکرهای آزمون و پکرهای ایزولاسیون نیز بر اساس وظیفه عملیاتی و شرایط بارگذاری طراحی می‌شوند.</p>\n<h2>۵. کاربردهای پکر در عملیات تولید و مداخله</h2>\n<h3>۵ـ۱. تکمیل و تولید</h3>\n<p>در تکمیل تولیدی، پکر معمولاً در موقعیتی نزدیک به بالای ناحیه مشبک‌کاری‌شده نصب می‌شود تا فضای حلقوی را از مسیر تولید جدا کند. این آرایش امکان می‌دهد سیال مخزن از درون لوله تولیدی به سطح برسد و فشارهای فضای حلقوی تحت کنترل قرار گیرد. نوع پکر و مجموعه آب‌بندی باید با نرخ تولید، فشار بسته‌شدن چاه، فشار تزریق، چرخه‌های دمایی و سیال تولیدی سازگار باشد.</p>\n<h3>۵ـ۲. جداسازی نواحی مخزن</h3>\n<p>در چاه‌های چندناحیه‌ای، استفاده از چند پکر می‌تواند نواحی مختلف را از هم جدا کند. این جداسازی برای تولید انتخابی، تزریق مرحله‌ای، کنترل آب یا گاز ناخواسته و ارزیابی مستقل عملکرد لایه‌ها اهمیت دارد. در طراحی چندپکری، توالی نصب، فشارهای محبوس بین پکرها، قابلیت عبور ابزارهای مداخله‌ای و امکان آزمون هر ناحیه باید بررسی شود.</p>\n<h3>۵ـ۳. شکست هیدرولیکی (Hydraulic Fracturing)</h3>\n<p>در عملیات شکست هیدرولیکی، پکرها و سامانه‌های ایزولاسیون مرحله‌ای کمک می‌کنند فشار و سیال شکست به ناحیه هدف هدایت شود. پکر باید در برابر فشارهای بالای مرحله‌ای، بارگذاری چرخه‌ای و سیال‌های حاوی افزودنی‌ها مقاومت کند. در تکمیل‌های چندمرحله‌ای، پکرهای مخصوص شکست ممکن است همراه با اسلیوها، پلاگ‌ها یا سامانه‌های فعال‌سازی توپکی کار کنند.</p>\n<h3>۵ـ۴. اسیدکاری و عملیات تحریک</h3>\n<p>در اسیدکاری انتخابی، پکر امکان ایزوله‌کردن بخش مورد نظر را فراهم می‌کند تا اسید با غلظت و حجم طراحی‌شده به ناحیه هدف برسد. مقاومت شیمیایی الاستومرها و فلزات در برابر اسید، دما و زمان تماس باید به‌طور خاص بررسی شود. یک ترکیب الاستومری مناسب برای سیال تولیدی الزاماً برای اسید غلیظ یا حلال‌های مورد استفاده در عملیات تحریک مناسب نیست.</p>\n<h3>۵ـ۵. آزمون چاه و تعمیر جداره</h3>\n<p>پکرهای آزمون برای ایجاد مرز فشار موقت و ارزیابی فشار، بهره‌دهی یا ارتباط هیدرولیکی یک بخش از چاه به‌کار می‌روند. همچنین در برخی عملیات اصلاحی می‌توان با پکر، بخش معیوب جداره یا ناحیه دارای نشتی را از سایر قسمت‌ها جدا کرد. انتخاب ابزار در این کاربردها باید بر اساس فشار آزمون، مدت نگهداری، قابلیت بازیابی و احتمال وجود رسوب یا خوردگی انجام شود.</p>\n<h3>۵ـ۶. تزریق آب و گاز</h3>\n<p>در چاه‌های تزریقی، پکر مانع از حرکت ناخواسته سیال در فضای حلقوی می‌شود و به هدایت آب یا گاز به ناحیه طراحی‌شده کمک می‌کند. فشار تزریق، امکان برگشت جریان، سازگاری مواد با آب شور یا گاز و شرایط توقف ناگهانی از عوامل کلیدی طراحی هستند.</p>\n<h2>۶. معیارهای مهندسی انتخاب پکر</h2>\n<p>انتخاب پکر باید از تعریف سناریوی کامل چاه آغاز شود؛ یعنی ابزار فقط برای شرایط جاری تولید انتخاب نشود، بلکه شرایط راه‌اندازی، تولید، تزریق، بسته‌شدن، تحریک، تعمیر و پایان عمر چاه نیز در نظر گرفته شود. مشخصات سازنده باید با بارگذاری واقعی و استانداردهای پروژه تطبیق داده شود.</p>\n<p>پارامتر</p>\n<p>پرسش طراحی</p>\n<p>پیامد انتخاب نادرست</p>\n<p>فشار تفاضلی</p>\n<p>بیشترین اختلاف فشار از بالا به پایین و برعکس؟</p>\n<p>نشت، اکستروژن یا حرکت پکر</p>\n<p>دما</p>\n<p>دمای نصب، تولید، تزریق و گذراها؟</p>\n<p>پیرشدگی یا تغییر خواص الاستومر</p>\n<p>سیال و شیمی</p>\n<p>آب شور، نفت، گاز ترش، CO₂، H₂S، اسید؟</p>\n<p>تورم نامطلوب، تخریب یا خوردگی</p>\n<p>هندسه چاه</p>\n<p>قطر، بیضوی‌شدن، زبری، انحراف و رسوب؟</p>\n<p>تماس ناقص، گیرکردن یا آسیب ابزار</p>\n<p>بار محوری</p>\n<p>کشش و فشار ناشی از رشته و اختلاف فشار؟</p>\n<p>لغزش، جابه‌جایی یا شکست اجزا</p>\n<p>روش نصب</p>\n<p>لوله، وایرلاین، هیدرولیک یا ترکیبی؟</p>\n<p>عدم تنظیم یا فعال‌شدن ناخواسته</p>\n<p>عمر و مداخله</p>\n<p>ماندن دائمی یا نیاز به بازیابی؟</p>\n<p>هزینه بالای تعمیر و توقف تولید</p>\n<h3>۶ـ۱. فشار تفاضلی و بارگذاری دوطرفه</h3>\n<p>ظرفیت پکر باید برای اختلاف فشار در هر دو جهت مورد انتظار بررسی شود. فشار بالاتر در زیر پکر می‌تواند بار محوری متفاوتی نسبت به فشار بالاتر در بالای آن ایجاد کند. علاوه بر فشار نامی، اثر دما بر طول رشته، وزن لوله، نیروی شناوری، اصطکاک و شرایط بسته‌شدن یا بازشدن چاه باید در تحلیل بار لحاظ شود. استفاده از یک عدد فشار حداکثر بدون تعیین جهت و سناریوی بارگذاری، مبنای کافی برای انتخاب نیست.</p>\n<h3>۶ـ۲. دما و سازگاری مواد</h3>\n<p>الاستومرها در دمای بالا ممکن است نرم شوند، خواص مکانیکی خود را از دست بدهند یا سریع‌تر پیر شوند؛ در دمای پایین نیز ممکن است سختی و انعطاف‌پذیری تغییر کند. ترکیب شیمیایی سیال می‌تواند موجب تورم، انقباض، ترک‌خوردگی یا افت استحکام شود. برای محیط‌های ترش یا دارای CO₂، انتخاب مواد فلزی و غیرفلزی باید با الزامات استانداردهای مربوط به سرویس ترش و توصیه سازنده هماهنگ باشد.</p>\n<h3>۶ـ۳. آماده‌سازی محل نصب</h3>\n<p>سطح جداره در محل نشستن پکر باید تا حد امکان عاری از رسوب، گل، سیمان چسبیده و ذراتی باشد که مانع تماس یکنواخت یا به لغزش‌ها آسیب می‌زنند. ابزارهای تمیزکاری، اسکرپر جداره، جاروبک و تجهیزات جمع‌آوری ذرات ممکن است پیش از نصب استفاده شوند. قطرسنجی و بررسی نقاط تنگ به‌ویژه در چاه‌های انحرافی یا دارای تغییر قطر اهمیت دارد.</p>\n<h3>۶ـ۴. سازگاری با رشته تولیدی و تجهیزات جانبی</h3>\n<p>قطر داخلی مندرل، نوع اتصال، محل نشستن آب‌بندهای رشته، فضای عبور ابزار، پورت‌های جانبی و امکان عبور کابل یا خطوط کنترل باید با کل طراحی تکمیل هماهنگ باشد. پکر نباید به‌صورت قطعه‌ای مستقل انتخاب شود؛ بلکه باید در کنار لوله مغزی، شیر ایمنی درون‌چاهی، تجهیزات کنترل جریان و برنامه مداخله ارزیابی شود.</p>\n<p>۷. مراحل نصب، تنظیم و تأیید عملکرد</p>\n<p>مراحل دقیق اجرا به مدل پکر، روش نصب، برنامه چاه و دستورالعمل سازنده وابسته است. روند زیر یک چارچوب عمومی مهندسی است و جایگزین دستورالعمل عملیاتی مصوب یا محاسبات کنترل چاه نیست.</p>\n<figure><img src=\"/storage/articles/packer-figure-5.png\" alt=\"شکل ۵ ـ موقعیت پکر در رشته تکمیل؛ توالی تنظیم در هر مدل متفاوت است.\" loading=\"lazy\"><figcaption>شکل ۵ ـ موقعیت پکر در رشته تکمیل؛ توالی تنظیم در هر مدل متفاوت است.</figcaption></figure>\n<p>۷ـ۱. پیش از ورود به چاه</p>\n<p class=\"article-bullet\">• بازبینی مشخصات ابزار، شماره سریال، محدودیت فشار و دما، نوع الاستومر و سازگاری شیمیایی.</p>\n<p class=\"article-bullet\">• کنترل ابعاد، اتصالات، سلامت المان آب‌بندی، لغزش‌ها و مکانیزم قفل و آزادسازی.</p>\n<p class=\"article-bullet\">• بررسی قطر داخلی جداره، محل نصب، انحراف چاه، وجود رسوب و موانع احتمالی.</p>\n<p class=\"article-bullet\">• تأیید برنامه سیال، کنترل چاه، فشارهای مورد انتظار، مسیرهای تخلیه و روش آزمون.</p>\n<p>۷ـ۲. ورود و قرارگیری در عمق هدف</p>\n<p>پکر از طریق رشته تولیدی، لوله کاری یا سامانه وایرلاین به عمق تعیین‌شده منتقل می‌شود. در این مرحله، سرعت حرکت، ضربه، گیرکردن احتمالی و نیروهای کششی باید کنترل شوند. در چاه‌های انحرافی، اصطکاک و تغییر شکل رشته می‌تواند انتقال حرکت تنظیم را دشوار کند؛ بنابراین روش نصب باید با هندسه واقعی چاه سازگار باشد.</p>\n<p>۷ـ۳. تنظیم پکر</p>\n<p>در پکر مکانیکی، حرکت مشخص‌شده رشته، مکانیزم را فعال می‌کند. در نوع هیدرولیکی، فشار سیال طبق توالی طراحی به محفظه تنظیم وارد می‌شود. در پکر متورم‌شونده، تماس با سیال آغازگر فرایند تورم است و زمان رسیدن به آب‌بندی باید از داده‌های آزمون و شرایط واقعی تخمین زده شود. اعمال فشار یا حرکت خارج از محدوده توصیه‌شده می‌تواند موجب تنظیم ناقص یا آسیب ابزار شود.</p>\n<p>۷ـ۴. آزمون آب‌بندی و پذیرش</p>\n<p>پس از تنظیم، آزمون فشار طبق برنامه مصوب انجام می‌شود تا نشتی احتمالی، پایداری مکانیزم و توانایی تحمل فشار در جهت‌های موردنیاز ارزیابی شود. فشار آزمون، نرخ افزایش فشار، مدت نگهداری، سیال آزمون و معیار پذیرش باید از پیش تعیین شده باشند. تفسیر افت فشار باید اثر تغییر دما، تراکم‌پذیری سیال، نشتی تجهیزات سطحی و حجم محبوس را نیز در نظر بگیرد.</p>\n<p>۷ـ۵. آزادسازی و بازیابی</p>\n<p>برای پکرهای قابل‌بازیابی، آزادسازی باید طبق سازوکار اختصاصی انجام شود. برخی مدل‌ها با کشش مستقیم، برخی با چرخش یا کاهش فشار و برخی با توالی ترکیبی آزاد می‌شوند. نیروی مورد نیاز، احتمال گیرکردن لغزش‌ها و محدودیت‌های کشش رشته باید در برنامه بازیابی لحاظ شود. پس از خروج، بازرسی و سرویس ابزار برای تشخیص علت آسیب یا تأیید امکان استفاده مجدد ضروری است.</p>\n<p>۸. خرابی‌های رایج، عیب‌یابی و راهکارهای پیشگیرانه</p>\n<p>از دست رفتن ایزولاسیون می‌تواند ناشی از خرابی المان آب‌بندی، آسیب جداره، تنظیم ناقص، جابه‌جایی پکر یا نقص در اجزای رشته باشد. تشخیص درست مستلزم تفکیک نشتی از خود پکر، نشتی اتصالات رشته و نشت از جداره یا سیمان پشت جداره است.</p>\n<p>نشانه/خرابی</p>\n<p>علل محتمل</p>\n<p>اقدام مهندسی</p>\n<p>افت فشار در آزمون</p>\n<p>آسیب المان، سطح نامناسب، تنظیم ناقص یا نشتی مسیر دیگر</p>\n<p>تفکیک مسیرهای نشتی و آزمون مرحله‌ای</p>\n<p>حرکت محوری پکر</p>\n<p>درگیری ناکافی لغزش‌ها یا بار بیش از ظرفیت</p>\n<p>بازبینی بار دوطرفه و کیفیت جداره</p>\n<p>تخریب یا اکستروژن لاستیک</p>\n<p>فشار/دما بالا، شکاف آزاد، الاستومر نامناسب</p>\n<p>حلقه پشتیبان و انتخاب مواد مناسب</p>\n<p>گیرکردن در بازیابی</p>\n<p>رسوب، خوردگی، تغییر شکل جداره یا آزادسازی ناقص</p>\n<p>آماده‌سازی چاه و رعایت توالی آزادسازی</p>\n<p>تورم ناکافی</p>\n<p>سیال نامتناسب، شوری، دما یا زمان ناکافی</p>\n<p>آزمون ماده در سیال واقعی</p>\n<p>فعال‌شدن ناخواسته</p>\n<p>فشار یا حرکت ناخواسته در رشته</p>\n<p>کنترل توالی عملیات و سازوکار ایمنی</p>\n<p>۸ـ۱. نشت از المان آب‌بندی</p>\n<p>نشت می‌تواند از تماس ناکامل المان با جداره، خراش سطحی، پیرشدگی الاستومر، اکستروژن یا ناسازگاری شیمیایی ناشی شود. در برخی موارد، وجود ذرات یا سیمان در محل نصب مانع نشستن کامل المان می‌شود. بررسی سوابق سیال، دمای واقعی، فشارهای گذرا و وضعیت جداره برای ریشه‌یابی ضروری است.</p>\n<p>۸ـ۲. شکست یا لغزش مکانیزم مهار</p>\n<p>اگر لغزش‌ها به‌درستی در جداره درگیر نشوند یا ظرفیت بارگذاری آن‌ها کمتر از نیروی واقعی باشد، پکر ممکن است حرکت کند. جهت دندانه‌ها، سختی سطح، ضخامت جداره، خوردگی و نوع بارگذاری از عوامل تعیین‌کننده‌اند. افزایش فشار آزمون بدون اطمینان از ظرفیت اجزا می‌تواند خرابی را تشدید کند.</p>\n<p>۸ـ۳. خرابی ناشی از محیط شیمیایی</p>\n<p>گازهای اسیدی، سولفید هیدروژن، دی‌اکسید کربن، آب شور، مواد ضدخوردگی، حلال‌ها و اسیدهای عملیات تحریک می‌توانند بر فلزات و الاستومرها اثر بگذارند. انتخاب مواد باید بر پایه ترکیب واقعی سیال و مدت تماس باشد. برای شرایط ویژه، آزمون غوطه‌وری، آزمون خواص مکانیکی پس از پیرسازی و آزمون فشار در دمای هدف می‌تواند ریسک انتخاب را کاهش دهد.</p>\n<p>۸ـ۴. اصول کاهش ریسک</p>\n<p class=\"article-bullet\">• تعریف دقیق محدوده فشار و دمای کار، شامل حالت‌های گذرا و توقف چاه.</p>\n<p class=\"article-bullet\">• استفاده از داده‌های واقعی سیال و انجام آزمون سازگاری مواد.</p>\n<p class=\"article-bullet\">• آماده‌سازی و بازرسی جداره در عمق نصب.</p>\n<p class=\"article-bullet\">• تطبیق ظرفیت لغزش، مندرل و المان با بارگذاری دوطرفه.</p>\n<p class=\"article-bullet\">• ثبت فشار تنظیم، زمان نگهداری، نتایج آزمون و داده‌های بازیابی.</p>\n<p>۹. فناوری‌های نوین و روند توسعه پکرها</p>\n<p>۹ـ۱. الاستومرهای پیشرفته و پکرهای متورم‌شونده</p>\n<p>پژوهش‌های جدید بر کنترل سرعت تورم، پایداری بلندمدت، سازگاری با شوری‌های مختلف و حفظ فشار تماس متمرکزند. پکرهای متورم‌شونده به دلیل ساختار ساده و کاهش قطعات متحرک، در برخی تکمیل‌های چندناحیه‌ای و چاه‌های با دسترسی دشوار جذاب هستند؛ با این حال عملکرد واقعی آن‌ها باید در شرایط نزدیک به چاه ارزیابی شود. ناهمواری دیواره، قطر متغیر و فشار تفاضلی می‌تواند بر کیفیت آب‌بندی اثر بگذارد.</p>\n<p>۹ـ۲. پکرهای فشار و دمای بالا (HPHT)</p>\n<p>افزایش عمق و پیچیدگی مخازن، نیاز به پکرهایی با ظرفیت فشار و دمای بالاتر را افزایش داده است. طراحی این ابزارها مستلزم تحلیل تنش مندرل، پایداری قفل، مقاومت لغزش‌ها، کنترل اکستروژن و انتخاب آلیاژ و الاستومر ویژه است. عملکرد در شرایط HPHT تنها با اتکا به فشار نامی کافی نیست و آزمون‌های تأیید طراحی و بررسی چرخه‌های حرارتی و فشاری اهمیت دارد.</p>\n<p>۹ـ۳. پکرهای چندمجرایی و تکمیل هوشمند</p>\n<p>در تکمیل‌های هوشمند، پکر ممکن است علاوه بر مجرای اصلی تولید، مسیرهایی برای خطوط هیدرولیکی، کابل‌های الکتریکی یا انتقال داده داشته باشد. این ساختار امکان کنترل شیرهای درون‌چاهی و مدیریت مستقل نواحی را فراهم می‌کند. پیچیدگی آب‌بندی در اطراف چندین مجرا و نیاز به قابلیت اطمینان بلندمدت از چالش‌های طراحی این خانواده است.</p>\n<p>۹ـ۴. آزمون‌های تمام‌مقیاس و شبیه‌سازی</p>\n<p>ترکیب آزمون‌های فشار، دما، چرخه بارگذاری، آزمون سازگاری شیمیایی و شبیه‌سازی اجزای محدود (FEA) به بهبود طراحی کمک می‌کند. برای پکرهای متورم‌شونده، آزمون در محیط‌های دارای زبری و قطر متغیر اهمیت ویژه دارد؛ زیرا رفتار نمونه کوچک آزمایشگاهی همیشه نماینده عملکرد آب‌بندی در چاه واقعی نیست.</p>\n<p>۹ـ۵. انتخاب مبتنی بر چرخه عمر</p>\n<p>روند طراحی از انتخاب بر اساس قیمت اولیه به سمت ارزیابی هزینه چرخه عمر حرکت کرده است. هزینه نصب، احتمال مداخله، قابلیت بازیابی، مدت توقف تولید، امکان تعمیر و ریسک از دست رفتن ایزولاسیون باید در کنار قیمت ابزار سنجیده شود. در برخی چاه‌ها، پکر دائمی با قابلیت اطمینان بالاتر اقتصادی‌تر است؛ در برخی دیگر، قابلیت بازیابی ارزش بیشتری ایجاد می‌کند.</p>\n<p>۱۰. جمع‌بندی</p>\n<p>پکر یکی از عناصر اساسی مدیریت فشار و مسیر جریان در تکمیل چاه است. وظیفه آن ایجاد ایزولاسیون قابل‌اعتماد در فضای حلقوی و حفظ این مرز در برابر فشار، دما، بار محوری و محیط شیمیایی است. اجزای اصلی مانند مندرل، المان آب‌بندی، مخروط، لغزش‌ها و مکانیزم قفل باید به‌صورت یک سامانه هماهنگ طراحی شوند.</p>\n<p>دائمی یا قابل‌بازیابی بودن، روش تنظیم مکانیکی یا هیدرولیکی، و نوع آب‌بندی متعارف، بادشونده یا متورم‌شونده، محورهای مستقل طبقه‌بندی‌اند. بنابراین انتخاب پکر باید بر اساس سناریوی واقعی چاه و نه صرفاً نام تجاری یا یک مشخصه منفرد انجام شود. آماده‌سازی جداره، سازگاری مواد، تحلیل اختلاف فشار دوطرفه، آزمون پس از تنظیم و ثبت داده‌های عملیاتی، نقش تعیین‌کننده‌ای در عملکرد بلندمدت دارند.</p>\n<p>شرکت پارس پولاد آقایی با تمرکز بر حوزه صنایع سنگین و تجهیزات صنعتی، در زنجیره تأمین و پشتیبانی فنی صنایع نفت و گاز، اهمیت کیفیت ساخت، انتخاب مواد و انطباق تجهیزات با شرایط بهره‌برداری را مورد توجه قرار می‌دهد. شناخت دقیق تجهیزات درون‌چاهی از جمله پکرها، بخشی از نگاه مهندسی به قابلیت اطمینان، ایمنی و تداوم تولید در صنعت انرژی است.</p>\n<p>نکات کلیدی برای مرور سریع</p>\n<p class=\"article-bullet\">• پکر فضای حلقوی میان رشته تولیدی و جداره/لاینر/چاه را آب‌بندی می‌کند.</p>\n<p class=\"article-bullet\">• لغزش‌ها وظیفه مهار، المان آب‌بندی وظیفه آب‌بندی و مندرل وظیفه ساختاری و عبور جریان را بر عهده دارد.</p>\n<p class=\"article-bullet\">• دائمی/قابل‌بازیابی بودن با مکانیکی/هیدرولیکی بودن دو طبقه‌بندی متفاوت است.</p>\n<p class=\"article-bullet\">• پکر متورم‌شونده به شیمی سیال، دما، شوری و زمان وابسته است.</p>\n<p class=\"article-bullet\">• ظرفیت فشار، دما، سازگاری مواد، هندسه جداره و قابلیت مداخله باید هم‌زمان بررسی شوند.</p>\n<p>منابع و مراجع فنی</p>\n<h2>۱. SLB، «پکرهای تکمیل چاه» (Completion Packers) — خانواده‌های پکر تولیدی شامل پکرهای متعارف، پکرهای فشار و دمای بالا و پکرهای متورم‌شونده.</h2>\n<p>https://www.slb.com/products-and-services/innovating-in-oil-and-gas/completions/well-completions/packers</p>\n<h2>۲. Pervez, T. et al. (2021)، «طراحی و ساخت تأسیسات آزمون برای ارزیابی پکرهای متورم‌شونده در چاه‌های پوشش‌دار و بدون پوشش»، Journal of Petroleum Exploration and Production Technology، ۱۱، ۴۰۶۳–۴۰۷۳. DOI: 10.1007/s13202-021-01277-0.</h2>\n<p>https://link.springer.com/article/10.1007/s13202-021-01277-0</p>\n<h2>۳. Drilling Manual، «پکرهای چاه در تکمیل نفت و گاز» — اجزا، المان‌های آب‌بندی، لغزش‌ها (slips)، مخروط و روش‌های تنظیم.</h2>\n<p>https://www.drillingmanual.com/wells-production-packers-oil-gas/</p>\n<h2>۴. Akhtar, M. et al. (2018)، «ارزیابی عملکرد آب‌بندهای الاستومری متورم‌شونده»، Journal of Petroleum Science and Engineering، ۱۶۵، ۱۲۷–۱۳۵. DOI: 10.1016/j.petrol.2018.01.064.</h2>\n<p>https://www.sciencedirect.com/science/article/pii/S0920410518300767</p>\n<h2>۵. «ارزیابی عملکرد بلندمدت پکرهای متورم‌شونده تحت شرایط مختلف میدان نفتی»، Journal of Energy Resources Technology، ASME، ۲۰۲۱. DOI: 10.1115/1.4050485.</h2>\n<p>https://doi.org/10.1115/1.4050485</p>\n<h2>۶. «تحلیل تجربی و کوپل حرارتی-سازه‌ای برای پکر متورم‌شونده در آب و نفت»، Energy Science & Engineering، Wiley، ۲۰۲۳. DOI: 10.1002/ese3.1503.</h2>\n<p>https://onlinelibrary.wiley.com/doi/10.1002/ese3.1503</p>\n<p>۷. Wyoming State Geological Survey، یادداشت فنی ۰۴ — اجزای پکر، عملکرد لغزش‌ها و آماده‌سازی جداره چاه.</p>\n<p>https://www.wsgs.wyo.gov/products/wsgs-2013-tm-04.pdf</p>\n<p>۸. University of Thi-Qar، Petroleum Production I — طبقه‌بندی و انتخاب پکرهای تولیدی.</p>\n<p>https://eng.utq.edu.iq/wp-content/uploads/sites/4/2022/08/output-1.pdf</p>\n<p>یادداشت فنی</p>\n<p>اطلاعات فشار، دما، ابعاد، جنس و ظرفیت عملیاتی در این مقاله ماهیت عمومی و آموزشی دارد. مقادیر مجاز هر کاربرد باید از دیتاشیت و دستورالعمل سازنده همان مدل، طراحی تکمیل، استانداردهای پروژه و محاسبات مهندسی استخراج شود. تصاویر شماتیک این مقاله برای توضیح اصول عملکرد ترسیم شده‌اند و نقشه ساخت یا نقشه اجرایی یک محصول مشخص نیستند.</p>\n<p>هشتگ‌ها</p>\n<p>#پکر #پکر_درون_چاهی #DownholePacker #تجهیزات_نفت_و_گاز #تکمیل_چاه #مهندسی_نفت #ابزار_درون_چاهی #پکر_هیدرولیکی #پکر_متورم_شونده #صنایع_نفت_و_گاز #پارس_پولاد_آقایی #https://parspouladaghaei.ir</p>\n<p class=\"article-download\"><a href=\"/storage/documents/packer-article.docx\" download>دانلود نسخهٔ اصلی مقاله (DOCX)</a></p>",
+      "content_en": "<h2>Purpose and Function</h2><p>A downhole packer is a well-completion tool that seals the annular space between the production tubing and casing, liner or wellbore. It creates a pressure boundary and controls fluid movement, but it is not simply a rubber element.</p><h2>Core Components</h2><p>A typical packer includes a mandrel, packing element, slips, cone, backup rings and a lock or release mechanism. These parts must work together under differential pressure, axial load, temperature cycles and wellbore geometry.</p><h2>Classification</h2><p>Packers can be permanent or retrievable, and can be set mechanically, hydraulically, with wireline or by differential pressure. Inflatable and swellable packers form additional families based on their sealing mechanism.</p><h2>Applications</h2><p>Packers support production, zone isolation, hydraulic fracturing, acid stimulation, well testing, water or gas injection and intervention. The selected tool must match the pressure, temperature, fluid, casing condition and planned operating sequence.</p><h2>Selection and Reliability</h2><p>Selection starts with the complete well scenario, including installation, production, injection, shut-in, stimulation, intervention and end-of-life conditions. Manufacturer ratings should be checked against actual loads and the project standard.</p>",
+      "category_slug": "downhole-engineering-9bdbfd8b",
+      "cover_image": "/storage/articles/packer-figure-1.png",
+      "image_fit": "cover",
+      "author_fa": "علیرضا لباف",
+      "author_en": "Alireza Labaf",
+      "published_at": "2026-12-12",
+      "read_minutes": 18,
+      "source_docx": "مقاله_پکرهای_درون_چاهی_ویرایش_شده.docx",
+      "source_media": [
+        {
+          "source": "word/media/image1.png",
+          "url": "/storage/articles/packer-figure-1.png"
+        },
+        {
+          "source": "word/media/image2.png",
+          "url": "/storage/articles/packer-figure-2.png"
+        },
+        {
+          "source": "word/media/image3.png",
+          "url": "/storage/articles/packer-figure-3.png"
+        },
+        {
+          "source": "word/media/image4.png",
+          "url": "/storage/articles/packer-figure-4.png"
+        }
+      ],
+      "download": {
+        "source": "مقاله_پکرهای_درون_چاهی_ویرایش_شده.docx",
+        "url": "/storage/documents/packer-article.docx"
+      }
+    },
+    {
+      "slug": "inactive-thrust-bearing-overview",
+      "title_fa": "یاتاقان‌های رانش غیرفعال در تجهیزات دوار",
+      "title_en": "Inactive Thrust Bearings in Rotating Equipment",
+      "excerpt_fa": "مروری بر نقش یاتاقان‌های رانش غیرفعال در تحمل بار محوری و حفظ پایداری تجهیزات دوار.",
+      "excerpt_en": "An overview of inactive thrust bearing roles in axial-load support and rotating-equipment stability.",
+      "content_fa": "<h2>نقش یاتاقان رانش</h2><p>یاتاقان‌های رانش برای تحمل بار محوری در تجهیزات دوار به‌کار می‌روند و از جابه‌جایی غیرمجاز شفت در راستای محور جلوگیری می‌کنند.</p><h2>کنترل نصب و سرویس</h2><p>صافی سطوح تکیه‌گاه، تنظیم فاصله محوری، روان‌کاری مناسب و کنترل دمای کار از عوامل اصلی طول عمر این قطعات هستند.</p><h2>بازرسی دوره‌ای</h2><p>وجود سایش نامتقارن، تغییر دمای کار، نویز یا ارتعاش غیرعادی باید قبل از ادامه کار تجهیزات بررسی شود.</p>",
+      "content_en": "<h2>Role of the Thrust Bearing</h2><p>Thrust bearings support axial loads in rotating equipment and prevent unwanted axial movement of the shaft.</p><h2>Installation Control</h2><p>Check surface finish, axial clearance, lubrication, alignment and operating temperature before commissioning.</p><h2>Periodic Inspection</h2><p>Uneven wear, abnormal temperature, noise or vibration should be investigated before continued operation.</p>",
+      "category_slug": "drilling-knowledge-30f546e2",
+      "cover_image": "/storage/articles/inactive-thrust-bearing.jpg",
+      "image_fit": "cover",
+      "author_fa": "پارس پولاد آقایی",
+      "author_en": "Pars Poolad Aghaei",
+      "published_at": "2026-12-12",
+      "read_minutes": 4,
+      "source_images": [
+        {
+          "source": "9-pic for web sit-99-09-29/5.jpg",
+          "url": "/storage/articles/inactive-thrust-bearing.jpg"
+        }
+      ]
+    },
+    {
+      "slug": "chain-hoist-workshop-safety",
+      "title_fa": "جرثقیل زنجیری و نکات ایمنی بالابرهای کارگاهی",
+      "title_en": "Chain Hoists and Workshop Lifting Safety",
+      "excerpt_fa": "نکات انتخاب، بازرسی و استفاده ایمن از جرثقیل زنجیری در کارگاه‌های صنعتی.",
+      "excerpt_en": "Selection, inspection and safe use of chain hoists in industrial workshops.",
+      "content_fa": "<h2>انتخاب ظرفیت</h2><p>ظرفیت جرثقیل باید با وزن واقعی بار، ضریب ایمنی و نحوه اتصال آن تطبیق داده شود؛ استفاده از ظرفیت نامی بدون بررسی شرایط نصب کافی نیست.</p><h2>بازرسی پیش از کار</h2><p>زنجیر، قلاب، ترمز، مکانیزم کاهش و ساختار نگهدارنده باید قبل از هر بارگیری از نظر خوردگی، تغییر شکل و آسیب ظاهری بازرسی شوند.</p><h2>عملیات ایمن</h2><p>بار نباید زیر افراد نگه داشته شود، زنجیر نباید پیچ بخورد و حرکت بار باید با فاصله ایمن و مسیر مشخص انجام گیرد.</p>",
+      "content_en": "<h2>Capacity Selection</h2><p>Select the hoist against the actual load, safety factor and attachment method. Rated capacity alone is not sufficient if the support structure or load path is unsuitable.</p><h2>Pre-use Inspection</h2><p>Inspect the chain, hook, brake, reduction mechanism and support structure for wear, deformation, corrosion or damage before each lift.</p><h2>Safe Operation</h2><p>Never place personnel below a suspended load. Keep the chain untwisted, use a defined travel path and maintain a safe separation distance during lifting.</p>",
+      "category_slug": "drilling-knowledge-30f546e2",
+      "cover_image": "/storage/articles/mechanical-chain-hoist.webp",
+      "image_fit": "cover",
+      "author_fa": "پارس پولاد آقایی",
+      "author_en": "Pars Poolad Aghaei",
+      "published_at": "2026-12-12",
+      "read_minutes": 4,
+      "source_images": [
+        {
+          "source": "linerhanger/mechanical hanger-مکانیکال هنگر.webp",
+          "url": "/storage/articles/mechanical-chain-hoist.webp"
+        },
+        {
+          "source": "linerhanger/mechanical hanger.png",
+          "url": "/storage/articles/mechanical-chain-hoist-detail.png"
+        }
+      ]
+    },
+    {
+      "slug": "union-coupling-wellhead-tools",
+      "title_fa": "اتصالات یونین و کوپلینگ در تجهیزات سرچاهی",
+      "title_en": "Union and Coupling Connections in Wellhead Equipment",
+      "excerpt_fa": "مروری بر نقش اتصالات یونین و کوپلینگ در مونتاژ و نگهداری تجهیزات فشار قوی.",
+      "excerpt_en": "A brief overview of union and coupling connections in high-pressure equipment assembly.",
+      "content_fa": "<h2>نقش اتصال</h2><p>اتصالات یونین و کوپلینگ برای اتصال قابل جداسازی اجزای فشار قوی به‌کار می‌روند و باید با سایز، رزوه و فشار طراحی سازگار باشند.</p><h2>بازرسی و مونتاژ</h2><p>سلامت رزوه، تمیزی سطح آب‌بندی، گشتاور مناسب و وضعیت نشت‌بندها باید پیش از مونتاژ کنترل شود.</p>",
+      "content_en": "<h2>Connection Role</h2><p>Union and coupling connections allow separable assembly of high-pressure wellhead components and must match size, thread and pressure requirements.</p><h2>Assembly and Inspection</h2><p>Inspect thread condition, sealing surfaces and sealing elements before assembly. Apply the approved torque and verify that the connection is secure and leak-free.</p>",
+      "category_slug": "drilling-knowledge-30f546e2",
+      "cover_image": "/storage/articles/union-coupling.jpg",
+      "image_fit": "cover",
+      "author_fa": "پارس پولاد آقایی",
+      "author_en": "Pars Poolad Aghaei",
+      "published_at": "2026-12-12",
+      "read_minutes": 3,
+      "source_images": [
+        {
+          "source": "9-pic for web sit-99-09-29/UNION.jpg",
+          "url": "/storage/articles/union-coupling.jpg"
+        }
+      ]
+    }
+  ]
+}

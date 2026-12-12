@@ -595,13 +595,13 @@
   .home-mobile-quick-nav-item {
     position: relative;
     display: flex;
-    flex-direction: column;
+    flex-direction: row;
     align-items: center;
     justify-content: center;
-    gap: 3px;
+    gap: 5px;
     min-width: 0;
-    min-height: 48px;
-    padding: 4px 2px;
+    min-height: 52px;
+    padding: 6px 4px;
     border: 0;
     border-radius: 16px;
     background: transparent;
@@ -622,11 +622,11 @@
 
   .home-mobile-quick-nav-item[data-crest="true"] {
     z-index: 2;
-    transform: translateY(-7px);
+    transform: translateY(-2px);
   }
 
   .home-mobile-quick-nav-item[data-crest="true"]:active {
-    transform: translateY(-7px) scale(0.94);
+    transform: translateY(-2px) scale(0.94);
   }
 
   .home-mobile-quick-nav-icon {
@@ -718,7 +718,8 @@
   }
 
   .home-mobile-quick-nav-title {
-    display: block;
+    display: flex;
+    align-items: center;
     max-width: 100%;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -726,7 +727,8 @@
     font-family: var(--font-active, "Vazirmatn", sans-serif);
     font-size: 10px;
     font-weight: 700;
-    line-height: 1.25;
+    line-height: 26px;
+    height: 26px;
     letter-spacing: -0.01em;
     opacity: 0.86;
     transition: opacity 200ms ease, transform 240ms ease;

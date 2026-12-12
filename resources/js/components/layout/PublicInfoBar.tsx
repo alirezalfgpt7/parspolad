@@ -21,10 +21,10 @@ function getIconColorStyle(
     Boolean(color && /^#[\da-f]{6}$/i.test(color));
   return {
     '--info-bar-icon-color': syncWithTheme !== false
-      ? 'var(--theme-header-ink)'
+      ? 'var(--theme-primary-foreground)'
       : isValidColor(iconColor) ? iconColor : DEFAULT_INFO_BAR_ICON_COLOR,
     '--info-bar-icon-hover-color': syncWithTheme !== false
-      ? 'var(--theme-primary-ink)'
+      ? 'var(--theme-primary-foreground)'
       : isValidColor(hoverColor) ? hoverColor : DEFAULT_INFO_BAR_ICON_HOVER_COLOR,
   } as React.CSSProperties;
 }
