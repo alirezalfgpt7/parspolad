@@ -200,6 +200,28 @@ CREATE TABLE `contracts` (
   KEY `contracts_start_year_index` (`start_year`) /* شرح: ایندکس روی «start_year» برای جست‌وجو و فیلتر سریع. */,
   KEY `contracts_status_index` (`status`) /* شرح: ایندکس روی «status» برای جست‌وجو و فیلتر سریع. */
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+DROP TABLE IF EXISTS `custom_notification_histories`;
+CREATE TABLE `custom_notification_histories` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT /* شرح: شناسه یکتای رکورد. */,
+  `created_by` bigint unsigned DEFAULT NULL /* شرح: شناسهٔ کاربری که رکورد را ایجاد کرده است. مقدار NULL مجاز است. */,
+  `channel` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL /* شرح: کانال ارسال یا دریافت پیام. */,
+  `subject` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL /* شرح: موضوع پیام یا درخواست. مقدار NULL مجاز است. */,
+  `body` text COLLATE utf8mb4_unicode_ci NOT NULL /* شرح: متن اصلی محتوا. */,
+  `recipient_names` json NOT NULL /* شرح: نام گیرندگان پیام. */,
+  `recipient_ids` json DEFAULT NULL /* شرح: شناسه گیرندگان پیام. مقدار NULL مجاز است. */,
+  `recipient_count` smallint unsigned NOT NULL /* شرح: تعداد گیرنده. */,
+  `status` varchar(30) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'queued' /* شرح: وضعیت فعلی رکورد. */,
+  `is_sample` tinyint(1) NOT NULL DEFAULT '0' /* شرح: وضعیت نمونه. */,
+  `created_at` timestamp NULL DEFAULT NULL /* شرح: زمان ایجاد رکورد. مقدار NULL مجاز است. */,
+  `updated_at` timestamp NULL DEFAULT NULL /* شرح: زمان آخرین ویرایش رکورد. مقدار NULL مجاز است. */,
+  PRIMARY KEY (`id`) /* شرح: کلید اصلی جدول «custom_notification_histories» برای شناسایی یکتای رکورد. */,
+  KEY `custom_notification_histories_created_by_foreign` (`created_by`) /* شرح: ایندکس برای جست‌وجو و فیلتر سریع بر اساس «created_by». */,
+  KEY `custom_notification_histories_channel_index` (`channel`) /* شرح: ایندکس روی «channel» برای جست‌وجو و فیلتر سریع. */,
+  KEY `custom_notification_histories_status_index` (`status`) /* شرح: ایندکس روی «status» برای جست‌وجو و فیلتر سریع. */,
+  KEY `custom_notification_histories_is_sample_index` (`is_sample`) /* شرح: ایندکس روی «is_sample» برای جست‌وجو و فیلتر سریع. */,
+  KEY `custom_notification_histories_created_at_index` (`created_at`) /* شرح: ایندکس روی «created_at» برای جست‌وجو و فیلتر سریع. */,
+  CONSTRAINT `custom_notification_histories_created_by_foreign` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`) ON DELETE SET NULL /* شرح: رابطهٔ «created_by» با جدول «users»؛ با حذف مقصد، شناسهٔ رابطه خالی (NULL) می‌شود. */
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 DROP TABLE IF EXISTS `departments`;
 CREATE TABLE `departments` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT /* شرح: شناسه یکتای واحد سازمانی. */,
@@ -494,6 +516,19 @@ CREATE TABLE `model_has_roles` (
   KEY `model_has_roles_model_id_model_type_index` (`model_id`,`model_type`) /* شرح: ایندکس روی «model_id», «model_type» برای جست‌وجو و فیلتر سریع. */,
   CONSTRAINT `model_has_roles_role_id_foreign` FOREIGN KEY (`role_id`) REFERENCES `roles` (`id`) ON DELETE CASCADE /* شرح: رابطهٔ «role_id» با جدول «roles»؛ با حذف مقصد، رکورد وابسته نیز حذف می‌شود. */
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+DROP TABLE IF EXISTS `notification_dismissals`;
+CREATE TABLE `notification_dismissals` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT /* شرح: شناسه یکتای رکورد. */,
+  `user_id` bigint unsigned NOT NULL /* شرح: شناسه کاربر مرتبط. */,
+  `notification_id` bigint unsigned NOT NULL /* شرح: شناسهٔ اعلان. */,
+  `created_at` timestamp NULL DEFAULT NULL /* شرح: زمان ایجاد رکورد. مقدار NULL مجاز است. */,
+  `updated_at` timestamp NULL DEFAULT NULL /* شرح: زمان آخرین ویرایش رکورد. مقدار NULL مجاز است. */,
+  PRIMARY KEY (`id`) /* شرح: کلید اصلی جدول «notification_dismissals» برای شناسایی یکتای رکورد. */,
+  UNIQUE KEY `notification_dismissals_user_id_notification_id_unique` (`user_id`,`notification_id`) /* شرح: قید یکتایی روی «user_id», «notification_id» برای جلوگیری از تکرار. */,
+  KEY `notification_dismissals_notification_id_index` (`notification_id`) /* شرح: ایندکس روی «notification_id» برای جست‌وجو و فیلتر سریع. */,
+  CONSTRAINT `notification_dismissals_user_id_foreign` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE /* شرح: رابطهٔ «user_id» با جدول «users»؛ با حذف مقصد، رکورد وابسته نیز حذف می‌شود. */,
+  CONSTRAINT `notification_dismissals_notification_id_foreign` FOREIGN KEY (`notification_id`) REFERENCES `notifications` (`id`) ON DELETE CASCADE /* شرح: رابطهٔ «notification_id» با جدول «notifications»؛ با حذف مقصد، رکورد وابسته نیز حذف می‌شود. */
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 DROP TABLE IF EXISTS `notification_event_rules`;
 CREATE TABLE `notification_event_rules` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT /* شرح: شناسه یکتای رکورد. */,
@@ -726,7 +761,7 @@ DROP TABLE IF EXISTS `product_videos`;
 CREATE TABLE `product_videos` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT /* شرح: شناسه یکتای رکورد. */,
   `product_id` bigint unsigned NOT NULL /* شرح: شناسه محصول مرتبط. */,
-  `video_url` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL /* شرح: نشانی ویدئو. */,
+  `video_url` varchar(500) COLLATE utf8mb4_unicode_ci NOT NULL /* شرح: نشانی ویدئو. */,
   `sort_order` int unsigned NOT NULL DEFAULT '0' /* شرح: ترتیب نمایش. */,
   `created_at` timestamp NULL DEFAULT NULL /* شرح: زمان ایجاد رکورد. مقدار NULL مجاز است. */,
   `updated_at` timestamp NULL DEFAULT NULL /* شرح: زمان آخرین ویرایش رکورد. مقدار NULL مجاز است. */,
@@ -768,7 +803,7 @@ CREATE TABLE `project_documents` (
   `project_id` bigint unsigned NOT NULL /* شرح: شناسه پروژه مرتبط. */,
   `title_fa` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL /* شرح: عنوان به فارسی. */,
   `title_en` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL /* شرح: عنوان به انگلیسی. */,
-  `file_url` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL /* شرح: نشانی فایل. */,
+  `file_url` varchar(500) COLLATE utf8mb4_unicode_ci NOT NULL /* شرح: نشانی فایل. */,
   `file_type` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'pdf' /* شرح: نوع فایل. */,
   `requires_auth` tinyint(1) NOT NULL DEFAULT '0' /* شرح: نیاز یا عدم نیاز به احراز هویت برای دسترسی. */,
   `created_at` timestamp NULL DEFAULT NULL /* شرح: زمان ایجاد رکورد. مقدار NULL مجاز است. */,
@@ -781,7 +816,7 @@ DROP TABLE IF EXISTS `project_images`;
 CREATE TABLE `project_images` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT /* شرح: شناسه یکتای رکورد. */,
   `project_id` bigint unsigned NOT NULL /* شرح: شناسه پروژه مرتبط. */,
-  `image_url` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL /* شرح: نشانی تصویر. */,
+  `image_url` varchar(500) COLLATE utf8mb4_unicode_ci NOT NULL /* شرح: نشانی تصویر. */,
   `sort_order` int unsigned NOT NULL DEFAULT '0' /* شرح: ترتیب نمایش. */,
   `created_at` timestamp NULL DEFAULT NULL /* شرح: زمان ایجاد رکورد. مقدار NULL مجاز است. */,
   `updated_at` timestamp NULL DEFAULT NULL /* شرح: زمان آخرین ویرایش رکورد. مقدار NULL مجاز است. */,
@@ -793,7 +828,7 @@ DROP TABLE IF EXISTS `project_videos`;
 CREATE TABLE `project_videos` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT /* شرح: شناسه یکتای رکورد. */,
   `project_id` bigint unsigned NOT NULL /* شرح: شناسه پروژه مرتبط. */,
-  `video_url` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL /* شرح: نشانی ویدئو. */,
+  `video_url` varchar(500) COLLATE utf8mb4_unicode_ci NOT NULL /* شرح: نشانی ویدئو. */,
   `sort_order` int unsigned NOT NULL DEFAULT '0' /* شرح: ترتیب نمایش. */,
   `created_at` timestamp NULL DEFAULT NULL /* شرح: زمان ایجاد رکورد. مقدار NULL مجاز است. */,
   `updated_at` timestamp NULL DEFAULT NULL /* شرح: زمان آخرین ویرایش رکورد. مقدار NULL مجاز است. */,
@@ -1158,3 +1193,5 @@ INSERT INTO `migrations` (`migration`, `batch`) VALUES ('2026_12_05_000001_add_r
 INSERT INTO `migrations` (`migration`, `batch`) VALUES ('2026_12_05_000002_add_department_head_member_relation', 26);
 INSERT INTO `migrations` (`migration`, `batch`) VALUES ('2026_12_05_000003_preserve_team_members_when_department_is_deleted', 27);
 INSERT INTO `migrations` (`migration`, `batch`) VALUES ('2026_12_05_000004_add_chart_position_to_departments', 28);
+INSERT INTO `migrations` (`migration`, `batch`) VALUES ('2026_12_13_000001_create_notification_dismissals_table', 29);
+INSERT INTO `migrations` (`migration`, `batch`) VALUES ('2026_12_13_000002_create_custom_notification_histories_table', 29);

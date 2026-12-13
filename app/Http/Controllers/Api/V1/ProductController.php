@@ -8,6 +8,7 @@ use App\Http\Resources\AdminProductListResource;
 use App\Http\Resources\ProductResource;
 use App\Models\Product;
 use App\Models\ProductCategory;
+use App\Services\PrivateMediaStorageService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
@@ -52,10 +53,14 @@ class ProductController extends Controller
         return new ProductResource($product->load(['category', 'images', 'videos', 'documents']));
     }
 
-    public function store(ProductRecordRequest $request): JsonResponse
+    public function store(ProductRecordRequest $request, PrivateMediaStorageService $storage): JsonResponse
     {
-        $data = $this->applyCategory($request->validated());
-        $data['slug'] = ($data['slug'] ?? null) ?: Str::slug($data['name_en']).'-'.Str::lower(Str::random(6));
+        $data = $this->protectDocumentUrls($this->applyCategory($request->validated()), $storage);
+        if (blank($data['slug'] ?? null)) {
+            $suffix = Str::lower((string) Str::ulid());
+            $baseSlug = Str::slug($data['name_en']) ?: 'product';
+            $data['slug'] = Str::limit($baseSlug, 120 - strlen($suffix) - 1, '').'-'.$suffix;
+        }
 
         $product = DB::transaction(function () use ($data): Product {
             $product = Product::query()->create(Arr::except($data, ['images', 'videos', 'documents']));
@@ -69,9 +74,9 @@ class ProductController extends Controller
         ], 201);
     }
 
-    public function update(ProductRecordRequest $request, Product $product): JsonResponse
+    public function update(ProductRecordRequest $request, Product $product, PrivateMediaStorageService $storage): JsonResponse
     {
-        $data = $this->applyCategory($request->validated());
+        $data = $this->protectDocumentUrls($this->applyCategory($request->validated()), $storage);
 
         DB::transaction(function () use ($product, $data): void {
             $product->update(Arr::except($data, ['images', 'videos', 'documents']));
@@ -81,6 +86,21 @@ class ProductController extends Controller
         return response()->json([
             'data' => new ProductResource($product->fresh(['category', 'images', 'videos', 'documents'])),
         ]);
+    }
+
+    private function protectDocumentUrls(array $data, PrivateMediaStorageService $storage): array
+    {
+        if (array_key_exists('documents', $data)) {
+            foreach ($data['documents'] as &$document) {
+                $document['file_url'] = $storage->protectUrl(
+                    $document['file_url'],
+                    (bool) ($document['requires_auth'] ?? false),
+                );
+            }
+            unset($document);
+        }
+
+        return $data;
     }
 
     private function applyCategory(array $data): array
@@ -103,7 +123,9 @@ class ProductController extends Controller
     private function syncMediaRelations(Product $product, array $data): void
     {
         if (array_key_exists('images', $data)) {
-            $product->images()->delete();
+            foreach ($product->images()->get() as $image) {
+                $image->delete();
+            }
             $product->images()->createMany(array_map(
                 fn (string $image, int $index): array => ['image_url' => $image, 'sort_order' => $index],
                 array_values($data['images']),
@@ -112,7 +134,9 @@ class ProductController extends Controller
         }
 
         if (array_key_exists('videos', $data)) {
-            $product->videos()->delete();
+            foreach ($product->videos()->get() as $video) {
+                $video->delete();
+            }
             $product->videos()->createMany(array_map(
                 fn (string $video, int $index): array => ['video_url' => $video, 'sort_order' => $index],
                 array_values($data['videos']),
@@ -121,7 +145,9 @@ class ProductController extends Controller
         }
 
         if (array_key_exists('documents', $data)) {
-            $product->documents()->delete();
+            foreach ($product->documents()->get() as $document) {
+                $document->delete();
+            }
             $product->documents()->createMany(array_map(
                 fn (array $document, int $index): array => [
                     ...$document,

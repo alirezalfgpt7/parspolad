@@ -37,11 +37,13 @@ class ProjectResource extends JsonResource
                 'documents',
                 fn () => $this->documents->map(fn ($document): array => [
                     ...$document->toArray(),
-                    'file_url' => app(\App\Services\PrivateDownloadUrl::class)->resolve(
-                        $document->file_url,
-                        (bool) $document->requires_auth,
-                        $request,
-                    ),
+                    'file_url' => $request->is('api/v1/admin/*')
+                        ? $document->file_url
+                        : app(\App\Services\PrivateDownloadUrl::class)->resolve(
+                            $document->file_url,
+                            (bool) $document->requires_auth,
+                            $request,
+                        ),
                 ]),
             ),
             'is_featured' => (bool) $this->is_featured,

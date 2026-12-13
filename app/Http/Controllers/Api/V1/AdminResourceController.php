@@ -562,7 +562,9 @@ class AdminResourceController extends Controller
     {
         $this->ensurePermission($request, 'media.manage');
         DB::transaction(function () use ($media): void {
-            $media->variants()->delete();
+            foreach ($media->variants()->get() as $variant) {
+                $variant->delete();
+            }
             $media->delete();
         });
 

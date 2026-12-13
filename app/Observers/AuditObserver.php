@@ -23,9 +23,6 @@ class AuditObserver
 
     private function record(string $action, Model $model): void
     {
-        if (!function_exists('activity')) {
-            return;
-        }
         $label = $model->getAttribute('title_fa')
             ?? $model->getAttribute('name_fa')
             ?? $model->getAttribute('name')
@@ -38,7 +35,7 @@ class AuditObserver
             ->withProperties([
                 'action' => $action,
                 'label' => $label,
-                'ip_address' => request()?->ip() ?? '127.0.0.1',
+                'ip_address' => request()?->ip(),
             ])
             ->log("{$action} " . class_basename($model) . ": {$label}");
     }

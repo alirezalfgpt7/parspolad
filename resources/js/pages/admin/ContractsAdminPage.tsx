@@ -29,6 +29,20 @@ const contractFormSchema = z.object({
   scope_en: z.string().nullable().optional(),
   document_url: z.string().max(255).nullable().optional(),
   requires_auth: z.boolean().optional(),
+}).superRefine((contract, context) => {
+  if (
+    contract.start_year !== null
+    && contract.start_year !== undefined
+    && contract.end_year !== null
+    && contract.end_year !== undefined
+    && contract.end_year < contract.start_year
+  ) {
+    context.addIssue({
+      code: 'custom',
+      path: ['end_year'],
+      message: 'سال پایان نمی‌تواند پیش از سال آغاز باشد.',
+    });
+  }
 });
 
 type PaginatedResponse<T> = {

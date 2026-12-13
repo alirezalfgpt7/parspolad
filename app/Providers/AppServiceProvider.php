@@ -13,7 +13,14 @@ use App\Models\License;
 use App\Models\MediaFile;
 use App\Models\Menu;
 use App\Models\MenuItem;
+use App\Models\MediaCategory;
 use App\Models\Notification;
+use App\Models\NotificationRecipient;
+use App\Models\PhotoAlbum;
+use App\Models\Product;
+use App\Models\ProductDocument;
+use App\Models\ProductImage;
+use App\Models\ProductVideo;
 use App\Models\ProjectDocument;
 use App\Models\ProjectImage;
 use App\Models\Page;
@@ -54,10 +61,17 @@ class AppServiceProvider extends ServiceProvider
             EmailSetting::class,
             License::class,
             LicenseAttachment::class,
+            MediaCategory::class,
             MediaFile::class,
             Menu::class,
             MenuItem::class,
             Notification::class,
+            NotificationRecipient::class,
+            PhotoAlbum::class,
+            Product::class,
+            ProductDocument::class,
+            ProductImage::class,
+            ProductVideo::class,
             Project::class,
             ProjectDocument::class,
             ProjectImage::class,

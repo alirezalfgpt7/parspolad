@@ -11,6 +11,7 @@ use App\Http\Resources\AdminProjectListResource;
 use App\Http\Resources\ProjectResource;
 use App\Models\Project;
 use App\Models\ProjectCategory;
+use App\Services\PrivateMediaStorageService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -168,10 +169,14 @@ class ProjectController extends Controller
         return response()->json(new ProjectResource($project));
     }
 
-    public function store(StoreProjectRequest $request): JsonResponse
+    public function store(StoreProjectRequest $request, PrivateMediaStorageService $storage): JsonResponse
     {
-        $data = $request->validated();
-        $data['slug'] = $data['slug'] ?? Str::slug($data['title_en']).'-'.time();
+        $data = $this->protectDocumentUrls($request->validated(), $storage);
+        if (blank($data['slug'] ?? null)) {
+            $suffix = Str::lower((string) Str::ulid());
+            $baseSlug = Str::slug($data['title_en']) ?: 'project';
+            $data['slug'] = Str::limit($baseSlug, 160 - strlen($suffix) - 1, '').'-'.$suffix;
+        }
         $project = DB::transaction(function () use ($data): Project {
             $project = Project::query()->create(Arr::except($data, ['images', 'videos', 'documents']));
             $this->syncProjectRelations($project, $data);
@@ -182,9 +187,9 @@ class ProjectController extends Controller
         return response()->json(new ProjectResource($project->load(['category', 'images', 'videos', 'documents'])), 201);
     }
 
-    public function update(UpdateProjectRequest $request, Project $project): JsonResponse
+    public function update(UpdateProjectRequest $request, Project $project, PrivateMediaStorageService $storage): JsonResponse
     {
-        $data = $request->validated();
+        $data = $this->protectDocumentUrls($request->validated(), $storage);
         DB::transaction(function () use ($project, $data): void {
             $project->update(Arr::except($data, ['images', 'videos', 'documents']));
             $this->syncProjectRelations($project, $data);
@@ -193,10 +198,27 @@ class ProjectController extends Controller
         return response()->json(new ProjectResource($project->fresh(['category', 'images', 'videos', 'documents'])));
     }
 
+    private function protectDocumentUrls(array $data, PrivateMediaStorageService $storage): array
+    {
+        if (array_key_exists('documents', $data)) {
+            foreach ($data['documents'] as &$document) {
+                $document['file_url'] = $storage->protectUrl(
+                    $document['file_url'],
+                    (bool) ($document['requires_auth'] ?? false),
+                );
+            }
+            unset($document);
+        }
+
+        return $data;
+    }
+
     private function syncProjectRelations(Project $project, array $data): void
     {
         if (array_key_exists('images', $data)) {
-            $project->images()->delete();
+            foreach ($project->images()->get() as $image) {
+                $image->delete();
+            }
             $project->images()->createMany(array_map(
                 fn (string $image, int $index): array => ['image_url' => $image, 'sort_order' => $index],
                 array_values($data['images']),
@@ -205,7 +227,9 @@ class ProjectController extends Controller
         }
 
         if (array_key_exists('videos', $data)) {
-            $project->videos()->delete();
+            foreach ($project->videos()->get() as $video) {
+                $video->delete();
+            }
             $project->videos()->createMany(array_map(
                 fn (string $video, int $index): array => ['video_url' => $video, 'sort_order' => $index],
                 array_values($data['videos']),
@@ -214,7 +238,9 @@ class ProjectController extends Controller
         }
 
         if (array_key_exists('documents', $data)) {
-            $project->documents()->delete();
+            foreach ($project->documents()->get() as $document) {
+                $document->delete();
+            }
             $project->documents()->createMany($data['documents']);
         }
     }

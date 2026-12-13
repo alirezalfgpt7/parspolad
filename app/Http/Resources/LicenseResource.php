@@ -20,11 +20,13 @@ class LicenseResource extends JsonResource
             'expiry_date' => $this->expiry_date,
             'category' => $this->category?->value ?? $this->category,
             'image_url' => $this->image_url,
-            'document_url' => app(\App\Services\PrivateDownloadUrl::class)->resolve(
-                $this->document_url,
-                (bool) $this->requires_auth,
-                $request,
-            ),
+            'document_url' => $request->is('api/v1/admin/*')
+                ? $this->document_url
+                : app(\App\Services\PrivateDownloadUrl::class)->resolve(
+                    $this->document_url,
+                    (bool) $this->requires_auth,
+                    $request,
+                ),
             'requires_auth' => (bool) $this->requires_auth,
         ];
     }

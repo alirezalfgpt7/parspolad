@@ -5,6 +5,7 @@ namespace App\Http\Requests\Contract;
 use App\Enums\ContractStatusEnum;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rules\Enum;
+use Illuminate\Validation\Validator;
 
 class StoreContractRequest extends FormRequest
 {
@@ -30,5 +31,22 @@ class StoreContractRequest extends FormRequest
             'document_url' => ['nullable', 'string', 'max:255'],
             'requires_auth' => ['boolean'],
         ];
+    }
+
+    public function withValidator(Validator $validator): void
+    {
+        $validator->after(function (Validator $validator): void {
+            $startYear = $this->input('start_year');
+            $endYear = $this->input('end_year');
+
+            if (
+                $validator->errors()->isEmpty()
+                && is_numeric($startYear)
+                && is_numeric($endYear)
+                && (int) $endYear < (int) $startYear
+            ) {
+                $validator->errors()->add('end_year', 'سال پایان نمی‌تواند پیش از سال آغاز باشد.');
+            }
+        });
     }
 }

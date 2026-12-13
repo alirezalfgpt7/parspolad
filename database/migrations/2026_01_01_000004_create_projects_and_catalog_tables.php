@@ -61,7 +61,7 @@ return new class extends Migration
         Schema::create('project_images', function (Blueprint $table): void {
             $table->id(); // شرح: شناسه یکتای رکورد. کلید اصلی و افزایشی.
             $table->foreignId('project_id')->constrained('projects')->cascadeOnDelete(); // شرح: شناسه پروژه مرتبط. رابطه با جدول projects؛ با حذف مقصد، رکورد وابسته نیز حذف می‌شود.
-            $table->string('image_url'); // شرح: نشانی تصویر.
+            $table->string('image_url', 500); // شرح: نشانی تصویر.
             $table->unsignedInteger('sort_order')->default(0); // شرح: ترتیب نمایش.
             $table->timestamps(); // شرح: created_at زمان ایجاد و updated_at زمان آخرین ویرایش رکورد را ثبت می‌کنند.
         });
@@ -69,7 +69,7 @@ return new class extends Migration
         Schema::create('project_videos', function (Blueprint $table): void {
             $table->id(); // شرح: شناسه یکتای رکورد. کلید اصلی و افزایشی.
             $table->foreignId('project_id')->constrained('projects')->cascadeOnDelete(); // شرح: شناسه پروژه مرتبط. رابطه با جدول projects؛ با حذف مقصد، رکورد وابسته نیز حذف می‌شود.
-            $table->string('video_url'); // شرح: نشانی ویدئو.
+            $table->string('video_url', 500); // شرح: نشانی ویدئو.
             $table->unsignedInteger('sort_order')->default(0); // شرح: ترتیب نمایش.
             $table->timestamps(); // شرح: created_at زمان ایجاد و updated_at زمان آخرین ویرایش رکورد را ثبت می‌کنند.
         });
@@ -79,7 +79,7 @@ return new class extends Migration
             $table->foreignId('project_id')->constrained('projects')->cascadeOnDelete(); // شرح: شناسه پروژه مرتبط. رابطه با جدول projects؛ با حذف مقصد، رکورد وابسته نیز حذف می‌شود.
             $table->string('title_fa'); // شرح: عنوان به فارسی.
             $table->string('title_en'); // شرح: عنوان به انگلیسی.
-            $table->string('file_url'); // شرح: نشانی فایل.
+            $table->string('file_url', 500); // شرح: نشانی فایل.
             $table->string('file_type', 20)->default('pdf'); // شرح: نوع فایل.
             $table->boolean('requires_auth')->default(false); // شرح: نیاز یا عدم نیاز به احراز هویت برای دسترسی.
             $table->timestamps(); // شرح: created_at زمان ایجاد و updated_at زمان آخرین ویرایش رکورد را ثبت می‌کنند.

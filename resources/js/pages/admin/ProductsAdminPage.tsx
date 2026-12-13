@@ -32,8 +32,8 @@ const productFormSchema = z.object({
   summary_en: z.string().max(10000).nullish(),
   specs: specsSchema.nullable(),
   specs_en: specsSchema.nullable(),
-  image_url: z.string().trim().min(1, 'تصویر اصلی محصول را انتخاب کنید.').max(500),
-  catalog_url: z.string().max(500).nullish(),
+  image_url: z.string().trim().min(1, 'تصویر اصلی محصول را انتخاب کنید.').max(255),
+  catalog_url: z.string().max(255).nullish(),
   images: z.array(z.string().trim().min(1).max(500)),
   videos: z.array(z.string().trim().min(1).max(500)),
   documents: z.array(z.object({
