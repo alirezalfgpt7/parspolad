@@ -4,7 +4,8 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-return new class extends Migration {
+return new class extends Migration
+{
     public function up(): void
     {
         Schema::create('custom_notification_histories', function (Blueprint $table): void {
@@ -14,6 +15,7 @@ return new class extends Migration {
             $table->string('subject')->nullable();
             $table->text('body');
             $table->json('recipient_names');
+            $table->json('recipient_ids')->nullable();
             $table->unsignedSmallInteger('recipient_count');
             $table->string('status', 30)->default('queued')->index();
             $table->boolean('is_sample')->default(false)->index();

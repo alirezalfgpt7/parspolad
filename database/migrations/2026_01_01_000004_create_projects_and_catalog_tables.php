@@ -4,19 +4,26 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-return new class extends Migration {
+return new class extends Migration
+{
     public function up(): void
     {
-        Schema::create('project_categories', function (Blueprint $table): void {
+        Schema::create('categories', function (Blueprint $table): void {
             $table->id();
-            $table->string('slug', 80)->unique();
+            $table->string('category_type', 40);
+            $table->string('slug', 120);
             $table->string('name_fa');
             $table->string('name_en');
-            $table->string('icon', 60)->default('Wrench');
-            $table->string('color', 20)->default('#B91C1C');
+            $table->string('icon', 60)->nullable();
+            $table->string('color', 20)->nullable();
             $table->text('description_fa')->nullable();
+            $table->text('description_en')->nullable();
+            $table->unsignedInteger('sort_order')->default(0);
+            $table->boolean('is_active')->default(true);
             $table->timestamps();
             $table->softDeletes();
+            $table->unique(['category_type', 'slug'], 'categories_type_slug_unique');
+            $table->index(['category_type', 'is_active'], 'categories_type_active_index');
         });
 
         Schema::create('projects', function (Blueprint $table): void {
@@ -24,7 +31,7 @@ return new class extends Migration {
             $table->string('slug', 160)->unique();
             $table->string('title_fa');
             $table->string('title_en');
-            $table->foreignId('category_id')->constrained('project_categories')->restrictOnDelete();
+            $table->foreignId('category_id')->constrained('categories')->restrictOnDelete();
             $table->string('client_name_fa')->index();
             $table->string('client_name_en');
             $table->string('contract_number', 120)->index();
@@ -99,6 +106,7 @@ return new class extends Migration {
             $table->string('slug', 120)->unique();
             $table->string('name_fa');
             $table->string('name_en');
+            $table->foreignId('category_id')->nullable()->constrained('categories')->nullOnDelete();
             $table->string('category_fa')->index();
             $table->string('category_en');
             $table->string('model_code', 80)->index();
@@ -117,8 +125,10 @@ return new class extends Migration {
         Schema::create('machinery_assets', function (Blueprint $table): void {
             $table->id();
             $table->string('source_key')->nullable()->unique();
+            $table->foreignId('category_id')->nullable()->constrained('categories')->nullOnDelete();
             $table->string('name_fa')->nullable();
             $table->string('name_en')->nullable();
+            $table->string('image_url')->nullable();
             $table->string('asset_code')->nullable();
             $table->string('model')->nullable();
             $table->string('year')->nullable();
@@ -143,6 +153,6 @@ return new class extends Migration {
         Schema::dropIfExists('project_videos');
         Schema::dropIfExists('project_images');
         Schema::dropIfExists('projects');
-        Schema::dropIfExists('project_categories');
+        Schema::dropIfExists('categories');
     }
 };

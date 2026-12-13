@@ -11,6 +11,7 @@ return new class extends Migration
         Schema::create('media_categories', function (Blueprint $table): void {
             $table->id();
             $table->string('name_fa', 100)->unique();
+            $table->string('name_en', 100)->nullable();
             $table->unsignedSmallInteger('sort_order')->default(0);
             $table->timestamps();
         });

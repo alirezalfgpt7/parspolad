@@ -4,7 +4,8 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-return new class extends Migration {
+return new class extends Migration
+{
     public function up(): void
     {
         Schema::create('contact_messages', function (Blueprint $table): void {
@@ -18,6 +19,10 @@ return new class extends Migration {
             $table->string('type', 20)->default('contact')->index();
             $table->string('attachment_url')->nullable();
             $table->string('status', 20)->default('new')->index();
+            $table->string('tracking_number', 24)->nullable()->unique();
+            $table->string('ticket_status', 32)->nullable()->index();
+            $table->string('priority', 16)->nullable()->index();
+            $table->foreignId('assignee_id')->nullable()->constrained('users')->nullOnDelete();
             $table->text('admin_note')->nullable();
             $table->index('created_at', 'contact_messages_created_at_index');
             $table->timestamps();
@@ -66,7 +71,9 @@ return new class extends Migration {
             $table->string('folder', 80)->default('uploads')->index();
             $table->boolean('requires_auth')->default(false);
             $table->string('alt_text', 255)->nullable();
+            $table->string('alt_text_en')->nullable();
             $table->text('description')->nullable();
+            $table->boolean('remove_white_background')->default(false);
             $table->timestamps();
             $table->softDeletes();
             $table->unique(['source_media_id', 'variant'], 'media_files_source_variant_unique');

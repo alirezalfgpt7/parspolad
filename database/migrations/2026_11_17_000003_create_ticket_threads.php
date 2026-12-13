@@ -4,16 +4,10 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-return new class extends Migration {
+return new class extends Migration
+{
     public function up(): void
     {
-        Schema::table('contact_messages', function (Blueprint $table): void {
-            $table->string('tracking_number', 24)->nullable()->unique();
-            $table->string('ticket_status', 32)->nullable()->index();
-            $table->string('priority', 16)->nullable()->index();
-            $table->foreignId('assignee_id')->nullable()->constrained('users')->nullOnDelete();
-        });
-
         Schema::create('ticket_messages', function (Blueprint $table): void {
             $table->id();
             $table->foreignId('contact_message_id')->constrained('contact_messages')->cascadeOnDelete();
@@ -41,12 +35,5 @@ return new class extends Migration {
     {
         Schema::dropIfExists('ticket_histories');
         Schema::dropIfExists('ticket_messages');
-        Schema::table('contact_messages', function (Blueprint $table): void {
-            $table->dropForeign(['assignee_id']);
-            $table->dropUnique(['tracking_number']);
-            $table->dropIndex(['ticket_status']);
-            $table->dropIndex(['priority']);
-            $table->dropColumn(['tracking_number', 'ticket_status', 'priority', 'assignee_id']);
-        });
     }
 };

@@ -12,6 +12,8 @@ return new class extends Migration
             $table->id();
             $table->string('visitor_token_hash', 64)->unique();
             $table->string('customer_name', 120)->default('مهمان');
+            $table->string('customer_email', 254)->nullable();
+            $table->string('customer_phone', 32)->nullable();
             $table->string('status', 20)->default('open');
             $table->unsignedInteger('unread_by_admin')->default(0);
             $table->unsignedInteger('unread_by_customer')->default(0);

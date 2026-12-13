@@ -4,12 +4,16 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-return new class extends Migration {
+return new class extends Migration
+{
     public function up(): void
     {
         Schema::create('departments', function (Blueprint $table): void {
             $table->id();
             $table->foreignId('parent_id')->nullable()->constrained('departments')->nullOnDelete();
+            $table->string('source_key')->nullable()->unique();
+            $table->string('chart_position', 32)->default('department');
+            $table->foreignId('head_member_id')->nullable();
             $table->string('name_fa');
             $table->string('name_en');
             $table->string('head_name_fa');
@@ -21,11 +25,13 @@ return new class extends Migration {
             $table->unsignedInteger('sort_order')->default(0);
             $table->timestamps();
             $table->softDeletes();
+            $table->index(['parent_id', 'sort_order'], 'departments_parent_sort_idx');
         });
 
         Schema::create('team_members', function (Blueprint $table): void {
             $table->id();
-            $table->foreignId('department_id')->constrained('departments')->cascadeOnDelete();
+            $table->foreignId('department_id')->nullable()->constrained('departments')->nullOnDelete();
+            $table->string('source_key')->nullable()->unique();
             $table->string('name_fa');
             $table->string('name_en');
             $table->string('role_fa');
@@ -37,6 +43,7 @@ return new class extends Migration {
             $table->unsignedInteger('sort_order')->default(0);
             $table->timestamps();
             $table->softDeletes();
+            $table->index(['department_id', 'sort_order'], 'team_members_dept_sort_idx');
         });
 
         Schema::create('partners', function (Blueprint $table): void {
@@ -45,18 +52,11 @@ return new class extends Migration {
             $table->string('name_en');
             $table->string('logo_url');
             $table->string('sector_fa')->nullable();
+            $table->string('sector_en')->nullable();
             $table->string('website')->nullable();
             $table->boolean('is_active')->default(true)->index();
             $table->timestamps();
             $table->softDeletes();
-        });
-
-        Schema::create('article_categories', function (Blueprint $table): void {
-            $table->id();
-            $table->string('slug', 120)->unique();
-            $table->string('name_fa', 100);
-            $table->string('name_en', 100);
-            $table->timestamps();
         });
 
         Schema::create('articles', function (Blueprint $table): void {
@@ -64,7 +64,7 @@ return new class extends Migration {
             $table->string('slug', 160)->unique();
             $table->foreignId('article_category_id')
                 ->nullable()
-                ->constrained('article_categories')
+                ->constrained('categories')
                 ->nullOnDelete();
             $table->string('title_fa');
             $table->string('title_en');
@@ -77,18 +77,25 @@ return new class extends Migration {
             $table->string('cover_image');
             $table->string('image_fit', 16)->default('cover');
             $table->string('author_fa', 120);
-            $table->string('published_at', 30)->index();
+            $table->string('author_en', 120)->nullable();
+            $table->string('published_at', 30)->nullable()->index();
             $table->unsignedSmallInteger('read_minutes')->default(5);
             $table->timestamps();
             $table->softDeletes();
+        });
+
+        Schema::table('departments', function (Blueprint $table): void {
+            $table->foreign('head_member_id')->references('id')->on('team_members')->nullOnDelete();
         });
     }
 
     public function down(): void
     {
         Schema::dropIfExists('articles');
-        Schema::dropIfExists('article_categories');
         Schema::dropIfExists('partners');
+        Schema::table('departments', function (Blueprint $table): void {
+            $table->dropForeign(['head_member_id']);
+        });
         Schema::dropIfExists('team_members');
         Schema::dropIfExists('departments');
     }

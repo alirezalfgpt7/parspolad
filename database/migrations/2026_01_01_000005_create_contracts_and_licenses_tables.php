@@ -4,7 +4,8 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-return new class extends Migration {
+return new class extends Migration
+{
     public function up(): void
     {
         Schema::create('contracts', function (Blueprint $table): void {
@@ -43,7 +44,7 @@ return new class extends Migration {
             $table->string('title_en');
             $table->string('issuer_fa');
             $table->string('issuer_en');
-            $table->string('issue_date', 30);
+            $table->string('issue_date', 30)->nullable();
             $table->string('expiry_date', 30)->nullable();
             $table->string('category', 40)->default('iso')->index();
             $table->string('image_url');
