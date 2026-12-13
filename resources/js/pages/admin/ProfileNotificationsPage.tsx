@@ -12,6 +12,7 @@ import { AnimatedTabsEffect, EffectProfileAvatar, EffectProfileCard, EffectTabPa
 import { AdminPageHeader } from '../../components/admin/AdminPageHeader.tsx';
 import { AdminMobileRecordCard } from '../../components/admin/AdminMobileRecordCard.tsx';
 import { CustomNotificationPanel } from './CustomNotificationPanel.tsx';
+import { useConfirmDialog } from '../../hooks/useConfirmDialog.tsx';
 import { localizedText } from '../../utils/i18n.ts';
 
 const createProfileSchema = (isEnglish: boolean) => z.object({
@@ -156,6 +157,7 @@ export const NotificationsPage: React.FC = () => {
   const addToast = useAppStore((state) => state.addToast);
   const user = useAppStore((state) => state.user);
   const language = useAppStore((state) => state.language);
+  const { confirm, dialog: confirmDialog } = useConfirmDialog();
   const isEnglish = language === 'en';
   const text = (persian: string, english: string) => isEnglish ? english : persian;
   const [items, setItems] = useState<NotificationItem[]>([]);
@@ -219,7 +221,10 @@ export const NotificationsPage: React.FC = () => {
   };
 
   const deleteNotification = async (notification: NotificationItem) => {
-    if (!window.confirm(text('این اعلان از صندوق شما حذف شود؟', 'Remove this notification from your inbox?'))) return;
+    if (!(await confirm({
+      message: text('این اعلان از صندوق شما حذف شود؟', 'Remove this notification from your inbox?'),
+      confirmLabel: text('حذف اعلان', 'Remove notification'),
+    }))) return;
     setDeleting(true);
     try {
       await apiRequest(`/notifications/${notification.id}`, { method: 'DELETE' });
@@ -235,7 +240,10 @@ export const NotificationsPage: React.FC = () => {
 
   const deleteSelected = async () => {
     if (selectedIds.length === 0 || deleting) return;
-    if (!window.confirm(text(`حذف ${selectedIds.length} اعلان انتخاب‌شده از صندوق شما؟`, `Remove ${selectedIds.length} selected notifications from your inbox?`))) return;
+    if (!(await confirm({
+      message: text(`حذف ${selectedIds.length} اعلان انتخاب‌شده از صندوق شما؟`, `Remove ${selectedIds.length} selected notifications from your inbox?`),
+      confirmLabel: text('حذف انتخاب‌شده‌ها', 'Remove selected'),
+    }))) return;
     setDeleting(true);
     try {
       await apiRequest('/notifications/bulk-delete', {
@@ -254,7 +262,10 @@ export const NotificationsPage: React.FC = () => {
 
   const clearNotifications = async () => {
     if (total === 0 || deleting) return;
-    if (!window.confirm(text(`همهٔ ${total} اعلان از صندوق شما حذف شوند؟`, `Remove all ${total} notifications from your inbox?`))) return;
+    if (!(await confirm({
+      message: text(`همهٔ ${total} اعلان از صندوق شما حذف شوند؟`, `Remove all ${total} notifications from your inbox?`),
+      confirmLabel: text('خالی کردن صندوق', 'Clear inbox'),
+    }))) return;
     setDeleting(true);
     try {
       await apiRequest('/notifications', { method: 'DELETE' });
@@ -458,6 +469,7 @@ export const NotificationsPage: React.FC = () => {
           />
         </EffectTabPanel>
       )}
+      {confirmDialog}
     </div>
   );
 };

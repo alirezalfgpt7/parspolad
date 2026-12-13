@@ -12,15 +12,15 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('cache', function (Blueprint $table) {
-            $table->string('key')->primary();
-            $table->mediumText('value');
-            $table->bigInteger('expiration')->index();
+            $table->string('key')->primary(); // شرح: کلید دسترسی به داده یا تنظیم ذخیره‌شده.
+            $table->mediumText('value'); // شرح: مقدار ذخیره‌شده.
+            $table->bigInteger('expiration')->index(); // شرح: زمان انقضای دادهٔ ذخیره‌شده. ایندکس برای جست‌وجوی سریع.
         });
 
         Schema::create('cache_locks', function (Blueprint $table) {
-            $table->string('key')->primary();
-            $table->string('owner');
-            $table->bigInteger('expiration')->index();
+            $table->string('key')->primary(); // شرح: کلید دسترسی به داده یا تنظیم ذخیره‌شده.
+            $table->string('owner'); // شرح: نام مالک رکورد یا دارایی.
+            $table->bigInteger('expiration')->index(); // شرح: زمان انقضای دادهٔ ذخیره‌شده. ایندکس برای جست‌وجوی سریع.
         });
     }
 

@@ -74,4 +74,41 @@ describe('NotificationRecipientsAdminPage', () => {
     expect(card.textContent).toContain('فروش');
     expect(within(card).getByRole('button', { name: 'ویرایش واحد فروش' })).toBeTruthy();
   });
+
+  it('uses the in-app confirmation dialog before deleting a recipient', async () => {
+    mocks.apiRequest.mockImplementation((path: string) => {
+      if (path.startsWith('/admin/notification-recipients?')) {
+        return Promise.resolve({
+          data: [{
+            id: 11,
+            name: 'واحد فروش',
+            email: 'sales@example.test',
+            phone: '02112345678',
+            group_id: null,
+            group: null,
+            is_active: true,
+          }],
+          meta: { last_page: 1 },
+          groups: [],
+        });
+      }
+
+      return Promise.resolve({});
+    });
+
+    render(<NotificationRecipientsAdminPage />);
+    const deleteButtons = await screen.findAllByRole('button', { name: 'حذف واحد فروش' });
+    fireEvent.click(deleteButtons[0]);
+
+    const dialog = await screen.findByRole('dialog', { name: 'تایید عملیات' });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'انصراف' }));
+    expect(mocks.apiRequest).not.toHaveBeenCalledWith('/admin/notification-recipients/11', { method: 'DELETE' });
+
+    fireEvent.click(deleteButtons[0]);
+    const reopenedDialog = await screen.findByRole('dialog', { name: 'تایید عملیات' });
+    fireEvent.click(within(reopenedDialog).getByRole('button', { name: 'حذف مخاطب' }));
+    await waitFor(() => {
+      expect(mocks.apiRequest).toHaveBeenCalledWith('/admin/notification-recipients/11', { method: 'DELETE' });
+    });
+  });
 });

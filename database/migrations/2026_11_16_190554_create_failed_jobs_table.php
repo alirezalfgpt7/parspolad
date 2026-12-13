@@ -12,15 +12,15 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('failed_jobs', function (Blueprint $table) {
-            $table->id();
-            $table->string('uuid')->unique();
-            $table->string('connection');
-            $table->string('queue');
-            $table->longText('payload');
-            $table->longText('exception');
-            $table->timestamp('failed_at')->useCurrent();
+            $table->id(); // شرح: شناسه یکتای کار ناموفق. کلید اصلی و افزایشی.
+            $table->string('uuid')->unique(); // شرح: شناسهٔ عمومی یکتای رکورد. مقدار باید یکتا باشد.
+            $table->string('connection'); // شرح: نام اتصال پایگاه‌داده.
+            $table->string('queue'); // شرح: نام صف پردازش کار.
+            $table->longText('payload'); // شرح: داده‌های ذخیره‌شده برای پردازش.
+            $table->longText('exception'); // شرح: شرح خطای رخ‌داده.
+            $table->timestamp('failed_at')->useCurrent(); // شرح: زمان ناموفق.
 
-            $table->index(['connection', 'queue', 'failed_at']);
+            $table->index(['connection', 'queue', 'failed_at']); // شرح: ایندکس برای جست‌وجو و فیلتر سریع بر اساس connection, queue, failed_at.
         });
     }
 

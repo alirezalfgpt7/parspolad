@@ -8,31 +8,31 @@ return new class extends Migration {
     public function up(): void
     {
         Schema::create('product_images', function (Blueprint $table): void {
-            $table->id();
-            $table->foreignId('product_id')->constrained()->cascadeOnDelete();
-            $table->string('image_url', 500);
-            $table->unsignedInteger('sort_order')->default(0);
-            $table->timestamps();
+            $table->id(); // شرح: شناسه یکتای رکورد. کلید اصلی و افزایشی.
+            $table->foreignId('product_id')->constrained()->cascadeOnDelete(); // شرح: شناسه محصول مرتبط. رابطهٔ ارجاعی.
+            $table->string('image_url', 500); // شرح: نشانی تصویر.
+            $table->unsignedInteger('sort_order')->default(0); // شرح: ترتیب نمایش.
+            $table->timestamps(); // شرح: created_at زمان ایجاد و updated_at زمان آخرین ویرایش رکورد را ثبت می‌کنند.
         });
 
         Schema::create('product_videos', function (Blueprint $table): void {
-            $table->id();
-            $table->foreignId('product_id')->constrained()->cascadeOnDelete();
-            $table->string('video_url', 500);
-            $table->unsignedInteger('sort_order')->default(0);
-            $table->timestamps();
+            $table->id(); // شرح: شناسه یکتای رکورد. کلید اصلی و افزایشی.
+            $table->foreignId('product_id')->constrained()->cascadeOnDelete(); // شرح: شناسه محصول مرتبط. رابطهٔ ارجاعی.
+            $table->string('video_url', 500); // شرح: نشانی ویدئو.
+            $table->unsignedInteger('sort_order')->default(0); // شرح: ترتیب نمایش.
+            $table->timestamps(); // شرح: created_at زمان ایجاد و updated_at زمان آخرین ویرایش رکورد را ثبت می‌کنند.
         });
 
         Schema::create('product_documents', function (Blueprint $table): void {
-            $table->id();
-            $table->foreignId('product_id')->constrained()->cascadeOnDelete();
-            $table->string('title_fa');
-            $table->string('title_en');
-            $table->string('file_url', 500);
-            $table->string('file_type', 20)->default('pdf');
-            $table->boolean('requires_auth')->default(false);
-            $table->unsignedInteger('sort_order')->default(0);
-            $table->timestamps();
+            $table->id(); // شرح: شناسه یکتای رکورد. کلید اصلی و افزایشی.
+            $table->foreignId('product_id')->constrained()->cascadeOnDelete(); // شرح: شناسه محصول مرتبط. رابطهٔ ارجاعی.
+            $table->string('title_fa'); // شرح: عنوان به فارسی.
+            $table->string('title_en'); // شرح: عنوان به انگلیسی.
+            $table->string('file_url', 500); // شرح: نشانی فایل.
+            $table->string('file_type', 20)->default('pdf'); // شرح: نوع فایل.
+            $table->boolean('requires_auth')->default(false); // شرح: نیاز یا عدم نیاز به احراز هویت برای دسترسی.
+            $table->unsignedInteger('sort_order')->default(0); // شرح: ترتیب نمایش.
+            $table->timestamps(); // شرح: created_at زمان ایجاد و updated_at زمان آخرین ویرایش رکورد را ثبت می‌کنند.
         });
     }
 

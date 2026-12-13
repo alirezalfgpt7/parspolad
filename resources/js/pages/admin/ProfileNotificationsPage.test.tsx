@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiRequest } from '../../services/api.ts';
 import { NotificationsPage } from './ProfileNotificationsPage.tsx';
@@ -120,7 +120,6 @@ describe('NotificationsPage', () => {
       is_read: false,
       created_at: '2026-01-01T00:00:00Z',
     }];
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
     const { container } = render(<NotificationsPage />);
 
     expect((await screen.findAllByRole('table', { name: 'Notification list' })).length).toBeGreaterThan(0);
@@ -131,6 +130,8 @@ describe('NotificationsPage', () => {
 
     fireEvent.click(screen.getAllByRole('checkbox', { name: 'Select notifications on this page' })[0]);
     fireEvent.click(screen.getByRole('button', { name: 'Delete selected' }));
+    const deleteDialog = await screen.findByRole('dialog', { name: 'Confirm action' });
+    fireEvent.click(within(deleteDialog).getByRole('button', { name: 'Remove selected' }));
     await waitFor(() => expect(apiRequest).toHaveBeenCalledWith('/notifications/bulk-delete', {
       method: 'POST',
       body: JSON.stringify({ ids: [21] }),
@@ -138,8 +139,9 @@ describe('NotificationsPage', () => {
     expect(mocks.addToast).toHaveBeenCalledWith('success', 'Selected notifications removed.');
 
     fireEvent.click(screen.getAllByRole('button', { name: 'Clear inbox' })[0]);
+    const clearDialog = await screen.findByRole('dialog', { name: 'Confirm action' });
+    fireEvent.click(within(clearDialog).getByRole('button', { name: 'Clear inbox' }));
     await waitFor(() => expect(apiRequest).toHaveBeenCalledWith('/notifications', { method: 'DELETE' }));
     expect(mocks.addToast).toHaveBeenCalledWith('success', 'Your notification inbox has been cleared.');
-    confirm.mockRestore();
   });
 });

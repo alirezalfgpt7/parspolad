@@ -1,5 +1,6 @@
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { apiRequest } from '../../services/api.ts';
 import { UsersRolesAdminPage } from './UsersRolesAdminPage.tsx';
 
 const mocks = vi.hoisted(() => ({
@@ -77,5 +78,23 @@ describe('UsersRolesAdminPage', () => {
 
     fireEvent.click(screen.getByRole('tab', { name: 'نقش‌ها و دسترسی‌ها' }));
     expect(await screen.findByText(/ماتریس نقش‌ها و دسترسی‌ها/)).toBeTruthy();
+  });
+
+  it('confirms user deletion in the in-app dialog before submitting', async () => {
+    render(<UsersRolesAdminPage />);
+    const deleteButtons = await screen.findAllByRole('button', { name: 'حذف کاربر کاربر آزمایشی' });
+    vi.mocked(apiRequest).mockClear();
+
+    fireEvent.click(deleteButtons[0]);
+    const dialog = await screen.findByRole('dialog', { name: 'تایید عملیات' });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'انصراف' }));
+    expect(apiRequest).not.toHaveBeenCalledWith('/admin/users/2', { method: 'DELETE' });
+
+    fireEvent.click(deleteButtons[0]);
+    const reopenedDialog = await screen.findByRole('dialog', { name: 'تایید عملیات' });
+    fireEvent.click(within(reopenedDialog).getByRole('button', { name: 'حذف کاربر' }));
+    await waitFor(() => {
+      expect(apiRequest).toHaveBeenCalledWith('/admin/users/2', { method: 'DELETE' });
+    });
   });
 });

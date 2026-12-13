@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiRequest } from '../../services/api.ts';
 import { CustomNotificationPanel } from './CustomNotificationPanel.tsx';
@@ -78,7 +78,6 @@ describe('CustomNotificationPanel', () => {
   });
 
   it('opens the compose modal, searches and selects recipients, then queues the message', async () => {
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
     render(<CustomNotificationPanel />);
 
     expect((await screen.findAllByText('Previous notice')).length).toBeGreaterThan(0);
@@ -111,6 +110,8 @@ describe('CustomNotificationPanel', () => {
 
     fireEvent.click(screen.getAllByRole('checkbox', { name: 'Select records on this page' })[0]);
     fireEvent.click(screen.getByRole('button', { name: 'Queue selected again' }));
+    const requeueDialog = await screen.findByRole('dialog', { name: 'Confirm action' });
+    fireEvent.click(within(requeueDialog).getByRole('button', { name: 'Queue again' }));
     await waitFor(() => expect(apiRequest).toHaveBeenCalledWith('/admin/events/history/bulk-requeue', {
       method: 'POST',
       body: JSON.stringify({ ids: [1] }),
@@ -119,10 +120,11 @@ describe('CustomNotificationPanel', () => {
 
     fireEvent.click(screen.getAllByRole('checkbox', { name: 'Select records on this page' })[0]);
     fireEvent.click(screen.getByRole('button', { name: 'Delete selected' }));
+    const deleteDialog = await screen.findByRole('dialog', { name: 'Confirm action' });
+    fireEvent.click(within(deleteDialog).getByRole('button', { name: 'Delete selected' }));
     await waitFor(() => expect(apiRequest).toHaveBeenCalledWith('/admin/events/history/bulk-delete', {
       method: 'DELETE',
       body: JSON.stringify({ ids: [1] }),
     }));
-    confirm.mockRestore();
   });
 });

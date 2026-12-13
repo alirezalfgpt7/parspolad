@@ -5,6 +5,7 @@ import { SearchableSelect } from '../../components/ui/SearchableSelect.tsx';
 import { Modal } from '../../components/ui/Modal.tsx';
 import { DataTable, type Column } from '../../components/ui/DataTable.tsx';
 import { AdminMobileRecordCard } from '../../components/admin/AdminMobileRecordCard.tsx';
+import { useConfirmDialog } from '../../hooks/useConfirmDialog.tsx';
 import { useAppStore } from '../../store/useAppStore.ts';
 import { localizedText } from '../../utils/i18n.ts';
 
@@ -40,6 +41,7 @@ const INPUT_CLASS = 'w-full rounded-lg border border-(--theme-input-border) bg-(
 export const CustomNotificationPanel: React.FC = () => {
   const addToast = useAppStore((state) => state.addToast);
   const language = useAppStore((state) => state.language);
+  const { confirm, dialog: confirmDialog } = useConfirmDialog();
   const isEnglish = language === 'en';
   const text = (persian: string, english: string) => isEnglish ? english : persian;
   const [recipients, setRecipients] = useState<Recipient[]>([]);
@@ -252,7 +254,10 @@ export const CustomNotificationPanel: React.FC = () => {
   ];
 
   const deleteHistoryItem = async (item: CustomNotificationHistory) => {
-    if (!window.confirm(text('این رکورد فقط از تاریخچه حذف می‌شود؛ صف‌های قبلی لغو نمی‌شوند. ادامه می‌دهید؟', 'Remove this record from history? Existing queued jobs will not be cancelled.'))) return;
+    if (!(await confirm({
+      message: text('این رکورد فقط از تاریخچه حذف می‌شود؛ صف‌های قبلی لغو نمی‌شوند. ادامه می‌دهید؟', 'Remove this record from history? Existing queued jobs will not be cancelled.'),
+      confirmLabel: text('حذف از تاریخچه', 'Delete from history'),
+    }))) return;
     setHistoryActionBusy(true);
     try {
       await apiRequest(`/admin/events/history/${item.id}`, { method: 'DELETE' });
@@ -267,10 +272,13 @@ export const CustomNotificationPanel: React.FC = () => {
   };
 
   const requeueHistoryItem = async (item: CustomNotificationHistory) => {
-    if (!window.confirm(text(
-      `پیام برای ${item.recipient_count} مخاطب فعال دوباره به صف ارسال شود؟`,
-      `Queue this message again for ${item.recipient_count} active recipients?`,
-    ))) return;
+    if (!(await confirm({
+      message: text(
+        `پیام برای ${item.recipient_count} مخاطب فعال دوباره به صف ارسال شود؟`,
+        `Queue this message again for ${item.recipient_count} active recipients?`,
+      ),
+      confirmLabel: text('ارسال دوباره', 'Queue again'),
+    }))) return;
     setHistoryActionBusy(true);
     try {
       const response = await apiRequest<{ queued: number }>(`/admin/events/history/${item.id}/requeue`, { method: 'POST' });
@@ -293,10 +301,13 @@ export const CustomNotificationPanel: React.FC = () => {
       addToast('error', text('در هر نوبت حداکثر ۱۰۰ رکورد انتخاب کنید.', 'Select no more than 100 records at a time.'));
       return;
     }
-    if (!window.confirm(text(
-      `حذف ${selectedHistoryIds.length} رکورد از تاریخچه؟ صف‌های قبلی لغو نمی‌شوند.`,
-      `Delete ${selectedHistoryIds.length} history records? Existing queued jobs will not be cancelled.`,
-    ))) return;
+    if (!(await confirm({
+      message: text(
+        `حذف ${selectedHistoryIds.length} رکورد از تاریخچه؟ صف‌های قبلی لغو نمی‌شوند.`,
+        `Delete ${selectedHistoryIds.length} history records? Existing queued jobs will not be cancelled.`,
+      ),
+      confirmLabel: text('حذف انتخاب‌شده‌ها', 'Delete selected'),
+    }))) return;
 
     setHistoryActionBusy(true);
     try {
@@ -320,10 +331,13 @@ export const CustomNotificationPanel: React.FC = () => {
       addToast('error', text('در هر نوبت حداکثر ۱۰۰ رکورد انتخاب کنید.', 'Select no more than 100 records at a time.'));
       return;
     }
-    if (!window.confirm(text(
-      `${selectedHistoryIds.length} پیام انتخاب‌شده برای مخاطبان ثبت‌شده دوباره به صف ارسال می‌شوند. ادامه می‌دهید؟`,
-      `${selectedHistoryIds.length} selected messages will be queued again for their saved recipients. Continue?`,
-    ))) return;
+    if (!(await confirm({
+      message: text(
+        `${selectedHistoryIds.length} پیام انتخاب‌شده برای مخاطبان ثبت‌شده دوباره به صف ارسال می‌شوند. ادامه می‌دهید؟`,
+        `${selectedHistoryIds.length} selected messages will be queued again for their saved recipients. Continue?`,
+      ),
+      confirmLabel: text('ارسال دوباره', 'Queue again'),
+    }))) return;
 
     setHistoryActionBusy(true);
     try {
@@ -689,6 +703,7 @@ export const CustomNotificationPanel: React.FC = () => {
           )}
         />
       </section>
+      {confirmDialog}
     </>
   );
 };

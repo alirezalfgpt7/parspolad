@@ -11,6 +11,7 @@ import { AdminPageHeader } from '../../components/admin/AdminPageHeader.tsx';
 import { MediaUrlField } from '../../components/ui/MediaUrlField.tsx';
 import { TabbedFormModal, TabbedFormPanel } from '../../components/admin/TabbedFormModal.tsx';
 import { AnimatedTabsEffect } from '../../components/effects/index.ts';
+import { useConfirmDialog } from '../../hooks/useConfirmDialog.tsx';
 
 interface UserForm {
   name: string;
@@ -49,6 +50,7 @@ const roleFormSchema = z.object({
 
 export const UsersRolesAdminPage: React.FC = () => {
   const { addToast, language, user: currentUser } = useAppStore();
+  const { confirm, dialog: confirmDialog } = useConfirmDialog();
   const isEnglish = language === 'en';
   const text = (persian: string, english: string) => isEnglish ? english : persian;
   const roleLabel = (role: Role) => isEnglish ? role.label_en || role.label_fa : role.label_fa;
@@ -224,7 +226,13 @@ export const UsersRolesAdminPage: React.FC = () => {
   };
 
   const deleteUser = async (user: User) => {
-    if (!window.confirm(`حساب «${user.name}» به‌صورت نرم حذف و نشست‌های فعال آن باطل شود؟`)) return;
+    if (!(await confirm({
+      message: text(
+        `حساب «${user.name}» به‌صورت نرم حذف و نشست‌های فعال آن باطل شود؟`,
+        `Soft-delete “${user.name}” and revoke its active sessions?`,
+      ),
+      confirmLabel: text('حذف کاربر', 'Delete user'),
+    }))) return;
     try {
       await apiRequest(`/admin/users/${user.id}`, { method: 'DELETE' });
       addToast('success', 'کاربر حذف شد و نشست‌های فعال او باطل شدند.');
@@ -277,7 +285,10 @@ export const UsersRolesAdminPage: React.FC = () => {
   };
 
   const deleteRole = async (role: Role) => {
-    if (!window.confirm(`نقش «${role.label_fa}» حذف شود؟`)) return;
+    if (!(await confirm({
+      message: text(`نقش «${roleLabel(role)}» حذف شود؟`, `Delete the “${roleLabel(role)}” role?`),
+      confirmLabel: text('حذف نقش', 'Delete role'),
+    }))) return;
     try {
       await apiRequest(`/admin/roles/${role.id}`, { method: 'DELETE' });
       addToast('success', 'نقش حذف شد.');
@@ -691,6 +702,7 @@ export const UsersRolesAdminPage: React.FC = () => {
           </fieldset>
         </TabbedFormPanel>
       </TabbedFormModal>
+      {confirmDialog}
     </div>
   );
 };

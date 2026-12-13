@@ -11,13 +11,13 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('notification_recipient_groups', function (Blueprint $table): void {
-            $table->id();
-            $table->string('slug', 120)->unique();
-            $table->string('name_fa', 120)->unique();
-            $table->string('name_en', 120)->nullable();
-            $table->unsignedSmallInteger('sort_order')->default(0);
-            $table->boolean('is_active')->default(true)->index();
-            $table->timestamps();
+            $table->id(); // شرح: شناسه یکتای رکورد. کلید اصلی و افزایشی.
+            $table->string('slug', 120)->unique(); // شرح: نامک کوتاه صفحه در نشانی وب. مقدار باید یکتا باشد.
+            $table->string('name_fa', 120)->unique(); // شرح: نام به فارسی. مقدار باید یکتا باشد.
+            $table->string('name_en', 120)->nullable(); // شرح: نام به انگلیسی. مقدار NULL مجاز است.
+            $table->unsignedSmallInteger('sort_order')->default(0); // شرح: ترتیب نمایش.
+            $table->boolean('is_active')->default(true)->index(); // شرح: وضعیت فعال‌بودن رکورد. ایندکس برای جست‌وجوی سریع.
+            $table->timestamps(); // شرح: created_at زمان ایجاد و updated_at زمان آخرین ویرایش رکورد را ثبت می‌کنند.
         });
 
         Schema::table('notification_recipients', function (Blueprint $table): void {
@@ -25,7 +25,7 @@ return new class extends Migration
                 ->nullable()
                 ->after('group_name')
                 ->constrained('notification_recipient_groups')
-                ->nullOnDelete();
+                ->nullOnDelete(); // شرح: شناسهٔ گروه تنظیم یا دسته‌بندی. رابطه با جدول notification_recipient_groups؛ با حذف مقصد، شناسهٔ رابطه خالی (NULL) می‌شود. مقدار NULL مجاز است.
         });
 
         $legacyGroups = DB::table('notification_recipients')
@@ -55,7 +55,7 @@ return new class extends Migration
     public function down(): void
     {
         Schema::table('notification_recipients', function (Blueprint $table): void {
-            $table->dropConstrainedForeignId('group_id');
+            $table->dropConstrainedForeignId('group_id'); // شرح: حذف ستون و قید رابطه هنگام بازگشت مایگریشن.
         });
         Schema::dropIfExists('notification_recipient_groups');
     }

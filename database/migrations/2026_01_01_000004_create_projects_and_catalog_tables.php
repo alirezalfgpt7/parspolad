@@ -9,138 +9,138 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('categories', function (Blueprint $table): void {
-            $table->id();
-            $table->string('category_type', 40);
-            $table->string('slug', 120);
-            $table->string('name_fa');
-            $table->string('name_en');
-            $table->string('icon', 60)->nullable();
-            $table->string('color', 20)->nullable();
-            $table->text('description_fa')->nullable();
-            $table->text('description_en')->nullable();
-            $table->unsignedInteger('sort_order')->default(0);
-            $table->boolean('is_active')->default(true);
-            $table->timestamps();
-            $table->softDeletes();
-            $table->unique(['category_type', 'slug'], 'categories_type_slug_unique');
-            $table->index(['category_type', 'is_active'], 'categories_type_active_index');
+            $table->id(); // شرح: شناسه یکتای دسته‌بندی. کلید اصلی و افزایشی.
+            $table->string('category_type', 40); // شرح: نوع محتوا برای جداسازی دسته‌بندی‌ها.
+            $table->string('slug', 120); // شرح: نامک کوتاه صفحه در نشانی وب.
+            $table->string('name_fa'); // شرح: نام به فارسی.
+            $table->string('name_en'); // شرح: نام به انگلیسی.
+            $table->string('icon', 60)->nullable(); // شرح: نام یا مسیر نماد نمایشی. مقدار NULL مجاز است.
+            $table->string('color', 20)->nullable(); // شرح: رنگ نمایشی. مقدار NULL مجاز است.
+            $table->text('description_fa')->nullable(); // شرح: شرح به فارسی. مقدار NULL مجاز است.
+            $table->text('description_en')->nullable(); // شرح: شرح به انگلیسی. مقدار NULL مجاز است.
+            $table->unsignedInteger('sort_order')->default(0); // شرح: ترتیب نمایش.
+            $table->boolean('is_active')->default(true); // شرح: وضعیت فعال‌بودن رکورد.
+            $table->timestamps(); // شرح: created_at زمان ایجاد و updated_at زمان آخرین ویرایش رکورد را ثبت می‌کنند.
+            $table->softDeletes(); // شرح: deleted_at زمان حذف نرم را نگه می‌دارد؛ NULL یعنی رکورد حذف نشده است.
+            $table->unique(['category_type', 'slug'], 'categories_type_slug_unique'); // شرح: قید یکتایی روی category_type, slug برای جلوگیری از تکرار.
+            $table->index(['category_type', 'is_active'], 'categories_type_active_index'); // شرح: ایندکس برای جست‌وجو و فیلتر سریع بر اساس category_type, is_active.
         });
 
         Schema::create('projects', function (Blueprint $table): void {
-            $table->id();
-            $table->string('slug', 160)->unique();
-            $table->string('title_fa');
-            $table->string('title_en');
-            $table->foreignId('category_id')->constrained('categories')->restrictOnDelete();
-            $table->string('client_name_fa')->index();
-            $table->string('client_name_en');
-            $table->string('contract_number', 120)->index();
-            $table->string('contract_type_fa')->nullable();
-            $table->string('contract_type_en')->nullable();
-            $table->string('location_fa')->nullable();
-            $table->string('location_en')->nullable();
-            $table->unsignedSmallInteger('year')->index();
-            $table->string('status', 32)->default('completed')->index();
-            $table->text('summary_fa');
-            $table->text('summary_en')->nullable();
-            $table->longText('description_fa')->nullable();
-            $table->longText('description_en')->nullable();
-            $table->json('standards')->nullable();
-            $table->string('cover_image');
-            $table->boolean('is_featured')->default(false)->index();
-            $table->index(['category_id', 'year'], 'projects_category_year_index');
-            $table->index(['status', 'year'], 'projects_status_year_index');
-            $table->index('location_fa', 'projects_location_fa_index');
-            $table->index('location_en', 'projects_location_en_index');
-            $table->index('contract_type_fa', 'projects_contract_type_fa_index');
-            $table->index('contract_type_en', 'projects_contract_type_en_index');
-            $table->timestamps();
-            $table->softDeletes();
+            $table->id(); // شرح: شناسه یکتای پروژه. کلید اصلی و افزایشی.
+            $table->string('slug', 160)->unique(); // شرح: نامک کوتاه صفحه در نشانی وب. مقدار باید یکتا باشد.
+            $table->string('title_fa'); // شرح: عنوان به فارسی.
+            $table->string('title_en'); // شرح: عنوان به انگلیسی.
+            $table->foreignId('category_id')->constrained('categories')->restrictOnDelete(); // شرح: شناسه دسته‌بندی مرتبط. رابطه با جدول categories؛ حذف مقصد تا زمان وجود این وابستگی محدود است.
+            $table->string('client_name_fa')->index(); // شرح: نام کارفرما به فارسی. ایندکس برای جست‌وجوی سریع.
+            $table->string('client_name_en'); // شرح: نام کارفرما به انگلیسی.
+            $table->string('contract_number', 120)->index(); // شرح: شماره قرارداد. ایندکس برای جست‌وجوی سریع.
+            $table->string('contract_type_fa')->nullable(); // شرح: نوع قرارداد به فارسی. مقدار NULL مجاز است.
+            $table->string('contract_type_en')->nullable(); // شرح: نوع قرارداد به انگلیسی. مقدار NULL مجاز است.
+            $table->string('location_fa')->nullable(); // شرح: موقعیت مکانی به فارسی. مقدار NULL مجاز است.
+            $table->string('location_en')->nullable(); // شرح: موقعیت مکانی به انگلیسی. مقدار NULL مجاز است.
+            $table->unsignedSmallInteger('year')->index(); // شرح: سال مرتبط با رکورد. ایندکس برای جست‌وجوی سریع.
+            $table->string('status', 32)->default('completed')->index(); // شرح: وضعیت فعلی رکورد. ایندکس برای جست‌وجوی سریع.
+            $table->text('summary_fa'); // شرح: خلاصه به فارسی.
+            $table->text('summary_en')->nullable(); // شرح: خلاصه به انگلیسی. مقدار NULL مجاز است.
+            $table->longText('description_fa')->nullable(); // شرح: شرح به فارسی. مقدار NULL مجاز است.
+            $table->longText('description_en')->nullable(); // شرح: شرح به انگلیسی. مقدار NULL مجاز است.
+            $table->json('standards')->nullable(); // شرح: فهرست استانداردهای مرتبط با محصول یا تجهیز. مقدار NULL مجاز است.
+            $table->string('cover_image'); // شرح: نشانی تصویر جلد.
+            $table->boolean('is_featured')->default(false)->index(); // شرح: وضعیت ویژه‌بودن محتوا. ایندکس برای جست‌وجوی سریع.
+            $table->index(['category_id', 'year'], 'projects_category_year_index'); // شرح: ایندکس برای جست‌وجو و فیلتر سریع بر اساس category_id, year.
+            $table->index(['status', 'year'], 'projects_status_year_index'); // شرح: ایندکس برای جست‌وجو و فیلتر سریع بر اساس status, year.
+            $table->index('location_fa', 'projects_location_fa_index'); // شرح: موقعیت مکانی به فارسی. ایندکس برای جست‌وجوی سریع.
+            $table->index('location_en', 'projects_location_en_index'); // شرح: موقعیت مکانی به انگلیسی. ایندکس برای جست‌وجوی سریع.
+            $table->index('contract_type_fa', 'projects_contract_type_fa_index'); // شرح: نوع قرارداد به فارسی. ایندکس برای جست‌وجوی سریع.
+            $table->index('contract_type_en', 'projects_contract_type_en_index'); // شرح: نوع قرارداد به انگلیسی. ایندکس برای جست‌وجوی سریع.
+            $table->timestamps(); // شرح: created_at زمان ایجاد و updated_at زمان آخرین ویرایش رکورد را ثبت می‌کنند.
+            $table->softDeletes(); // شرح: deleted_at زمان حذف نرم را نگه می‌دارد؛ NULL یعنی رکورد حذف نشده است.
         });
 
         Schema::create('project_images', function (Blueprint $table): void {
-            $table->id();
-            $table->foreignId('project_id')->constrained('projects')->cascadeOnDelete();
-            $table->string('image_url');
-            $table->unsignedInteger('sort_order')->default(0);
-            $table->timestamps();
+            $table->id(); // شرح: شناسه یکتای رکورد. کلید اصلی و افزایشی.
+            $table->foreignId('project_id')->constrained('projects')->cascadeOnDelete(); // شرح: شناسه پروژه مرتبط. رابطه با جدول projects؛ با حذف مقصد، رکورد وابسته نیز حذف می‌شود.
+            $table->string('image_url'); // شرح: نشانی تصویر.
+            $table->unsignedInteger('sort_order')->default(0); // شرح: ترتیب نمایش.
+            $table->timestamps(); // شرح: created_at زمان ایجاد و updated_at زمان آخرین ویرایش رکورد را ثبت می‌کنند.
         });
 
         Schema::create('project_videos', function (Blueprint $table): void {
-            $table->id();
-            $table->foreignId('project_id')->constrained('projects')->cascadeOnDelete();
-            $table->string('video_url');
-            $table->unsignedInteger('sort_order')->default(0);
-            $table->timestamps();
+            $table->id(); // شرح: شناسه یکتای رکورد. کلید اصلی و افزایشی.
+            $table->foreignId('project_id')->constrained('projects')->cascadeOnDelete(); // شرح: شناسه پروژه مرتبط. رابطه با جدول projects؛ با حذف مقصد، رکورد وابسته نیز حذف می‌شود.
+            $table->string('video_url'); // شرح: نشانی ویدئو.
+            $table->unsignedInteger('sort_order')->default(0); // شرح: ترتیب نمایش.
+            $table->timestamps(); // شرح: created_at زمان ایجاد و updated_at زمان آخرین ویرایش رکورد را ثبت می‌کنند.
         });
 
         Schema::create('project_documents', function (Blueprint $table): void {
-            $table->id();
-            $table->foreignId('project_id')->constrained('projects')->cascadeOnDelete();
-            $table->string('title_fa');
-            $table->string('title_en');
-            $table->string('file_url');
-            $table->string('file_type', 20)->default('pdf');
-            $table->boolean('requires_auth')->default(false);
-            $table->timestamps();
+            $table->id(); // شرح: شناسه یکتای رکورد. کلید اصلی و افزایشی.
+            $table->foreignId('project_id')->constrained('projects')->cascadeOnDelete(); // شرح: شناسه پروژه مرتبط. رابطه با جدول projects؛ با حذف مقصد، رکورد وابسته نیز حذف می‌شود.
+            $table->string('title_fa'); // شرح: عنوان به فارسی.
+            $table->string('title_en'); // شرح: عنوان به انگلیسی.
+            $table->string('file_url'); // شرح: نشانی فایل.
+            $table->string('file_type', 20)->default('pdf'); // شرح: نوع فایل.
+            $table->boolean('requires_auth')->default(false); // شرح: نیاز یا عدم نیاز به احراز هویت برای دسترسی.
+            $table->timestamps(); // شرح: created_at زمان ایجاد و updated_at زمان آخرین ویرایش رکورد را ثبت می‌کنند.
         });
 
         Schema::create('services', function (Blueprint $table): void {
-            $table->id();
-            $table->string('slug', 120)->unique();
-            $table->string('title_fa');
-            $table->string('title_en');
-            $table->text('summary_fa');
-            $table->text('summary_en')->nullable();
-            $table->longText('description_fa')->nullable();
-            $table->longText('description_en')->nullable();
-            $table->string('icon', 60)->default('Settings');
-            $table->string('image_url');
-            $table->unsignedInteger('sort_order')->default(0)->index();
-            $table->timestamps();
-            $table->softDeletes();
+            $table->id(); // شرح: شناسه یکتای رکورد. کلید اصلی و افزایشی.
+            $table->string('slug', 120)->unique(); // شرح: نامک کوتاه صفحه در نشانی وب. مقدار باید یکتا باشد.
+            $table->string('title_fa'); // شرح: عنوان به فارسی.
+            $table->string('title_en'); // شرح: عنوان به انگلیسی.
+            $table->text('summary_fa'); // شرح: خلاصه به فارسی.
+            $table->text('summary_en')->nullable(); // شرح: خلاصه به انگلیسی. مقدار NULL مجاز است.
+            $table->longText('description_fa')->nullable(); // شرح: شرح به فارسی. مقدار NULL مجاز است.
+            $table->longText('description_en')->nullable(); // شرح: شرح به انگلیسی. مقدار NULL مجاز است.
+            $table->string('icon', 60)->default('Settings'); // شرح: نام یا مسیر نماد نمایشی.
+            $table->string('image_url'); // شرح: نشانی تصویر.
+            $table->unsignedInteger('sort_order')->default(0)->index(); // شرح: ترتیب نمایش. ایندکس برای جست‌وجوی سریع.
+            $table->timestamps(); // شرح: created_at زمان ایجاد و updated_at زمان آخرین ویرایش رکورد را ثبت می‌کنند.
+            $table->softDeletes(); // شرح: deleted_at زمان حذف نرم را نگه می‌دارد؛ NULL یعنی رکورد حذف نشده است.
         });
 
         Schema::create('products', function (Blueprint $table): void {
-            $table->id();
-            $table->string('slug', 120)->unique();
-            $table->string('name_fa');
-            $table->string('name_en');
-            $table->foreignId('category_id')->nullable()->constrained('categories')->nullOnDelete();
-            $table->string('category_fa')->index();
-            $table->string('category_en');
-            $table->string('model_code', 80)->index();
-            $table->string('pressure_rating', 60)->nullable();
-            $table->string('standard', 120);
-            $table->text('summary_fa');
-            $table->text('summary_en')->nullable();
-            $table->json('specs')->nullable();
-            $table->json('specs_en')->nullable();
-            $table->string('image_url');
-            $table->string('catalog_url')->nullable();
-            $table->timestamps();
-            $table->softDeletes();
+            $table->id(); // شرح: شناسه یکتای محصول. کلید اصلی و افزایشی.
+            $table->string('slug', 120)->unique(); // شرح: نامک کوتاه صفحه در نشانی وب. مقدار باید یکتا باشد.
+            $table->string('name_fa'); // شرح: نام به فارسی.
+            $table->string('name_en'); // شرح: نام به انگلیسی.
+            $table->foreignId('category_id')->nullable()->constrained('categories')->nullOnDelete(); // شرح: شناسه دسته‌بندی مرتبط. رابطه با جدول categories؛ با حذف مقصد، شناسهٔ رابطه خالی (NULL) می‌شود. مقدار NULL مجاز است.
+            $table->string('category_fa')->index(); // شرح: دسته‌بندی به فارسی. ایندکس برای جست‌وجوی سریع.
+            $table->string('category_en'); // شرح: دسته‌بندی به انگلیسی.
+            $table->string('model_code', 80)->index(); // شرح: کد مدل محصول یا دستگاه. ایندکس برای جست‌وجوی سریع.
+            $table->string('pressure_rating', 60)->nullable(); // شرح: رده فشار قابل‌تحمل. مقدار NULL مجاز است.
+            $table->string('standard', 120); // شرح: استاندارد مرتبط با محصول یا تجهیز.
+            $table->text('summary_fa'); // شرح: خلاصه به فارسی.
+            $table->text('summary_en')->nullable(); // شرح: خلاصه به انگلیسی. مقدار NULL مجاز است.
+            $table->json('specs')->nullable(); // شرح: مشخصات فنی محصول یا تجهیز. مقدار NULL مجاز است.
+            $table->json('specs_en')->nullable(); // شرح: مشخصات فنی به انگلیسی. مقدار NULL مجاز است.
+            $table->string('image_url'); // شرح: نشانی تصویر.
+            $table->string('catalog_url')->nullable(); // شرح: نشانی فهرست محصولات. مقدار NULL مجاز است.
+            $table->timestamps(); // شرح: created_at زمان ایجاد و updated_at زمان آخرین ویرایش رکورد را ثبت می‌کنند.
+            $table->softDeletes(); // شرح: deleted_at زمان حذف نرم را نگه می‌دارد؛ NULL یعنی رکورد حذف نشده است.
         });
 
         Schema::create('machinery_assets', function (Blueprint $table): void {
-            $table->id();
-            $table->string('source_key')->nullable()->unique();
-            $table->foreignId('category_id')->nullable()->constrained('categories')->nullOnDelete();
-            $table->string('name_fa')->nullable();
-            $table->string('name_en')->nullable();
-            $table->string('image_url')->nullable();
-            $table->string('asset_code')->nullable();
-            $table->string('model')->nullable();
-            $table->string('year')->nullable();
-            $table->string('location_fa')->nullable();
-            $table->string('location_en')->nullable();
-            $table->string('manufacturer_fa')->nullable();
-            $table->string('manufacturer_en')->nullable();
-            $table->string('serial_number')->nullable();
-            $table->text('notes_fa')->nullable();
-            $table->text('notes_en')->nullable();
-            $table->timestamps();
-            $table->softDeletes();
+            $table->id(); // شرح: شناسه یکتای ماشین‌آلات. کلید اصلی و افزایشی.
+            $table->string('source_key')->nullable()->unique(); // شرح: کلید شناسایی منبع داده. مقدار NULL مجاز است. مقدار باید یکتا باشد.
+            $table->foreignId('category_id')->nullable()->constrained('categories')->nullOnDelete(); // شرح: شناسه دسته‌بندی مرتبط. رابطه با جدول categories؛ با حذف مقصد، شناسهٔ رابطه خالی (NULL) می‌شود. مقدار NULL مجاز است.
+            $table->string('name_fa')->nullable(); // شرح: نام به فارسی. مقدار NULL مجاز است.
+            $table->string('name_en')->nullable(); // شرح: نام به انگلیسی. مقدار NULL مجاز است.
+            $table->string('image_url')->nullable(); // شرح: نشانی تصویر. مقدار NULL مجاز است.
+            $table->string('asset_code')->nullable(); // شرح: کد شناسایی یکتای دارایی. مقدار NULL مجاز است.
+            $table->string('model')->nullable(); // شرح: مدل محصول یا تجهیز. مقدار NULL مجاز است.
+            $table->string('year')->nullable(); // شرح: سال مرتبط با رکورد. مقدار NULL مجاز است.
+            $table->string('location_fa')->nullable(); // شرح: موقعیت مکانی به فارسی. مقدار NULL مجاز است.
+            $table->string('location_en')->nullable(); // شرح: موقعیت مکانی به انگلیسی. مقدار NULL مجاز است.
+            $table->string('manufacturer_fa')->nullable(); // شرح: سازنده به فارسی. مقدار NULL مجاز است.
+            $table->string('manufacturer_en')->nullable(); // شرح: سازنده به انگلیسی. مقدار NULL مجاز است.
+            $table->string('serial_number')->nullable(); // شرح: شماره سریال دستگاه یا مدرک. مقدار NULL مجاز است.
+            $table->text('notes_fa')->nullable(); // شرح: یادداشت‌ها به فارسی. مقدار NULL مجاز است.
+            $table->text('notes_en')->nullable(); // شرح: یادداشت‌ها به انگلیسی. مقدار NULL مجاز است.
+            $table->timestamps(); // شرح: created_at زمان ایجاد و updated_at زمان آخرین ویرایش رکورد را ثبت می‌کنند.
+            $table->softDeletes(); // شرح: deleted_at زمان حذف نرم را نگه می‌دارد؛ NULL یعنی رکورد حذف نشده است.
         });
     }
 

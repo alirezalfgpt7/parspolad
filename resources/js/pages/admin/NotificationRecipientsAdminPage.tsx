@@ -5,6 +5,7 @@ import { AdminMobileRecordCard } from '../../components/admin/AdminMobileRecordC
 import { DataTable, type Column } from '../../components/ui/DataTable.tsx';
 import { SearchableSelect } from '../../components/ui/SearchableSelect.tsx';
 import { apiRequest } from '../../services/api.ts';
+import { useConfirmDialog } from '../../hooks/useConfirmDialog.tsx';
 import { useAppStore } from '../../store/useAppStore.ts';
 import { Modal } from '../../components/ui/Modal.tsx';
 
@@ -52,6 +53,7 @@ const BUTTON_CLASS = 'inline-flex min-h-9 items-center justify-center gap-2 roun
 export const NotificationRecipientsAdminPage: React.FC = () => {
   const addToast = useAppStore((state) => state.addToast);
   const language = useAppStore((state) => state.language);
+  const { confirm, dialog: confirmDialog } = useConfirmDialog();
   const isEnglish = language === 'en';
   const text = (persian: string, english: string) => isEnglish ? english : persian;
   const [recipients, setRecipients] = useState<NotificationRecipient[]>([]);
@@ -123,7 +125,10 @@ export const NotificationRecipientsAdminPage: React.FC = () => {
   };
 
   const deleteRecipient = async (recipient: NotificationRecipient) => {
-    if (!window.confirm(text(`مخاطب «${recipient.name}» حذف شود؟`, `Delete recipient “${recipient.name}”?`))) return;
+    if (!(await confirm({
+      message: text(`مخاطب «${recipient.name}» حذف شود؟`, `Delete recipient “${recipient.name}”?`),
+      confirmLabel: text('حذف مخاطب', 'Delete recipient'),
+    }))) return;
     try {
       await apiRequest(`/admin/notification-recipients/${recipient.id}`, { method: 'DELETE' });
       addToast('success', text('مخاطب حذف شد.', 'Recipient deleted.'));
@@ -135,7 +140,10 @@ export const NotificationRecipientsAdminPage: React.FC = () => {
 
   const bulkAction = async (action: 'activate' | 'deactivate' | 'delete') => {
     if (selectedIds.length === 0) return;
-    if (action === 'delete' && !window.confirm(text(`حذف ${selectedIds.length} مخاطب انتخاب‌شده؟`, `Delete ${selectedIds.length} selected recipients?`))) return;
+    if (action === 'delete' && !(await confirm({
+      message: text(`حذف ${selectedIds.length} مخاطب انتخاب‌شده؟`, `Delete ${selectedIds.length} selected recipients?`),
+      confirmLabel: text('حذف انتخاب‌شده‌ها', 'Delete selected'),
+    }))) return;
     try {
       await apiRequest('/admin/notification-recipients/bulk', {
         method: 'POST',
@@ -305,6 +313,7 @@ export const NotificationRecipientsAdminPage: React.FC = () => {
           }}
         />
       </section>
+      {confirmDialog}
     </div>
   );
 };

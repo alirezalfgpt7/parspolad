@@ -12,13 +12,13 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('jobs', function (Blueprint $table) {
-            $table->bigIncrements('id');
-            $table->string('queue')->index();
-            $table->longText('payload');
-            $table->unsignedSmallInteger('attempts');
-            $table->unsignedInteger('reserved_at')->nullable();
-            $table->unsignedInteger('available_at');
-            $table->unsignedInteger('created_at');
+            $table->bigIncrements('id'); // شرح: شناسه یکتای کار پس‌زمینه. کلید اصلی و افزایشی.
+            $table->string('queue')->index(); // شرح: نام صف پردازش کار. ایندکس برای جست‌وجوی سریع.
+            $table->longText('payload'); // شرح: داده‌های ذخیره‌شده برای پردازش.
+            $table->unsignedSmallInteger('attempts'); // شرح: تعداد تلاش‌های انجام‌شده.
+            $table->unsignedInteger('reserved_at')->nullable(); // شرح: زمان رزرو کار برای اجرا. مقدار NULL مجاز است.
+            $table->unsignedInteger('available_at'); // شرح: زمان در دسترس شدن کار.
+            $table->unsignedInteger('created_at'); // شرح: زمان ایجاد رکورد.
         });
     }
 
