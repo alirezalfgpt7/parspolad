@@ -24,6 +24,7 @@ interface MediaUrlFieldProps {
   publicOnly?: boolean;
   requiresAuth?: boolean;
   hint?: string;
+  commandSearchId?: string;
 }
 
 export const MediaUrlField: React.FC<MediaUrlFieldProps> = ({
@@ -37,6 +38,7 @@ export const MediaUrlField: React.FC<MediaUrlFieldProps> = ({
   publicOnly = false,
   requiresAuth = false,
   hint,
+  commandSearchId,
 }) => {
   const language = useAppStore((state) => state.language);
   const isEnglish = language === 'en';
@@ -55,7 +57,11 @@ export const MediaUrlField: React.FC<MediaUrlFieldProps> = ({
   }));
 
   return (
-    <div className="space-y-2 rounded-xl border border-(--theme-border) bg-(--theme-surface-muted) p-3">
+    <div
+      data-command-search={label}
+      data-command-search-id={commandSearchId}
+      className="space-y-2 rounded-xl border border-(--theme-border) bg-(--theme-surface-muted) p-3"
+    >
       <div className="flex items-center justify-between gap-2">
         <span className="text-xs font-bold text-(--theme-text)">{label}</span>
         {isAnimated && (

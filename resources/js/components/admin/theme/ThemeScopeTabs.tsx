@@ -38,6 +38,7 @@ export const ThemeScopeTabs: React.FC<ThemeScopeTabsProps> = ({ selected, onSele
         id: value,
         label: isEnglish ? englishCopy[value].label : label,
         description: isEnglish ? englishCopy[value].description : description,
+        commandSearchId: `theme-scope-tab-${value}`,
         icon: <Icon className="h-4 w-4" />,
       }))}
     />

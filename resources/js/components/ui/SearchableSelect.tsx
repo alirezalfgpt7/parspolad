@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { Check, ChevronDown, LoaderCircle, Search, X } from 'lucide-react';
 import { cn } from '../../utils/i18n.ts';
 import { useAppStore } from '../../store/useAppStore.ts';
+import { registerAdminSearchableControl } from '../layout/adminCommandCatalog.ts';
 
 export interface SelectOption {
   value: string;
@@ -63,6 +64,29 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
   const popoverRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const [popoverStyle, setPopoverStyle] = useState<React.CSSProperties>();
+
+  useEffect(() => {
+    const root = containerRef.current;
+    const trigger = buttonRef.current;
+    if (!root || !trigger || disabled) return undefined;
+
+    return registerAdminSearchableControl(root, {
+      id: controlId,
+      label: ariaLabel ?? label ?? placeholderText,
+      options: options.map(({ value: optionValue, label: optionLabel, sublabel }) => ({
+        value: optionValue,
+        label: optionLabel,
+        sublabel,
+      })),
+      trigger,
+      select: (optionValue) => {
+        if (!options.some((option) => option.value === optionValue)) return false;
+        onChange(optionValue);
+        setOpen(false);
+        return true;
+      },
+    });
+  }, [ariaLabel, controlId, disabled, label, onChange, options, placeholderText]);
 
   const selected = useMemo(
     () => options.find((o) => o.value === value),
@@ -233,7 +257,11 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
   );
 
   return (
-    <div ref={containerRef} className={cn('relative min-w-0 w-full', className)}>
+    <div
+      ref={containerRef}
+      data-command-search-select={controlId}
+      className={cn('relative min-w-0 w-full', className)}
+    >
       {label && (
         <label htmlFor={controlId} className="mb-1.5 block text-xs font-medium text-(--theme-text)">
           {label}

@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import {
   AlignCenter,
   AlignLeft,
@@ -48,6 +49,14 @@ import { SearchableSelect } from '../../components/ui/SearchableSelect.tsx';
 import { pickReadableForeground } from '../../utils/themeContrast.ts';
 import { AdminPageHeader } from '../../components/admin/AdminPageHeader.tsx';
 import { PreloaderSettingsEditor } from '../../components/admin/PreloaderSettingsEditor.tsx';
+import { normalizeCommandPaletteText } from '../../utils/commandPaletteHighlight.ts';
+import {
+  LOGO_FIELDS,
+  LOGO_FIELD_COPY_EN,
+  SYSTEM_PAGE_CARDS,
+  SYSTEM_PAGE_LABELS_EN,
+  type LogoEditorKey,
+} from '../../components/layout/adminCommandCatalog.ts';
 
 type StudioTab = 'login' | 'fonts' | 'logos' | 'pages' | 'preloader';
 
@@ -64,54 +73,6 @@ const STUDIO_TAB_LABELS_EN: Record<StudioTab, string> = {
   logos: 'Logos',
   pages: 'System pages',
   preloader: 'Preloader',
-};
-
-const SYSTEM_PAGE_CARDS: Array<{ key: string; label: string; hasBadge?: boolean; hasCta?: boolean }> = [
-  { key: 'maintenance', label: 'صفحه حالت تعمیرات فنی' },
-  { key: 'error_404', label: 'صفحه خطای ۴۰۴ (یافت نشد)', hasCta: true },
-  { key: 'error_403', label: 'صفحه خطای ۴۰۳ (عدم دسترسی)', hasCta: true },
-  { key: 'error_500', label: 'صفحه خطای ۵۰۰ (سرور)', hasCta: true },
-];
-const SYSTEM_PAGE_LABELS_EN: Record<string, string> = {
-  maintenance: 'Maintenance page',
-  error_404: '404 error page (not found)',
-  error_403: '403 error page (access denied)',
-  error_500: '500 error page (server error)',
-};
-
-type LogoEditorKey = LogoPlacement | 'default_image';
-
-const LOGO_FIELDS: Array<{ key: LogoEditorKey; label: string; hint: string }> = [
-  { key: 'navbar', label: 'لوگوی نوبار بالایی (Navbar)', hint: 'نمایش در هدر تمام صفحات عمومی (پشتیبانی از PNG/GIF/MP4)' },
-  { key: 'footer', label: 'لوگوی فوتر سایت (Footer)', hint: 'نمایش در ستون معرفی فوتر پایین سایت' },
-  { key: 'admin_sidebar', label: 'لوگوی سایدبار پنل مدیریت', hint: 'فقط آرم بالای سایدبار را تغییر می‌دهد؛ تنظیم پیش‌بارگذاری مستقل است.' },
-  { key: 'login', label: 'لوگوی صفحه ورود (Login)', hint: 'روی کارت ورود نمایش داده می‌شود' },
-  { key: 'register', label: 'لوگوی صفحه ثبت‌نام (Register)', hint: 'روی کارت پشتی (چرخشی سه‌بعدی) یا صفحه ثبت‌نام' },
-  { key: 'preloader', label: 'آرم / انیمیشن پیش‌بارگذاری (Preloader)', hint: 'فقط برای صفحه پیش‌بارگذاری است و لوگوی سایدبار را تغییر نمی‌دهد.' },
-  { key: 'mega_menu', label: 'تصویر پیش‌فرض پیش‌نمایش مگا منو', hint: 'وقتی برای زیرمنوی مگا منو تصویر جداگانه‌ای انتخاب نشده باشد، این تصویر نمایش داده می‌شود.' },
-  { key: 'about', label: 'آرم متحرک صفحه «درباره ما»', hint: 'نمایش در هدر صفحه درباره ما (مثلاً logo-3d.mp4)' },
-  { key: 'favicon', label: 'آیکون تب مرورگر (Favicon)', hint: 'فقط آیکون تب مرورگر؛ آیکون‌های نصب PWA در گزینه‌های جداگانه تنظیم می‌شوند.' },
-  { key: 'pwa_icon_192', label: 'آیکون نصب PWA (۱۹۲×۱۹۲)', hint: 'PNG مربعی با اندازهٔ ۱۹۲×۱۹۲؛ برای نصب و صفحهٔ اصلی اندروید.' },
-  { key: 'pwa_icon_512', label: 'آیکون نصب PWA (۵۱۲×۵۱۲)', hint: 'PNG مربعی با اندازهٔ ۵۱۲×۵۱۲؛ آیکون اصلی برنامهٔ نصب‌شده.' },
-  { key: 'pwa_icon_maskable_512', label: 'آیکون maskable برنامه (۵۱۲×۵۱۲)', hint: 'PNG مربعی ۵۱۲×۵۱۲ با لوگو در محدودهٔ امن مرکزی، تا برش شکل آیکون آن را نپوشاند.' },
-  { key: 'seo_share', label: 'تصویر اشتراک‌گذاری (SEO / OpenGraph)', hint: 'تصویر پیش‌فرض در تلگرام، لینکدین و موتورهای جستجو (PNG/JPG)' },
-  { key: 'default_image', label: 'تصویر پیش‌فرض محتوای بدون تصویر', hint: 'این تصویر جایگزین محتوای فاقد تصویر در تمام صفحات عمومی و مدیریتی است.' },
-];
-const LOGO_FIELD_COPY_EN: Record<LogoEditorKey, { label: string; hint: string }> = {
-  navbar: { label: 'Top navbar logo', hint: 'Shown in the header on all public pages. PNG, GIF, and MP4 are supported.' },
-  footer: { label: 'Site footer logo', hint: 'Shown in the footer introduction column.' },
-  admin_sidebar: { label: 'Admin sidebar logo', hint: 'Changes only the logo at the top of the sidebar; the preloader is configured separately.' },
-  login: { label: 'Login page logo', hint: 'Shown on the login card.' },
-  register: { label: 'Registration page logo', hint: 'Shown on the back of the 3D flip card or the registration page.' },
-  preloader: { label: 'Preloader logo / animation', hint: 'Used only by the preloader and does not change the sidebar logo.' },
-  mega_menu: { label: 'Default mega-menu preview image', hint: 'Shown when a mega-menu submenu does not have its own image.' },
-  about: { label: 'Animated About page logo', hint: 'Shown in the About page header (for example, logo-3d.mp4).' },
-  favicon: { label: 'Browser tab icon (favicon)', hint: 'Changes only the browser tab icon; installed PWA icons have separate settings.' },
-  pwa_icon_192: { label: 'PWA install icon (192×192)', hint: 'Square 192×192 PNG for Android installation and home screen.' },
-  pwa_icon_512: { label: 'PWA install icon (512×512)', hint: 'Square 512×512 PNG used as the main installed app icon.' },
-  pwa_icon_maskable_512: { label: 'Maskable app icon (512×512)', hint: 'Square 512×512 PNG with the logo inside the central safe area.' },
-  seo_share: { label: 'Social sharing image (SEO / Open Graph)', hint: 'Default image for messaging apps, LinkedIn, and search engines (PNG/JPG).' },
-  default_image: { label: 'Default image for content without an image', hint: 'Used for content without an image across public and admin pages.' },
 };
 
 type FontSettingKey = Exclude<keyof AppearanceSettings, `font_size_${string}` | 'base_font_size'>;
@@ -248,6 +209,7 @@ const AlignedTextField: React.FC<{
 );
 
 export const LoginAppearanceAdminPage: React.FC = () => {
+  const location = useLocation();
   const { addToast, fetchBootstrap, setPreviewBranding, language } = useAppStore();
   const isEnglish = language === 'en';
   const text = (fa: string, en: string) => isEnglish ? en : fa;
@@ -267,7 +229,44 @@ export const LoginAppearanceAdminPage: React.FC = () => {
   const [selectedLogoKey, setSelectedLogoKey] = useState<LogoEditorKey | ''>('');
   const [selectedSystemPageKey, setSelectedSystemPageKey] = useState('');
   const [selectedFontSlot, setSelectedFontSlot] = useState<FontSlotId | ''>('');
+  const navigationState = location.state;
+  const commandPaletteTarget = typeof navigationState === 'object' && navigationState !== null
+    ? navigationState.adminCommandPaletteHighlight
+    : null;
+  const normalizedCommandTarget = typeof commandPaletteTarget === 'string'
+    ? normalizeCommandPaletteText(commandPaletteTarget)
+    : '';
+  const commandPaletteAction = typeof navigationState === 'object' && navigationState !== null
+    ? navigationState.adminCommandPaletteTarget
+    : null;
+  const requestedLogoKey = typeof commandPaletteAction === 'object' && commandPaletteAction !== null
+    && commandPaletteAction.kind === 'logo-field'
+    ? commandPaletteAction.key
+    : null;
+  const commandLogoKey = LOGO_FIELDS.find((field) => field.key === requestedLogoKey)?.key;
+  const requestedSystemPageKey = typeof commandPaletteAction === 'object' && commandPaletteAction !== null
+    && commandPaletteAction.kind === 'system-page'
+    ? commandPaletteAction.key
+    : null;
+  const commandSystemPageKey = SYSTEM_PAGE_CARDS.find((page) => page.key === requestedSystemPageKey)?.key;
+  const shouldOpenSidebarLogo = normalizedCommandTarget.includes('سایدبار')
+    && normalizedCommandTarget.includes('لوگو')
+    || normalizedCommandTarget.includes('sidebar')
+      && normalizedCommandTarget.includes('logo');
+  const commandLogoTarget = commandLogoKey ?? (shouldOpenSidebarLogo ? 'admin_sidebar' : null);
   const badgeText = localizedValue(loginCfg.badge_text_fa, loginCfg.badge_text_en).trim();
+
+  useEffect(() => {
+    if (commandLogoTarget) {
+      setTab('logos');
+      setSelectedLogoKey(commandLogoTarget);
+      return;
+    }
+    if (commandSystemPageKey) {
+      setTab('pages');
+      setSelectedSystemPageKey(commandSystemPageKey);
+    }
+  }, [commandLogoTarget, commandSystemPageKey, location.key]);
 
   useEffect(() => {
     let active = true;
@@ -1033,6 +1032,7 @@ export const LoginAppearanceAdminPage: React.FC = () => {
               {field.key === 'default_image' ? (
                 <MediaUrlField
                   label={fieldLabel}
+                  commandSearchId={`login-logo-${field.key}`}
                   value={siteSettings?.media?.default_image_url || DEFAULT_SITE_IMAGE_URL}
                   onChange={(url) => {
                     setSiteSettings((current) => current ? {
@@ -1047,6 +1047,7 @@ export const LoginAppearanceAdminPage: React.FC = () => {
               ) : (
                 <MediaUrlField
                   label={fieldLabel}
+                  commandSearchId={`login-logo-${field.key}`}
                   value={logosCfg[field.key]}
                   onChange={(url) => setLogosCfg({ ...logosCfg, [field.key]: url })}
                   folder="logos"
@@ -1105,7 +1106,12 @@ export const LoginAppearanceAdminPage: React.FC = () => {
                 return (
                   <div key={card.key} className="space-y-3 rounded-xl border border-(--theme-border) bg-(--theme-surface-muted) p-4">
                     <div className="flex items-center justify-between">
-                      <h3 className="text-xs font-extrabold text-(--theme-primary-ink)">{isEnglish ? SYSTEM_PAGE_LABELS_EN[card.key] : card.label}</h3>
+                      <h3
+                        data-command-search-id={`system-page-${card.key}`}
+                        className="text-xs font-extrabold text-(--theme-primary-ink)"
+                      >
+                        {isEnglish ? SYSTEM_PAGE_LABELS_EN[card.key] : card.label}
+                      </h3>
                       <span className="font-mono text-[10px] text-(--theme-text-muted)">{card.key}</span>
                     </div>
                     <div className="grid gap-2.5 sm:grid-cols-2">

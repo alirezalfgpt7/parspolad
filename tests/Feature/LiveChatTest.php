@@ -128,6 +128,36 @@ it('requires admin permissions to read and manage conversations', function (): v
     ], ['X-Chat-Token' => $start->json('data.visitor_token')])->assertStatus(409);
 });
 
+it('provides unread inbox filtering and global conversation counts', function (): void {
+    $unread = LiveChatConversation::query()->create([
+        'visitor_token_hash' => hash('sha256', 'inbox-unread-token'),
+        'customer_name' => 'Unread visitor',
+        'status' => 'open',
+        'unread_by_admin' => 2,
+    ]);
+    LiveChatConversation::query()->create([
+        'visitor_token_hash' => hash('sha256', 'inbox-read-token'),
+        'customer_name' => 'Read visitor',
+        'status' => 'open',
+    ]);
+    LiveChatConversation::query()->create([
+        'visitor_token_hash' => hash('sha256', 'inbox-closed-token'),
+        'customer_name' => 'Closed visitor',
+        'status' => 'closed',
+        'unread_by_admin' => 1,
+    ]);
+    $admin = User::query()->where('email', env('SUPER_ADMIN_EMAIL', 'admin@parspooladaghaei.ir'))->firstOrFail();
+
+    $this->actingAs($admin, 'sanctum')
+        ->getJson('/api/v1/admin/live-chat/conversations?status=all&unread=1')
+        ->assertOk()
+        ->assertJsonCount(1, 'data')
+        ->assertJsonPath('data.0.id', $unread->id)
+        ->assertJsonPath('summary.open', 2)
+        ->assertJsonPath('summary.unread', 1)
+        ->assertJsonPath('summary.closed', 1);
+});
+
 it('bulk deletes selected conversations and cascades their messages for authorized admins', function (): void {
     $conversation = LiveChatConversation::query()->create([
         'visitor_token_hash' => hash('sha256', 'bulk-delete-conversation-token'),

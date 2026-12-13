@@ -129,6 +129,13 @@ export const adminNavGroups: AdminNavGroup[] = [
 
 export const adminNavItems = adminNavGroups.flatMap((group) => group.items);
 
+export const getAdminNavGroupsForUser = (user: User | null) => adminNavGroups
+  .map((group) => ({
+    ...group,
+    items: group.items.filter((item) => !item.requiredPermission || user?.permissions.includes(item.requiredPermission)),
+  }))
+  .filter((group) => group.items.length > 0);
+
 interface AdminSidebarProps {
   user: User | null;
   language: Language;
@@ -387,14 +394,13 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
   };
 
   const query = searchQuery.trim().toLocaleLowerCase();
-  const visibleGroups = adminNavGroups
+  const visibleGroups = getAdminNavGroupsForUser(user)
     .map((group) => {
       const groupLabel = language === 'fa' ? group.label_fa : group.label_en;
       const groupMatches = Boolean(query) && groupLabel.toLocaleLowerCase().includes(query);
       return {
         ...group,
         items: group.items.filter((item) => {
-          if (item.requiredPermission && !user?.permissions.includes(item.requiredPermission)) return false;
           const label = language === 'fa' ? item.label_fa : item.label_en;
           return !query || groupMatches || label.toLocaleLowerCase().includes(query);
         }),

@@ -1,4 +1,6 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render as rtlRender, screen, waitFor } from '@testing-library/react';
+import type { ReactElement } from 'react';
+import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useAppStore } from '../../store/useAppStore.ts';
 import {
@@ -8,6 +10,8 @@ import {
   DEFAULT_SITE_IMAGE_URL,
 } from '../../utils/brandingDefaults.ts';
 import { LoginAppearanceAdminPage } from './LoginAppearanceAdminPage.tsx';
+
+const render = (ui: ReactElement) => rtlRender(<MemoryRouter>{ui}</MemoryRouter>);
 
 const mocks = vi.hoisted(() => ({
   apiRequest: vi.fn(),
@@ -63,6 +67,42 @@ describe('LoginAppearanceAdminPage', () => {
         method: 'PUT',
         body: JSON.stringify({ preloader: DEFAULT_PRELOADER_SETTINGS }),
       });
+    });
+  });
+
+  it('opens the exact logo editor field requested by the command palette', async () => {
+    rtlRender(
+      <MemoryRouter initialEntries={[{
+        pathname: '/admin/login-appearance',
+        state: {
+          adminCommandPaletteHighlight: 'لوگوی صفحه ورود',
+          adminCommandPaletteTarget: { kind: 'logo-field', key: 'login' },
+        },
+      }]}>
+        <LoginAppearanceAdminPage />
+      </MemoryRouter>,
+    );
+
+    await waitFor(() => {
+      expect(document.querySelector('[data-command-search-id="login-logo-login"]')).toBeTruthy();
+    });
+  });
+
+  it('opens the system-pages tab and selects the 404 page from the command palette', async () => {
+    rtlRender(
+      <MemoryRouter initialEntries={[{
+        pathname: '/admin/login-appearance',
+        state: {
+          adminCommandPaletteHighlight: 'صفحه خطای ۴۰۴ (یافت نشد)',
+          adminCommandPaletteTarget: { kind: 'system-page', key: 'error_404' },
+        },
+      }]}>
+        <LoginAppearanceAdminPage />
+      </MemoryRouter>,
+    );
+
+    await waitFor(() => {
+      expect(document.querySelector('[data-command-search-id="system-page-error_404"]')).toBeTruthy();
     });
   });
 
@@ -371,6 +411,30 @@ describe('LoginAppearanceAdminPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'پاک کردن' }));
     expect(screen.queryByDisplayValue(DEFAULT_SITE_IMAGE_URL)).toBeNull();
     expect(container.querySelector('[aria-label="پیش‌نمایش لوگوی سایدبار"]')).toBeNull();
+  });
+
+  it('opens the sidebar-logo editor when reached from a matching palette command', async () => {
+    rtlRender(
+      <MemoryRouter
+        initialEntries={[{
+          pathname: '/admin/login-appearance',
+          state: { adminCommandPaletteHighlight: 'لوگوی سایدبار پنل مدیریت' },
+        }]}
+      >
+        <LoginAppearanceAdminPage />
+      </MemoryRouter>,
+    );
+
+    const logosTab = await screen.findByRole('tab', { name: 'لوگوها و فایل‌های متحرک' });
+    await waitFor(() => expect(logosTab.getAttribute('aria-selected')).toBe('true'));
+    const logoType = await screen.findByRole('combobox', {
+      name: 'انتخاب نوع لوگو یا فایل متحرک برای ویرایش',
+    });
+
+    expect(logoType.textContent).toContain('لوگوی سایدبار پنل مدیریت');
+    const logoFieldLabel = screen.getAllByText('لوگوی سایدبار پنل مدیریت')
+      .find((element) => element.closest('[data-command-search]'));
+    expect(logoFieldLabel?.closest('[data-command-search]')).toBeTruthy();
   });
 
   it('lets admins configure the default mega-menu preview image independently', async () => {

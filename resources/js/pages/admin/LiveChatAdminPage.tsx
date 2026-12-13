@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, Check, Circle, ChevronUp, LoaderCircle, MessageSquare, RefreshCw, Search, Send, Trash2, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, Circle, ChevronUp, LoaderCircle, Mail, MessageSquare, Phone, RefreshCw, Search, Send, Trash2, X } from 'lucide-react';
 import { apiRequest } from '../../services/api.ts';
 import { useAppStore } from '../../store/useAppStore.ts';
 import { AdminPageHeader } from '../../components/admin/AdminPageHeader.tsx';
@@ -30,6 +30,11 @@ interface LiveChatConversation {
 
 interface ConversationListResponse {
   data: LiveChatConversation[];
+  summary?: {
+    open: number;
+    unread: number;
+    closed: number;
+  };
 }
 
 interface BulkDeleteResponse {
@@ -50,10 +55,11 @@ export const LiveChatAdminPage: React.FC = () => {
   const { language, user, addToast } = useAppStore();
   const isPersian = language === 'fa';
   const canManage = Boolean(user?.permissions.includes('messages.manage'));
-  const [statusFilter, setStatusFilter] = useState<'open' | 'closed'>('open');
+  const [statusFilter, setStatusFilter] = useState<'open' | 'unread' | 'closed' | 'all'>('open');
   const [searchInput, setSearchInput] = useState('');
   const [search, setSearch] = useState('');
   const [conversations, setConversations] = useState<LiveChatConversation[]>([]);
+  const [summary, setSummary] = useState({ open: 0, unread: 0, closed: 0 });
   const [selectedConversationIds, setSelectedConversationIds] = useState<number[]>([]);
   const [confirmBulkDelete, setConfirmBulkDelete] = useState(false);
   const [deletingSelected, setDeletingSelected] = useState(false);
@@ -76,7 +82,10 @@ export const LiveChatAdminPage: React.FC = () => {
 
   const loadConversations = useCallback(async () => {
     const requestId = ++conversationsRequestRef.current;
-    const params = new URLSearchParams({ status: statusFilter });
+    const params = new URLSearchParams({
+      status: statusFilter === 'closed' ? 'closed' : statusFilter === 'all' ? 'all' : 'open',
+    });
+    if (statusFilter === 'unread') params.set('unread', '1');
     if (search) params.set('q', search);
     try {
       const response = await apiRequest<ConversationListResponse>(
@@ -85,6 +94,7 @@ export const LiveChatAdminPage: React.FC = () => {
       );
       if (requestId !== conversationsRequestRef.current) return;
       setConversations(response.data);
+      if (response.summary) setSummary(response.summary);
       const visibleIds = new Set(response.data.map((conversation) => conversation.id));
       setSelectedConversationIds((current) => current.filter((id) => visibleIds.has(id)));
       setSelectedId((current) => {
@@ -306,6 +316,18 @@ export const LiveChatAdminPage: React.FC = () => {
     ).format(new Date(value));
   };
 
+  const quickReplies = isPersian
+    ? [
+      { label: 'درخواست اطلاعات فنی', text: 'لطفاً نام محصول یا تجهیز موردنظر و جزئیات نیازتان را ارسال بفرمایید تا دقیق‌تر راهنمایی‌تان کنیم.' },
+      { label: 'پیگیری درخواست', text: 'درخواست شما دریافت شد. کارشناس مربوطه پس از بررسی، در همین گفتگو با شما در ارتباط خواهد بود.' },
+      { label: 'اطلاعات تماس', text: 'برای پیگیری سریع‌تر، لطفاً شماره تماس و زمان مناسب برای تماس را اعلام بفرمایید.' },
+    ]
+    : [
+      { label: 'Technical details', text: 'Please share the product or equipment name and details of your requirements so we can assist you accurately.' },
+      { label: 'Request follow-up', text: 'We have received your request. The appropriate specialist will follow up with you in this conversation after review.' },
+      { label: 'Contact details', text: 'For faster follow-up, please share your phone number and a suitable time to call.' },
+    ];
+
   return (
     <div className="space-y-5">
       <AdminPageHeader
@@ -325,6 +347,27 @@ export const LiveChatAdminPage: React.FC = () => {
         )}
       />
 
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        {[
+          { label: isPersian ? 'گفتگوهای باز' : 'Open conversations', value: summary.open, icon: Circle, tone: 'text-(--theme-primary)' },
+          { label: isPersian ? 'نیازمند پاسخ' : 'Awaiting reply', value: summary.unread, icon: MessageSquare, tone: 'text-amber-600 dark:text-amber-400' },
+          { label: isPersian ? 'گفتگوهای بسته' : 'Closed conversations', value: summary.closed, icon: Check, tone: 'text-emerald-600 dark:text-emerald-400' },
+        ].map((item) => {
+          const Icon = item.icon;
+          return (
+            <div key={item.label} className="flex items-center gap-3 rounded-2xl border border-(--theme-card-border) bg-(--theme-card-surface) px-4 py-3 shadow-(--theme-card-shadow)">
+              <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-(--theme-surface-muted) ${item.tone}`}>
+                <Icon className="h-5 w-5" />
+              </span>
+              <span className="min-w-0">
+                <span className="block text-xs text-(--theme-text-muted)">{item.label}</span>
+                <span className="mt-0.5 block text-xl font-bold tabular-nums text-(--theme-text)">{item.value.toLocaleString(isPersian ? 'fa-IR' : 'en-US')}</span>
+              </span>
+            </div>
+          );
+        })}
+      </div>
+
       {error && (
         <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/30 dark:text-red-300">
           {error}
@@ -337,8 +380,13 @@ export const LiveChatAdminPage: React.FC = () => {
           className={`admin-live-chat-list ${mobileConversationOpen ? 'hidden' : 'flex'} min-h-0 flex-col overflow-hidden border-b border-(--theme-border) lg:flex lg:border-b-0 lg:border-e`}
         >
           <div className="space-y-3 border-b border-(--theme-border) p-4">
-            <div className="flex gap-2">
-              {(['open', 'closed'] as const).map((status) => (
+            <div className="grid grid-cols-2 gap-2">
+              {([
+                { status: 'open', label: isPersian ? 'باز' : 'Open', count: summary.open },
+                { status: 'unread', label: isPersian ? 'خوانده‌نشده' : 'Unread', count: summary.unread },
+                { status: 'closed', label: isPersian ? 'بسته‌شده' : 'Closed', count: summary.closed },
+                { status: 'all', label: isPersian ? 'همه' : 'All', count: summary.open + summary.closed },
+              ] as const).map(({ status, label, count }) => (
                 <button
                   type="button"
                   key={status}
@@ -353,7 +401,12 @@ export const LiveChatAdminPage: React.FC = () => {
                       : 'bg-(--theme-surface-muted) text-(--theme-text-muted) hover:text-(--theme-text)'
                   }`}
                 >
-                  {status === 'open' ? (isPersian ? 'باز' : 'Open') : (isPersian ? 'بسته‌شده' : 'Closed')}
+                  <span>{label}</span>
+                  <span className={`ms-1 inline-flex min-w-5 justify-center rounded-full px-1.5 py-0.5 text-[10px] tabular-nums ${
+                    statusFilter === status ? 'bg-white/20' : 'bg-(--theme-surface)'
+                  }`}>
+                    {count.toLocaleString(isPersian ? 'fa-IR' : 'en-US')}
+                  </span>
                 </button>
               ))}
             </div>
@@ -482,14 +535,37 @@ export const LiveChatAdminPage: React.FC = () => {
                 </button>
                 <div className="min-w-0">
                   <h2 className="truncate font-bold text-(--theme-text)">{selectedConversation.customer_name}</h2>
-                  <p className="mt-0.5 text-xs text-(--theme-text-muted)">
-                    {isPersian ? 'شروع گفتگو:' : 'Started:'} {formatDate(selectedConversation.created_at, true)}
-                  </p>
-                  {(selectedConversation.customer_email || selectedConversation.customer_phone) && (
-                    <p className="mt-1 text-xs text-(--theme-text-muted)" dir="ltr">
-                      {selectedConversation.customer_email || selectedConversation.customer_phone}
-                    </p>
-                  )}
+                  <div className="mt-1 flex flex-wrap items-center gap-2 text-[10px]">
+                    <span className={`rounded-full px-2 py-0.5 font-semibold ${
+                      selectedConversation.status === 'open'
+                        ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300'
+                        : 'bg-(--theme-surface-muted) text-(--theme-text-muted)'
+                    }`}>
+                      {selectedConversation.status === 'open'
+                        ? (isPersian ? 'باز' : 'Open')
+                        : (isPersian ? 'بسته‌شده' : 'Closed')}
+                    </span>
+                    <span className="text-(--theme-text-muted)">
+                      {isPersian ? 'شناسه' : 'ID'} #{selectedConversation.id}
+                    </span>
+                    <span className="text-(--theme-text-muted)">
+                      {isPersian ? 'شروع:' : 'Started:'} {formatDate(selectedConversation.created_at, true)}
+                    </span>
+                  </div>
+                  <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-xs" dir="ltr">
+                    {selectedConversation.customer_email && (
+                      <a href={`mailto:${selectedConversation.customer_email}`} className="inline-flex items-center gap-1 text-(--theme-text-muted) hover:text-(--theme-primary-ink)">
+                        <Mail className="h-3 w-3" />
+                        {selectedConversation.customer_email}
+                      </a>
+                    )}
+                    {selectedConversation.customer_phone && (
+                      <a href={`tel:${selectedConversation.customer_phone.replace(/[^\d+]/g, '')}`} className="inline-flex items-center gap-1 text-(--theme-text-muted) hover:text-(--theme-primary-ink)">
+                        <Phone className="h-3 w-3" />
+                        {selectedConversation.customer_phone}
+                      </a>
+                    )}
+                  </div>
                 </div>
                 {canManage && (
                   <button
@@ -558,26 +634,49 @@ export const LiveChatAdminPage: React.FC = () => {
               </div>
 
               {selectedConversation.status === 'open' && canManage ? (
-                <form onSubmit={sendReply} className="flex items-end gap-3 border-t border-(--theme-border) p-3 sm:p-4">
-                  <textarea
-                    value={draft}
-                    onChange={(event) => setDraft(event.target.value)}
-                    onKeyDown={(event) => {
-                      if (event.key === 'Enter' && !event.shiftKey) {
-                        event.preventDefault();
-                        event.currentTarget.form?.requestSubmit();
-                      }
-                    }}
-                    rows={2}
-                    maxLength={2000}
-                    aria-label={isPersian ? 'متن پاسخ' : 'Reply message'}
-                    placeholder={isPersian ? 'پاسخ خود را بنویسید...' : 'Write your reply...'}
-                    className="max-h-36 min-h-12 flex-1 resize-y rounded-xl border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2.5 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder)"
-                  />
-                  <button type="submit" disabled={sending || !draft.trim()} className="inline-flex h-12 items-center gap-2 rounded-xl bg-(--theme-btn-bg) px-4 text-sm font-semibold text-(--theme-btn-text) transition hover:bg-(--theme-btn-hover) disabled:opacity-50">
-                    <Send className="h-4 w-4" />
-                    <span className="hidden sm:inline">{sending ? (isPersian ? 'در حال ارسال' : 'Sending') : (isPersian ? 'ارسال' : 'Send')}</span>
-                  </button>
+                <form onSubmit={sendReply} className="space-y-2 border-t border-(--theme-border) p-3 sm:p-4">
+                  <div className="flex items-center justify-between gap-3">
+                    <label htmlFor="live-chat-quick-reply" className="text-xs font-semibold text-(--theme-text-muted)">
+                      {isPersian ? 'پاسخ‌های آماده' : 'Quick replies'}
+                    </label>
+                    <span className="text-[10px] tabular-nums text-(--theme-text-muted)">{draft.length.toLocaleString(isPersian ? 'fa-IR' : 'en-US')} / 2,000</span>
+                  </div>
+                  <div className="flex items-end gap-3">
+                    <div className="min-w-0 flex-1 space-y-2">
+                      <select
+                        id="live-chat-quick-reply"
+                        aria-label={isPersian ? 'پاسخ آماده' : 'Quick reply'}
+                        value=""
+                        onChange={(event) => {
+                          const reply = event.currentTarget.value;
+                          if (reply) setDraft((current) => current.trim() ? `${current.trim()}\n${reply}` : reply);
+                        }}
+                        className="max-w-full rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2 text-xs text-(--theme-input-text)"
+                      >
+                        <option value="" disabled>{isPersian ? 'انتخاب پاسخ آماده...' : 'Choose a saved reply...'}</option>
+                        {quickReplies.map((reply) => <option key={reply.label} value={reply.text}>{reply.label}</option>)}
+                      </select>
+                      <textarea
+                        value={draft}
+                        onChange={(event) => setDraft(event.target.value)}
+                        onKeyDown={(event) => {
+                          if (event.key === 'Enter' && !event.shiftKey) {
+                            event.preventDefault();
+                            event.currentTarget.form?.requestSubmit();
+                          }
+                        }}
+                        rows={2}
+                        maxLength={2000}
+                        aria-label={isPersian ? 'متن پاسخ' : 'Reply message'}
+                        placeholder={isPersian ? 'پاسخ خود را بنویسید...' : 'Write your reply...'}
+                        className="max-h-36 min-h-12 w-full resize-y rounded-xl border border-(--theme-input-border) bg-(--theme-input-bg) px-3 py-2.5 text-sm text-(--theme-input-text) placeholder:text-(--theme-placeholder)"
+                      />
+                    </div>
+                    <button type="submit" disabled={sending || !draft.trim()} className="inline-flex h-12 shrink-0 items-center gap-2 rounded-xl bg-(--theme-btn-bg) px-4 text-sm font-semibold text-(--theme-btn-text) transition hover:bg-(--theme-btn-hover) disabled:opacity-50">
+                      <Send className="h-4 w-4" />
+                      <span className="hidden sm:inline">{sending ? (isPersian ? 'در حال ارسال' : 'Sending') : (isPersian ? 'ارسال' : 'Send')}</span>
+                    </button>
+                  </div>
                 </form>
               ) : selectedConversation.status === 'closed' ? (
                 <p className="border-t border-(--theme-border) p-4 text-center text-xs text-(--theme-text-muted)">

@@ -22,6 +22,7 @@ describe('AdminTopbar', () => {
     const setLanguage = vi.fn();
     const onBack = vi.fn(() => false);
     const onExit = vi.fn();
+    const onOpenCommandPalette = vi.fn();
     render(
       <MemoryRouter>
         <AdminTopbar
@@ -38,10 +39,11 @@ describe('AdminTopbar', () => {
           onLogout={onLogout}
           onBack={onBack}
           onExit={onExit}
+          onOpenCommandPalette={onOpenCommandPalette}
         />
       </MemoryRouter>,
     );
-    return { onLogout, toggleColorMode, setLanguage, onBack, onExit };
+    return { onLogout, toggleColorMode, setLanguage, onBack, onExit, onOpenCommandPalette };
   };
 
   it('groups mobile toolbar actions into a dismissible dropdown', () => {
@@ -72,6 +74,14 @@ describe('AdminTopbar', () => {
     expect(menuButton.className).toContain('inline-flex');
     expect(menuButton.className).toContain('items-center');
     expect(menuButton.className).toContain('justify-center');
+  });
+
+  it('opens the admin command palette from the mobile search control', () => {
+    const { onOpenCommandPalette } = renderTopbar();
+
+    fireEvent.click(screen.getAllByRole('button', { name: 'جستجو و رفتن به بخش‌های پنل' })[1]);
+
+    expect(onOpenCommandPalette).toHaveBeenCalledOnce();
   });
 
   it('confirms leaving the panel when there is no previous admin page', () => {

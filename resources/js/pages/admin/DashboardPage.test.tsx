@@ -14,6 +14,7 @@ describe('DashboardPage', () => {
     cleanup();
     useAppStore.setState({ language: 'fa' });
     localStorage.removeItem('ppa:admin-dashboard-widgets');
+    localStorage.removeItem('ppa:admin-dashboard-widgets-v2');
     vi.mocked(apiRequest).mockImplementation((path) => {
       if (path === '/admin/dashboard') {
         return Promise.resolve({
@@ -94,6 +95,8 @@ describe('DashboardPage', () => {
     );
 
     await screen.findByText('داشبورد مدیریت');
+    expect(document.querySelector('[data-command-search-id="dashboard-card-analytics"]')?.textContent)
+      .toBe('تعداد نمایش صفحه‌های عمومی');
     fireEvent.click(screen.getByRole('button', { name: 'تنظیم ویجت‌ها' }));
     const logsOption = screen.getByRole<HTMLInputElement>('checkbox', { name: 'لاگ‌های اخیر سیستم' });
     expect(logsOption.checked).toBe(true);
@@ -101,7 +104,7 @@ describe('DashboardPage', () => {
     fireEvent.click(logsOption);
 
     await waitFor(() => {
-      expect(JSON.parse(localStorage.getItem('ppa:admin-dashboard-widgets') || '{}').recent_logs).toBe(false);
+      expect(JSON.parse(localStorage.getItem('ppa:admin-dashboard-widgets-v2') || '{}').recent_logs).toBe(false);
     });
     fireEvent.click(screen.getByRole('button', { name: 'انجام شد' }));
 
@@ -110,6 +113,33 @@ describe('DashboardPage', () => {
     expect(screen.getByRole('button', { name: 'جمع کردن تعداد پروژه‌ها به تفکیک دسته فنی' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'جمع کردن وضعیت فعلی پروژه‌ها' })).toBeTruthy();
 
+  });
+
+  it('shows content and organization cards when migrating old dashboard widget preferences', async () => {
+    localStorage.setItem('ppa:admin-dashboard-widgets', JSON.stringify({
+      summary: true,
+      stat_projects: true,
+      stat_articles: false,
+      stat_pages: false,
+      stat_departments: false,
+      stat_partners: false,
+    }));
+    render(
+      <MemoryRouter>
+        <DashboardPage />
+      </MemoryRouter>,
+    );
+
+    await screen.findByText('داشبورد مدیریت');
+
+    expect(document.querySelector('[data-command-search-id="dashboard-card-stat_articles"]')?.textContent)
+      .toBe('اخبار و مقالات');
+    expect(document.querySelector('[data-command-search-id="dashboard-card-stat_pages"]')?.textContent)
+      .toBe('صفحات سایت');
+    expect(document.querySelector('[data-command-search-id="dashboard-card-stat_departments"]')?.textContent)
+      .toBe('واحدهای سازمانی');
+    expect(document.querySelector('[data-command-search-id="dashboard-card-stat_partners"]')?.textContent)
+      .toBe('شرکای سازمان');
   });
 
   it('localizes dashboard widgets, charts, activity, and analytics controls in English', async () => {

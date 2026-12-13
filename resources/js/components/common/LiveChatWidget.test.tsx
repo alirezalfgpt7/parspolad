@@ -38,7 +38,7 @@ describe('LiveChatWidget FAQs', () => {
     render(<LiveChatWidget />);
 
     fireEvent.click(screen.getByRole('button', { name: 'باز کردن پشتیبانی آنلاین' }));
-    expect(document.body.style.overflow).toBe('hidden');
+    expect(document.body.style.overflow).toBe('');
     fireEvent.click(await screen.findByText('سوالات متداول'));
 
     expect(await screen.findByText('چه اطلاعاتی برای استعلام لازم است؟')).toBeTruthy();
@@ -48,8 +48,32 @@ describe('LiveChatWidget FAQs', () => {
     expect(document.body.style.overflow).toBe('');
   });
 
-  it('uses a compact visitor form layout for small screens', () => {
+  it('closes on Escape and restores focus to the launcher', () => {
     render(<LiveChatWidget />);
+
+    const launcher = screen.getByRole('button', { name: 'باز کردن پشتیبانی آنلاین' });
+    fireEvent.click(launcher);
+
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'بستن پنجرهٔ گفتگو' }));
+    fireEvent.keyDown(document, { key: 'Escape' });
+
+    expect(screen.queryByRole('region', { name: 'گفتگوی آنلاین' })).toBeNull();
+    expect(document.activeElement).toBe(launcher);
+    expect(document.body.style.overflow).toBe('');
+  });
+
+  it('moves the Persian desktop widget away from the right quick-navigation rail', () => {
+    const { container, unmount } = render(<LiveChatWidget />);
+    expect(container.querySelector('.public-live-chat-widget')?.className).toContain('lg:right-20');
+    unmount();
+
+    useAppStore.setState({ language: 'en' });
+    const englishRender = render(<LiveChatWidget />);
+    expect(englishRender.container.querySelector('.public-live-chat-widget')?.className).not.toContain('lg:right-20');
+  });
+
+  it('uses a compact visitor form layout for small screens', () => {
+    const { container } = render(<LiveChatWidget />);
 
     fireEvent.click(screen.getByRole('button', { name: 'باز کردن پشتیبانی آنلاین' }));
 
@@ -57,6 +81,11 @@ describe('LiveChatWidget FAQs', () => {
     expect(form?.className).toContain('space-y-2.5');
     expect(form?.className).toContain('p-3');
     expect(screen.getByLabelText('نام شما *').className).toContain('py-2');
+    expect(screen.getByLabelText('ایمیل یا شماره تلفن *')).toBeTruthy();
+    expect(container.querySelectorAll('input')).toHaveLength(2);
+    expect(screen.queryByText('پاسخ‌گویی از همین پنجره')).toBeNull();
+    expect(screen.queryByText('پاسخ کارشناسان در همین پنجره نمایش داده می‌شود.')).toBeNull();
+    expect(screen.queryByText(/برای ارتباط با کارشناسان/)).toBeNull();
   });
 
   it('loads earlier conversation messages in a separate page', async () => {
@@ -207,6 +236,20 @@ describe('LiveChatWidget FAQs', () => {
           },
         });
       }
+      if (String(path).includes('/messages')) {
+        return Promise.resolve({
+          data: {
+            conversation: {
+              id: 10,
+              customer_name: 'Visitor',
+              customer_email: 'visitor@example.test',
+              customer_phone: null,
+              status: 'open',
+            },
+            messages: [],
+          },
+        });
+      }
       return Promise.resolve({ data: {} });
     });
 
@@ -214,7 +257,7 @@ describe('LiveChatWidget FAQs', () => {
     fireEvent.click(screen.getByRole('button', { name: 'باز کردن پشتیبانی آنلاین' }));
     fireEvent.click(await screen.findByRole('button', { name: 'شروع گفتگوی جدید' }));
     fireEvent.change(screen.getByLabelText('نام شما *'), { target: { value: 'Visitor' } });
-    fireEvent.change(screen.getByLabelText('شماره تلفن'), { target: { value: '09120000001' } });
+    fireEvent.change(screen.getByLabelText('ایمیل یا شماره تلفن *'), { target: { value: '09120000001' } });
     fireEvent.click(screen.getByRole('button', { name: 'شروع گفتگو' }));
 
     expect(await screen.findByRole('textbox', { name: 'متن پیام' })).toBeTruthy();
@@ -224,6 +267,58 @@ describe('LiveChatWidget FAQs', () => {
         customer_name: 'Visitor',
         customer_email: null,
         customer_phone: '09120000001',
+      }),
+    }));
+  });
+
+  it('sends an email address through the single visitor contact field', async () => {
+    vi.mocked(apiRequest).mockImplementation((path) => {
+      if (String(path).startsWith('/faqs')) return Promise.resolve({ data: [] });
+      if (path === '/live-chat/conversations') {
+        return Promise.resolve({
+          data: {
+            conversation: {
+              id: 10,
+              customer_name: 'Visitor',
+              customer_email: 'visitor@example.test',
+              customer_phone: null,
+              status: 'open',
+            },
+            visitor_token: 'email-session-token',
+            messages: [],
+          },
+        });
+      }
+      if (String(path).includes('/messages')) {
+        return Promise.resolve({
+          data: {
+            conversation: {
+              id: 10,
+              customer_name: 'Visitor',
+              customer_email: 'visitor@example.test',
+              customer_phone: null,
+              status: 'open',
+            },
+            messages: [],
+          },
+        });
+      }
+      return Promise.resolve({ data: {} });
+    });
+
+    render(<LiveChatWidget />);
+    fireEvent.click(screen.getByRole('button', { name: 'باز کردن پشتیبانی آنلاین' }));
+    fireEvent.change(screen.getByLabelText('نام شما *'), { target: { value: 'Visitor' } });
+    fireEvent.change(screen.getByLabelText('ایمیل یا شماره تلفن *'), { target: { value: 'visitor@example.test' } });
+    fireEvent.click(screen.getByRole('button', { name: 'شروع گفتگو' }));
+
+    expect(await screen.findByRole('textbox', { name: 'متن پیام' })).toBeTruthy();
+    expect(apiRequest).toHaveBeenCalledWith('/live-chat/conversations', expect.objectContaining({
+      method: 'POST',
+      body: JSON.stringify({
+        customer_name: 'Visitor',
+        customer_email: 'visitor@example.test',
+        customer_phone: null,
       }),
     }));
   });

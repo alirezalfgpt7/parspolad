@@ -35,7 +35,7 @@ import { AnimatedTabsEffect } from '../../components/effects/index.ts';
 type Tab = 'pages' | 'home' | 'services' | 'banners' | 'kpis';
 
 const tabs: Array<{ key: Tab; label: string; labelEn: string; description: string; descriptionEn: string; icon: LucideIcon }> = [
-  { key: 'pages', label: 'صفحات داینامیک', labelEn: 'Dynamic pages', description: 'محتوای مسیرهای عمومی موجود', descriptionEn: 'Content for existing public pages', icon: FileText },
+  { key: 'pages', label: 'صفحات عمومی', labelEn: 'Public pages', description: 'محتوای مسیرهای عمومی موجود', descriptionEn: 'Content for existing public pages', icon: FileText },
   { key: 'home', label: 'بخش‌های خانه', labelEn: 'Homepage sections', description: 'محتوا، سئو، ظاهر و منبع سکشن‌های صفحهٔ خانه', descriptionEn: 'Homepage content, SEO, appearance, and section sources', icon: LayoutGrid },
   { key: 'services', label: 'خدمات مهندسی', labelEn: 'Engineering services', description: 'کارت‌های خدمات صفحهٔ اصلی و خدمات', descriptionEn: 'Service cards on the homepage and services page', icon: Wrench },
   { key: 'banners', label: 'بنرها و CTA', labelEn: 'Banners & CTAs', description: 'انتخاب محل نمایش بنرهای سایت', descriptionEn: 'Choose where website banners appear', icon: PanelTop },
@@ -261,8 +261,8 @@ export const ContentCmsAdminPage: React.FC = () => {
           <CollapsibleThemeCard
             title={text('صفحه‌بندی فهرست‌های عمومی', 'Public listing pagination')}
             description={text(
-              'تعداد آیتم هر صفحه را برای صفحه‌های داینامیک تنظیم کنید؛ تنظیمات سکشن‌های خانه جداگانه باقی می‌ماند.',
-              'Set the number of items per page for dynamic public pages. Homepage section limits remain separate.',
+              'تعداد آیتم هر صفحه را برای صفحات عمومی تنظیم کنید؛ تنظیمات سکشن‌های خانه جداگانه باقی می‌ماند.',
+              'Set the number of items per page for public pages. Homepage section limits remain separate.',
             )}
             icon={List}
             defaultOpen={false}
@@ -822,7 +822,7 @@ export const ContentCmsAdminPage: React.FC = () => {
               <p className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-(--theme-text)">
                 {text(
                   'صفحهٔ «تولید بومی تجهیزات حیاتی نفت و گاز» پیدا نشد؛ ابتدا رکورد صفحهٔ خانه را در بخش صفحات ایجاد یا بازیابی کنید.',
-                  'The homepage content record was not found. Create or restore it in the Dynamic pages section first.',
+                  'The homepage content record was not found. Create or restore it in the Public pages section first.',
                 )}
               </p>
             ) : (

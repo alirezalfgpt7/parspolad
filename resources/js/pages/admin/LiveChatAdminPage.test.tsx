@@ -60,6 +60,8 @@ describe('LiveChatAdminPage', () => {
 
     fireEvent.click(await screen.findByRole('button', { name: /مشتری آزمایشی/ }));
     expect(await screen.findByText('پیام نمونهٔ گفتگو')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'customer@example.test' }).getAttribute('href'))
+      .toBe('mailto:customer@example.test');
     expect(list?.getAttribute('data-mobile-hidden')).toBe('true');
     expect(detail?.getAttribute('data-mobile-hidden')).toBe('false');
 
@@ -108,7 +110,7 @@ describe('LiveChatAdminPage', () => {
 
     render(<LiveChatAdminPage />);
     expect(await screen.findByText('Recent message')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'پیام‌های قبلی' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'پیام‌های قبلی' }));
 
     expect(await screen.findByText('Earlier message')).toBeTruthy();
     expect(screen.getAllByText('Recent message')).toHaveLength(2);
@@ -116,6 +118,53 @@ describe('LiveChatAdminPage', () => {
       '/admin/live-chat/conversations/21/messages?before_created_at=2026-01-01T10%3A01%3A00.000Z&before_id=2',
       { cache: 'no-store' },
     );
+  });
+
+  it('filters unread conversations and inserts a saved reply into the composer', async () => {
+    const conversation = {
+      id: 33,
+      customer_name: 'مشتری',
+      customer_email: null,
+      customer_phone: null,
+      status: 'open' as const,
+      unread_by_admin: 1,
+      last_message: 'سوال فنی',
+      last_message_at: '2026-01-01T10:01:00Z',
+      created_at: '2026-01-01T10:00:00Z',
+      closed_at: null,
+    };
+    mocks.apiRequest.mockImplementation((path: string) => {
+      if (path.startsWith('/admin/live-chat/conversations?')) {
+        return Promise.resolve({
+          data: [conversation],
+          summary: { open: 1, unread: 1, closed: 0 },
+        });
+      }
+      if (path === '/admin/live-chat/conversations/33/messages') {
+        return Promise.resolve({
+          data: {
+            conversation,
+            messages: [],
+          },
+        });
+      }
+      return Promise.resolve({});
+    });
+
+    render(<LiveChatAdminPage />);
+    fireEvent.click(await screen.findByRole('button', { name: /خوانده‌نشده/ }));
+
+    await waitFor(() => {
+      expect(mocks.apiRequest).toHaveBeenCalledWith(
+        '/admin/live-chat/conversations?status=open&unread=1',
+        { cache: 'no-store' },
+      );
+    });
+
+    const quickReply = screen.getByRole('combobox', { name: 'پاسخ آماده' }) as HTMLSelectElement;
+    fireEvent.change(quickReply, { target: { value: quickReply.options[1].value } });
+    expect((screen.getByRole('textbox', { name: 'متن پاسخ' }) as HTMLTextAreaElement).value)
+      .toContain('لطفاً نام محصول یا تجهیز موردنظر');
   });
 
   it('selects all listed conversations and confirms bulk deletion', async () => {

@@ -9,6 +9,7 @@ describe('HomeQuickNav', () => {
     vi.useRealTimers();
     document.getElementById('home-slider')?.remove();
     document.getElementById('home-performance')?.remove();
+    document.getElementById('home-projects')?.remove();
     document.getElementById('home-news')?.remove();
     window.history.replaceState(null, '', '/');
     useAppStore.setState({ bootstrap: null });
@@ -21,6 +22,39 @@ describe('HomeQuickNav', () => {
     expect(within(desktopList).getAllByRole('link')).toHaveLength(8);
     expect(within(desktopList).getByRole('link', { name: 'تجهیزات — Products' }).getAttribute('href'))
       .toBe('#home-products');
+  });
+
+  it('navigates from an internal page to a homepage section after it mounts', async () => {
+    window.history.replaceState(null, '', '/about');
+    const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
+    render(<HomeQuickNav />);
+
+    const desktopList = document.querySelector('.home-quick-nav-list') as HTMLElement;
+    const projectsLink = within(desktopList).getByRole('link', { name: 'پروژه‌ها — Projects' });
+    expect(projectsLink.getAttribute('href')).toBe('/#home-projects');
+
+    fireEvent.click(projectsLink);
+    expect(window.location.pathname).toBe('/');
+    expect(window.location.hash).toBe('#home-projects');
+
+    const projectsSection = document.createElement('section');
+    projectsSection.id = 'home-projects';
+    vi.spyOn(projectsSection, 'getBoundingClientRect').mockReturnValue({
+      top: 500,
+      bottom: 900,
+      left: 0,
+      right: 100,
+      width: 100,
+      height: 400,
+      x: 0,
+      y: 500,
+      toJSON: () => ({}),
+    } as DOMRect);
+    document.body.append(projectsSection);
+
+    await waitFor(() => {
+      expect(scrollTo).toHaveBeenCalledWith({ top: 500, behavior: 'smooth' });
+    });
   });
 
   it('starts collapsed as an animated launcher, expands the Neon Wave bar on tap, and closes on scroll or collapse tap', () => {

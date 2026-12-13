@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowLeftRight, Bell, Globe, Home, LayoutDashboard, LogOut, Moon, MoreHorizontal, Sun, Undo2, UserCircle } from 'lucide-react';
+import { ArrowLeftRight, Bell, Globe, Home, LayoutDashboard, LogOut, Moon, MoreHorizontal, Search, Sun, Undo2, UserCircle } from 'lucide-react';
 import type { ColorMode, Language, User } from '../../types/index.ts';
 import { useAppStore } from '../../store/useAppStore.ts';
 import { ZeroBrokenImage } from '../ui/ZeroBrokenImage.tsx';
@@ -24,6 +24,7 @@ interface AdminTopbarProps {
   onLogout: () => void;
   onBack: () => boolean;
   onExit: () => void;
+  onOpenCommandPalette: () => void;
 }
 
 const getRoleLabel = (role: string | undefined, language: Language): string => {
@@ -55,6 +56,7 @@ export const AdminTopbar: React.FC<AdminTopbarProps> = ({
   onLogout,
   onBack,
   onExit,
+  onOpenCommandPalette,
 }) => {
   const previewMode = useAppStore((state) => state.previewMode);
   const bootstrap = useAppStore((state) => state.bootstrap);
@@ -150,6 +152,16 @@ export const AdminTopbar: React.FC<AdminTopbarProps> = ({
 
       <div className="hidden shrink-0 items-center gap-2 lg:flex">
         <PersianClockBadge className="hidden sm:inline-flex" language={language} />
+        <button
+          type="button"
+          onClick={onOpenCommandPalette}
+          className="admin-topbar-control inline-flex items-center gap-2 rounded-lg px-3 py-2 text-xs"
+          aria-label={language === 'fa' ? 'جستجو و رفتن به بخش‌های پنل' : 'Search and navigate admin sections'}
+        >
+          <Search className="h-4 w-4" aria-hidden="true" />
+          <span>{language === 'fa' ? 'جستجو' : 'Search'}</span>
+          <kbd className="rounded border border-current/20 px-1.5 py-0.5 text-[10px] opacity-70">Ctrl K</kbd>
+        </button>
         <Link
           to="/admin"
           className="admin-topbar-control rounded-lg p-2"
@@ -255,6 +267,15 @@ export const AdminTopbar: React.FC<AdminTopbarProps> = ({
         </div>
       </div>
       <div className="relative flex shrink-0 items-center gap-2 lg:hidden" ref={mobileMenuRef}>
+        <button
+          type="button"
+          onClick={onOpenCommandPalette}
+          className="admin-topbar-control rounded-lg p-2"
+          aria-label={language === 'fa' ? 'جستجو و رفتن به بخش‌های پنل' : 'Search and navigate admin sections'}
+          title={language === 'fa' ? 'جستجوی بخش‌های پنل (Ctrl+K)' : 'Search admin sections (Ctrl+K)'}
+        >
+          <Search className="h-4 w-4" aria-hidden="true" />
+        </button>
         <button
           type="button"
           onClick={() => setMobileMenuOpen((open) => !open)}

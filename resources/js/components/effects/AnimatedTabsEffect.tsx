@@ -6,6 +6,7 @@ export interface AnimatedTabOption {
   id: string;
   label: string;
   description?: string;
+  commandSearchId?: string;
   icon?: React.ReactNode;
   badge?: string | number;
 }
@@ -145,6 +146,7 @@ const TabItemButton: React.FC<TabItemButtonProps> = ({
       role="tab"
       aria-selected={isActive}
       aria-label={item.label}
+      data-command-search-id={item.commandSearchId}
       tabIndex={isActive ? 0 : -1}
       data-active={isActive}
       data-highlighted={isHighlighted}

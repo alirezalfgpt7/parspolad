@@ -139,14 +139,21 @@ class LiveChatController extends Controller
 
     public function adminIndex(Request $request): JsonResponse
     {
-        $status = $request->query('status');
-        abort_if($status !== null && ! in_array($status, ['open', 'closed'], true), 422, 'وضعیت گفتگو معتبر نیست.');
+        $filters = $request->validate([
+            'status' => ['sometimes', 'in:open,closed,all'],
+            'unread' => ['sometimes', 'boolean'],
+            'q' => ['sometimes', 'nullable', 'string', 'max:120'],
+        ]);
+        $status = $filters['status'] ?? 'open';
 
         $conversations = LiveChatConversation::query()
             ->with('latestMessage')
-            ->when($status, fn ($query) => $query->where('status', $status))
-            ->when($request->filled('q'), function ($query) use ($request): void {
-                $search = '%'.trim($request->string('q')->toString()).'%';
+            ->when($status !== 'all', fn ($query) => $query->where('status', $status))
+            ->when((bool) ($filters['unread'] ?? false), fn ($query) => $query
+                ->where('status', 'open')
+                ->where('unread_by_admin', '>', 0))
+            ->when(trim((string) ($filters['q'] ?? '')) !== '', function ($query) use ($filters): void {
+                $search = '%'.trim((string) $filters['q']).'%';
                 $query->where(function ($nested) use ($search): void {
                     $nested->where('customer_name', 'like', $search)
                         ->orWhere('customer_email', 'like', $search)
@@ -158,7 +165,20 @@ class LiveChatController extends Controller
             ->get()
             ->map(fn (LiveChatConversation $conversation): array => $this->conversationData($conversation));
 
-        return response()->json(['data' => $conversations])
+        $summary = LiveChatConversation::query()
+            ->selectRaw("SUM(CASE WHEN status = 'open' THEN 1 ELSE 0 END) AS open_count")
+            ->selectRaw("SUM(CASE WHEN status = 'open' AND unread_by_admin > 0 THEN 1 ELSE 0 END) AS unread_count")
+            ->selectRaw("SUM(CASE WHEN status = 'closed' THEN 1 ELSE 0 END) AS closed_count")
+            ->first();
+
+        return response()->json([
+            'data' => $conversations,
+            'summary' => [
+                'open' => (int) ($summary->open_count ?? 0),
+                'unread' => (int) ($summary->unread_count ?? 0),
+                'closed' => (int) ($summary->closed_count ?? 0),
+            ],
+        ])
             ->header('Cache-Control', 'no-store, private');
     }
 

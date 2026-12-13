@@ -1,0 +1,53 @@
+.admin-command-palette-indicator {
+  position: fixed;
+  z-index: 9999;
+  width: 1rem;
+  height: 1rem;
+  border-radius: 50%;
+  background: transparent;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+  animation: admin-command-palette-pulse 1.2s ease-in-out infinite;
+}
+
+.admin-command-palette-indicator::before {
+  position: absolute;
+  inset: -2px;
+  border: 2px solid color-mix(in srgb, var(--theme-primary) 18%, transparent);
+  border-top-color: var(--theme-primary);
+  border-right-color: color-mix(in srgb, var(--theme-primary) 58%, transparent);
+  border-radius: inherit;
+  content: '';
+  pointer-events: none;
+  animation: admin-command-palette-spin 0.9s linear infinite;
+}
+
+@media (min-width: 768px) {
+  .admin-command-palette-indicator {
+    width: 1.3rem;
+    height: 1.3rem;
+  }
+}
+
+@keyframes admin-command-palette-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes admin-command-palette-pulse {
+  0%, 100% {
+    transform: translate(-50%, -50%) scale(0.88);
+  }
+
+  50% {
+    transform: translate(-50%, -50%) scale(1.08);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-command-palette-indicator,
+  .admin-command-palette-indicator::before {
+    animation: none;
+  }
+}

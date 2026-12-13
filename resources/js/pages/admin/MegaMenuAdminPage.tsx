@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { ChevronDown, GripVertical, PanelBottom, PanelTop, Plus, Save, Smartphone, Trash2 } from 'lucide-react';
+import { useLocation } from 'react-router-dom';
 import { apiRequest } from '../../services/api.ts';
 import { useAppStore } from '../../store/useAppStore.ts';
 import type { Menu, MenuItem } from '../../types/index.ts';
@@ -48,9 +49,18 @@ const reorderItems = (items: MenuItem[], fromIndex: number, toIndex: number): Me
 };
 
 export const MegaMenuAdminPage: React.FC = () => {
+  const location = useLocation();
   const { fetchBootstrap, addToast, bootstrap, language } = useAppStore();
   const isEnglish = language === 'en';
   const text = (persian: string, english: string) => isEnglish ? english : persian;
+  const paletteAction = typeof location.state === 'object' && location.state !== null
+    ? location.state.adminCommandPaletteTarget
+    : null;
+  const requestedMenuKey = typeof paletteAction === 'object' && paletteAction !== null
+    && paletteAction.kind === 'menu'
+    && (paletteAction.key === 'header' || paletteAction.key === 'footer')
+    ? paletteAction.key
+    : null;
   const [activeTab, setActiveTab] = useState('1');
   const [menus, setMenus] = useState<Menu[]>([]);
   const [expandedItems, setExpandedItems] = useState<Set<number>>(() => new Set());
@@ -61,14 +71,18 @@ export const MegaMenuAdminPage: React.FC = () => {
     apiRequest<{ data: Menu[] }>('/admin/menus')
       .then((r) => {
         setMenus(r.data);
-        setActiveTab((current) => (
-          current === 'mobile_quick_nav' || r.data.some((menu) => String(menu.id) === current)
+        setActiveTab((current) => {
+          const requestedMenu = requestedMenuKey
+            ? r.data.find((menu) => menu.key === requestedMenuKey)
+            : undefined;
+          if (requestedMenu) return String(requestedMenu.id);
+          return current === 'mobile_quick_nav' || r.data.some((menu) => String(menu.id) === current)
             ? current
-            : String(r.data[0]?.id ?? 'mobile_quick_nav')
-        ));
+            : String(r.data[0]?.id ?? 'mobile_quick_nav');
+        });
       })
       .catch((error: unknown) => addToast('error', error instanceof Error ? error.message : text('دریافت منو ناموفق بود.', 'Failed to load menus.')));
-  }, [addToast]);
+  }, [addToast, requestedMenuKey]);
 
   const currentMenu = menus.find((menu) => String(menu.id) === activeTab);
 
@@ -263,6 +277,7 @@ export const MegaMenuAdminPage: React.FC = () => {
         items={[
           ...menus.map((menu) => ({
             id: String(menu.id),
+            commandSearchId: `menu-tab-${menu.key}`,
             label: isEnglish
               ? (menu.key === 'header' ? 'Header menu' : 'Footer menu')
               : menu.title_fa,
@@ -273,6 +288,7 @@ export const MegaMenuAdminPage: React.FC = () => {
           })),
           {
             id: 'mobile_quick_nav',
+            commandSearchId: 'menu-tab-mobile_quick_nav',
             label: text('منوی فوری موبایل', 'Mobile quick navigation'),
             description: text('آیکن‌ها و لینک‌های نوار موبایل', 'Mobile navigation icons and links'),
             icon: <Smartphone className="h-4 w-4" />,

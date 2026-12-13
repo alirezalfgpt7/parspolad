@@ -257,7 +257,7 @@ const DEFAULT_DASHBOARD_WIDGETS: Record<DashboardWidgetKey, boolean> = {
   stat_messages: true,
   stat_users: true,
 };
-const DASHBOARD_WIDGETS_STORAGE_KEY = 'ppa:admin-dashboard-widgets';
+const DASHBOARD_WIDGETS_STORAGE_KEY = 'ppa:admin-dashboard-widgets-v2';
 const DASHBOARD_COLLAPSED_STORAGE_KEY = 'ppa:admin-dashboard-collapsed';
 
 const readDashboardWidgets = (): Record<DashboardWidgetKey, boolean> => {
@@ -484,7 +484,12 @@ export const DashboardPage: React.FC = () => {
               >
                   <span className="pointer-events-none absolute -end-8 -top-8 h-24 w-24 rounded-full bg-current opacity-[0.035] transition-transform duration-500 motion-safe:group-hover:scale-150" />
                   <div className="relative">
-                    <p className="text-xs text-(--theme-text-muted) transition-colors group-hover:text-current">{c.label}</p>
+                    <p
+                      data-command-search-id={`dashboard-card-${c.key}`}
+                      className="text-xs text-(--theme-text-muted) transition-colors group-hover:text-current"
+                    >
+                      {c.label}
+                    </p>
                     <p className="mt-1.5 text-xl font-extrabold text-(--theme-text)">{c.val.toLocaleString(numberLocale)}</p>
                   </div>
                   <div className="relative rounded-xl bg-current/10 p-2.5 transition-transform duration-300 motion-safe:group-hover:rotate-6 motion-safe:group-hover:scale-110">
@@ -499,7 +504,7 @@ export const DashboardPage: React.FC = () => {
       {visibleWidgets.analytics && <section className="dashboard-glass-section space-y-5 rounded-2xl border border-(--theme-card-border) bg-(--theme-card-surface) p-5 shadow-(--theme-card-shadow)">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h2 className="text-sm font-bold text-(--theme-text)">{text.pageViews}</h2>
+            <h2 data-command-search-id="dashboard-card-analytics" className="text-sm font-bold text-(--theme-text)">{text.pageViews}</h2>
             <p className="mt-1 max-w-3xl text-xs leading-5 text-(--theme-text-muted)">{text.pageViewsDescription}</p>
           </div>
           <button
@@ -560,7 +565,7 @@ export const DashboardPage: React.FC = () => {
         {analytics && (
           <>
             <div className="rounded-xl border border-(--theme-border) bg-(--theme-surface-muted) p-4">
-              <p className="text-xs text-(--theme-text-muted)">{text.rangeViews}</p>
+              <p data-command-search-id="dashboard-card-range-views" className="text-xs text-(--theme-text-muted)">{text.rangeViews}</p>
               <p className="mt-1 text-2xl font-extrabold tabular-nums text-(--theme-text)">{analytics.range.total.toLocaleString(numberLocale)}</p>
               <p className="mt-1 text-[11px] text-(--theme-text-muted)">
                 {formatDashboardDate(analytics.range.from, language)}{language === 'fa' ? ' تا ' : ' – '}{formatDashboardDate(analytics.range.to, language)}
@@ -568,11 +573,11 @@ export const DashboardPage: React.FC = () => {
             </div>
             <div className="grid gap-5 lg:grid-cols-2">
               <div>
-                <h3 className="mb-3 text-xs font-semibold text-(--theme-text)">{text.dailyViews}</h3>
+                <h3 data-command-search-id="dashboard-card-daily-views" className="mb-3 text-xs font-semibold text-(--theme-text)">{text.dailyViews}</h3>
                 <AnalyticsBars points={buildDailySeries(analytics.daily, 14, language)} language={language} label={text.chartLabel} />
               </div>
               <div>
-                <h3 className="mb-3 text-xs font-semibold text-(--theme-text)">{text.monthlyViews}</h3>
+                <h3 data-command-search-id="dashboard-card-monthly-views" className="mb-3 text-xs font-semibold text-(--theme-text)">{text.monthlyViews}</h3>
                 <AnalyticsBars points={buildMonthlySeries(analytics.monthly, 12, language)} language={language} label={text.chartLabel} />
               </div>
             </div>
@@ -585,7 +590,7 @@ export const DashboardPage: React.FC = () => {
       {visibleWidgets.project_charts && <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <div className="dashboard-glass-card rounded-2xl border border-(--theme-card-border) bg-(--theme-card-surface) p-5 shadow-(--theme-card-shadow)">
           <div className="mb-4 flex items-center justify-between gap-3">
-            <h2 className="text-sm font-bold text-(--theme-text)">{text.projectsByCategory}</h2>
+            <h2 data-command-search-id="dashboard-card-projects-by-category" className="text-sm font-bold text-(--theme-text)">{text.projectsByCategory}</h2>
             <button
               type="button"
               onClick={() => toggleCollapsedSection('project_categories')}
@@ -602,7 +607,7 @@ export const DashboardPage: React.FC = () => {
         </div>
         <div className="dashboard-glass-card rounded-2xl border border-(--theme-card-border) bg-(--theme-card-surface) p-5 shadow-(--theme-card-shadow)">
           <div className="mb-4 flex items-center justify-between gap-3">
-            <h2 className="text-sm font-bold text-(--theme-text)">{text.projectStatuses}</h2>
+            <h2 data-command-search-id="dashboard-card-project-statuses" className="text-sm font-bold text-(--theme-text)">{text.projectStatuses}</h2>
             <button
               type="button"
               onClick={() => toggleCollapsedSection('project_statuses')}
@@ -623,7 +628,7 @@ export const DashboardPage: React.FC = () => {
         {visibleWidgets.recent_messages && (
         <div className="dashboard-glass-card rounded-2xl border border-(--theme-card-border) bg-(--theme-card-surface) p-5 shadow-(--theme-card-shadow)">
           <div className="mb-3 flex items-center justify-between">
-            <h2 className="text-sm font-bold text-(--theme-text)">{text.recentMessages}</h2>
+            <h2 data-command-search-id="dashboard-card-recent-messages" className="text-sm font-bold text-(--theme-text)">{text.recentMessages}</h2>
             <div className="flex items-center gap-2">
               <Link to="/admin/messages" className="text-xs font-semibold text-(--theme-link) hover:underline">{text.all}</Link>
               <button type="button" onClick={() => toggleCollapsedSection('recent_messages')} className="grid h-8 w-8 place-items-center rounded-lg border border-(--theme-border) text-(--theme-text-muted)" aria-label={collapsedSections.recent_messages ? 'Expand recent messages' : 'Collapse recent messages'}>
@@ -649,7 +654,7 @@ export const DashboardPage: React.FC = () => {
           <div className="mb-3 flex items-center justify-between">
             <h2 className="flex items-center gap-1.5 text-sm font-bold text-(--theme-text)">
               <ScrollText className="h-4 w-4 text-(--theme-primary-ink)" />
-              <span>{text.recentLogs}</span>
+              <span data-command-search-id="dashboard-card-recent-logs">{text.recentLogs}</span>
             </h2>
             <div className="flex items-center gap-2">
               <Link to="/admin/reports" className="text-xs font-semibold text-(--theme-link) hover:underline">{text.view}</Link>
@@ -685,7 +690,7 @@ export const DashboardPage: React.FC = () => {
           <div className="mb-3 flex items-center justify-between">
             <h2 className="flex items-center gap-1.5 text-sm font-bold text-(--theme-text)">
               <Bell className="h-4 w-4 text-amber-500" />
-              <span>{text.recentNotifications}</span>
+              <span data-command-search-id="dashboard-card-recent-notifications">{text.recentNotifications}</span>
             </h2>
             <div className="flex items-center gap-2">
               <Link to="/admin/notifications" className="text-xs font-semibold text-(--theme-link) hover:underline">{text.notificationsCenter}</Link>

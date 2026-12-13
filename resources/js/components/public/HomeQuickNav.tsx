@@ -507,6 +507,16 @@ export const HomeQuickNav: React.FC = () => {
   }, []);
 
   const navigateTo = (event: React.MouseEvent<HTMLAnchorElement>, id: string) => {
+    if (currentPath !== '/') {
+      event.preventDefault();
+      window.history.pushState(null, '', `/#${id}`);
+      setCurrentPath('/');
+      window.dispatchEvent(new PopStateEvent('popstate'));
+      setActiveId(id);
+      scrollToHomeSection(id);
+      return;
+    }
+
     const section = document.getElementById(id);
     if (!section) return;
 
@@ -748,7 +758,7 @@ export const HomeQuickNav: React.FC = () => {
           return (
             <a
               key={item.id}
-              href={`#${item.id}`}
+              href={currentPath === '/' ? `#${item.id}` : `/#${item.id}`}
               className="home-quick-nav-tab"
               data-active={active}
               data-index={index + 1}

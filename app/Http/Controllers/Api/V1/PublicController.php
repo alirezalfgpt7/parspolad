@@ -25,6 +25,7 @@ use App\Models\TeamMember;
 use App\Services\BootstrapService;
 use App\Services\ContactMessageNotificationService;
 use App\Services\HomepageSectionsService;
+use App\Services\PrivateDownloadUrl;
 use App\Services\SitemapService;
 use App\Services\TicketCustomerEmailService;
 use App\Services\TicketService;
@@ -40,9 +41,13 @@ class PublicController extends Controller
         return response()->json(['data' => $sections->get()]);
     }
 
-    public function bootstrap(BootstrapService $service, Request $request): JsonResponse
+    public function bootstrap(
+        BootstrapService $service,
+        PrivateDownloadUrl $downloadUrls,
+        Request $request,
+    ): JsonResponse
     {
-        $data = $service->getPublicBootstrap($request);
+        $data = $service->getPublicBootstrap($request, $downloadUrls);
 
         return response()->json($data + [
             'theme' => $data['theme_settings'],
