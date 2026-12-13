@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiRequest } from '../../services/api.ts';
@@ -152,5 +152,43 @@ describe('ProductsAdminPage', () => {
     expect(screen.getByRole('searchbox', { name: 'Search products' }).getAttribute('placeholder'))
       .toBe('Search product name, category, or model...');
     expect(screen.getByRole('button', { name: 'New product' })).toBeTruthy();
+  });
+
+  it('confirms and submits bulk product deletion', async () => {
+    render(
+      <MemoryRouter>
+        <ProductsAdminPage />
+      </MemoryRouter>,
+    );
+
+    await screen.findByRole('article');
+    fireEvent.click(screen.getByRole('checkbox', { name: 'انتخاب محصولات این صفحه' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'حذف انتخاب‌شده‌ها' }));
+    fireEvent.click(screen.getByRole('button', { name: 'بله، انجام شود' }));
+
+    await waitFor(() => {
+      expect(apiRequest).toHaveBeenCalledWith('/admin/products/bulk', {
+        method: 'DELETE',
+        body: JSON.stringify({ ids: [product.id] }),
+      });
+    });
+  });
+
+  it('offers product viewing and duplicates into a new form with a fresh slug', async () => {
+    render(
+      <MemoryRouter>
+        <ProductsAdminPage />
+      </MemoryRouter>,
+    );
+
+    await screen.findByRole('article');
+    expect(screen.getAllByRole('link', { name: `مشاهده محصول ${product.name_fa}` })[0].getAttribute('href'))
+      .toBe(`/products/${product.slug}`);
+    fireEvent.click(screen.getAllByRole('button', { name: `ساخت نسخهٔ جدید از ${product.name_fa}` })[0]);
+
+    await screen.findByText('افزودن محصول جدید');
+    expect((screen.getByLabelText('شناسه لینک (slug)') as HTMLInputElement).value).toBe('');
+    expect((screen.getByLabelText('نام محصول (فارسی)') as HTMLInputElement).value).toBe(product.name_fa);
+    expect(apiRequest).toHaveBeenCalledWith(`/admin/products/${product.id}`);
   });
 });

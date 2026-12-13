@@ -7,9 +7,13 @@ import { AdminMobileRecordCard } from '../../components/admin/AdminMobileRecordC
 import { AdminPageHeader } from '../../components/admin/AdminPageHeader.tsx';
 import { SearchableSelect } from '../../components/ui/SearchableSelect.tsx';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog.tsx';
-import { MessageSquare, Trash2 } from 'lucide-react';
+import { CheckCheck, MessageSquare, Trash2 } from 'lucide-react';
 
 const MESSAGE_PAGE_SIZES = [5, 10, 20, 50] as const;
+type MessageTypeFilter = 'all' | 'contact' | 'rfq' | 'ticket';
+type MessageStatus = 'new' | 'reviewed' | 'replied';
+type TicketStatus = 'open' | 'in_progress' | 'waiting_customer' | 'resolved' | 'closed';
+type TicketPriority = 'low' | 'normal' | 'high' | 'urgent';
 
 interface AdminTicket extends ContactMessage {
   ticket_messages: Array<{ id: number; author_name: string; author_type: string; body: string; is_internal: boolean; created_at: string }>;
@@ -30,10 +34,17 @@ export const MessagesRfqAdminPage: React.FC = () => {
   const [appliedSearch, setAppliedSearch] = useState('');
   const [sortBy, setSortBy] = useState('created_at');
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
+  const [typeFilter, setTypeFilter] = useState<MessageTypeFilter>('all');
   const [loading, setLoading] = useState(false);
   const loadRequest = useRef(0);
   const [deleteTarget, setDeleteTarget] = useState<ContactMessage | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [selectedMessageIds, setSelectedMessageIds] = useState<number[]>([]);
+  const [bulkStatus, setBulkStatus] = useState<MessageStatus>('reviewed');
+  const [bulkTicketStatus, setBulkTicketStatus] = useState<TicketStatus>('in_progress');
+  const [bulkPriority, setBulkPriority] = useState<TicketPriority>('normal');
+  const [bulkBusy, setBulkBusy] = useState(false);
+  const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
   const [selectedTicketId, setSelectedTicketId] = useState<number | null>(null);
   const [ticket, setTicket] = useState<AdminTicket | null>(null);
   const [ticketReply, setTicketReply] = useState('');
@@ -55,6 +66,7 @@ export const MessagesRfqAdminPage: React.FC = () => {
       sort_order: sortOrder,
     });
     if (appliedSearch) params.set('q', appliedSearch);
+    if (typeFilter !== 'all') params.set('type', typeFilter);
     setLoading(true);
     try {
       const response = await apiRequest<{ data: ContactMessage[]; meta: { last_page: number; total: number } }>(
@@ -79,7 +91,7 @@ export const MessagesRfqAdminPage: React.FC = () => {
 
   useEffect(() => {
     void load(page);
-  }, [page, perPage, appliedSearch, sortBy, sortOrder]);
+  }, [page, perPage, appliedSearch, sortBy, sortOrder, typeFilter]);
 
   useEffect(() => {
     if (selectedTicketId === null) {
@@ -146,12 +158,64 @@ export const MessagesRfqAdminPage: React.FC = () => {
     }
   };
 
+  const updateSelectedMessages = async (updates: {
+    status?: MessageStatus;
+    ticket_status?: TicketStatus;
+    priority?: TicketPriority;
+  }) => {
+    if (selectedMessageIds.length === 0 || bulkBusy) return;
+    if (selectedMessageIds.length > 100) {
+      addToast('error', text('در هر نوبت حداکثر ۱۰۰ مورد انتخاب کنید.', 'Select no more than 100 records at a time.'));
+      return;
+    }
+
+    setBulkBusy(true);
+    try {
+      const response = await apiRequest<{ updated: number }>('/admin/messages/bulk', {
+        method: 'PATCH',
+        body: JSON.stringify({ ids: selectedMessageIds, ...updates }),
+      });
+      setSelectedMessageIds([]);
+      addToast('success', text(`${response.updated} مورد بروزرسانی شد.`, `${response.updated} records updated.`));
+      await load();
+    } catch (error) {
+      addToast('error', error instanceof Error ? error.message : text('بروزرسانی گروهی ناموفق بود.', 'Bulk update failed.'));
+    } finally {
+      setBulkBusy(false);
+    }
+  };
+
+  const deleteSelectedMessages = async () => {
+    if (selectedMessageIds.length === 0 || bulkBusy) return;
+    if (selectedMessageIds.length > 100) {
+      addToast('error', text('در هر نوبت حداکثر ۱۰۰ مورد انتخاب کنید.', 'Select no more than 100 records at a time.'));
+      return;
+    }
+
+    setBulkBusy(true);
+    try {
+      const response = await apiRequest<{ deleted: number }>('/admin/messages/bulk', {
+        method: 'DELETE',
+        body: JSON.stringify({ ids: selectedMessageIds }),
+      });
+      setSelectedMessageIds([]);
+      setBulkDeleteOpen(false);
+      addToast('success', text(`${response.deleted} پیام از فهرست حذف شد.`, `${response.deleted} messages removed from the list.`));
+      await load();
+    } catch (error) {
+      addToast('error', error instanceof Error ? error.message : text('حذف گروهی پیام‌ها ناموفق بود.', 'Bulk message deletion failed.'));
+    } finally {
+      setBulkBusy(false);
+    }
+  };
+
   const messageActions = (message: ContactMessage) => canManageMessages ? (
     <button
       type="button"
       onClick={() => setDeleteTarget(message)}
+      disabled={deleting || bulkBusy}
       aria-label={`${text('حذف پیام', 'Delete message')} ${message.name}`}
-      className="rounded-lg p-2 text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/30"
+      className="rounded-lg p-2 text-red-600 hover:bg-red-50 disabled:opacity-50 dark:text-red-400 dark:hover:bg-red-950/30"
     >
       <Trash2 className="h-4 w-4" />
     </button>
@@ -251,6 +315,27 @@ export const MessagesRfqAdminPage: React.FC = () => {
         title={text('مدیریت پیام‌های تماس، استعلام‌های RFQ و تیکت‌ها', 'Contact messages, RFQs, and tickets')}
         description={text('درخواست‌های همکاری و استعلام قیمت، پیام‌های فرم تماس و گفتگوهای پیگیری تیکت را بررسی و پاسخ دهید.', 'Review and respond to business inquiries, RFQs, contact messages, and ticket conversations.')}
       />
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <p className="text-xs text-(--theme-text-muted)">
+          {text('نوع درخواست را برای مرور و عملیات گروهی محدود کنید.', 'Filter by request type to focus review and bulk actions.')}
+        </p>
+        <SearchableSelect
+          ariaLabel={text('فیلتر نوع پیام', 'Filter message type')}
+          value={typeFilter}
+          onChange={(value) => {
+            setTypeFilter(value as MessageTypeFilter);
+            setPage(1);
+            setSelectedMessageIds([]);
+          }}
+          options={[
+            { value: 'all', label: text('همهٔ پیام‌ها و تیکت‌ها', 'All messages and tickets') },
+            { value: 'contact', label: text('پیام‌های تماس', 'Contact messages') },
+            { value: 'rfq', label: 'RFQ' },
+            { value: 'ticket', label: text('تیکت‌ها', 'Tickets') },
+          ]}
+          compact
+        />
+      </div>
       <DataTable
         data={messages}
         columns={cols}
@@ -261,6 +346,7 @@ export const MessagesRfqAdminPage: React.FC = () => {
         onPageSizeChange={(size) => {
           setPerPage(size);
           setPage(1);
+          setSelectedMessageIds([]);
         }}
         currentPage={page}
         lastPage={lastPage}
@@ -270,6 +356,7 @@ export const MessagesRfqAdminPage: React.FC = () => {
         onSearchChange={(value) => {
           setSearch(value);
           setPage(1);
+          setSelectedMessageIds([]);
         }}
         searchPlaceholder={text('جست‌وجوی فرستنده، موضوع یا شرکت...', 'Search sender, subject, or company...')}
         searchLabel={text('جست‌وجوی پیام‌ها', 'Search messages')}
@@ -279,7 +366,98 @@ export const MessagesRfqAdminPage: React.FC = () => {
           setSortBy(field);
           setSortOrder(direction);
           setPage(1);
+          setSelectedMessageIds([]);
         }}
+        selectedRowKeys={canManageMessages ? selectedMessageIds : undefined}
+        onSelectedRowKeysChange={canManageMessages
+          ? (keys) => setSelectedMessageIds(keys.filter((key): key is number => typeof key === 'number'))
+          : undefined}
+        selectionLabel={(message) => `${text('انتخاب پیام', 'Select message')}: ${message.name}`}
+        selectAllLabel={text('انتخاب پیام‌های این صفحه', 'Select messages on this page')}
+        actions={canManageMessages && selectedMessageIds.length > 0 ? (
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="self-center text-xs text-(--theme-text-muted)">
+              {selectedMessageIds.length} {text('انتخاب‌شده', 'selected')}
+            </span>
+            <SearchableSelect
+              ariaLabel={text('وضعیت پیگیری گروهی', 'Bulk follow-up status')}
+              value={bulkStatus}
+              onChange={(value) => setBulkStatus(value as MessageStatus)}
+              disabled={bulkBusy}
+              options={[
+                { value: 'new', label: text('جدید', 'New') },
+                { value: 'reviewed', label: text('بررسی‌شده', 'Reviewed') },
+                { value: 'replied', label: text('پاسخ‌داده‌شده', 'Replied') },
+              ]}
+              compact
+            />
+            <button
+              type="button"
+              onClick={() => void updateSelectedMessages({ status: bulkStatus })}
+              disabled={bulkBusy}
+              className="inline-flex min-h-9 items-center justify-center gap-2 rounded-lg border border-(--theme-primary)/20 bg-(--theme-primary)/5 px-3 py-2 text-xs font-semibold text-(--theme-primary-ink) transition hover:bg-(--theme-primary)/10 disabled:opacity-50"
+            >
+              <CheckCheck className="h-3.5 w-3.5" />
+              {text('ثبت وضعیت', 'Apply status')}
+            </button>
+            {typeFilter === 'rfq' || typeFilter === 'ticket' ? (
+              <>
+                <SearchableSelect
+                  ariaLabel={text('وضعیت گروهی RFQ و تیکت', 'Bulk RFQ and ticket status')}
+                  value={bulkTicketStatus}
+                  onChange={(value) => setBulkTicketStatus(value as TicketStatus)}
+                  disabled={bulkBusy}
+                  options={[
+                    { value: 'open', label: text('باز', 'Open') },
+                    { value: 'in_progress', label: text('در حال بررسی', 'In progress') },
+                    { value: 'waiting_customer', label: text('منتظر مشتری', 'Waiting for customer') },
+                    { value: 'resolved', label: text('حل‌شده', 'Resolved') },
+                    { value: 'closed', label: text('بسته', 'Closed') },
+                  ]}
+                  compact
+                />
+                <button
+                  type="button"
+                  onClick={() => void updateSelectedMessages({ ticket_status: bulkTicketStatus })}
+                  disabled={bulkBusy}
+                  className="inline-flex min-h-9 items-center justify-center rounded-lg border border-(--theme-primary)/20 bg-(--theme-primary)/5 px-3 py-2 text-xs font-semibold text-(--theme-primary-ink) transition hover:bg-(--theme-primary)/10 disabled:opacity-50"
+                >
+                  {text('ثبت وضعیت تیکت', 'Apply ticket status')}
+                </button>
+                <SearchableSelect
+                  ariaLabel={text('اولویت گروهی RFQ و تیکت', 'Bulk RFQ and ticket priority')}
+                  value={bulkPriority}
+                  onChange={(value) => setBulkPriority(value as TicketPriority)}
+                  disabled={bulkBusy}
+                  options={[
+                    { value: 'low', label: text('کم', 'Low') },
+                    { value: 'normal', label: text('عادی', 'Normal') },
+                    { value: 'high', label: text('زیاد', 'High') },
+                    { value: 'urgent', label: text('فوری', 'Urgent') },
+                  ]}
+                  compact
+                />
+                <button
+                  type="button"
+                  onClick={() => void updateSelectedMessages({ priority: bulkPriority })}
+                  disabled={bulkBusy}
+                  className="inline-flex min-h-9 items-center justify-center rounded-lg border border-(--theme-primary)/20 bg-(--theme-primary)/5 px-3 py-2 text-xs font-semibold text-(--theme-primary-ink) transition hover:bg-(--theme-primary)/10 disabled:opacity-50"
+                >
+                  {text('ثبت اولویت', 'Apply priority')}
+                </button>
+              </>
+            ) : null}
+            <button
+              type="button"
+              onClick={() => setBulkDeleteOpen(true)}
+              disabled={bulkBusy}
+              className="inline-flex min-h-9 items-center justify-center gap-2 rounded-lg border border-red-500/20 bg-red-500/5 px-3 py-2 text-xs font-semibold text-red-600 transition hover:bg-red-500/10 disabled:opacity-50"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+              {text('حذف انتخاب‌شده‌ها', 'Delete selected')}
+            </button>
+          </div>
+        ) : undefined}
         loading={loading}
         emptyText={appliedSearch
           ? text('پیامی با این جست‌وجو پیدا نشد.', 'No messages match this search.')
@@ -431,6 +609,17 @@ export const MessagesRfqAdminPage: React.FC = () => {
         onConfirm={removeMessage}
         loading={deleting}
         message={text('این پیام به‌صورت نرم حذف می‌شود و از فهرست خارج خواهد شد. ادامه می‌دهید؟', 'This message will be soft-deleted and removed from the list. Continue?')}
+      />
+      <ConfirmDialog
+        open={bulkDeleteOpen}
+        onClose={() => setBulkDeleteOpen(false)}
+        onConfirm={deleteSelectedMessages}
+        loading={bulkBusy}
+        title={text('حذف گروهی پیام‌ها', 'Bulk delete messages')}
+        message={text(
+          `${selectedMessageIds.length} پیام به‌صورت نرم حذف می‌شود؛ سابقهٔ تیکت‌ها حفظ خواهد شد. ادامه می‌دهید؟`,
+          `${selectedMessageIds.length} messages will be soft-deleted; ticket history will be preserved. Continue?`,
+        )}
       />
     </div>
   );

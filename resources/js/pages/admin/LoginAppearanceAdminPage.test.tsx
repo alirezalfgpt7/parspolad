@@ -66,6 +66,175 @@ describe('LoginAppearanceAdminPage', () => {
     });
   });
 
+  it('loads the existing company slogan into editable login text and saves its alignment', async () => {
+    mocks.apiRequest.mockImplementation((path: string, options?: RequestInit) => (
+      path === '/admin/settings' && options?.method !== 'PUT'
+        ? Promise.resolve({
+            data: {
+              company: {
+                slogan_fa: 'شعار فعلی شرکت',
+                slogan_en: 'Current company slogan',
+                logo_url: '/storage/logos/logo-main.png',
+                logo_small_url: '/storage/logos/logo-small.png',
+              },
+              seo: { meta_image: '/storage/logos/logo-main.png' },
+              login: {},
+              appearance: {},
+              logos: {},
+              pages_config: {},
+              preloader: DEFAULT_PRELOADER_SETTINGS,
+            },
+          })
+        : Promise.resolve({})
+    ));
+
+    render(<LoginAppearanceAdminPage />);
+
+    const persianSlogan = await screen.findByRole('textbox', { name: 'متن معرفی فارسی' });
+    expect((persianSlogan as HTMLInputElement).value).toBe('شعار فعلی شرکت');
+    expect((screen.getByRole('textbox', { name: 'Brand Text (EN)' }) as HTMLInputElement).value)
+      .toBe('Current company slogan');
+
+    fireEvent.change(persianSlogan, { target: { value: 'شعار اختصاصی ورود' } });
+    fireEvent.click(screen.getByRole('button', { name: 'تراز متن معرفی فارسی: وسط‌چین' }));
+    fireEvent.click(screen.getByRole('button', { name: 'بالای نوشته‌ها' }));
+    fireEvent.click(screen.getByRole('button', { name: 'تراز لوگوی سربرگ ورود: وسط‌چین' }));
+    fireEvent.change(screen.getByRole('slider', { name: 'اندازه لوگوی صفحه ورود' }), {
+      target: { value: '72' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /ذخیره و انتشار «لاگین و ثبت‌نام»/ }));
+
+    await waitFor(() => {
+      const request = mocks.apiRequest.mock.calls.find(([path, options]) => (
+        path === '/admin/settings' && options?.method === 'PUT'
+      ));
+      expect(request).toBeDefined();
+      const payload = JSON.parse((request?.[1] as RequestInit).body as string) as {
+        login: {
+          brand_slogan_fa: string;
+          brand_slogan_en: string;
+          brand_slogan_alignment: string;
+          brand_logo_position: string;
+          brand_logo_alignment: string;
+          brand_logo_size: number;
+        };
+      };
+      expect(payload.login.brand_slogan_fa).toBe('شعار اختصاصی ورود');
+      expect(payload.login.brand_slogan_en).toBe('Current company slogan');
+      expect(payload.login.brand_slogan_alignment).toBe('center');
+      expect(payload.login.brand_logo_position).toBe('top');
+      expect(payload.login.brand_logo_alignment).toBe('center');
+      expect(payload.login.brand_logo_size).toBe(72);
+    });
+  });
+
+  it('saves separate alignments for the Persian security badge, title, and subtitle', async () => {
+    render(<LoginAppearanceAdminPage />);
+
+    fireEvent.click(await screen.findByText('متون صفحه ورود و احراز هویت دوعاملی (FA / EN)'));
+    fireEvent.click(screen.getByRole('button', { name: 'تراز برچسب امنیتی فارسی: چپ‌چین' }));
+    fireEvent.click(screen.getByRole('button', { name: 'تراز تیتر ورود فارسی: وسط‌چین' }));
+    fireEvent.click(screen.getByRole('button', { name: 'تراز زیرتیتر ورود فارسی: راست‌چین' }));
+    fireEvent.click(screen.getByRole('button', { name: /ذخیره و انتشار «لاگین و ثبت‌نام»/ }));
+
+    await waitFor(() => {
+      const request = mocks.apiRequest.mock.calls.find(([path, options]) => (
+        path === '/admin/settings' && options?.method === 'PUT'
+      ));
+      expect(request).toBeDefined();
+      const payload = JSON.parse((request?.[1] as RequestInit).body as string) as {
+        login: {
+          badge_text_alignment: string;
+          title_alignment: string;
+          subtitle_alignment: string;
+        };
+      };
+      expect(payload.login.badge_text_alignment).toBe('left');
+      expect(payload.login.title_alignment).toBe('center');
+      expect(payload.login.subtitle_alignment).toBe('right');
+    });
+  });
+
+  it('saves an empty login slogan without replacing it with the company slogan', async () => {
+    mocks.apiRequest.mockImplementation((path: string, options?: RequestInit) => (
+      path === '/admin/settings' && options?.method !== 'PUT'
+        ? Promise.resolve({
+            data: {
+              company: { slogan_fa: 'شعار شرکت', slogan_en: 'Company slogan' },
+              login: {},
+              appearance: {},
+              logos: {},
+              pages_config: {},
+              preloader: DEFAULT_PRELOADER_SETTINGS,
+            },
+          })
+        : Promise.resolve({})
+    ));
+
+    render(<LoginAppearanceAdminPage />);
+
+    const persianSlogan = await screen.findByRole('textbox', { name: 'متن معرفی فارسی' });
+    fireEvent.change(persianSlogan, { target: { value: '' } });
+    expect(screen.queryByText('شعار شرکت')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /ذخیره و انتشار «لاگین و ثبت‌نام»/ }));
+
+    await waitFor(() => {
+      const request = mocks.apiRequest.mock.calls.find(([path, options]) => (
+        path === '/admin/settings' && options?.method === 'PUT'
+      ));
+      expect(request).toBeDefined();
+      const payload = JSON.parse((request?.[1] as RequestInit).body as string) as {
+        login: { brand_slogan_fa: string };
+      };
+      expect(payload.login.brand_slogan_fa).toBe('');
+    });
+  });
+
+  it('keeps an explicitly null login slogan empty instead of restoring the company slogan', async () => {
+    mocks.apiRequest.mockImplementation((path: string, options?: RequestInit) => (
+      path === '/admin/settings' && options?.method !== 'PUT'
+        ? Promise.resolve({
+            data: {
+              company: { slogan_fa: 'شعار شرکت', slogan_en: 'Company slogan' },
+              login: { brand_slogan_fa: null },
+              appearance: {},
+              logos: {},
+              pages_config: {},
+              preloader: DEFAULT_PRELOADER_SETTINGS,
+            },
+          })
+        : Promise.resolve({})
+    ));
+
+    render(<LoginAppearanceAdminPage />);
+
+    const persianSlogan = await screen.findByRole('textbox', { name: 'متن معرفی فارسی' });
+    expect((persianSlogan as HTMLInputElement).value).toBe('');
+    expect(screen.queryByText('شعار شرکت')).toBeNull();
+  });
+
+  it('renders login settings when the saved security badge text is null', async () => {
+    mocks.apiRequest.mockImplementation((path: string, options?: RequestInit) => (
+      path === '/admin/settings' && options?.method !== 'PUT'
+        ? Promise.resolve({
+            data: {
+              company: { slogan_fa: 'شعار شرکت', slogan_en: 'Company slogan' },
+              login: { badge_text_fa: null },
+              appearance: {},
+              logos: {},
+              pages_config: {},
+              preloader: DEFAULT_PRELOADER_SETTINGS,
+            },
+          })
+        : Promise.resolve({})
+    ));
+
+    render(<LoginAppearanceAdminPage />);
+
+    const badgeText = await screen.findByRole('textbox', { name: 'برچسب امنیتی (فارسی)' });
+    expect((badgeText as HTMLInputElement).value).toBe('');
+  });
+
   it('saves the selected sidebar font and its independent size', async () => {
     render(<LoginAppearanceAdminPage />);
 

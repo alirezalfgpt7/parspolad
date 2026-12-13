@@ -386,6 +386,20 @@ html[data-admin-dashboard-cards="glass"] .dashboard-glass-section {
   color: var(--theme-header-text);
 }
 
+.public-info-bar .effect-navbar-control.public-info-bar-round-control {
+  border-color: color-mix(in srgb, var(--theme-primary-foreground) 22%, transparent);
+  background-color: var(--theme-primary);
+  color: var(--theme-primary-foreground);
+  box-shadow: 0 1px 2px rgb(15 23 42 / 12%);
+}
+
+.public-info-bar .effect-navbar-control.public-info-bar-round-control:hover,
+.public-info-bar .effect-navbar-control.public-info-bar-round-control:focus-visible {
+  border-color: color-mix(in srgb, var(--theme-primary-foreground) 22%, transparent);
+  background-color: color-mix(in srgb, var(--theme-primary) 84%, black);
+  color: var(--theme-primary-foreground);
+}
+
 .public-navbar .effect-expanding-search:hover,
 .public-navbar .effect-expanding-search:focus-within {
   border-color: color-mix(in srgb, var(--theme-header-text) 60%, transparent);
@@ -736,7 +750,8 @@ body {
 
   .home-preloader-home-button {
     bottom: max(1rem, env(safe-area-inset-bottom));
-    right: max(1rem, env(safe-area-inset-right));
+    left: max(1rem, env(safe-area-inset-left));
+    right: auto;
   }
 
   .public-info-bar .home-public-clock,

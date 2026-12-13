@@ -1,0 +1,326 @@
+{
+  "menus": [
+    {
+      "id": 1,
+      "key": "header",
+      "title_fa": "منوی اصلی بالای صفحه",
+      "items": [
+        {
+          "id": 1,
+          "menu_id": 1,
+          "parent_id": null,
+          "title_fa": "صفحه اصلی",
+          "title_en": "Home",
+          "url": "/",
+          "icon": "Home",
+          "sort_order": 1,
+          "is_active": true,
+          "show_in_live_chat": true
+        },
+        {
+          "id": 2,
+          "menu_id": 1,
+          "parent_id": null,
+          "title_fa": "توانمندی‌ها",
+          "title_en": "Capabilities",
+          "url": "/services",
+          "icon": "Wrench",
+          "sort_order": 2,
+          "is_active": true,
+          "children": [
+            {
+              "id": 21,
+              "menu_id": 1,
+              "parent_id": 2,
+              "title_fa": "تجهیزات سرچاهی (Wellhead)",
+              "title_en": "Wellhead Equipment",
+              "url": "/products?cat=wellhead",
+              "image": "/storage/products/wellhead-api6a.png",
+              "description_fa": "طراحی و ساخت درخت‌های سرچاهی و شیرآلات فشارقوی API 6A",
+              "description_en": "API 6A Wellhead & Valves",
+              "sort_order": 1,
+              "is_active": true
+            },
+            {
+              "id": 22,
+              "menu_id": 1,
+              "parent_id": 2,
+              "title_fa": "ادوات درون‌چاهی (Liner Hanger)",
+              "title_en": "Downhole Tools",
+              "url": "/products?cat=downhole",
+              "image": "/storage/products/liner-hanger.webp",
+              "description_fa": "لاینر هنگر هیدرولیک، مکانیکی، چرخشی و پکرهای تولیدی",
+              "description_en": "Hydraulic, Mechanical & Rotating Liner Hangers",
+              "sort_order": 2,
+              "is_active": true,
+              "show_in_live_chat": true
+            },
+            {
+              "id": 23,
+              "menu_id": 1,
+              "parent_id": 2,
+              "title_fa": "خدمات مهندسی و نصب",
+              "title_en": "Engineering Services",
+              "url": "/services",
+              "image": "/storage/hero/hero-deployment.jpg",
+              "description_fa": "نصب، راه‌اندازی، مشاوره و مهندسی معکوس قطعات توربین",
+              "description_en": "Installation & R&D",
+              "sort_order": 3,
+              "is_active": true,
+              "show_in_live_chat": true
+            },
+            {
+              "id": 24,
+              "menu_id": 1,
+              "parent_id": 2,
+              "title_fa": "شبکه و متعلقات سیمانزنی",
+              "title_en": "Cementing Tools",
+              "url": "/products?cat=cementing",
+              "image": "/storage/products/cementing-accessories.png",
+              "description_fa": "تجهیزات کامل سیمان‌کاری و ایزولاسیون چاه‌های نفت و گاز",
+              "description_en": "Well Cementing Accessories",
+              "sort_order": 4,
+              "is_active": true
+            }
+          ]
+        },
+        {
+          "id": 3,
+          "menu_id": 1,
+          "parent_id": null,
+          "title_fa": "پروژه‌ها",
+          "title_en": "Projects",
+          "url": "/projects",
+          "icon": "Layers",
+          "sort_order": 3,
+          "is_active": true,
+          "children": [
+            {
+              "id": 31,
+              "menu_id": 1,
+              "parent_id": 3,
+              "title_fa": "پروژه‌های سرچاهی",
+              "title_en": "Wellhead Projects",
+              "url": "/projects?category=wellhead",
+              "image": "/storage/products/wellhead-compact.jpg",
+              "description_fa": "سوابق تحویل و نصب تجهیزات سرچاهی میادین جنوب و فلات قاره",
+              "description_en": "Completed Wellhead Orders",
+              "sort_order": 1,
+              "is_active": true
+            },
+            {
+              "id": 32,
+              "menu_id": 1,
+              "parent_id": 3,
+              "title_fa": "پروژه‌های درون‌چاهی",
+              "title_en": "Downhole Projects",
+              "url": "/projects?category=downhole",
+              "image": "/storage/products/rotating-hanger.webp",
+              "description_fa": "اجرای عملیات راندن لاینر هنگر در پارس جنوبی، آزادگان و کیش",
+              "description_en": "Downhole Field Operations",
+              "sort_order": 2,
+              "is_active": true
+            },
+            {
+              "id": 33,
+              "menu_id": 1,
+              "parent_id": 3,
+              "title_fa": "قراردادها",
+              "title_en": "Contracts",
+              "url": "/contracts",
+              "image": "/storage/projects/wellhead-project.jpg",
+              "description_fa": "سوابق قراردادها و پروژه‌های شاخص شرکت",
+              "description_en": "Selected contract and project history",
+              "sort_order": 3,
+              "is_active": true
+            },
+            {
+              "id": 34,
+              "menu_id": 1,
+              "parent_id": 3,
+              "title_fa": "گواهینامه‌ها",
+              "title_en": "Certificates",
+              "url": "/licenses",
+              "image": "/storage/certificates/iso-29001.jpg",
+              "description_fa": "گواهینامه‌های API، دانش‌بنیان و ایزوهای بین‌المللی",
+              "description_en": "ISO, API and Knowledge-Based Certificates",
+              "sort_order": 4,
+              "is_active": true
+            }
+          ]
+        },
+        {
+          "id": 4,
+          "menu_id": 1,
+          "parent_id": null,
+          "title_fa": "درباره ما",
+          "title_en": "About Us",
+          "url": "/about",
+          "icon": "Building2",
+          "sort_order": 4,
+          "is_active": true,
+          "children": [
+            {
+              "id": 41,
+              "menu_id": 1,
+              "parent_id": 4,
+              "title_fa": "تاریخچه و خط‌مشی کیفیت",
+              "title_en": "History & Policy",
+              "url": "/about",
+              "image": "/storage/hero/hero-banner.jpg",
+              "description_fa": "بیش از نیم قرن تجربه از ۱۳۴۸ تا پیشگامی دانش‌بنیان",
+              "description_en": "Since 1969 Heritage",
+              "sort_order": 1,
+              "is_active": true
+            },
+            {
+              "id": 42,
+              "menu_id": 1,
+              "parent_id": 4,
+              "title_fa": "ساختار سازمانی",
+              "title_en": "Org Chart",
+              "url": "/org-chart",
+              "image": "/storage/org/chart-org.svg",
+              "description_fa": "ساختار مهندسی، کنترل کیفیت (QC/QA) و مدیریت اجرایی",
+              "description_en": "Departments & Leadership",
+              "sort_order": 2,
+              "is_active": true
+            },
+            {
+              "id": 44,
+              "menu_id": 1,
+              "parent_id": 4,
+              "title_fa": "مدیران و اعضای تیم",
+              "title_en": "Management & Team",
+              "url": "/org-team",
+              "image": "/storage/org/chart-org.svg",
+              "description_fa": "معرفی مدیران واحدها و اعضای کلیدی تیم",
+              "description_en": "Meet department managers and key team members",
+              "sort_order": 3,
+              "is_active": true
+            },
+            {
+              "id": 43,
+              "menu_id": 1,
+              "parent_id": 4,
+              "title_fa": "اخبار و مقالات فنی",
+              "title_en": "News & Articles",
+              "url": "/news",
+              "image": "/storage/hero/hero-rig.jpg",
+              "description_fa": "تازه‌ترین دستاوردهای مهندسی و گزارش‌های صنعت نفت",
+              "description_en": "Technical Insights",
+              "sort_order": 4,
+              "is_active": true
+            }
+          ]
+        },
+        {
+          "id": 5,
+          "menu_id": 1,
+          "parent_id": null,
+          "title_fa": "تماس با ما",
+          "title_en": "Contact",
+          "url": "/contact",
+          "icon": "Phone",
+          "sort_order": 5,
+          "is_active": true
+        },
+        {
+          "id": 6,
+          "menu_id": 1,
+          "parent_id": null,
+          "title_fa": "آلبوم تصاویر",
+          "title_en": "Photo Albums",
+          "url": "/albums",
+          "icon": "Images",
+          "sort_order": 6,
+          "is_active": true
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "key": "footer",
+      "title_fa": "منوی فوتر",
+      "items": [
+        {
+          "id": 101,
+          "menu_id": 2,
+          "parent_id": null,
+          "title_fa": "پروژه‌های اجرایی",
+          "title_en": "Projects",
+          "url": "/projects",
+          "icon": "Layers",
+          "sort_order": 1,
+          "is_active": true
+        },
+        {
+          "id": 102,
+          "menu_id": 2,
+          "parent_id": null,
+          "title_fa": "گواهینامه‌ها و افتخارات",
+          "title_en": "Certificates",
+          "url": "/licenses",
+          "icon": "Award",
+          "sort_order": 3,
+          "is_active": true
+        },
+        {
+          "id": 107,
+          "menu_id": 2,
+          "parent_id": null,
+          "title_fa": "قراردادها",
+          "title_en": "Contracts",
+          "url": "/contracts",
+          "icon": "FileText",
+          "sort_order": 2,
+          "is_active": true
+        },
+        {
+          "id": 103,
+          "menu_id": 2,
+          "parent_id": null,
+          "title_fa": "درخواست همکاری (RFQ)",
+          "title_en": "Request Quote",
+          "url": "/rfq",
+          "icon": "MessageCircle",
+          "sort_order": 4,
+          "is_active": true
+        },
+        {
+          "id": 104,
+          "menu_id": 2,
+          "parent_id": null,
+          "title_fa": "سوالات متداول",
+          "title_en": "FAQ",
+          "url": "/faq",
+          "icon": "HelpCircle",
+          "sort_order": 5,
+          "is_active": true
+        },
+        {
+          "id": 105,
+          "menu_id": 2,
+          "parent_id": null,
+          "title_fa": "حریم خصوصی و قوانین",
+          "title_en": "Legal",
+          "url": "/legal",
+          "icon": "ShieldCheck",
+          "sort_order": 6,
+          "is_active": true
+        },
+        {
+          "id": 106,
+          "menu_id": 2,
+          "parent_id": null,
+          "title_fa": "نقشه سایت",
+          "title_en": "Sitemap",
+          "url": "/sitemap",
+          "icon": "Globe",
+          "sort_order": 7,
+          "is_active": true
+        }
+      ]
+    }
+  ]
+}

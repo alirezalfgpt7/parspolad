@@ -1,0 +1,323 @@
+{
+  "pages": [
+    {
+      "id": 1,
+      "slug": "about",
+      "title_fa": "درباره شرکت پارس پولاد آقایی",
+      "title_en": "About Pars Poolad Aghaee Co.",
+      "subtitle_fa": "بیش از نیم قرن تجربه از ۱۳۴۸ در مهندسی، ساخت و خودکفایی تجهیزات صنعت نفت، گاز و فولاد",
+      "subtitle_en": "Over half a century of engineering excellence since 1969 in oil, gas & steel industries",
+      "content_fa": "<p>شرکت پارس پولاد آقایی در سال ۱۳۴۸ تأسیس شد و از سال ۱۳۸۲ با هویتی نوین، فعالیت خود را در صنایع سنگین کشور ادامه داد. آغاز فعالیت شرکت با تولید و تأمین قطعات یدکی مجتمع فولاد خوزستان همراه بود.</p><h2>دستاوردهای فنی و مهندسی</h2><p>شرکت بیش از ۱۴۰ قلم قطعه حساس توربین و کمپرسور برای برندهای راستون (Ruston)، رولزرویس (Rolls-Royce)، الیوت (Elliott) و سولزر (Sulzer) تولید کرده است. طراحی و ساخت تراست بیرینگ (Thrust Bearing) و ژورنال بیرینگ (Journal Bearing) کمپرسورهای گازی الیوت نیز از دستاوردهای شاخص آن است.</p><p>شرکت در حوزه تجهیزات سرچاهی (Wellhead) و درون‌چاهی (Downhole)، از جمله لاینر هنگر و پکر، فعالیت مهندسی و تولیدی دارد و بیش از ۲۰۰ دستگاه تجهیزات به وزارت نفت تحویل داده است.</p><h2>حوزه‌های فعالیت</h2><ul><li>طراحی و ساخت تجهیزات سرچاهی و درون‌چاهی</li><li>خدمات مهندسی، نصب، راه‌اندازی و پشتیبانی فنی</li><li>مشاوره تخصصی برای بهینه‌سازی فرآیندهای حفاری و استخراج</li><li>ساخت قطعات توربین و کمپرسور و مهندسی معکوس</li></ul><h2>چشم‌انداز و اهداف آرمانی</h2><p>تبدیل‌شدن به برند ملی پیشرو در تجهیزات و خدمات سرچاهی و درون‌چاهی و توسعه صادرات خدمات مهندسی در منطقه.</p><h2>کیفیت و HSE</h2><p>رویکرد شرکت بر کنترل کیفیت و مدیریت ایمنی، بهداشت شغلی و محیط‌زیست استوار است. گواهی‌های شرکت شامل ISO 14001:2015، ISO 45001:2018 و ISO 29001:2020 است.</p>",
+      "content_en": "<p>Pars Poolad Aghaee was established in 1969 and continued its industrial activities under a renewed identity from 2003. Its work began with the manufacture and supply of spare parts for the Khuzestan Steel Complex.</p><h2>Engineering achievements</h2><p>The company has manufactured more than 140 critical turbine and compressor components for Ruston, Rolls-Royce, Elliott and Sulzer equipment. The design and manufacture of thrust and journal bearings for Elliott gas compressors are among its notable engineering achievements.</p><p>The company engineers and manufactures wellhead and downhole equipment, including liner hangers and packers, and has delivered more than 200 equipment units to Iran's Ministry of Oil.</p><h2>Areas of activity</h2><ul><li>Engineering and manufacturing wellhead and downhole equipment</li><li>Engineering, installation, commissioning and technical support</li><li>Consulting to improve drilling and extraction operations</li><li>Turbine and compressor component manufacturing and reverse engineering</li></ul><h2>Vision</h2><p>To become a leading national provider of wellhead and downhole equipment and to expand engineering-service exports across the region.</p><h2>Quality and HSE</h2><p>The company emphasizes quality control and occupational health, safety and environmental management. Its certificates include ISO 14001:2015, ISO 45001:2018 and ISO 29001:2020.</p>",
+      "meta_title": "درباره پارس پولاد آقایی | پیشگام تجهیزات نفت و گاز",
+      "meta_description": "تاریخچه، دستاوردهای دانش‌بنیان، خط‌مشی کیفیت و اهداف آرمانی شرکت پارس پولاد آقایی.",
+      "metadata": {
+        "path": "/about",
+        "download_1_label_fa": "فهرست ماشین‌آلات CNC و تولیدی کارخانه",
+        "download_1_label_en": "Factory CNC and production machinery list",
+        "download_1_url": "/storage/documents/machinery-list.pdf",
+        "download_2_label_fa": "فهرست تجهیزات آزمایشگاه و کنترل کیفیت",
+        "download_2_label_en": "Laboratory and quality-control equipment list",
+        "download_2_url": "/storage/documents/qc-equipment-list.pdf"
+      },
+      "updated_at": "2026-11-16T13:27:41.661Z"
+    },
+    {
+      "id": 2,
+      "slug": "faq",
+      "title_fa": "سوالات متداول فنی و بازرگانی",
+      "title_en": "Frequently Asked Questions",
+      "subtitle_fa": "پاسخ به پرسش‌های رایج کارفرمایان، پیمانکاران حفاری و واحدهای تدارکات",
+      "subtitle_en": "Common technical, QA and procurement questions",
+      "content_fa": "",
+      "content_en": "",
+      "meta_title": "سوالات متداول | پارس پولاد آقایی",
+      "meta_description": "پاسخ سوالات متداول درباره استاندارد API، زمان تحویل، خدمات نصب و مدارک فنی.",
+      "metadata": {
+        "path": "/faq"
+      },
+      "updated_at": "2026-11-16T13:27:41.661Z"
+    },
+    {
+      "id": 3,
+      "slug": "legal",
+      "title_fa": "حریم خصوصی، قوانین استفاده و سیاست کوکی‌ها",
+      "title_en": "Privacy Policy, Terms & Cookies",
+      "subtitle_fa": "چارچوب حفاظت از اطلاعات فنی، اسناد مناقصات و داده‌های کاربران در سامانه پارس پولاد آقایی",
+      "subtitle_en": "Data protection, NDA compliance and cookie policy",
+      "content_fa": "<p>تمامی اطلاعات فنی، نقشه‌های مهندسی و اسناد مناقصه ارسال‌شده از طریق فرم درخواست همکاری (RFQ) تحت تعهد محرمانگی کامل (NDA) شرکت پارس پولاد آقایی نگهداری و رمزنگاری می‌شوند.</p><p>این وب‌سایت صرفاً از کوکی‌های ضروری نشست (Session) و ذخیره تنظیمات ظاهری (تم و زبان) در مرورگر شما استفاده می‌کند.</p>",
+      "content_en": "<p>All RFQ technical files and tender inquiries are stored securely under strict non-disclosure standards.</p>",
+      "meta_title": "حریم خصوصی و قوانین | پارس پولاد آقایی",
+      "meta_description": "قوانین استفاده، حریم خصوصی و سیاست کوکی‌های وب‌سایت شرکت پارس پولاد آقایی.",
+      "metadata": {
+        "path": "/legal"
+      },
+      "updated_at": "2026-11-16T13:27:41.661Z"
+    },
+    {
+      "id": 4,
+      "slug": "home-spotlight",
+      "title_fa": "تولید بومی تجهیزات حیاتی نفت و گاز",
+      "title_en": "Domestic Manufacturing of Critical Oil and Gas Equipment",
+      "subtitle_fa": "زیرساخت کارخانه اهواز · تاییدیه دانش‌بنیان",
+      "subtitle_en": "Ahvaz Manufacturing Plant · Knowledge-Based",
+      "content_fa": "<p>مجموعه پارس پولاد آقایی با بیش از ۲۰۰ دستگاه تحویلی به وزارت نفت، تولید ۱۴۰ قلم قطعه توربین و کمپرسورهای الیوت، راستون و رولزرویس و آزمایشگاه تست فشار تا ۱۵۰۰۰ PSI، ضامن پایداری عملیات حفاری کشور است.</p>",
+      "content_en": "<p>With over 200 critical assemblies delivered to the Ministry of Oil and more than 140 turbine and compressor components localized, Pars Poolad supports reliable drilling operations.</p>",
+      "meta_title": "توانمندی‌های تولیدی پارس پولاد آقایی",
+      "meta_description": "توانمندی کارخانه اهواز در تولید تجهیزات حیاتی صنعت نفت و گاز.",
+      "metadata": {
+        "primary_link": "/about",
+        "primary_label_fa": "تاریخچه و توان تولید",
+        "primary_label_en": "Plant and heritage",
+        "secondary_link": "/licenses",
+        "secondary_label_fa": "گواهینامه‌های API و ISO",
+        "secondary_label_en": "API and ISO certificates",
+        "image_url": "/images/factory_ahvaz_exterior_1794834721582.jpg",
+        "secondary_image_url": "/images/qc_testing_lab_1794834723950.jpg",
+        "capabilities_eyebrow_fa": "توانمندی‌های مهندسی و تولیدی",
+        "capabilities_eyebrow_en": "Engineering & Manufacturing Capabilities",
+        "capabilities_title_fa": "چرخه کامل طراحی تا نصب تجهیزات سرچاهی و درون‌چاهی",
+        "capabilities_title_en": "End-to-End Oilfield Wellhead & Downhole Hardware",
+        "services_all_fa": "همه خدمات مهندسی",
+        "services_all_en": "All Services",
+        "service_details_fa": "مشاهده شرح فنی",
+        "service_details_en": "Technical Scope",
+        "projects_eyebrow_fa": "کارنامه اجرایی در میادین نفت و گاز",
+        "projects_eyebrow_en": "Field Proven Track Record",
+        "projects_title_fa": "پروژه‌های شاخص سرچاهی و درون‌چاهی",
+        "projects_title_en": "Selected Oilfield Projects",
+        "projects_all_fa": "فیلتر پیشرفته همه پروژه‌ها",
+        "projects_all_en": "Filter All Projects",
+        "project_completed_fa": "تکمیل‌شده",
+        "project_completed_en": "Completed",
+        "project_in_progress_fa": "در حال اجرا",
+        "project_in_progress_en": "In progress",
+        "partners_eyebrow_fa": "اعتماد کارفرمایان بزرگ صنعت نفت، گاز و حفاری",
+        "partners_eyebrow_en": "Trusted by Major National Oil & Drilling Operators",
+        "partners_title_fa": "کارفرمایان و شرکای راهبردی",
+        "partners_title_en": "Clients & Strategic Partners",
+        "news_eyebrow_fa": "دانش مهندسی و تازه‌ها",
+        "news_eyebrow_en": "Engineering Insights",
+        "news_title_fa": "مقالات فنی و اخبار صنعتی",
+        "news_title_en": "Technical Articles & News",
+        "articles_all_fa": "آرشیو مقالات",
+        "articles_all_en": "All Articles"
+      },
+      "updated_at": "2026-11-16T13:27:41.661Z"
+    },
+    {
+      "id": 5,
+      "slug": "home",
+      "title_fa": "صفحه اصلی",
+      "title_en": "Home",
+      "subtitle_fa": "تولید تجهیزات سرچاهی و درون‌چاهی با تکیه بر توان مهندسی و ساخت داخل.",
+      "subtitle_en": "Wellhead and downhole equipment, engineered and manufactured in Iran.",
+      "content_fa": "",
+      "content_en": "",
+      "meta_title": "پارس پولاد آقایی | تجهیزات نفت و گاز",
+      "meta_description": "تولید و تأمین تجهیزات مهندسی‌شده صنعت نفت و گاز.",
+      "metadata": {
+        "path": "/"
+      }
+    },
+    {
+      "id": 6,
+      "slug": "services",
+      "title_fa": "خدمات مهندسی و تولیدی",
+      "title_en": "Engineering and Manufacturing Services",
+      "subtitle_fa": "از مهندسی معکوس و ماشین‌کاری دقیق تا آزمون، نصب و پشتیبانی میدانی.",
+      "subtitle_en": "From reverse engineering and precision machining to testing, installation and field support.",
+      "content_fa": "",
+      "content_en": "",
+      "meta_title": "خدمات مهندسی و تولیدی | پارس پولاد آقایی",
+      "meta_description": "خدمات طراحی، ساخت، آزمون و پشتیبانی تجهیزات نفت و گاز.",
+      "metadata": {
+        "path": "/services"
+      }
+    },
+    {
+      "id": 7,
+      "slug": "products",
+      "title_fa": "محصولات و تجهیزات نفت و گاز",
+      "title_en": "Oil and Gas Products",
+      "subtitle_fa": "مرور محصولات، مشخصات فنی و کاتالوگ‌های قابل دریافت.",
+      "subtitle_en": "Explore products, technical specifications and available catalogs.",
+      "content_fa": "",
+      "content_en": "",
+      "meta_title": "محصولات نفت و گاز | پارس پولاد آقایی",
+      "meta_description": "محصولات سرچاهی و درون‌چاهی و مشخصات فنی آن‌ها.",
+      "metadata": {
+        "path": "/products"
+      }
+    },
+    {
+      "id": 18,
+      "slug": "machinery",
+      "title_fa": "ماشین‌آلات و تجهیزات تولیدی",
+      "title_en": "Manufacturing Machinery & Equipment",
+      "subtitle_fa": "فهرست تجهیزات کارخانه بر اساس اطلاعات ثبت‌شده در سامانه؛ مشخصات ناموجود با خط تیره نمایش داده می‌شود.",
+      "subtitle_en": "Factory equipment listed from the records maintained in this system. Unavailable details are shown as a dash.",
+      "content_fa": "",
+      "content_en": "",
+      "meta_title": "ماشین‌آلات و تجهیزات تولیدی | پارس پولاد آقایی",
+      "meta_description": "فهرست تجهیزات تولیدی کارخانه پارس پولاد آقایی.",
+      "meta_title_en": "Manufacturing Machinery & Equipment | Pars Poolad Aghaee",
+      "meta_description_en": "Machinery and equipment maintained at Pars Poolad Aghaee.",
+      "metadata": {
+        "path": "/machinery"
+      }
+    },
+    {
+      "id": 8,
+      "slug": "projects",
+      "title_fa": "پروژه‌ها و سوابق اجرایی",
+      "title_en": "Projects and Track Record",
+      "subtitle_fa": "سوابق پروژه‌ها را بر اساس حوزه، سال، کارفرما، موقعیت و نوع قرارداد بررسی کنید.",
+      "subtitle_en": "Browse projects by discipline, year, client, location and contract type.",
+      "content_fa": "",
+      "content_en": "",
+      "meta_title": "پروژه‌ها و سوابق اجرایی | پارس پولاد آقایی",
+      "meta_description": "سوابق اجرایی و پروژه‌های شرکت پارس پولاد آقایی.",
+      "metadata": {
+        "path": "/projects"
+      }
+    },
+    {
+      "id": 9,
+      "slug": "contracts",
+      "title_fa": "قراردادها",
+      "title_en": "Contracts",
+      "subtitle_fa": "سوابق قراردادها و پروژه‌های شاخص شرکت.",
+      "subtitle_en": "Selected contract and project history.",
+      "content_fa": "",
+      "content_en": "",
+      "meta_title": "قراردادها | پارس پولاد آقایی",
+      "meta_description": "سوابق قراردادها و پروژه‌های شاخص شرکت.",
+      "metadata": {
+        "path": "/contracts"
+      }
+    },
+    {
+      "id": 16,
+      "slug": "licenses",
+      "title_fa": "گواهینامه‌ها",
+      "title_en": "Certificates and Accreditations",
+      "subtitle_fa": "گواهینامه‌ها، تأییدیه‌ها و استانداردهای شرکت.",
+      "subtitle_en": "Company certifications, accreditations and standards.",
+      "content_fa": "",
+      "content_en": "",
+      "meta_title": "گواهینامه‌ها | پارس پولاد آقایی",
+      "meta_description": "گواهینامه‌ها، تأییدیه‌ها و استانداردهای شرکت.",
+      "meta_title_en": "Certificates and Accreditations | Pars Poolad Aghaei",
+      "meta_description_en": "Company certifications, accreditations and standards.",
+      "metadata": {
+        "path": "/licenses"
+      }
+    },
+    {
+      "id": 10,
+      "slug": "org-chart",
+      "title_fa": "ساختار سازمانی",
+      "title_en": "Organization",
+      "subtitle_fa": "با واحدهای سازمانی و اعضای کلیدی تیم آشنا شوید.",
+      "subtitle_en": "Meet the company departments and key team members.",
+      "content_fa": "",
+      "content_en": "",
+      "meta_title": "ساختار سازمانی | پارس پولاد آقایی",
+      "meta_description": "ساختار سازمانی و اعضای کلیدی شرکت.",
+      "metadata": {
+        "path": "/org-chart"
+      }
+    },
+    {
+      "id": 17,
+      "slug": "org-team",
+      "title_fa": "مدیران و اعضای تیم",
+      "title_en": "Management and Team",
+      "subtitle_fa": "با مدیران واحدها و اعضای کلیدی تیم شرکت آشنا شوید.",
+      "subtitle_en": "Meet department managers and key members of the company team.",
+      "content_fa": "",
+      "content_en": "",
+      "meta_title": "مدیران و اعضای تیم | پارس پولاد آقایی",
+      "meta_description": "معرفی مدیران واحدهای سازمانی و اعضای کلیدی تیم شرکت.",
+      "metadata": {
+        "path": "/org-team"
+      }
+    },
+    {
+      "id": 11,
+      "slug": "contact",
+      "title_fa": "تماس با ما",
+      "title_en": "Contact Us",
+      "subtitle_fa": "راه‌های ارتباطی با کارخانه، دفتر مرکزی و واحد بازرگانی را در این صفحه ببینید.",
+      "subtitle_en": "Reach our factory, head office, or commercial team through the contact channels below.",
+      "content_fa": "",
+      "content_en": "",
+      "meta_title": "تماس با ما | پارس پولاد آقایی",
+      "meta_description": "اطلاعات تماس کارخانه و دفتر مرکزی پارس پولاد آقایی.",
+      "metadata": {
+        "path": "/contact"
+      }
+    },
+    {
+      "id": 12,
+      "slug": "rfq",
+      "title_fa": "درخواست همکاری و استعلام فنی",
+      "title_en": "Request for Quotation",
+      "subtitle_fa": "برای ثبت درخواست، مشخصات فنی و اطلاعات تماس را تکمیل کنید.",
+      "subtitle_en": "Submit technical details and contact information to start an inquiry.",
+      "content_fa": "",
+      "content_en": "",
+      "meta_title": "درخواست همکاری و استعلام فنی | پارس پولاد آقایی",
+      "meta_description": "ثبت درخواست همکاری، استعلام فنی و RFQ.",
+      "metadata": {
+        "path": "/rfq"
+      }
+    },
+    {
+      "id": 13,
+      "slug": "news",
+      "title_fa": "اخبار و مقالات فنی",
+      "title_en": "News and Technical Articles",
+      "subtitle_fa": "تازه‌ها و دانش فنی صنعت را دنبال کنید.",
+      "subtitle_en": "Read company updates and engineering insights.",
+      "content_fa": "",
+      "content_en": "",
+      "meta_title": "اخبار و مقالات فنی | پارس پولاد آقایی",
+      "meta_description": "اخبار صنعتی و مقالات مهندسی شرکت.",
+      "metadata": {
+        "path": "/news"
+      }
+    },
+    {
+      "id": 14,
+      "slug": "sitemap",
+      "title_fa": "نقشه سایت",
+      "title_en": "Sitemap",
+      "subtitle_fa": "دسترسی به صفحه‌ها و بخش‌های اصلی وب‌سایت.",
+      "subtitle_en": "Quick access to the main pages and sections of the website.",
+      "content_fa": "",
+      "content_en": "",
+      "meta_title": "نقشه سایت | پارس پولاد آقایی",
+      "meta_description": "فهرست صفحه‌های عمومی وب‌سایت.",
+      "metadata": {
+        "path": "/sitemap"
+      }
+    },
+    {
+      "id": 15,
+      "slug": "albums",
+      "title_fa": "آلبوم تصاویر",
+      "title_en": "Photo Albums",
+      "subtitle_fa": "تصاویر پروژه‌ها، تجهیزات و فعالیت‌های اجرایی را در مجموعه‌های موضوعی مشاهده کنید.",
+      "subtitle_en": "Explore projects, equipment and field operations through curated photo collections.",
+      "content_fa": "",
+      "content_en": "",
+      "meta_title": "آلبوم تصاویر | پارس پولاد آقایی",
+      "meta_description": "مجموعهٔ تصاویر پروژه‌ها و فعالیت‌های پارس پولاد آقایی.",
+      "metadata": {
+        "path": "/albums"
+      }
+    }
+  ]
+}

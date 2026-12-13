@@ -1,0 +1,84 @@
+{
+  "partners": [
+    {
+      "id": 1,
+      "name_fa": "شرکت ملی مناطق نفت‌خیز جنوب (NISOC)",
+      "name_en": "NISOC",
+      "logo_url": "/storage/partners/nisoc.png",
+      "sector_fa": "بهره‌برداری و تولید نفت",
+      "is_active": true
+    },
+    {
+      "id": 2,
+      "name_fa": "شرکت ملی حفاری ایران (NIDC)",
+      "name_en": "NIDC",
+      "logo_url": "/storage/partners/nidc.png",
+      "sector_fa": "حفاری خشکی و دریایی",
+      "is_active": true
+    },
+    {
+      "id": 3,
+      "name_fa": "شرکت مهندسی و ساخت تأسیسات دریایی (IOEC)",
+      "name_en": "IOEC",
+      "logo_url": "/storage/partners/ioec.png",
+      "sector_fa": "تأسیسات فراساحلی",
+      "is_active": true
+    },
+    {
+      "id": 4,
+      "name_fa": "شرکت نفت فلات قاره ایران (IOOC)",
+      "name_en": "IOOC",
+      "logo_url": "/storage/partners/iooc.png",
+      "sector_fa": "میادین دریایی خلیج فارس",
+      "is_active": true
+    },
+    {
+      "id": 5,
+      "name_fa": "شرکت مپنا دریلینگ",
+      "name_en": "MAPNA Drilling",
+      "logo_url": "/storage/partners/mapna.png",
+      "sector_fa": "حفاری و تکمیل چاه",
+      "is_active": true
+    },
+    {
+      "id": 6,
+      "name_fa": "شرکت توسعه حفاری تدبیر",
+      "name_en": "Tadbir Drilling",
+      "logo_url": "/storage/partners/tadbir.png",
+      "sector_fa": "توسعه میادین نفتی",
+      "is_active": true
+    },
+    {
+      "id": 7,
+      "name_fa": "شرکت توسعه پترو ایران (PEDCO)",
+      "name_en": "PEDCO",
+      "logo_url": "/storage/partners/pedco.png",
+      "sector_fa": "مهندسی و توسعه میادین",
+      "is_active": true
+    },
+    {
+      "id": 8,
+      "name_fa": "مدیریت اکتشاف شرکت ملی نفت ایران",
+      "name_en": "NIOC Exploration",
+      "logo_url": "/storage/partners/nioc-exp.png",
+      "sector_fa": "اکتشاف منابع هیدروکربوری",
+      "is_active": true
+    },
+    {
+      "id": 9,
+      "name_fa": "شرکت نفت مناطق مرکزی ایران (ICOFC)",
+      "name_en": "ICOFC",
+      "logo_url": "/storage/partners/icofc.jpg",
+      "sector_fa": "میادین گازی و نفتی مرکزی",
+      "is_active": true
+    },
+    {
+      "id": 10,
+      "name_fa": "شرکت خدمات مهندسی پژواک انرژی",
+      "name_en": "Pezhvak Energy",
+      "logo_url": "/storage/partners/pezhvak.png",
+      "sector_fa": "خدمات مهندسی انرژی",
+      "is_active": true
+    }
+  ]
+}

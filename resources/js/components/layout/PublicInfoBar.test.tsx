@@ -89,6 +89,8 @@ describe('PublicInfoBar icon colors', () => {
     expect(screen.getByLabelText('تغییر تم روشن و تیره')).toBeTruthy();
     expect(screen.getByLabelText('Switch to English')).toBeTruthy();
     expect(screen.getByLabelText(/ساعت/)).toBeTruthy();
+    expect(screen.getByLabelText('تغییر تم روشن و تیره').className).toContain('public-info-bar-round-control');
+    expect(screen.getByLabelText('Switch to English').className).toContain('rounded-full');
 
     useAppStore.setState({ language: 'en' });
     rerender(

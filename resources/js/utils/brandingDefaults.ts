@@ -136,6 +136,15 @@ export const FONT_CSS_MAP: Record<FontFamilyKey, string> = Object.fromEntries(
 ) as Record<FontFamilyKey, string>;
 
 export const DEFAULT_LOGIN_SETTINGS: LoginPageSettings = {
+  brand_slogan_fa: null,
+  brand_slogan_en: null,
+  brand_slogan_alignment: 'right',
+  brand_logo_position: 'inline',
+  brand_logo_alignment: 'right',
+  brand_logo_size: 44,
+  badge_text_alignment: 'right',
+  title_alignment: 'right',
+  subtitle_alignment: 'right',
   badge_text_fa: 'ورود امن به پرتال سازمانی',
   badge_text_en: 'Secure Organizational Portal',
   title_fa: 'ورود به سامانه یکپارچه',

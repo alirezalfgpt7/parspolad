@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowUpRight, ClipboardList, Files, FolderKanban, Images, Pencil, Plus, Search, Trash2 } from 'lucide-react';
+import { ArrowUpRight, ClipboardList, CopyPlus, Files, FolderKanban, Images, Pencil, Plus, Search, Trash2 } from 'lucide-react';
 import { apiRequest } from '../../services/api.ts';
 import { useAppStore } from '../../store/useAppStore.ts';
 import type { Project, ProjectCategory, ProjectStatus } from '../../types/index.ts';
@@ -80,6 +80,12 @@ export const ProjectsAdminPage: React.FC = () => {
   const { addToast, fetchBootstrap, language } = useAppStore();
   const isEnglish = language === 'en';
   const text = (persian: string, english: string) => isEnglish ? english : persian;
+  const projectStatusOptions: Array<{ value: ProjectStatus; label: string }> = [
+    { value: 'in_progress', label: text('در حال اجرا', 'In progress') },
+    { value: 'completed', label: text('تکمیل‌شده', 'Completed') },
+    { value: 'contracted', label: text('منعقدشده', 'Contracted') },
+    { value: 'planned', label: text('برنامه‌ریزی‌شده', 'Planned') },
+  ];
   const [projects, setProjects] = useState<ProjectListRow[]>([]);
   const [page, setPage] = useState(1);
   const [lastPage, setLastPage] = useState(1);
@@ -109,6 +115,10 @@ export const ProjectsAdminPage: React.FC = () => {
   const [catModal, setCatModal] = useState<Partial<ProjectCategory> | null>(null);
   const [deleteId, setDeleteId] = useState<number | null>(null);
   const [deletingProject, setDeletingProject] = useState(false);
+  const [selectedProjectIds, setSelectedProjectIds] = useState<number[]>([]);
+  const [bulkProjectStatus, setBulkProjectStatus] = useState<ProjectStatus>('in_progress');
+  const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
+  const [bulkBusy, setBulkBusy] = useState(false);
   const projectEditRequest = useRef(0);
 
   useEffect(() => {
@@ -239,6 +249,37 @@ export const ProjectsAdminPage: React.FC = () => {
     }
   };
 
+  const duplicateProject = async (project: ProjectListRow) => {
+    const requestId = ++projectEditRequest.current;
+    setEditing(null);
+    setEditingLoading(true);
+    try {
+      const response = await apiRequest<{ data: Project }>(`/admin/projects/${project.id}`);
+      if (projectEditRequest.current === requestId) {
+        const privateDocuments = (response.data.documents ?? []).filter((document) => document.requires_auth);
+        setEditing({
+          ...response.data,
+          id: undefined,
+          slug: '',
+          contract_number: '',
+          documents: (response.data.documents ?? []).filter((document) => !document.requires_auth),
+        });
+        if (privateDocuments.length > 0) {
+          addToast('info', text(
+            'مدارک محدود به دسترسی در نسخهٔ جدید کپی نشدند؛ برای حفظ امنیت، آن‌ها را دوباره بارگذاری کنید.',
+            'Restricted documents were not copied; re-upload them to preserve access controls.',
+          ));
+        }
+      }
+    } catch (error) {
+      if (projectEditRequest.current === requestId) {
+        addToast('error', error instanceof Error ? error.message : text('بارگذاری اطلاعات برای کپی پروژه ناموفق بود.', 'Failed to load project for duplication.'));
+      }
+    } finally {
+      if (projectEditRequest.current === requestId) setEditingLoading(false);
+    }
+  };
+
   const closeProjectEditor = () => {
     projectEditRequest.current += 1;
     setEditing(null);
@@ -305,6 +346,7 @@ export const ProjectsAdminPage: React.FC = () => {
     try {
       await apiRequest(`/admin/projects/${deleteId}`, { method: 'DELETE' });
       setDeleteId(null);
+      setSelectedProjectIds((ids) => ids.filter((id) => id !== deleteId));
       setProjectRefresh((current) => current + 1);
       addToast('success', 'پروژه حذف شد.');
     } catch (error) {
@@ -314,8 +356,65 @@ export const ProjectsAdminPage: React.FC = () => {
     }
   };
 
+  const refreshProjectPublicContent = async () => {
+    try {
+      await fetchBootstrap();
+    } catch (error) {
+      addToast('error', error instanceof Error
+        ? text(`عملیات پروژه انجام شد، اما تازه‌سازی محتوای سایت ناموفق بود: ${error.message}`, `Project operation succeeded, but refreshing site content failed: ${error.message}`)
+        : text('عملیات پروژه انجام شد، اما تازه‌سازی محتوای سایت ناموفق بود.', 'Project operation succeeded, but refreshing site content failed.'));
+    }
+  };
+
+  const updateSelectedProjectStatus = async () => {
+    if (selectedProjectIds.length === 0) return;
+    setBulkBusy(true);
+    try {
+      await apiRequest('/admin/projects/bulk/status', {
+        method: 'PATCH',
+        body: JSON.stringify({ ids: selectedProjectIds, status: bulkProjectStatus }),
+      });
+      setSelectedProjectIds([]);
+      setPage(1);
+      setProjectRefresh((current) => current + 1);
+      await refreshProjectPublicContent();
+      addToast('success', text('وضعیت پروژه‌های انتخاب‌شده به‌روزرسانی شد.', 'Selected project statuses were updated.'));
+    } catch (error) {
+      addToast('error', error instanceof Error ? error.message : text('به‌روزرسانی گروهی پروژه‌ها ناموفق بود.', 'Failed to update selected projects.'));
+    } finally {
+      setBulkBusy(false);
+    }
+  };
+
+  const deleteSelectedProjects = async () => {
+    if (selectedProjectIds.length === 0) return;
+    setBulkBusy(true);
+    try {
+      await apiRequest('/admin/projects/bulk', {
+        method: 'DELETE',
+        body: JSON.stringify({ ids: selectedProjectIds }),
+      });
+      setSelectedProjectIds([]);
+      setBulkDeleteOpen(false);
+      setPage(1);
+      setProjectRefresh((current) => current + 1);
+      await refreshProjectPublicContent();
+      addToast('success', text('پروژه‌های انتخاب‌شده حذف شدند.', 'Selected projects were deleted.'));
+    } catch (error) {
+      addToast('error', error instanceof Error ? error.message : text('حذف گروهی پروژه‌ها ناموفق بود.', 'Failed to delete selected projects.'));
+    } finally {
+      setBulkBusy(false);
+    }
+  };
+
   const renderProjectActions = (project: ProjectListRow) => (
-    <div className="flex items-center gap-2">
+    <div className="flex items-center justify-end gap-2">
+      <Link to={`/projects/${project.slug}`} target="_blank" rel="noreferrer" className="rounded-lg p-2 text-(--theme-text-muted) hover:bg-(--theme-surface-muted) hover:text-(--theme-primary-ink)" aria-label={`${text('مشاهده پروژه', 'View project')} ${localizedText(language, project.title_fa, project.title_en)}`} title={text('مشاهده در سایت', 'View on site')}>
+        <ArrowUpRight className="h-4 w-4" />
+      </Link>
+      <button type="button" onClick={() => void duplicateProject(project)} className="rounded-lg p-2 text-(--theme-text-muted) hover:bg-indigo-50 hover:text-indigo-700 dark:hover:bg-indigo-950/40 dark:hover:text-indigo-300" aria-label={`${text('ساخت نسخهٔ جدید از', 'Duplicate')} ${localizedText(language, project.title_fa, project.title_en)}`} title={text('کپی و ساخت پروژه مشابه', 'Duplicate project')}>
+        <CopyPlus className="h-4 w-4" />
+      </button>
       <button type="button" onClick={() => openProjectEditor(project)} className="rounded-lg p-2 text-(--theme-text-muted) hover:bg-(--theme-surface-muted) hover:text-(--theme-text)" aria-label={`${isEnglish ? 'Edit' : 'ویرایش'} ${localizedText(language, project.title_fa, project.title_en)}`}>
         <Pencil className="h-4 w-4" />
       </button>
@@ -362,6 +461,7 @@ export const ProjectsAdminPage: React.FC = () => {
     {
       key: 'actions',
       header: isEnglish ? 'Actions' : 'عملیات',
+      align: 'end',
       className: 'whitespace-nowrap',
       render: renderProjectActions,
     },
@@ -407,6 +507,34 @@ export const ProjectsAdminPage: React.FC = () => {
         data={projects}
         columns={cols}
         rowKey={(project) => project.id}
+        selectedRowKeys={selectedProjectIds}
+        onSelectedRowKeysChange={(keys) => setSelectedProjectIds(keys.map(Number))}
+        selectionLabel={(project) => `${text('انتخاب پروژه', 'Select project')} ${localizedText(language, project.title_fa, project.title_en)}`}
+        selectAllLabel={text('انتخاب پروژه‌های این صفحه', 'Select projects on this page')}
+        actions={selectedProjectIds.length > 0 ? (
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-xs font-semibold text-(--theme-text-muted)">
+              {text(`${selectedProjectIds.length} پروژه انتخاب شده`, `${selectedProjectIds.length} projects selected`)}
+            </span>
+            <select
+              aria-label={text('وضعیت گروهی پروژه‌ها', 'Bulk project status')}
+              value={bulkProjectStatus}
+              onChange={(event) => setBulkProjectStatus(event.target.value as ProjectStatus)}
+              className="min-h-9 rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-2 text-xs text-(--theme-input-text)"
+            >
+              {projectStatusOptions.map((option) => (
+                <option key={option.value} value={option.value}>{option.label}</option>
+              ))}
+            </select>
+            <button type="button" disabled={bulkBusy} onClick={updateSelectedProjectStatus} className="min-h-9 rounded-lg bg-(--theme-btn-bg) px-3 py-1.5 text-xs font-semibold text-(--theme-btn-text) disabled:opacity-50">
+              {text('اعمال وضعیت', 'Apply status')}
+            </button>
+            <button type="button" disabled={bulkBusy} onClick={() => setBulkDeleteOpen(true)} className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-red-200 px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50 dark:border-red-900 dark:text-red-300 dark:hover:bg-red-950/40">
+              <Trash2 className="h-4 w-4" />
+              {text('حذف انتخاب‌شده‌ها', 'Delete selected')}
+            </button>
+          </div>
+        ) : null}
         tableLabel={isEnglish ? 'Projects list' : 'فهرست پروژه‌ها'}
         pageSize={perPage}
         pageSizeOptions={PROJECT_PAGE_SIZES}
@@ -420,6 +548,7 @@ export const ProjectsAdminPage: React.FC = () => {
         onPageChange={setPage}
         searchValue={projectSearch}
         onSearchChange={(value) => {
+          setSelectedProjectIds([]);
           setProjectSearch(value);
         }}
         searchPlaceholder={isEnglish ? 'Search title, category, client, or contract...' : 'جست‌وجوی عنوان، دسته، کارفرما یا قرارداد...'}
@@ -791,6 +920,16 @@ export const ProjectsAdminPage: React.FC = () => {
         message={text('آیا از حذف این پروژه اطمینان دارید؟', 'Are you sure you want to delete this project?')}
         onConfirm={confirmDeleteProject}
         loading={deletingProject}
+      />
+      <ConfirmDialog
+        open={bulkDeleteOpen}
+        onClose={() => setBulkDeleteOpen(false)}
+        onConfirm={deleteSelectedProjects}
+        message={text(
+          `${selectedProjectIds.length} پروژه انتخاب‌شده به‌صورت نرم حذف خواهند شد. ادامه می‌دهید؟`,
+          `${selectedProjectIds.length} selected projects will be soft-deleted. Continue?`,
+        )}
+        loading={bulkBusy}
       />
     </div>
   );

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Bell, Check, Mail, Save, ShieldCheck, UserRound } from 'lucide-react';
+import { Bell, Check, CheckCheck, Mail, Save, ShieldCheck, Trash2, UserRound } from 'lucide-react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
@@ -7,9 +7,10 @@ import { apiRequest } from '../../services/api.ts';
 import { useAppStore } from '../../store/useAppStore.ts';
 import type { NotificationItem, User } from '../../types/index.ts';
 import { FileUploader } from '../../components/ui/FileUploader.tsx';
-import { Pagination } from '../../components/ui/Pagination.tsx';
+import { DataTable, type Column } from '../../components/ui/DataTable.tsx';
 import { AnimatedTabsEffect, EffectProfileAvatar, EffectProfileCard, EffectTabPanel } from '../../components/effects/index.ts';
 import { AdminPageHeader } from '../../components/admin/AdminPageHeader.tsx';
+import { AdminMobileRecordCard } from '../../components/admin/AdminMobileRecordCard.tsx';
 import { CustomNotificationPanel } from './CustomNotificationPanel.tsx';
 import { localizedText } from '../../utils/i18n.ts';
 
@@ -159,8 +160,12 @@ export const NotificationsPage: React.FC = () => {
   const text = (persian: string, english: string) => isEnglish ? english : persian;
   const [items, setItems] = useState<NotificationItem[]>([]);
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
   const [lastPage, setLastPage] = useState(1);
+  const [total, setTotal] = useState(0);
+  const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [loading, setLoading] = useState(true);
+  const [deleting, setDeleting] = useState(false);
   const [activeTab, setActiveTab] = useState<'inbox' | 'custom'>('inbox');
   const canSendCustom = user?.permissions.includes('settings.manage') ?? false;
 
@@ -169,8 +174,8 @@ export const NotificationsPage: React.FC = () => {
     if (!silent) setLoading(true);
 
     try {
-      const response = await apiRequest<{ data: NotificationItem[]; meta: { last_page: number } }>(
-        `/admin/notifications?page=${targetPage}&per_page=20`,
+      const response = await apiRequest<{ data: NotificationItem[]; meta: { last_page: number; total: number } }>(
+        `/admin/notifications?page=${targetPage}&per_page=${pageSize}`,
       );
       if (targetPage > response.meta.last_page) {
         setPage(Math.max(1, response.meta.last_page));
@@ -178,6 +183,7 @@ export const NotificationsPage: React.FC = () => {
       }
       setItems(response.data);
       setLastPage(response.meta.last_page);
+      setTotal(response.meta.total);
     } catch (error) {
       if (!silent) {
         addToast('error', error instanceof Error ? error.message : text('دریافت اعلان‌ها ناموفق بود.', 'Failed to load notifications.'));
@@ -201,7 +207,156 @@ export const NotificationsPage: React.FC = () => {
       window.clearInterval(interval);
       window.removeEventListener('focus', refreshVisible);
     };
-  }, [page, user?.permissions]);
+  }, [page, pageSize, user?.permissions]);
+
+  const markAsRead = async (notification: NotificationItem) => {
+    try {
+      await apiRequest(`/notifications/${notification.id}/read`, { method: 'POST' });
+      await load(page, true);
+    } catch (error) {
+      addToast('error', error instanceof Error ? error.message : text('علامت‌گذاری اعلان ناموفق بود.', 'Failed to mark notification as read.'));
+    }
+  };
+
+  const deleteNotification = async (notification: NotificationItem) => {
+    if (!window.confirm(text('این اعلان از صندوق شما حذف شود؟', 'Remove this notification from your inbox?'))) return;
+    setDeleting(true);
+    try {
+      await apiRequest(`/notifications/${notification.id}`, { method: 'DELETE' });
+      setSelectedIds((ids) => ids.filter((id) => id !== notification.id));
+      addToast('success', text('اعلان از صندوق شما حذف شد.', 'Notification removed from your inbox.'));
+      await load(page, true);
+    } catch (error) {
+      addToast('error', error instanceof Error ? error.message : text('حذف اعلان ناموفق بود.', 'Failed to delete notification.'));
+    } finally {
+      setDeleting(false);
+    }
+  };
+
+  const deleteSelected = async () => {
+    if (selectedIds.length === 0 || deleting) return;
+    if (!window.confirm(text(`حذف ${selectedIds.length} اعلان انتخاب‌شده از صندوق شما؟`, `Remove ${selectedIds.length} selected notifications from your inbox?`))) return;
+    setDeleting(true);
+    try {
+      await apiRequest('/notifications/bulk-delete', {
+        method: 'POST',
+        body: JSON.stringify({ ids: selectedIds }),
+      });
+      setSelectedIds([]);
+      addToast('success', text('اعلان‌های انتخاب‌شده حذف شدند.', 'Selected notifications removed.'));
+      await load(page, true);
+    } catch (error) {
+      addToast('error', error instanceof Error ? error.message : text('حذف گروهی اعلان‌ها ناموفق بود.', 'Failed to delete selected notifications.'));
+    } finally {
+      setDeleting(false);
+    }
+  };
+
+  const clearNotifications = async () => {
+    if (total === 0 || deleting) return;
+    if (!window.confirm(text(`همهٔ ${total} اعلان از صندوق شما حذف شوند؟`, `Remove all ${total} notifications from your inbox?`))) return;
+    setDeleting(true);
+    try {
+      await apiRequest('/notifications', { method: 'DELETE' });
+      setSelectedIds([]);
+      setPage(1);
+      addToast('success', text('صندوق اعلان‌های شما خالی شد.', 'Your notification inbox has been cleared.'));
+      await load(1, true);
+    } catch (error) {
+      addToast('error', error instanceof Error ? error.message : text('خالی کردن صندوق اعلان ناموفق بود.', 'Failed to clear the notification inbox.'));
+    } finally {
+      setDeleting(false);
+    }
+  };
+
+  const statusIcon = (notification: NotificationItem) => notification.is_read ? (
+    <span
+      role="img"
+      aria-label={text('اعلان خوانده شده', 'Notification read')}
+      title={text('خوانده شده', 'Read')}
+      className="grid h-8 w-8 shrink-0 place-items-center rounded-full border border-emerald-500/20 bg-emerald-500/10 text-emerald-600"
+    >
+      <CheckCheck className="h-4 w-4" aria-hidden="true" />
+    </span>
+  ) : (
+    <span
+      role="img"
+      aria-label={text('اعلان خوانده نشده', 'Notification unread')}
+      title={text('خوانده نشده', 'Unread')}
+      className="grid h-8 w-8 shrink-0 place-items-center rounded-full border border-amber-500/20 bg-amber-500/10 text-amber-600"
+    >
+      <Mail className="h-4 w-4" aria-hidden="true" />
+    </span>
+  );
+
+  const actionButtons = (notification: NotificationItem) => (
+    <div className="flex items-center justify-center gap-1">
+      {!notification.is_read && (
+        <button
+          type="button"
+          onClick={() => void markAsRead(notification)}
+          disabled={deleting}
+          aria-label={text('علامت‌گذاری به‌عنوان خوانده شده', 'Mark as read')}
+          title={text('علامت‌گذاری به‌عنوان خوانده شده', 'Mark as read')}
+          className="grid h-9 w-9 place-items-center rounded-lg border border-(--theme-border) bg-(--theme-surface) text-(--theme-text-muted) transition-colors hover:border-emerald-500/30 hover:bg-emerald-500/10 hover:text-emerald-600 disabled:opacity-50"
+        >
+          <Check className="h-4 w-4" aria-hidden="true" />
+        </button>
+      )}
+      <button
+        type="button"
+        onClick={() => void deleteNotification(notification)}
+        disabled={deleting}
+        aria-label={`${text('حذف اعلان', 'Delete notification')}: ${localizedText(language, notification.title_fa, notification.title_en)}`}
+        title={text('حذف اعلان', 'Delete notification')}
+        className="grid h-9 w-9 place-items-center rounded-lg border border-red-500/20 bg-red-500/5 text-red-600 transition-colors hover:bg-red-500/10 disabled:opacity-50"
+      >
+        <Trash2 className="h-4 w-4" aria-hidden="true" />
+      </button>
+    </div>
+  );
+
+  const columns: Column<NotificationItem>[] = [
+    {
+      key: 'notification',
+      header: text('اعلان', 'Notification'),
+      render: (notification) => (
+        <div className="min-w-52">
+          <div className="font-semibold text-(--theme-text)">{localizedText(language, notification.title_fa, notification.title_en)}</div>
+          <p className="mt-1 line-clamp-2 max-w-xl whitespace-pre-wrap text-xs text-(--theme-text-muted)">
+            {localizedText(language, notification.body_fa, notification.body_en)}
+          </p>
+        </div>
+      ),
+    },
+    {
+      key: 'channel',
+      header: text('روش ارسال', 'Channel'),
+      render: (notification) => <span className="rounded-full bg-(--theme-surface-muted) px-2.5 py-1 text-[11px] font-semibold">
+        {notification.channel === 'email' ? text('ایمیل', 'Email') : notification.channel === 'sms' ? text('پیامک', 'SMS') : text('داخل پنل', 'In-app')}
+      </span>,
+    },
+    {
+      key: 'created_at',
+      header: text('تاریخ', 'Date'),
+      render: (notification) => <span className="whitespace-nowrap text-xs text-(--theme-text-muted)">
+        {new Date(notification.created_at).toLocaleString(isEnglish ? 'en-US' : 'fa-IR')}
+      </span>,
+    },
+    {
+      key: 'status',
+      header: text('وضعیت', 'Status'),
+      align: 'center',
+      render: statusIcon,
+    },
+    {
+      key: 'actions',
+      header: text('عملیات', 'Actions'),
+      align: 'center',
+      hideable: false,
+      render: actionButtons,
+    },
+  ];
 
   if (!user?.permissions.includes('notifications.view')) {
     return (
@@ -233,45 +388,74 @@ export const NotificationsPage: React.FC = () => {
       {canSendCustom && activeTab === 'custom' ? (
         <EffectTabPanel><CustomNotificationPanel /></EffectTabPanel>
       ) : (
-        <EffectTabPanel className="space-y-4">
-          {loading && items.length === 0 ? (
-            <div role="status" className="rounded-2xl border border-(--theme-card-border) bg-(--theme-card-surface) p-5 text-sm text-(--theme-text-muted)">
-              {text('در حال دریافت اعلان‌ها...', 'Loading notifications...')}
-            </div>
-          ) : items.length === 0 ? (
-            <div className="rounded-2xl border border-(--theme-card-border) bg-(--theme-card-surface) p-5 text-sm text-(--theme-text-muted)">
-              {text('هنوز اعلانی برای این حساب ثبت نشده است.', 'There are no notifications for this account yet.')}
-            </div>
-          ) : items.map((n) => (
-            <div key={n.id} className="flex items-start justify-between gap-4 rounded-2xl border border-(--theme-card-border) bg-(--theme-card-surface) p-4 shadow-(--theme-card-shadow)">
-              <div>
-                <div className="text-sm font-bold text-(--theme-text)">{localizedText(language, n.title_fa, n.title_en)}</div>
-                <p className="mt-1 text-xs text-(--theme-text-muted)">{localizedText(language, n.body_fa, n.body_en)}</p>
-                <div className="mt-2 text-[11px] text-(--theme-text-muted)">
-                  {n.channel === 'email' ? text('ایمیل', 'Email') : n.channel === 'sms' ? text('پیامک', 'SMS') : text('داخل پنل', 'In-app')}
-                  {' · '}{new Date(n.created_at).toLocaleString(isEnglish ? 'en-US' : 'fa-IR')}
-                </div>
-              </div>
-              {!n.is_read && (
-                <button
-                  type="button"
-                  onClick={async () => {
-                    try {
-                      await apiRequest(`/notifications/${n.id}/read`, { method: 'POST' });
-                      await load();
-                    } catch (error) {
-                      addToast('error', error instanceof Error ? error.message : text('علامت‌گذاری اعلان ناموفق بود.', 'Failed to mark notification as read.'));
-                    }
-                  }}
-                  className="inline-flex items-center gap-1 rounded-lg border border-(--theme-border) bg-(--theme-surface) px-3 py-1.5 text-xs font-semibold text-(--theme-text) hover:bg-(--theme-surface-muted)"
-                >
-                  <Check className="h-3.5 w-3.5 text-emerald-600" />
-                  <span>{text('خوانده شد', 'Mark as read')}</span>
-                </button>
+        <EffectTabPanel>
+          <DataTable
+            data={items}
+            columns={columns}
+            loading={loading}
+            loadingText={text('در حال دریافت اعلان‌ها...', 'Loading notifications...')}
+            emptyText={text('هنوز اعلانی برای این حساب ثبت نشده است.', 'There are no notifications for this account yet.')}
+            tableLabel={text('فهرست اعلان‌ها', 'Notification list')}
+            rowKey={(notification) => notification.id}
+            currentPage={page}
+            lastPage={lastPage}
+            total={total}
+            onPageChange={setPage}
+            pageSize={pageSize}
+            pageSizeOptions={[10, 20, 50]}
+            onPageSizeChange={(size) => {
+              setPageSize(size);
+              setPage(1);
+            }}
+            selectedRowKeys={selectedIds}
+            onSelectedRowKeysChange={(keys) => setSelectedIds(keys.filter((key): key is number => typeof key === 'number'))}
+            selectionLabel={(notification) => `${text('انتخاب اعلان', 'Select notification')}: ${localizedText(language, notification.title_fa, notification.title_en)}`}
+            selectAllLabel={text('انتخاب اعلان‌های این صفحه', 'Select notifications on this page')}
+            columnVisibilityKey="notification-center"
+            actions={<>
+              {selectedIds.length > 0 && (
+                <>
+                  <span className="self-center text-xs text-(--theme-text-muted)">{selectedIds.length} {text('انتخاب‌شده', 'selected')}</span>
+                  <button
+                    type="button"
+                    onClick={() => void deleteSelected()}
+                    disabled={deleting}
+                    className="inline-flex min-h-9 items-center justify-center gap-2 rounded-lg border border-red-500/20 bg-red-500/5 px-3 py-2 text-xs font-semibold text-red-600 transition hover:bg-red-500/10 disabled:opacity-50"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                    {text('حذف انتخاب‌شده‌ها', 'Delete selected')}
+                  </button>
+                </>
               )}
-            </div>
-          ))}
-          <Pagination page={page} lastPage={lastPage} onChange={setPage} />
+              <button
+                type="button"
+                onClick={() => void clearNotifications()}
+                disabled={deleting || total === 0}
+                className="inline-flex min-h-9 items-center justify-center gap-2 rounded-lg border border-red-500/20 bg-red-500/5 px-3 py-2 text-xs font-semibold text-red-600 transition hover:bg-red-500/10 disabled:opacity-50"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                {text('خالی کردن صندوق', 'Clear inbox')}
+              </button>
+            </>}
+            mobileRenderer={(notification) => (
+              <AdminMobileRecordCard
+                title={localizedText(language, notification.title_fa, notification.title_en)}
+                subtitle={localizedText(language, notification.body_fa, notification.body_en)}
+                badge={<>
+                  {statusIcon(notification)}
+                  <span className="rounded-full bg-(--theme-surface-muted) px-2.5 py-1 text-[11px] font-semibold">
+                    {notification.channel === 'email' ? text('ایمیل', 'Email') : notification.channel === 'sms' ? text('پیامک', 'SMS') : text('داخل پنل', 'In-app')}
+                  </span>
+                </>}
+                actions={actionButtons(notification)}
+                fields={[{
+                  key: 'created-at',
+                  label: text('تاریخ', 'Date'),
+                  value: new Date(notification.created_at).toLocaleString(isEnglish ? 'en-US' : 'fa-IR'),
+                }]}
+              />
+            )}
+          />
         </EffectTabPanel>
       )}
     </div>

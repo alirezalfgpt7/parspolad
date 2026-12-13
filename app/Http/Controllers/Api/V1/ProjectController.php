@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Exports\ProjectsExport;
+use App\Enums\ProjectStatusEnum;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Project\StoreProjectRequest;
 use App\Http\Requests\Project\UpdateProjectRequest;
@@ -224,6 +225,58 @@ class ProjectController extends Controller
         $project->delete();
 
         return response()->json(['message' => 'پروژه حذف شد.']);
+    }
+
+    public function bulkUpdateStatus(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'ids' => ['required', 'array', 'min:1', 'max:100'],
+            'ids.*' => ['required', 'integer', 'distinct', 'exists:projects,id'],
+            'status' => ['required', Rule::in(array_map(
+                static fn (ProjectStatusEnum $status): string => $status->value,
+                ProjectStatusEnum::cases(),
+            ))],
+        ]);
+        $projects = Project::query()->whereIn('id', $data['ids'])->get();
+        abort_if($projects->count() !== count($data['ids']), 404);
+
+        foreach ($projects as $project) {
+            $this->authorize('update', $project);
+        }
+
+        $updated = DB::transaction(function () use ($projects, $data): int {
+            foreach ($projects as $project) {
+                $project->update(['status' => $data['status']]);
+            }
+
+            return $projects->count();
+        });
+
+        return response()->json(['updated' => $updated]);
+    }
+
+    public function bulkDestroy(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'ids' => ['required', 'array', 'min:1', 'max:100'],
+            'ids.*' => ['required', 'integer', 'distinct', 'exists:projects,id'],
+        ]);
+        $projects = Project::query()->whereIn('id', $data['ids'])->get();
+        abort_if($projects->count() !== count($data['ids']), 404);
+
+        foreach ($projects as $project) {
+            $this->authorize('delete', $project);
+        }
+
+        $deleted = DB::transaction(function () use ($projects): int {
+            foreach ($projects as $project) {
+                $project->delete();
+            }
+
+            return $projects->count();
+        });
+
+        return response()->json(['deleted' => $deleted]);
     }
 
     public function export(Request $request)

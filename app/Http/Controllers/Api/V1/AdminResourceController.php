@@ -14,6 +14,7 @@ use App\Services\ActivityLogRetentionService;
 use App\Services\MediaContentValidator;
 use App\Services\PrivateDownloadUrl;
 use App\Services\PrivateMediaStorageService;
+use App\Services\TicketService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
@@ -275,8 +276,12 @@ class AdminResourceController extends Controller
             'per_page' => ['sometimes', 'integer', 'between:1,100'],
             'sort_by' => ['sometimes', 'in:name,subject,status,created_at'],
             'sort_order' => ['sometimes', 'in:asc,desc'],
+            'type' => ['sometimes', Rule::in(['contact', 'rfq', 'ticket'])],
         ]);
         $query = ContactMessage::query();
+        if (isset($filters['type'])) {
+            $query->where('type', $filters['type']);
+        }
         $search = trim((string) ($filters['q'] ?? ''));
         if ($search !== '') {
             $query->where(fn ($sub) => $sub
@@ -316,6 +321,63 @@ class AdminResourceController extends Controller
         return response()->json(['ok' => true]);
     }
 
+    public function updateMessages(Request $request, TicketService $tickets): JsonResponse
+    {
+        $this->ensurePermission($request, 'messages.manage');
+        $data = $request->validate([
+            'ids' => ['required', 'array', 'min:1', 'max:100'],
+            'ids.*' => ['required', 'integer', 'distinct', 'exists:contact_messages,id'],
+            'status' => ['sometimes', 'required', Rule::in(['new', 'reviewed', 'replied'])],
+            'ticket_status' => ['sometimes', 'required', Rule::in(['open', 'in_progress', 'waiting_customer', 'resolved', 'closed'])],
+            'priority' => ['sometimes', 'required', Rule::in(['low', 'normal', 'high', 'urgent'])],
+        ]);
+        $updates = Arr::except($data, ['ids']);
+        abort_if($updates === [], 422, 'حداقل یک وضعیت یا اولویت برای بروزرسانی انتخاب کنید.');
+
+        $messages = ContactMessage::query()->whereIn('id', $data['ids'])->get();
+        abort_unless($messages->count() === count($data['ids']), 404);
+
+        $ticketUpdates = Arr::only($updates, ['ticket_status', 'priority']);
+        if ($ticketUpdates !== []) {
+            abort_unless(
+                $messages->every(fn (ContactMessage $message): bool => in_array($message->type, ['ticket', 'rfq'], true)
+                    && filled($message->tracking_number)),
+                422,
+                'وضعیت تیکت و اولویت فقط برای تیکت‌ها و استعلام‌های دارای شمارهٔ پیگیری قابل تغییر است.',
+            );
+        }
+
+        DB::transaction(function () use ($messages, $request, $tickets, $updates, $ticketUpdates): void {
+            foreach ($messages as $message) {
+                if (array_key_exists('status', $updates)) {
+                    $message->update(['status' => $updates['status']]);
+                }
+                if ($ticketUpdates !== []) {
+                    $tickets->update($message, $ticketUpdates, $request->user()->id);
+                }
+            }
+        });
+
+        return response()->json(['updated' => $messages->count()]);
+    }
+
+    public function destroyMessages(Request $request): JsonResponse
+    {
+        $this->ensurePermission($request, 'messages.manage');
+        $data = $request->validate([
+            'ids' => ['required', 'array', 'min:1', 'max:100'],
+            'ids.*' => ['required', 'integer', 'distinct', 'exists:contact_messages,id'],
+        ]);
+        $messages = ContactMessage::query()->whereIn('id', $data['ids'])->get();
+        abort_unless($messages->count() === count($data['ids']), 404);
+
+        $deleted = DB::transaction(fn (): int => ContactMessage::query()
+            ->whereIn('id', $data['ids'])
+            ->delete());
+
+        return response()->json(['ok' => true, 'deleted' => $deleted]);
+    }
+
     public function notifications(Request $request): JsonResponse
     {
         $this->ensurePermission($request, 'notifications.view');
@@ -324,7 +386,7 @@ class AdminResourceController extends Controller
 
         return $this->paginatedResponse(
             Notification::query()
-                ->where(fn ($query) => $query->whereNull('user_id')->orWhere('user_id', $request->user()->id))
+                ->visibleTo($request->user()->id)
                 ->latest()
                 ->paginate($perPage)
                 ->withQueryString(),

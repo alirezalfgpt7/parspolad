@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Award, CalendarDays, FileBadge, FileText, Pencil, Plus, Trash2 } from 'lucide-react';
+import { Award, ArrowUpRight, CalendarDays, CopyPlus, FileBadge, FileText, Pencil, Plus, Trash2 } from 'lucide-react';
 import { z } from 'zod';
 import { apiRequest, mediaUrl } from '../../services/api.ts';
 import { useAppStore } from '../../store/useAppStore.ts';
@@ -14,6 +14,7 @@ import { InlineLoader } from '../../components/common/InlineLoader.tsx';
 import { AdminPageHeader } from '../../components/admin/AdminPageHeader.tsx';
 import { TabbedFormModal, TabbedFormPanel } from '../../components/admin/TabbedFormModal.tsx';
 import { localizedText } from '../../utils/i18n.ts';
+import { Link } from 'react-router-dom';
 
 const licenseFormSchema = z.object({
   code: z.string().trim().min(1, 'کد استاندارد الزامی است.').max(80),
@@ -64,6 +65,9 @@ export const LicensesAdminPage: React.FC = () => {
   const [licenseModal, setLicenseModal] = useState<Partial<License> | null>(null);
   const [deleteId, setDeleteId] = useState<number | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [selectedLicenseIds, setSelectedLicenseIds] = useState<number[]>([]);
+  const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
+  const [bulkDeleting, setBulkDeleting] = useState(false);
   const editRequest = useRef(0);
 
   useEffect(() => {
@@ -132,6 +136,35 @@ export const LicensesAdminPage: React.FC = () => {
     setEditorLoading(false);
   };
 
+  const duplicateLicense = async (license: LicenseListRow) => {
+    const requestId = ++editRequest.current;
+    setLicenseModal(null);
+    setEditorLoading(true);
+    try {
+      const response = await apiRequest<{ data: License }>(`/admin/licenses/${license.id}`);
+      if (editRequest.current === requestId) {
+        setLicenseModal({
+          ...response.data,
+          id: undefined,
+          code: '',
+          document_url: response.data.requires_auth ? undefined : response.data.document_url,
+        });
+        if (response.data.requires_auth && response.data.document_url) {
+          addToast('info', text(
+            'فایل محدود به دسترسی در نسخهٔ جدید کپی نشد؛ برای حفظ امنیت، آن را دوباره بارگذاری کنید.',
+            'The restricted file was not copied; re-upload it to preserve access controls.',
+          ));
+        }
+      }
+    } catch (error) {
+      if (editRequest.current === requestId) {
+        addToast('error', error instanceof Error ? error.message : text('بارگذاری اطلاعات برای کپی گواهینامه ناموفق بود.', 'Failed to load certificate for duplication.'));
+      }
+    } finally {
+      if (editRequest.current === requestId) setEditorLoading(false);
+    }
+  };
+
   const saveLicense = async (event: React.FormEvent) => {
     event.preventDefault();
     if (!licenseModal) return;
@@ -160,6 +193,7 @@ export const LicensesAdminPage: React.FC = () => {
     try {
       await apiRequest(`/admin/licenses/${deleteId}`, { method: 'DELETE' });
       setDeleteId(null);
+      setSelectedLicenseIds((ids) => ids.filter((id) => id !== deleteId));
       setPage(1);
       setRefresh((current) => current + 1);
       addToast('success', text('گواهینامه حذف شد.', 'Certificate deleted.'));
@@ -169,6 +203,43 @@ export const LicensesAdminPage: React.FC = () => {
       setDeleting(false);
     }
   };
+
+  const deleteSelectedLicenses = async () => {
+    if (selectedLicenseIds.length === 0) return;
+    setBulkDeleting(true);
+    try {
+      await apiRequest('/admin/licenses/bulk', {
+        method: 'DELETE',
+        body: JSON.stringify({ ids: selectedLicenseIds }),
+      });
+      setSelectedLicenseIds([]);
+      setBulkDeleteOpen(false);
+      setPage(1);
+      setRefresh((current) => current + 1);
+      addToast('success', text('گواهینامه‌های انتخاب‌شده حذف شدند.', 'Selected certificates were deleted.'));
+    } catch (error) {
+      addToast('error', error instanceof Error ? error.message : text('حذف گروهی گواهینامه‌ها ناموفق بود.', 'Failed to delete selected certificates.'));
+    } finally {
+      setBulkDeleting(false);
+    }
+  };
+
+  const renderLicenseActions = (row: LicenseListRow) => (
+    <div className="flex items-center justify-end gap-2">
+      <Link to="/licenses" target="_blank" rel="noreferrer" aria-label={`${text('مشاهده گواهینامه‌ها در سایت', 'View certificates on site')} ${localizedText(language, row.title_fa, row.title_en)}`} title={text('مشاهده در سایت', 'View on site')} className="rounded-lg p-2 text-(--theme-text-muted) hover:bg-(--theme-surface-muted) hover:text-(--theme-primary-ink)">
+        <ArrowUpRight className="h-4 w-4" />
+      </Link>
+      <button type="button" onClick={() => void duplicateLicense(row)} aria-label={`${text('ساخت نسخهٔ جدید از', 'Duplicate')} ${localizedText(language, row.title_fa, row.title_en)}`} title={text('کپی و ساخت گواهینامه مشابه', 'Duplicate certificate')} className="rounded-lg p-2 text-(--theme-text-muted) hover:bg-indigo-50 hover:text-indigo-700 dark:hover:bg-indigo-950/40 dark:hover:text-indigo-300">
+        <CopyPlus className="h-4 w-4" />
+      </button>
+      <button type="button" onClick={() => openEditor(row)} aria-label={`${text('ویرایش', 'Edit')} ${localizedText(language, row.title_fa, row.title_en)}`} className="rounded-lg p-2 text-(--theme-text-muted) hover:bg-(--theme-surface-muted) hover:text-(--theme-text)">
+        <Pencil className="h-4 w-4" />
+      </button>
+      <button type="button" onClick={() => setDeleteId(row.id)} aria-label={`${text('حذف', 'Delete')} ${localizedText(language, row.title_fa, row.title_en)}`} className="rounded-lg p-2 text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40">
+        <Trash2 className="h-4 w-4" />
+      </button>
+    </div>
+  );
 
   const columns: Column<LicenseListRow>[] = [
     {
@@ -193,17 +264,9 @@ export const LicensesAdminPage: React.FC = () => {
     {
       key: 'actions',
       header: text('عملیات', 'Actions'),
+      align: 'end',
       className: 'whitespace-nowrap',
-      render: (row) => (
-        <div className="flex items-center gap-1">
-          <button type="button" onClick={() => openEditor(row)} aria-label={`${text('ویرایش', 'Edit')} ${localizedText(language, row.title_fa, row.title_en)}`} className="rounded p-1.5 text-(--theme-text-muted) hover:bg-(--theme-surface-muted) hover:text-(--theme-text)">
-            <Pencil className="h-4 w-4" />
-          </button>
-          <button type="button" onClick={() => setDeleteId(row.id)} aria-label={`${text('حذف', 'Delete')} ${localizedText(language, row.title_fa, row.title_en)}`} className="rounded p-1.5 text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40">
-            <Trash2 className="h-4 w-4" />
-          </button>
-        </div>
-      ),
+      render: renderLicenseActions,
     },
   ];
 
@@ -240,6 +303,21 @@ export const LicensesAdminPage: React.FC = () => {
         data={licenses}
         columns={columns}
         rowKey={(row) => row.id}
+        selectedRowKeys={selectedLicenseIds}
+        onSelectedRowKeysChange={(keys) => setSelectedLicenseIds(keys.map(Number))}
+        selectionLabel={(row) => `${text('انتخاب گواهینامه', 'Select certificate')} ${localizedText(language, row.title_fa, row.title_en)}`}
+        selectAllLabel={text('انتخاب گواهینامه‌های این صفحه', 'Select certificates on this page')}
+        actions={selectedLicenseIds.length > 0 ? (
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-xs font-semibold text-(--theme-text-muted)">
+              {text(`${selectedLicenseIds.length} گواهینامه انتخاب شده`, `${selectedLicenseIds.length} certificates selected`)}
+            </span>
+            <button type="button" onClick={() => setBulkDeleteOpen(true)} className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-red-200 px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-50 dark:border-red-900 dark:text-red-300 dark:hover:bg-red-950/40">
+              <Trash2 className="h-4 w-4" />
+              {text('حذف انتخاب‌شده‌ها', 'Delete selected')}
+            </button>
+          </div>
+        ) : null}
         tableLabel={text('فهرست گواهینامه‌ها', 'Certificates list')}
         pageSize={perPage}
         pageSizeOptions={PAGE_SIZES}
@@ -253,6 +331,7 @@ export const LicensesAdminPage: React.FC = () => {
         onPageChange={setPage}
         searchValue={search}
         onSearchChange={(value) => {
+          setSelectedLicenseIds([]);
           setSearch(value);
         }}
         searchPlaceholder={text('جست‌وجوی عنوان، کد یا مرجع...', 'Search title, code, or issuer...')}
@@ -292,16 +371,7 @@ export const LicensesAdminPage: React.FC = () => {
                   {categoryLabels[row.category]}
                 </span>
               )}
-              actions={visibleColumns.has('actions') && (
-                <>
-                  <button type="button" onClick={() => openEditor(row)} aria-label={`${text('ویرایش', 'Edit')} ${localizedText(language, row.title_fa, row.title_en)}`} className="rounded p-1.5 text-(--theme-text-muted) hover:bg-(--theme-surface-muted) hover:text-(--theme-text)">
-                    <Pencil className="h-4 w-4" />
-                  </button>
-                  <button type="button" onClick={() => setDeleteId(row.id)} aria-label={`${text('حذف', 'Delete')} ${localizedText(language, row.title_fa, row.title_en)}`} className="rounded p-1.5 text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40">
-                    <Trash2 className="h-4 w-4" />
-                  </button>
-                </>
-              )}
+              actions={visibleColumns.has('actions') && renderLicenseActions(row)}
               fields={[
                 ...(visibleColumns.has('issuer') ? [{ key: 'issuer', label: text('مرجع صادرکننده', 'Issuer'), value: localizedText(language, row.issuer_fa, row.issuer_en) }] : []),
                 ...(visibleColumns.has('issue') ? [{ key: 'issue', label: text('تاریخ صدور', 'Issue date'), value: row.issue_date || '—' }] : []),
@@ -399,6 +469,16 @@ export const LicensesAdminPage: React.FC = () => {
         onConfirm={confirmDelete}
         message={text('آیا از حذف این گواهینامه اطمینان دارید؟', 'Are you sure you want to delete this certificate?')}
         loading={deleting}
+      />
+      <ConfirmDialog
+        open={bulkDeleteOpen}
+        onClose={() => setBulkDeleteOpen(false)}
+        onConfirm={deleteSelectedLicenses}
+        message={text(
+          `${selectedLicenseIds.length} گواهینامه انتخاب‌شده حذف نرم خواهند شد. ادامه می‌دهید؟`,
+          `${selectedLicenseIds.length} selected certificates will be soft-deleted. Continue?`,
+        )}
+        loading={bulkDeleting}
       />
     </div>
   );

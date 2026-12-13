@@ -1,0 +1,56 @@
+{
+  "services": [
+    {
+      "id": 1,
+      "slug": "design-engineering",
+      "title_fa": "طراحی مهندسی و شبیه‌سازی (CAD/CAM/CAE)",
+      "title_en": "Engineering Design & Finite Element Simulation",
+      "summary_fa": "طراحی تخصصی و مهندسی معکوس تجهیزات سرچاهی و درون‌چاهی مطابق استانداردهای API و ASME با تحلیل تنش المان محدود.",
+      "summary_en": "Full CAD/CAM/CAE mechanical design, FEA stress analysis, and API/ASME compliance engineering.",
+      "description_fa": "واحد تحقیق و توسعه پارس پولاد آقایی با بهره‌گیری از نرم‌افزارهای پیشرفته شبیه‌سازی، تجهیزات حیاتی را با تلورانس‌های میکرونی طراحی و بومی‌سازی می‌کند.",
+      "description_en": "Our R&D division conducts reverse engineering and structural simulation to localize mission-critical oilfield hardware.",
+      "icon": "Compass",
+      "image_url": "/storage/products/wellhead-api6a.png",
+      "sort_order": 1
+    },
+    {
+      "id": 2,
+      "slug": "precision-manufacturing",
+      "title_fa": "ساخت و ماشین‌کاری دقیق CNC و فورج آلیاژی",
+      "title_en": "Precision CNC Manufacturing & Alloy Forging",
+      "summary_fa": "خط تولید مجهز به ماشین‌آلات تراش و فرز CNC چندمحوره جهت ساخت قطعات فشارقوی سرچاهی، لاینر هنگر و پکرها.",
+      "summary_en": "Multi-axis CNC turning and milling centers for high-pressure wellheads, liner hangers, and packers.",
+      "description_fa": "تولید تمام مراحل در کارخانه شهرک صنعتی شماره ۳ اهواز با ردیابی کامل متالورژیکی از شمش فورج تا قطعه نهایی.",
+      "description_en": "End-to-end machining in Ahvaz Industrial Zone No. 3 with full heat-number traceability.",
+      "icon": "Factory",
+      "image_url": "/storage/hero/hero-banner.jpg",
+      "sort_order": 2
+    },
+    {
+      "id": 3,
+      "slug": "field-installation",
+      "title_fa": "عملیات راندن، نصب، راه‌اندازی و خدمات پس از فروش",
+      "title_en": "Field Installation, Liner Running & Commissioning",
+      "summary_fa": "اعزام مهندسان و تکنسین‌های عملیات میدانی برای نصب تجهیزات سرچاهی و راندن آستری در دکل‌های خشکی و دریایی.",
+      "summary_en": "24/7 field engineers supporting wellhead installation and downhole liner running across onshore & offshore rigs.",
+      "description_fa": "پشتیبانی مستمر سر دکل جهت کاهش زمان انتظار دکل (Rig Time) و اطمینان از عملکرد بی‌نقص آب‌بندی و سیمان‌کاری.",
+      "description_en": "Dedicated field service crews minimizing non-productive rig time in sour and high-pressure wells.",
+      "icon": "Wrench",
+      "image_url": "/storage/hero/hero-deployment.jpg",
+      "sort_order": 3
+    },
+    {
+      "id": 4,
+      "slug": "qc-hydrostatic-testing",
+      "title_fa": "کنترل کیفیت، آزمون هیدرواستاتیک و تست غیرمخرب (NDT)",
+      "title_en": "QC Lab, Hydrostatic Pressure & NDT Testing",
+      "summary_fa": "آزمایشگاه کالیبره تست فشار تا ۱۵۰۰۰ PSI، تست آتش API 6FA، بازرسی CMM سه‌بعدی و آزمون‌های MT/PT/UT.",
+      "summary_en": "In-house hydrostatic testing up to 15,000 PSI, CMM dimensional metrology, and MT/PT/UT inspection.",
+      "description_fa": "تمامی تجهیزات پیش از ارسال به میادین نفتی تحت آزمون‌های سخت‌گیرانه تحت نظارت بازرسان ثالث و کارفرما قرار می‌گیرند.",
+      "description_en": "Every unit passes strict witness testing and third-party certification prior to field dispatch.",
+      "icon": "ShieldCheck",
+      "image_url": "/images/qc_testing_lab_1794834723950.jpg",
+      "sort_order": 4
+    }
+  ]
+}

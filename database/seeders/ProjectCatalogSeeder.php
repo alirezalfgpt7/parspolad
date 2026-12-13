@@ -13,16 +13,20 @@ class ProjectCatalogSeeder extends Seeder
 {
     public function run(): void
     {
-        $path = database_path('seeders/data/project-catalog.json');
-        $contents = file_get_contents($path);
-
-        if ($contents === false) {
-            throw new RuntimeException("Unable to read project catalog seed data at [{$path}].");
-        }
-
-        $data = json_decode($contents, true, flags: JSON_THROW_ON_ERROR);
+        $data = SeederData::databaseJson('project-catalog.json');
 
         DB::transaction(function () use ($data): void {
+            foreach ($data['categories'] as $categoryData) {
+                $category = ProjectCategory::withTrashed()
+                    ->firstOrNew(['slug' => $categoryData['slug']]);
+                if ($category->exists && $category->trashed()) {
+                    $category->restore();
+                }
+
+                $category->fill(Arr::only($categoryData, $category->getFillable()));
+                $category->save();
+            }
+
             foreach ($data['projects'] as $projectData) {
                 $category = ProjectCategory::withTrashed()
                     ->where('slug', $projectData['category_slug'])
@@ -68,6 +72,7 @@ class ProjectCatalogSeeder extends Seeder
                         $project->fill($updates);
                         $project->save();
                     }
+
                     continue;
                 }
 

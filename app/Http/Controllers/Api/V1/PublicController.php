@@ -30,6 +30,7 @@ use App\Services\TicketCustomerEmailService;
 use App\Services\TicketService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 class PublicController extends Controller
@@ -115,6 +116,7 @@ class PublicController extends Controller
             ->limit(15)
             ->get();
         $articles = Article::query()
+            ->whereNotNull('published_at')
             ->where(fn ($query) => $query
                 ->where('title_fa', 'like', "%{$q}%")
                 ->orWhere('title_en', 'like', "%{$q}%"))
@@ -431,7 +433,7 @@ class PublicController extends Controller
             'category' => ['sometimes', 'nullable', 'string', Rule::exists('categories', 'slug')->where('category_type', 'articles')],
             'per_page' => ['sometimes', 'integer', 'min:1', 'max:100'],
         ]);
-        $query = Article::query();
+        $query = Article::query()->whereNotNull('published_at');
         $search = trim((string) ($filters['q'] ?? ''));
 
         if ($search !== '') {
@@ -481,7 +483,7 @@ class PublicController extends Controller
 
     public function article(string $slug): JsonResponse
     {
-        $article = Article::query()->where('slug', $slug)->firstOrFail();
+        $article = Article::query()->whereNotNull('published_at')->where('slug', $slug)->firstOrFail();
 
         return response()->json(['data' => $article]);
     }
@@ -498,7 +500,7 @@ class PublicController extends Controller
         $userId = $request->user()->id;
         $perPage = min(max($request->integer('per_page', 20), 1), 100);
         $notifications = Notification::query()
-            ->where(fn ($query) => $query->whereNull('user_id')->orWhere('user_id', $userId))
+            ->visibleTo($userId)
             ->latest()
             ->paginate($perPage)
             ->withQueryString();
@@ -508,10 +510,84 @@ class PublicController extends Controller
 
     public function markNotificationRead(Request $request, Notification $notification): JsonResponse
     {
-        abort_unless($notification->user_id === null || $notification->user_id === $request->user()->id, 404);
+        abort_unless(
+            Notification::query()->visibleTo($request->user()->id)->whereKey($notification->id)->exists(),
+            404,
+        );
         $notification->update(['is_read' => true]);
 
         return response()->json(['ok' => true]);
+    }
+
+    public function deleteNotification(Request $request, Notification $notification): JsonResponse
+    {
+        $userId = $request->user()->id;
+        abort_unless(
+            Notification::query()
+                ->whereKey($notification->id)
+                ->where(fn ($query) => $query->whereNull('user_id')->orWhere('user_id', $userId))
+                ->exists(),
+            404,
+        );
+
+        $dismissed = $this->dismissNotifications($userId, [$notification->id]);
+
+        return response()->json(['ok' => true, 'dismissed' => $dismissed]);
+    }
+
+    public function deleteNotifications(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'ids' => ['required', 'array', 'min:1', 'max:500'],
+            'ids.*' => ['required', 'integer', 'distinct', 'exists:notifications,id'],
+        ]);
+        $userId = $request->user()->id;
+        $ids = $data['ids'];
+        $accessibleIds = Notification::query()
+            ->whereIn('id', $ids)
+            ->where(fn ($query) => $query->whereNull('user_id')->orWhere('user_id', $userId))
+            ->pluck('id')
+            ->all();
+        abort_unless(count($accessibleIds) === count($ids), 404);
+
+        $dismissed = $this->dismissNotifications($userId, $accessibleIds);
+
+        return response()->json(['ok' => true, 'dismissed' => $dismissed]);
+    }
+
+    public function clearNotifications(Request $request): JsonResponse
+    {
+        $userId = $request->user()->id;
+        $dismissed = 0;
+
+        Notification::query()
+            ->visibleTo($userId)
+            ->select('id')
+            ->chunkById(500, function ($notifications) use ($userId, &$dismissed): void {
+                $dismissed += $this->dismissNotifications($userId, $notifications->pluck('id')->all());
+            });
+
+        return response()->json(['ok' => true, 'dismissed' => $dismissed]);
+    }
+
+    /**
+     * @param  list<int>  $notificationIds
+     */
+    private function dismissNotifications(int $userId, array $notificationIds): int
+    {
+        if ($notificationIds === []) {
+            return 0;
+        }
+
+        $now = now();
+        $rows = array_map(fn (int $notificationId): array => [
+            'user_id' => $userId,
+            'notification_id' => $notificationId,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ], $notificationIds);
+
+        return DB::table('notification_dismissals')->insertOrIgnore($rows);
     }
 
     public function submitContact(

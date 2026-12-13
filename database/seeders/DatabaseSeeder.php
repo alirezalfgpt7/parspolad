@@ -10,15 +10,13 @@ class DatabaseSeeder extends Seeder
     {
         $this->call([
             RoleAndAdminSeeder::class,
-            NotificationRecipientGroupsSeeder::class,
+            CustomNotificationSectionSeeder::class,
+            ContactMessagesSeeder::class,
+            RfqSeeder::class,
             PortalContentSeeder::class,
-            ProductSourceSeeder::class,
-            ProjectCatalogSeeder::class,
             PortalLocalizationSeeder::class,
-            CertificatesSeeder::class,
-            SourceCatalogSeeder::class,
-            SourceDocumentsSeeder::class,
-            MachineryCategorySeeder::class,
+            AboutPageDocumentsSeeder::class,
+            MachinerySeeder::class,
             MediaCategorySeeder::class,
         ]);
     }

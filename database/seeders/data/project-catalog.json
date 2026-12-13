@@ -6148,6 +6148,47 @@
       "standards": [],
       "cover_image": "/storage/products/rotating-hanger.webp",
       "is_featured": false
+    },
+    {
+      "slug": "elliott-turbine-thrust-journal-bearings",
+      "title_fa": "مهندسی معکوس و ساخت تراست بیرینگ و ژورنال بیرینگ کمپرسورهای الیوت",
+      "title_en": "Reverse Engineering of Elliott Gas Compressor Thrust & Journal Bearings",
+      "client_name_fa": "شرکت ملی مناطق نفت‌خیز جنوب و صنایع فولاد خوزستان",
+      "client_name_en": "NISOC & Khuzestan Steel Industries",
+      "contract_number": "RND-ELLIOTT-1402",
+      "contract_type_fa": "طراحی و ساخت دانش‌بنیان",
+      "contract_type_en": "Knowledge-Based R&D",
+      "location_fa": "اهواز - مجتمع‌های صنعتی و بهره‌برداری",
+      "location_en": "Ahvaz Industrial Complexes",
+      "year": 1402,
+      "status": "completed",
+      "summary_fa": "نخستین بار در خاورمیانه؛ طراحی و تولید بیش از ۱۴۰ قلم قطعه حیاتی توربین و کمپرسور برندهای Elliott، Ruston، Rolls-Royce و Sulzer.",
+      "summary_en": "First in the Middle East: Precision manufacturing of over 140 critical turbine & compressor components for Elliott, Ruston, Rolls-Royce and Sulzer.",
+      "description_fa": "تولید با دقت میکرونی، آلیاژگذاری بابیت (Babbitt) تخصصی و آزمون غیرمخرب اولتراسونیک با یک‌دهم هزینه نمونه‌های وارداتی.",
+      "description_en": "Achieved 90% cost reduction versus OEM imports with equivalent mechanical tolerances and ultrasonic NDT validation.",
+      "standards": [
+        "ISO 9001:2015",
+        "API 617",
+        "ASME Y14.5"
+      ],
+      "cover_image": "/storage/hero/hero-banner.jpg",
+      "images": [
+        "/storage/hero/hero-banner.jpg",
+        "/storage/products/string-magnet.webp"
+      ],
+      "videos": [],
+      "documents": [
+        {
+          "id": 7,
+          "title_fa": "گواهینامه تاییدیه دانش‌بنیان",
+          "title_en": "Knowledge-Based Official Certificate",
+          "file_url": "/storage/documents/danesh-bonyan-cert.pdf",
+          "file_type": "PDF",
+          "requires_auth": false
+        }
+      ],
+      "is_featured": true,
+      "category_slug": "turbine-rnd"
     }
   ],
   "source": {
@@ -6160,5 +6201,43 @@
       "لیست پروژه های سرچاهی -اپدیت404-04-18.docx",
       "404-03-20لیست پروژه های پایان یافته سرچاهی .docx"
     ]
-  }
+  },
+  "categories": [
+    {
+      "id": 1,
+      "slug": "wellhead",
+      "name_fa": "تجهیزات سرچاهی (Wellhead)",
+      "name_en": "Wellhead Equipment",
+      "icon": "Gauge",
+      "color": "#B91C1C",
+      "description_fa": "طراحی و ساخت درخت‌های سرچاهی، Casing Head Spool، Tubing Hanger و شیرآلات تا ۱۵۰۰۰ PSI"
+    },
+    {
+      "id": 2,
+      "slug": "downhole",
+      "name_fa": "ادوات درون‌چاهی (Liner Hanger & Packer)",
+      "name_en": "Downhole Tools & Liner Hangers",
+      "icon": "Layers",
+      "color": "#0F4C81",
+      "description_fa": "انواع لاینر هنگر هیدرولیک، مکانیکی، چرخشی، تای‌بک و پکرهای تولیدی"
+    },
+    {
+      "id": 3,
+      "slug": "field-ops",
+      "name_fa": "عملیات، نصب و خدمات چاه",
+      "name_en": "Field Execution & Installation",
+      "icon": "Wrench",
+      "color": "#D97706",
+      "description_fa": "خدمات راندن آستری، نصب سرچاهی، سیمان‌کاری و پشتیبانی میدانی در میادین خشکی و دریایی"
+    },
+    {
+      "id": 4,
+      "slug": "turbine-rnd",
+      "name_fa": "مهندسی معکوس توربین و کمپرسور",
+      "name_en": "Turbine & Compressor Precision Parts",
+      "icon": "Cog",
+      "color": "#047857",
+      "description_fa": "ساخت تراست بیرینگ و ژورنال بیرینگ کمپرسورهای گازی الیوت، راستون، رولزرویس و سولزر"
+    }
+  ]
 }

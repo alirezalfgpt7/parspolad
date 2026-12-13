@@ -1,0 +1,103 @@
+{
+  "media": [
+    {
+      "id": 1,
+      "name": "لوگو اصلی شرکت",
+      "url": "/storage/logos/logo-main.png",
+      "mime_type": "image/png",
+      "extension": "png",
+      "size_bytes": 30177,
+      "folder": "logos",
+      "requires_auth": false,
+      "created_at": "2026-11-16T13:27:41.661Z"
+    },
+    {
+      "id": 2,
+      "name": "تصویر دکل حفاری هیرو",
+      "url": "/storage/hero/hero-rig.jpg",
+      "mime_type": "image/jpeg",
+      "extension": "jpg",
+      "size_bytes": 635089,
+      "folder": "hero",
+      "requires_auth": false,
+      "created_at": "2026-11-16T13:27:41.661Z"
+    },
+    {
+      "id": 3,
+      "name": "تجهیزات سرچاهی API 6A",
+      "url": "/storage/products/wellhead-api6a.png",
+      "mime_type": "image/png",
+      "extension": "png",
+      "size_bytes": 216078,
+      "folder": "products",
+      "requires_auth": false,
+      "created_at": "2026-11-16T13:27:41.661Z"
+    },
+    {
+      "id": 4,
+      "name": "لاینر هنگر چرخشی",
+      "url": "/storage/products/rotating-hanger.webp",
+      "mime_type": "image/webp",
+      "extension": "webp",
+      "size_bytes": 212370,
+      "folder": "products",
+      "requires_auth": false,
+      "created_at": "2026-11-16T13:27:41.661Z"
+    },
+    {
+      "id": 5,
+      "name": "گواهی تست آتش API 6FA",
+      "url": "/storage/documents/api-6fa-fire-test.pdf",
+      "mime_type": "application/pdf",
+      "extension": "pdf",
+      "size_bytes": 475535,
+      "folder": "documents",
+      "requires_auth": false,
+      "created_at": "2026-11-16T13:27:41.661Z"
+    },
+    {
+      "id": 6,
+      "name": "گواهینامه دانش‌بنیان",
+      "url": "/storage/documents/danesh-bonyan-cert.pdf",
+      "mime_type": "application/pdf",
+      "extension": "pdf",
+      "size_bytes": 80459,
+      "folder": "documents",
+      "requires_auth": false,
+      "created_at": "2026-11-16T13:27:41.661Z"
+    },
+    {
+      "id": 7,
+      "name": "لیست پروژه‌های سرچاهی پایان یافته",
+      "url": "/storage/documents/wellhead-completed-projects.pdf",
+      "mime_type": "application/pdf",
+      "extension": "pdf",
+      "size_bytes": 651005,
+      "folder": "documents",
+      "requires_auth": false,
+      "created_at": "2026-11-16T13:27:41.661Z"
+    },
+    {
+      "id": 8,
+      "name": "لیست تجهیزات کنترل کیفیت",
+      "url": "/storage/documents/qc-equipment-list.pdf",
+      "mime_type": "application/pdf",
+      "extension": "pdf",
+      "size_bytes": 469145,
+      "folder": "documents",
+      "requires_auth": false,
+      "created_at": "2026-11-16T13:27:41.661Z"
+    },
+    {
+      "id": 9,
+      "name": "ویدیو عملیات نفت و گاز",
+      "url": "/storage/videos/oil-gas-1.mp4",
+      "mime_type": "video/mp4",
+      "extension": "mp4",
+      "size_bytes": 3713156,
+      "folder": "videos",
+      "requires_auth": false,
+      "created_at": "2026-11-16T13:27:41.661Z"
+    }
+  ]
+}

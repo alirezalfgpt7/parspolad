@@ -11,6 +11,7 @@ use App\Services\PrivateMediaStorageService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Support\Facades\DB;
 
 class LicenseController extends Controller
 {
@@ -87,5 +88,26 @@ class LicenseController extends Controller
         $license->delete();
 
         return response()->json(['message' => 'گواهینامه حذف شد.']);
+    }
+
+    public function bulkDestroy(Request $request): JsonResponse
+    {
+        $this->authorize('manage', License::class);
+        $data = $request->validate([
+            'ids' => ['required', 'array', 'min:1', 'max:100'],
+            'ids.*' => ['required', 'integer', 'distinct', 'exists:licenses,id'],
+        ]);
+        $licenses = License::query()->whereIn('id', $data['ids'])->get();
+        abort_if($licenses->count() !== count($data['ids']), 404);
+
+        $deleted = DB::transaction(function () use ($licenses): int {
+            foreach ($licenses as $license) {
+                $license->delete();
+            }
+
+            return $licenses->count();
+        });
+
+        return response()->json(['deleted' => $deleted]);
     }
 }

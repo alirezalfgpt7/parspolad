@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowUpRight, FileText, Images, Package, Pencil, Plus, Settings2, Trash2 } from 'lucide-react';
+import { ArrowUpRight, CopyPlus, FileText, Images, Package, Pencil, Plus, Settings2, Trash2 } from 'lucide-react';
 import { z } from 'zod';
 import { apiRequest } from '../../services/api.ts';
 import { useAppStore } from '../../store/useAppStore.ts';
@@ -110,6 +110,9 @@ export const ProductsAdminPage: React.FC = () => {
   const [specsEnText, setSpecsEnText] = useState('{}');
   const [deleteId, setDeleteId] = useState<number | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [selectedProductIds, setSelectedProductIds] = useState<number[]>([]);
+  const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
+  const [bulkDeleting, setBulkDeleting] = useState(false);
   const [saving, setSaving] = useState(false);
   const [productCategories, setProductCategories] = useState<ProductCategoryOption[]>([]);
   const editRequest = useRef(0);
@@ -203,6 +206,32 @@ export const ProductsAdminPage: React.FC = () => {
     }
   };
 
+  const duplicateProduct = async (product: ProductListRow) => {
+    const requestId = ++editRequest.current;
+    setEditing(null);
+    setEditingLoading(true);
+    try {
+      const response = await apiRequest<{ data: Product }>(`/admin/products/${product.id}`);
+      if (editRequest.current !== requestId) return;
+      setEditing({
+        ...response.data,
+        id: undefined,
+        slug: '',
+        images: response.data.images ?? [],
+        videos: response.data.videos ?? [],
+        documents: response.data.documents ?? [],
+      });
+      setSpecsText(JSON.stringify(response.data.specs ?? {}, null, 2));
+      setSpecsEnText(JSON.stringify(response.data.specs_en ?? {}, null, 2));
+    } catch (error) {
+      if (editRequest.current === requestId) {
+        addToast('error', error instanceof Error ? error.message : text('بارگذاری اطلاعات برای کپی محصول ناموفق بود.', 'Failed to load product for duplication.'));
+      }
+    } finally {
+      if (editRequest.current === requestId) setEditingLoading(false);
+    }
+  };
+
   const addDocument = () => {
     if (!editing) return;
     const document: ProductDocument = {
@@ -268,6 +297,7 @@ export const ProductsAdminPage: React.FC = () => {
     try {
       await apiRequest(`/admin/products/${deleteId}`, { method: 'DELETE' });
       setDeleteId(null);
+      setSelectedProductIds((ids) => ids.filter((id) => id !== deleteId));
       setRefreshKey((key) => key + 1);
       addToast('success', 'محصول حذف شد.');
     } catch (error) {
@@ -277,8 +307,34 @@ export const ProductsAdminPage: React.FC = () => {
     }
   };
 
+  const deleteSelectedProducts = async () => {
+    if (selectedProductIds.length === 0) return;
+    setBulkDeleting(true);
+    try {
+      await apiRequest('/admin/products/bulk', {
+        method: 'DELETE',
+        body: JSON.stringify({ ids: selectedProductIds }),
+      });
+      setSelectedProductIds([]);
+      setBulkDeleteOpen(false);
+      setPage(1);
+      setRefreshKey((key) => key + 1);
+      addToast('success', text('محصولات انتخاب‌شده حذف شدند.', 'Selected products were deleted.'));
+    } catch (error) {
+      addToast('error', error instanceof Error ? error.message : text('حذف گروهی محصولات ناموفق بود.', 'Failed to delete selected products.'));
+    } finally {
+      setBulkDeleting(false);
+    }
+  };
+
   const renderProductActions = (product: ProductListRow) => (
-    <div className="flex items-center gap-2">
+    <div className="flex items-center justify-end gap-2">
+      <Link to={`/products/${product.slug}`} target="_blank" rel="noreferrer" className="rounded-lg p-2 text-(--theme-text-muted) hover:bg-(--theme-surface-muted) hover:text-(--theme-primary-ink)" aria-label={`${text('مشاهده محصول', 'View product')} ${localizedText(language, product.name_fa, product.name_en)}`} title={text('مشاهده در سایت', 'View on site')}>
+        <ArrowUpRight className="h-4 w-4" />
+      </Link>
+      <button type="button" onClick={() => void duplicateProduct(product)} className="rounded-lg p-2 text-(--theme-text-muted) hover:bg-indigo-50 hover:text-indigo-700 dark:hover:bg-indigo-950/40 dark:hover:text-indigo-300" aria-label={`${text('ساخت نسخهٔ جدید از', 'Duplicate')} ${localizedText(language, product.name_fa, product.name_en)}`} title={text('کپی و ساخت محصول مشابه', 'Duplicate product')}>
+        <CopyPlus className="h-4 w-4" />
+      </button>
       <button type="button" onClick={() => openEditor(product)} className="rounded-lg p-2 text-(--theme-text-muted) hover:bg-(--theme-surface-muted) hover:text-(--theme-text)" aria-label={`${isEnglish ? 'Edit' : 'ویرایش'} ${localizedText(language, product.name_fa, product.name_en)}`}>
         <Pencil className="h-4 w-4" />
       </button>
@@ -317,6 +373,7 @@ export const ProductsAdminPage: React.FC = () => {
     {
       key: 'actions',
       header: isEnglish ? 'Actions' : 'عملیات',
+      align: 'end',
       className: 'whitespace-nowrap',
       render: renderProductActions,
     },
@@ -359,6 +416,25 @@ export const ProductsAdminPage: React.FC = () => {
         data={products}
         columns={columns}
         rowKey={(product) => product.id}
+        selectedRowKeys={selectedProductIds}
+        onSelectedRowKeysChange={(keys) => setSelectedProductIds(keys.map(Number))}
+        selectionLabel={(product) => `${text('انتخاب محصول', 'Select product')} ${localizedText(language, product.name_fa, product.name_en)}`}
+        selectAllLabel={text('انتخاب محصولات این صفحه', 'Select products on this page')}
+        actions={selectedProductIds.length > 0 ? (
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-xs font-semibold text-(--theme-text-muted)">
+              {text(`${selectedProductIds.length} محصول انتخاب شده`, `${selectedProductIds.length} products selected`)}
+            </span>
+            <button
+              type="button"
+              onClick={() => setBulkDeleteOpen(true)}
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-red-200 px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-50 dark:border-red-900 dark:text-red-300 dark:hover:bg-red-950/40"
+            >
+              <Trash2 className="h-4 w-4" />
+              {text('حذف انتخاب‌شده‌ها', 'Delete selected')}
+            </button>
+          </div>
+        ) : null}
         tableLabel={isEnglish ? 'Products list' : 'فهرست محصولات'}
         pageSize={perPage}
         pageSizeOptions={PAGE_SIZES}
@@ -372,6 +448,7 @@ export const ProductsAdminPage: React.FC = () => {
         onPageChange={setPage}
         searchValue={search}
         onSearchChange={(value) => {
+          setSelectedProductIds([]);
           setSearch(value);
         }}
         searchPlaceholder={isEnglish ? 'Search product name, category, or model...' : 'جست‌وجوی نام، دسته یا مدل محصول...'}
@@ -628,6 +705,16 @@ export const ProductsAdminPage: React.FC = () => {
         message={text(
           'این محصول نرم حذف می‌شود و از سایت عمومی نمایش داده نخواهد شد. ادامه می‌دهید؟',
           'This product will be soft-deleted and hidden from the public site. Continue?',
+        )}
+      />
+      <ConfirmDialog
+        open={bulkDeleteOpen}
+        onClose={() => setBulkDeleteOpen(false)}
+        onConfirm={deleteSelectedProducts}
+        loading={bulkDeleting}
+        message={text(
+          `${selectedProductIds.length} محصول انتخاب‌شده به‌صورت نرم حذف و از سایت عمومی پنهان می‌شوند. ادامه می‌دهید؟`,
+          `${selectedProductIds.length} selected products will be soft-deleted and hidden from the public site. Continue?`,
         )}
       />
     </div>

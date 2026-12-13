@@ -141,4 +141,24 @@ class ProductController extends Controller
 
         return response()->json(['message' => 'محصول حذف شد.']);
     }
+
+    public function bulkDestroy(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'ids' => ['required', 'array', 'min:1', 'max:100'],
+            'ids.*' => ['required', 'integer', 'distinct', 'exists:products,id'],
+        ]);
+        $products = Product::query()->whereIn('id', $data['ids'])->get();
+        abort_if($products->count() !== count($data['ids']), 404);
+
+        $deleted = DB::transaction(function () use ($products): int {
+            foreach ($products as $product) {
+                $product->delete();
+            }
+
+            return $products->count();
+        });
+
+        return response()->json(['deleted' => $deleted]);
+    }
 }

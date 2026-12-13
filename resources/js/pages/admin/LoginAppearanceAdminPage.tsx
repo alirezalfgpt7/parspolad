@@ -1,5 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import {
+  AlignCenter,
+  AlignLeft,
+  AlignRight,
   FileText,
   Image as ImageIcon,
   ChevronDown,
@@ -174,11 +177,81 @@ const TextField: React.FC<{
   </label>
 );
 
+type TextAlignment = 'left' | 'center' | 'right';
+
+const getFlexAlignment = (alignment: TextAlignment, language: 'fa' | 'en') => alignment === 'center'
+  ? 'center'
+  : (alignment === 'right') === (language === 'fa') ? 'flex-start' : 'flex-end';
+
+const TextAlignmentControl: React.FC<{
+  label: string;
+  value: TextAlignment;
+  language: 'fa' | 'en';
+  onChange: (value: TextAlignment) => void;
+}> = ({ label, value, language, onChange }) => {
+  const options = [
+    { value: 'right', icon: <AlignRight className="h-3.5 w-3.5" />, fa: 'راست‌چین', en: 'Align right' },
+    { value: 'center', icon: <AlignCenter className="h-3.5 w-3.5" />, fa: 'وسط‌چین', en: 'Align center' },
+    { value: 'left', icon: <AlignLeft className="h-3.5 w-3.5" />, fa: 'چپ‌چین', en: 'Align left' },
+  ] as const;
+
+  return (
+    <div
+      className="inline-flex shrink-0 items-center gap-0.5 rounded-lg border border-(--theme-border) bg-(--theme-surface-muted) p-0.5"
+      role="group"
+      aria-label={label}
+    >
+      {options.map((option) => {
+        const optionLabel = language === 'fa' ? option.fa : option.en;
+        return (
+          <button
+            key={option.value}
+            type="button"
+            aria-label={`${label}: ${optionLabel}`}
+            aria-pressed={value === option.value}
+            title={optionLabel}
+            onClick={() => onChange(option.value)}
+            className={`inline-flex h-7 w-7 items-center justify-center rounded-md transition-colors ${
+              value === option.value
+                ? 'bg-(--theme-primary) text-(--theme-primary-foreground)'
+                : 'text-(--theme-text-muted) hover:bg-(--theme-surface) hover:text-(--theme-text)'
+            }`}
+          >
+            {option.icon}
+          </button>
+        );
+      })}
+    </div>
+  );
+};
+
+const AlignedTextField: React.FC<{
+  label: string;
+  value: string;
+  alignment: TextAlignment;
+  alignmentLabel: string;
+  language: 'fa' | 'en';
+  onChange: (value: string) => void;
+  onAlignmentChange: (value: TextAlignment) => void;
+}> = ({ label, value, alignment, alignmentLabel, language, onChange, onAlignmentChange }) => (
+  <div className="flex min-w-0 items-end gap-2">
+    <div className="min-w-0 flex-1">
+      <TextField label={label} value={value} onChange={onChange} />
+    </div>
+    <TextAlignmentControl
+      label={alignmentLabel}
+      value={alignment}
+      language={language}
+      onChange={onAlignmentChange}
+    />
+  </div>
+);
+
 export const LoginAppearanceAdminPage: React.FC = () => {
   const { addToast, fetchBootstrap, setPreviewBranding, language } = useAppStore();
   const isEnglish = language === 'en';
   const text = (fa: string, en: string) => isEnglish ? en : fa;
-  const localizedValue = (fa: string, en?: string) => isEnglish ? en || fa : fa;
+  const localizedValue = (fa?: string | null, en?: string | null) => (isEnglish ? en || fa : fa) || '';
   const [tab, setTab] = useState<StudioTab>('login');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -194,6 +267,7 @@ export const LoginAppearanceAdminPage: React.FC = () => {
   const [selectedLogoKey, setSelectedLogoKey] = useState<LogoEditorKey | ''>('');
   const [selectedSystemPageKey, setSelectedSystemPageKey] = useState('');
   const [selectedFontSlot, setSelectedFontSlot] = useState<FontSlotId | ''>('');
+  const badgeText = localizedValue(loginCfg.badge_text_fa, loginCfg.badge_text_en).trim();
 
   useEffect(() => {
     let active = true;
@@ -202,7 +276,29 @@ export const LoginAppearanceAdminPage: React.FC = () => {
         if (!active) return;
         const s = settingsRes.data;
         setSiteSettings(s);
-        setLoginCfg({ ...DEFAULT_LOGIN_SETTINGS, ...(s.login || {}) });
+        const legacyAlignment = s.login?.brand_text_alignment ?? 'right';
+        setLoginCfg({
+          ...DEFAULT_LOGIN_SETTINGS,
+          ...(s.login || {}),
+          badge_text_fa: s.login?.badge_text_fa === null
+            ? ''
+            : s.login?.badge_text_fa ?? DEFAULT_LOGIN_SETTINGS.badge_text_fa,
+          badge_text_en: s.login?.badge_text_en === null
+            ? ''
+            : s.login?.badge_text_en ?? DEFAULT_LOGIN_SETTINGS.badge_text_en,
+          brand_slogan_fa: Object.prototype.hasOwnProperty.call(s.login ?? {}, 'brand_slogan_fa')
+            ? s.login?.brand_slogan_fa ?? ''
+            : s.company?.slogan_fa ?? '',
+          brand_slogan_en: Object.prototype.hasOwnProperty.call(s.login ?? {}, 'brand_slogan_en')
+            ? s.login?.brand_slogan_en ?? ''
+            : s.company?.slogan_en ?? '',
+          brand_slogan_alignment: s.login?.brand_slogan_alignment ?? legacyAlignment,
+          brand_logo_position: s.login?.brand_logo_position ?? DEFAULT_LOGIN_SETTINGS.brand_logo_position,
+          brand_logo_alignment: s.login?.brand_logo_alignment ?? legacyAlignment,
+          badge_text_alignment: s.login?.badge_text_alignment ?? legacyAlignment,
+          title_alignment: s.login?.title_alignment ?? legacyAlignment,
+          subtitle_alignment: s.login?.subtitle_alignment ?? legacyAlignment,
+        });
         const savedLogos = { ...DEFAULT_BRAND_LOGOS, ...(s.logos || {}) };
         for (const key of Object.keys(savedLogos) as LogoPlacement[]) {
           if (key !== 'mega_menu' && savedLogos[key] === '/storage/logos/preloader.gif') {
@@ -388,6 +484,88 @@ export const LoginAppearanceAdminPage: React.FC = () => {
       {tab === 'login' && (
         <div className="grid gap-6 xl:grid-cols-12">
           <div className="space-y-5 xl:col-span-7">
+            <section className="space-y-4 rounded-2xl border border-(--theme-card-border) bg-(--theme-card-surface) p-5 shadow-(--theme-card-shadow)">
+              <div>
+                <h2 className="text-sm font-extrabold text-(--theme-text)">
+                  {text('متن معرفی سربرگ صفحه ورود', 'Login page brand text')}
+                </h2>
+                <p className="mt-1 text-xs text-(--theme-text-muted)">
+                  {text('تراز هر نوشته مستقل است؛ اگر متن معرفی خالی باشد، نمایش داده نمی‌شود.', 'Each text has its own alignment. An empty brand text is hidden.')}
+                </p>
+              </div>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <AlignedTextField
+                  label={text('متن معرفی فارسی', 'Brand text (Persian)')}
+                  value={loginCfg.brand_slogan_fa ?? ''}
+                  alignment={loginCfg.brand_slogan_alignment}
+                  alignmentLabel={text('تراز متن معرفی فارسی', 'Persian brand text alignment')}
+                  language={language}
+                  onChange={(value) => setLoginCfg({ ...loginCfg, brand_slogan_fa: value })}
+                  onAlignmentChange={(value) => setLoginCfg({ ...loginCfg, brand_slogan_alignment: value })}
+                />
+                <TextField
+                  label="Brand Text (EN)"
+                  dir="ltr"
+                  value={loginCfg.brand_slogan_en ?? ''}
+                  onChange={(value) => setLoginCfg({ ...loginCfg, brand_slogan_en: value })}
+                />
+              </div>
+              <div className="flex flex-wrap items-center gap-3">
+                <span className="text-xs font-bold text-(--theme-text)">
+                  {text('جایگاه لوگو', 'Logo position')}
+                </span>
+                <div
+                  className="inline-flex items-center gap-1 rounded-xl border border-(--theme-border) bg-(--theme-surface-muted) p-1"
+                  role="group"
+                  aria-label={text('جایگاه لوگوی سربرگ ورود', 'Login brand logo position')}
+                >
+                  {([
+                    { value: 'inline', label: text('کنار نوشته‌ها', 'Beside text') },
+                    { value: 'top', label: text('بالای نوشته‌ها', 'Above text') },
+                  ] as const).map(({ value, label }) => (
+                    <button
+                      key={value}
+                      type="button"
+                      aria-pressed={loginCfg.brand_logo_position === value}
+                      onClick={() => setLoginCfg({ ...loginCfg, brand_logo_position: value })}
+                      className={`rounded-lg px-3 py-2 text-xs font-semibold transition-colors ${
+                        loginCfg.brand_logo_position === value
+                          ? 'bg-(--theme-primary) text-(--theme-primary-foreground)'
+                          : 'text-(--theme-text-muted) hover:bg-(--theme-surface) hover:text-(--theme-text)'
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+                <span className="ms-2 text-xs font-bold text-(--theme-text)">
+                  {text('تراز لوگو', 'Logo alignment')}
+                </span>
+                <TextAlignmentControl
+                  label={text('تراز لوگوی سربرگ ورود', 'Login brand logo alignment')}
+                  value={loginCfg.brand_logo_alignment}
+                  language={language}
+                  onChange={(value) => setLoginCfg({ ...loginCfg, brand_logo_alignment: value })}
+                />
+              </div>
+              <label className="block space-y-2">
+                <span className="flex items-center justify-between gap-3 text-xs font-bold text-(--theme-text)">
+                  <span>{text('اندازه لوگوی صفحه ورود', 'Login page logo size')}</span>
+                  <span dir="ltr" className="font-mono text-(--theme-text-muted)">{loginCfg.brand_logo_size}px</span>
+                </span>
+                <input
+                  type="range"
+                  min={32}
+                  max={128}
+                  step={4}
+                  value={loginCfg.brand_logo_size}
+                  onChange={(event) => setLoginCfg({ ...loginCfg, brand_logo_size: Number(event.target.value) })}
+                  aria-label={text('اندازه لوگوی صفحه ورود', 'Login page logo size')}
+                  className="w-full accent-(--theme-primary)"
+                />
+              </label>
+            </section>
+
             {/* Texts */}
             <details className="group rounded-2xl border border-(--theme-card-border) bg-(--theme-card-surface) shadow-(--theme-card-shadow)">
               <summary className="flex cursor-pointer list-none items-center justify-between gap-3 p-5 text-sm font-extrabold text-(--theme-text) [&::-webkit-details-marker]:hidden">
@@ -396,11 +574,35 @@ export const LoginAppearanceAdminPage: React.FC = () => {
               </summary>
               <div className="px-5 pb-5">
               <div className="grid gap-3 sm:grid-cols-2">
-                <TextField label={text('برچسب امنیتی (فارسی)', 'Security badge (Persian)')} value={loginCfg.badge_text_fa} onChange={(v) => setLoginCfg({ ...loginCfg, badge_text_fa: v })} />
+                <AlignedTextField
+                  label={text('برچسب امنیتی (فارسی)', 'Security badge (Persian)')}
+                  value={loginCfg.badge_text_fa}
+                  alignment={loginCfg.badge_text_alignment}
+                  alignmentLabel={text('تراز برچسب امنیتی فارسی', 'Persian security badge alignment')}
+                  language={language}
+                  onChange={(v) => setLoginCfg({ ...loginCfg, badge_text_fa: v })}
+                  onAlignmentChange={(v) => setLoginCfg({ ...loginCfg, badge_text_alignment: v })}
+                />
                 <TextField label="Badge Text (EN)" dir="ltr" value={loginCfg.badge_text_en} onChange={(v) => setLoginCfg({ ...loginCfg, badge_text_en: v })} />
-                <TextField label={text('تیتر ورود (فارسی)', 'Login title (Persian)')} value={loginCfg.title_fa} onChange={(v) => setLoginCfg({ ...loginCfg, title_fa: v })} />
+                <AlignedTextField
+                  label={text('تیتر ورود (فارسی)', 'Login title (Persian)')}
+                  value={loginCfg.title_fa}
+                  alignment={loginCfg.title_alignment}
+                  alignmentLabel={text('تراز تیتر ورود فارسی', 'Persian login title alignment')}
+                  language={language}
+                  onChange={(v) => setLoginCfg({ ...loginCfg, title_fa: v })}
+                  onAlignmentChange={(v) => setLoginCfg({ ...loginCfg, title_alignment: v })}
+                />
                 <TextField label="Login Title (EN)" dir="ltr" value={loginCfg.title_en} onChange={(v) => setLoginCfg({ ...loginCfg, title_en: v })} />
-                <TextField label={text('زیرتیتر ورود (فارسی)', 'Login subtitle (Persian)')} value={loginCfg.subtitle_fa} onChange={(v) => setLoginCfg({ ...loginCfg, subtitle_fa: v })} />
+                <AlignedTextField
+                  label={text('زیرتیتر ورود (فارسی)', 'Login subtitle (Persian)')}
+                  value={loginCfg.subtitle_fa}
+                  alignment={loginCfg.subtitle_alignment}
+                  alignmentLabel={text('تراز زیرتیتر ورود فارسی', 'Persian login subtitle alignment')}
+                  language={language}
+                  onChange={(v) => setLoginCfg({ ...loginCfg, subtitle_fa: v })}
+                  onAlignmentChange={(v) => setLoginCfg({ ...loginCfg, subtitle_alignment: v })}
+                />
                 <TextField label="Login Subtitle (EN)" dir="ltr" value={loginCfg.subtitle_en} onChange={(v) => setLoginCfg({ ...loginCfg, subtitle_en: v })} />
                 <TextField label={text('عنوان فرم 2FA (فارسی)', '2FA form title (Persian)')} value={loginCfg.two_factor_title_fa} onChange={(v) => setLoginCfg({ ...loginCfg, two_factor_title_fa: v })} />
                 <TextField label="2FA Title (EN)" dir="ltr" value={loginCfg.two_factor_title_en} onChange={(v) => setLoginCfg({ ...loginCfg, two_factor_title_en: v })} />
@@ -556,32 +758,66 @@ export const LoginAppearanceAdminPage: React.FC = () => {
                   className="rounded-2xl border border-white/15 p-5 shadow-2xl backdrop-blur-xl"
                   style={{ backgroundColor: loginCfg.card_bg_color }}
                 >
-                  <div className="mb-4 flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2.5">
-                      <div className="h-10 w-10 overflow-hidden rounded-xl bg-white p-1">
+                  <div className="relative mb-4 flex w-full items-center">
+                    <div
+                      className={`flex min-w-0 gap-2.5 ${loginCfg.brand_logo_position === 'top' ? 'w-full flex-col' : 'w-full items-center'}`}
+                      style={{
+                        justifyContent: loginCfg.brand_logo_position === 'top'
+                          ? undefined
+                          : getFlexAlignment(loginCfg.brand_logo_alignment, language),
+                        alignItems: loginCfg.brand_logo_position === 'top'
+                          ? getFlexAlignment(loginCfg.brand_logo_alignment, language)
+                          : 'center',
+                      }}
+                    >
+                      <div
+                        className="shrink-0 overflow-hidden rounded-xl bg-white p-1"
+                        style={{ width: `${loginCfg.brand_logo_size}px`, height: `${loginCfg.brand_logo_size}px` }}
+                      >
                         <BrandLogo
                           placement={previewFlip === 'login' ? 'login' : 'register'}
                           overrideUrl={previewFlip === 'login' ? logosCfg.login : logosCfg.register}
                           className="h-full w-full"
                         />
                       </div>
-                      <span className="text-xs font-extrabold">{isEnglish ? 'Pars Poolad Aghaee' : 'پارس پولاد آقایی'}</span>
+                      <div className="min-w-0" style={{ textAlign: loginCfg.brand_logo_alignment }}>
+                        <span className="block truncate text-xs font-extrabold">{isEnglish ? 'Pars Poolad Aghaee' : 'پارس پولاد آقایی'}</span>
+                        {((isEnglish ? loginCfg.brand_slogan_en : loginCfg.brand_slogan_fa)
+                          ?? (isEnglish ? siteSettings?.company.slogan_en : siteSettings?.company.slogan_fa))?.trim() && (
+                          <span style={{ textAlign: loginCfg.brand_slogan_alignment }} className="block truncate text-[9px] opacity-75">
+                            {(isEnglish ? loginCfg.brand_slogan_en : loginCfg.brand_slogan_fa)
+                              ?? (isEnglish ? siteSettings?.company.slogan_en : siteSettings?.company.slogan_fa)}
+                          </span>
+                        )}
+                      </div>
                     </div>
                     {loginCfg.show_decorative_cube && (
-                      <DecorativeCube size="sm" className="h-9 w-9 rounded-lg border border-white/10 bg-white/5" />
+                      <DecorativeCube size="sm" className="absolute end-0 top-0 h-9 w-9 rounded-lg border border-white/10 bg-white/5" />
                     )}
                   </div>
 
                   {previewFlip === 'login' ? (
                     <div className="space-y-3">
-                      <div className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-1 text-[10px]">
-                        <DynamicLucideIcon name={loginCfg.badge_icon} className="h-3 w-3" />
-                        <span>{localizedValue(loginCfg.badge_text_fa, loginCfg.badge_text_en)}</span>
-                      </div>
-                      <h3 style={{ fontFamily: FONT_CSS_MAP[appearanceCfg.font_login_heading] }} className="text-base font-extrabold">
+                      {badgeText && (
+                        <div className="flex w-full" style={{ justifyContent: getFlexAlignment(loginCfg.badge_text_alignment, language) }}>
+                          <div className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-1 text-[10px]">
+                            <DynamicLucideIcon name={loginCfg.badge_icon} className="h-3 w-3" />
+                            <span>{badgeText}</span>
+                          </div>
+                        </div>
+                      )}
+                      <h3
+                        style={{
+                          fontFamily: FONT_CSS_MAP[appearanceCfg.font_login_heading],
+                          textAlign: loginCfg.title_alignment,
+                        }}
+                        className="text-base font-extrabold"
+                      >
                         <EffectText inverse>{localizedValue(loginCfg.title_fa, loginCfg.title_en)}</EffectText>
                       </h3>
-                      <p className="text-[11px] opacity-75">{localizedValue(loginCfg.subtitle_fa, loginCfg.subtitle_en)}</p>
+                      <p style={{ textAlign: loginCfg.subtitle_alignment }} className="text-[11px] opacity-75">
+                        {localizedValue(loginCfg.subtitle_fa, loginCfg.subtitle_en)}
+                      </p>
 
                       <div className="space-y-2 pt-1 text-[11px]">
                         <div className="flex items-center gap-1.5 opacity-85">

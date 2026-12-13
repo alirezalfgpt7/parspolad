@@ -151,7 +151,10 @@ describe('HomeNavigationPreloader', () => {
       </MemoryRouter>,
     );
 
-    fireEvent.click(screen.getByRole('button', { name: 'رفتن به صفحهٔ اصلی' }));
+    const homeButton = screen.getByRole('button', { name: 'رفتن به صفحهٔ اصلی' });
+    expect(homeButton.className).toContain('left-4');
+    expect(homeButton.className).not.toContain('right-4');
+    fireEvent.click(homeButton);
 
     expect(screen.queryByRole('status')).toBeNull();
     expect(window.scrollTo).toHaveBeenCalledWith({ top: 0, left: 0, behavior: 'smooth' });

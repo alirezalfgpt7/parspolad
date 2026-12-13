@@ -604,6 +604,16 @@ export type FontFamilyKey =
   | 'jetbrains-mono';
 
 export interface LoginPageSettings {
+  brand_slogan_fa: string | null;
+  brand_slogan_en: string | null;
+  brand_text_alignment?: 'left' | 'center' | 'right';
+  brand_slogan_alignment: 'left' | 'center' | 'right';
+  brand_logo_position: 'inline' | 'top';
+  brand_logo_alignment: 'left' | 'center' | 'right';
+  brand_logo_size: number;
+  badge_text_alignment: 'left' | 'center' | 'right';
+  title_alignment: 'left' | 'center' | 'right';
+  subtitle_alignment: 'left' | 'center' | 'right';
   badge_text_fa: string;
   badge_text_en: string;
   title_fa: string;

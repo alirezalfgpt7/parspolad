@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { LoaderCircle } from 'lucide-react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -68,20 +69,39 @@ const AuthShellPage: React.FC<{ initialMode: 'login' | 'register' }> = ({ initia
     setMode(initialMode);
   }, [initialMode]);
 
-  const loginCfg = {
-    ...DEFAULT_LOGIN_SETTINGS,
+  const savedLoginSettings = {
     ...(bootstrap?.login || {}),
     ...(previewLogin || {}),
+  };
+  const legacyAlignment = savedLoginSettings.brand_text_alignment ?? 'right';
+  const loginCfg = {
+    ...DEFAULT_LOGIN_SETTINGS,
+    ...savedLoginSettings,
+    brand_slogan_alignment: savedLoginSettings.brand_slogan_alignment ?? legacyAlignment,
+    brand_logo_alignment: savedLoginSettings.brand_logo_alignment ?? legacyAlignment,
+    badge_text_alignment: savedLoginSettings.badge_text_alignment ?? legacyAlignment,
+    title_alignment: savedLoginSettings.title_alignment ?? legacyAlignment,
+    subtitle_alignment: savedLoginSettings.subtitle_alignment ?? legacyAlignment,
   };
   const registrationEnabled = bootstrap?.site?.allow_registration === true;
 
   const t = (faVal?: string, enVal?: string) => (language === 'fa' ? faVal : enVal) || faVal || '';
+  const securityBadgeText = t(loginCfg.badge_text_fa, loginCfg.badge_text_en).trim();
   const companyName =
     (language === 'fa' ? bootstrap?.company?.name_fa : bootstrap?.company?.name_en) ||
     (language === 'fa' ? 'پارس پولاد آقایی' : 'Pars Poolad Aghaee');
   const companySlogan =
     (language === 'fa' ? bootstrap?.company?.slogan_fa : bootstrap?.company?.slogan_en) ||
     'مهندسی دقیق، ساخت پایدار';
+  const sloganKey = language === 'fa' ? 'brand_slogan_fa' : 'brand_slogan_en';
+  const brandSlogan = Object.prototype.hasOwnProperty.call(savedLoginSettings, sloganKey)
+    ? (language === 'fa' ? loginCfg.brand_slogan_fa : loginCfg.brand_slogan_en) ?? ''
+    : companySlogan;
+  const brandLogoPosition = loginCfg.brand_logo_position ?? 'inline';
+  const brandLogoAlignment = loginCfg.brand_logo_alignment ?? 'right';
+  const flexAlignment = (alignment: 'left' | 'center' | 'right') => alignment === 'center'
+    ? 'center'
+    : (alignment === 'right') === (language === 'fa') ? 'flex-start' : 'flex-end';
 
   const heroSlideImages =
     bootstrap?.sliders
@@ -212,34 +232,60 @@ const AuthShellPage: React.FC<{ initialMode: 'login' | 'register' }> = ({ initia
       style={cardCustomStyle}
       className="login-glass-panel relative w-full rounded-2xl p-6 sm:p-8"
     >
-      <div className="mb-6 flex items-center justify-between gap-4">
-        <Link to="/" aria-label={companyName} className="flex min-w-0 items-center gap-3">
-          <div className="h-11 w-11 shrink-0 overflow-hidden rounded-xl">
+      <div className="relative mb-6 flex w-full items-center">
+        <Link
+          to="/"
+          aria-label={companyName}
+          className={`flex min-w-0 gap-3 ${
+            brandLogoPosition === 'top'
+              ? 'w-full flex-col'
+              : 'w-full items-center'
+          }`}
+          style={{
+            justifyContent: brandLogoPosition === 'top' ? undefined : flexAlignment(brandLogoAlignment),
+            alignItems: brandLogoPosition === 'top' ? flexAlignment(brandLogoAlignment) : 'center',
+          }}
+        >
+          <div
+            className="shrink-0 overflow-hidden rounded-xl"
+            style={{ width: `${loginCfg.brand_logo_size}px`, height: `${loginCfg.brand_logo_size}px` }}
+          >
             <BrandLogo placement="about" alt={companyName} className="h-full w-full" />
           </div>
-          <div className="min-w-0">
+          <div className="min-w-0" style={{ textAlign: brandLogoAlignment }}>
             <p className="truncate text-sm font-extrabold">{companyName}</p>
-            <p className="truncate text-[10px] opacity-75">{companySlogan}</p>
+            {brandSlogan.trim() && (
+              <p style={{ textAlign: loginCfg.brand_slogan_alignment }} className="truncate text-[10px] opacity-75">
+                {brandSlogan}
+              </p>
+            )}
           </div>
         </Link>
         {loginCfg.show_decorative_cube && (
-          <DecorativeCube size="sm" className="h-10 w-10 shrink-0 rounded-xl border border-white/10 bg-white/5" />
+          <DecorativeCube
+            size="sm"
+            className="absolute end-0 top-0 h-10 w-10 rounded-xl border border-white/10 bg-white/5"
+          />
         )}
       </div>
 
-      <div className="auth-security-badge">
-        <DynamicLucideIcon name={loginCfg.badge_icon} fallback="ShieldCheck" className="h-3.5 w-3.5" />
-        <span>{t(loginCfg.badge_text_fa, loginCfg.badge_text_en)}</span>
-      </div>
+      {securityBadgeText && (
+        <div className="flex w-full" style={{ justifyContent: flexAlignment(loginCfg.badge_text_alignment) }}>
+          <div className="auth-security-badge">
+            <DynamicLucideIcon name={loginCfg.badge_icon} fallback="ShieldCheck" className="h-3.5 w-3.5" />
+            <span>{securityBadgeText}</span>
+          </div>
+        </div>
+      )}
 
-      <h1 className="text-xl font-bold">
+      <h1 style={{ textAlign: loginCfg.title_alignment }} className="text-xl font-bold">
         <EffectText inverse>
           {challengeToken
             ? t(loginCfg.two_factor_title_fa, loginCfg.two_factor_title_en)
             : t(loginCfg.title_fa, loginCfg.title_en)}
         </EffectText>
       </h1>
-      <p className="mt-1 text-xs opacity-75">
+      <p style={{ textAlign: loginCfg.subtitle_alignment }} className="mt-1 text-xs opacity-75">
         {challengeToken
           ? demoHint || t(loginCfg.two_factor_hint_fa, loginCfg.two_factor_hint_en)
           : t(loginCfg.subtitle_fa, loginCfg.subtitle_en)}
@@ -323,7 +369,14 @@ const AuthShellPage: React.FC<{ initialMode: 'login' | 'register' }> = ({ initia
           className="inline-flex w-full items-center justify-center gap-2 rounded-lg py-2.5 text-sm font-semibold transition-opacity hover:opacity-90 disabled:opacity-60"
         >
           {loginForm.formState.isSubmitting ? (
-            <InlineLoader label={language === 'fa' ? 'در حال بررسی...' : 'Signing in...'} className="justify-center" />
+            <span
+              role="status"
+              aria-live="polite"
+              aria-label={language === 'fa' ? 'در حال ورود...' : 'Signing in...'}
+              className="inline-flex items-center justify-center"
+            >
+              <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" />
+            </span>
           ) : (
             <>
               <DynamicLucideIcon name={loginCfg.submit_icon} fallback="LogIn" className="h-4 w-4" />
@@ -337,7 +390,7 @@ const AuthShellPage: React.FC<{ initialMode: 'login' | 'register' }> = ({ initia
         </EffectAction>
       </form>
 
-      <div className="mt-5 flex items-center justify-between border-t border-white/15 pt-4 text-xs opacity-80">
+      <div className="mt-5 flex items-center justify-between gap-3 border-t border-white/15 pt-4 text-xs opacity-80">
         {registrationEnabled ? (
           <button
             type="button"
@@ -361,9 +414,18 @@ const AuthShellPage: React.FC<{ initialMode: 'login' | 'register' }> = ({ initia
       style={cardCustomStyle}
       className="login-glass-panel relative w-full rounded-2xl p-6 sm:p-8"
     >
-      <div className="mb-5 flex items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <div className="h-11 w-11 shrink-0 overflow-hidden rounded-xl border border-white/15 bg-white/90 p-1 shadow-sm">
+      <div className="relative mb-5 flex w-full items-center">
+        <div
+          style={{
+            justifyContent: brandLogoPosition === 'top' ? undefined : flexAlignment(brandLogoAlignment),
+            alignItems: brandLogoPosition === 'top' ? flexAlignment(brandLogoAlignment) : 'center',
+          }}
+          className={`flex w-full gap-3 ${brandLogoPosition === 'top' ? 'flex-col' : ''}`}
+        >
+          <div
+            className="shrink-0 overflow-hidden rounded-xl border border-white/15 bg-white/90 p-1 shadow-sm"
+            style={{ width: `${loginCfg.brand_logo_size}px`, height: `${loginCfg.brand_logo_size}px` }}
+          >
             <BrandLogo placement="register" alt={companyName} className="h-full w-full" />
           </div>
           <div>
@@ -371,7 +433,7 @@ const AuthShellPage: React.FC<{ initialMode: 'login' | 'register' }> = ({ initia
             <p className="text-[11px] opacity-75">{t(loginCfg.register_subtitle_fa, loginCfg.register_subtitle_en)}</p>
           </div>
         </div>
-        <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/10">
+        <span className="absolute end-0 top-0 flex h-9 w-9 items-center justify-center rounded-xl bg-white/10">
           <DynamicLucideIcon name={loginCfg.register_icon} fallback="UserPlus" className="h-4 w-4" />
         </span>
       </div>
@@ -460,7 +522,7 @@ const AuthShellPage: React.FC<{ initialMode: 'login' | 'register' }> = ({ initia
         </EffectAction>
       </form>
 
-      <div className="mt-5 flex items-center justify-between border-t border-white/15 pt-4 text-xs opacity-80">
+      <div className="mt-5 flex items-center justify-between gap-3 border-t border-white/15 pt-4 text-xs opacity-80">
         <button
           type="button"
           onClick={() => switchMode('login')}

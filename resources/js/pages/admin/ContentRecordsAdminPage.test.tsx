@@ -224,6 +224,47 @@ describe('ContentRecordsAdminPage', () => {
     expect(images[0].getAttribute('src')).toBe(DEFAULT_SITE_IMAGE_URL);
   });
 
+  it('publishes selected articles and refreshes public content', async () => {
+    render(
+      <MemoryRouter>
+        <ContentRecordsAdminPage initialResource="articles" lockedResource />
+      </MemoryRouter>,
+    );
+
+    await screen.findByRole('article');
+    fireEvent.click(screen.getByRole('checkbox', { name: 'انتخاب رکوردهای این صفحه' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'انتشار' }));
+
+    await waitFor(() => {
+      expect(apiRequest).toHaveBeenCalledWith('/admin/articles/bulk', {
+        method: 'PATCH',
+        body: JSON.stringify({ ids: [12], published: true }),
+      });
+    });
+    await waitFor(() => expect(mocks.fetchBootstrap).toHaveBeenCalled());
+  });
+
+  it('confirms bulk deletion of selected machinery records', async () => {
+    render(
+      <MemoryRouter>
+        <ContentRecordsAdminPage initialResource="machinery" lockedResource />
+      </MemoryRouter>,
+    );
+
+    await screen.findByRole('article');
+    fireEvent.click(screen.getByRole('checkbox', { name: 'انتخاب رکوردهای این صفحه' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'حذف انتخاب‌شده‌ها' }));
+    const confirmButtons = screen.getAllByRole('button', { name: 'حذف انتخاب‌شده‌ها' });
+    fireEvent.click(confirmButtons[confirmButtons.length - 1]);
+
+    await waitFor(() => {
+      expect(apiRequest).toHaveBeenCalledWith('/admin/machinery/bulk', {
+        method: 'DELETE',
+        body: JSON.stringify({ ids: [21] }),
+      });
+    });
+  });
+
   it('places banner placement, height, and spacing controls in the settings tab', async () => {
     render(
       <MemoryRouter>

@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { FileSpreadsheet, FileText, Paperclip, Pencil, Plus, Settings2, Trash2 } from 'lucide-react';
+import { ArrowUpRight, CopyPlus, FileSpreadsheet, FileText, Paperclip, Pencil, Plus, Settings2, Trash2 } from 'lucide-react';
 import { z } from 'zod';
 import { apiRequest } from '../../services/api.ts';
 import { useAppStore } from '../../store/useAppStore.ts';
@@ -13,6 +13,7 @@ import { AdminPageHeader } from '../../components/admin/AdminPageHeader.tsx';
 import { SearchableSelect } from '../../components/ui/SearchableSelect.tsx';
 import { TabbedFormModal, TabbedFormPanel } from '../../components/admin/TabbedFormModal.tsx';
 import { localizedText } from '../../utils/i18n.ts';
+import { Link } from 'react-router-dom';
 
 const contractFormSchema = z.object({
   contract_number: z.string().trim().min(1, 'شماره قرارداد الزامی است.').max(120),
@@ -65,6 +66,10 @@ export const ContractsAdminPage: React.FC = () => {
   const [contractModal, setContractModal] = useState<Partial<Contract> | null>(null);
   const [deleteId, setDeleteId] = useState<number | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [selectedContractIds, setSelectedContractIds] = useState<number[]>([]);
+  const [bulkStatus, setBulkStatus] = useState<Contract['status']>('active');
+  const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
+  const [bulkBusy, setBulkBusy] = useState(false);
   const editRequest = useRef(0);
 
   useEffect(() => {
@@ -134,6 +139,35 @@ export const ContractsAdminPage: React.FC = () => {
     setEditorLoading(false);
   };
 
+  const duplicateContract = async (contract: ContractListRow) => {
+    const requestId = ++editRequest.current;
+    setContractModal(null);
+    setEditorLoading(true);
+    try {
+      const response = await apiRequest<{ data: Contract }>(`/admin/contracts/${contract.id}`);
+      if (editRequest.current === requestId) {
+        setContractModal({
+          ...response.data,
+          id: undefined,
+          contract_number: '',
+          document_url: response.data.requires_auth ? undefined : response.data.document_url,
+        });
+        if (response.data.requires_auth && response.data.document_url) {
+          addToast('info', text(
+            'پیوست محدود به دسترسی در نسخهٔ جدید کپی نشد؛ برای حفظ امنیت، آن را دوباره بارگذاری کنید.',
+            'The restricted attachment was not copied; re-upload it to preserve access controls.',
+          ));
+        }
+      }
+    } catch (error) {
+      if (editRequest.current === requestId) {
+        addToast('error', error instanceof Error ? error.message : text('بارگذاری اطلاعات برای کپی قرارداد ناموفق بود.', 'Failed to load contract for duplication.'));
+      }
+    } finally {
+      if (editRequest.current === requestId) setEditorLoading(false);
+    }
+  };
+
   const saveContract = async (event: React.FormEvent) => {
     event.preventDefault();
     if (!contractModal) return;
@@ -162,6 +196,7 @@ export const ContractsAdminPage: React.FC = () => {
     try {
       await apiRequest(`/admin/contracts/${deleteId}`, { method: 'DELETE' });
       setDeleteId(null);
+      setSelectedContractIds((ids) => ids.filter((id) => id !== deleteId));
       setPage(1);
       setRefresh((current) => current + 1);
       addToast('success', text('قرارداد حذف شد.', 'Contract deleted.'));
@@ -171,6 +206,62 @@ export const ContractsAdminPage: React.FC = () => {
       setDeleting(false);
     }
   };
+
+  const updateSelectedStatus = async () => {
+    if (selectedContractIds.length === 0) return;
+    setBulkBusy(true);
+    try {
+      await apiRequest('/admin/contracts/bulk/status', {
+        method: 'PATCH',
+        body: JSON.stringify({ ids: selectedContractIds, status: bulkStatus }),
+      });
+      setSelectedContractIds([]);
+      setPage(1);
+      setRefresh((current) => current + 1);
+      addToast('success', text('وضعیت قراردادهای انتخاب‌شده به‌روزرسانی شد.', 'Selected contract statuses were updated.'));
+    } catch (error) {
+      addToast('error', error instanceof Error ? error.message : text('به‌روزرسانی گروهی قراردادها ناموفق بود.', 'Failed to update selected contracts.'));
+    } finally {
+      setBulkBusy(false);
+    }
+  };
+
+  const deleteSelectedContracts = async () => {
+    if (selectedContractIds.length === 0) return;
+    setBulkBusy(true);
+    try {
+      await apiRequest('/admin/contracts/bulk', {
+        method: 'DELETE',
+        body: JSON.stringify({ ids: selectedContractIds }),
+      });
+      setSelectedContractIds([]);
+      setBulkDeleteOpen(false);
+      setPage(1);
+      setRefresh((current) => current + 1);
+      addToast('success', text('قراردادهای انتخاب‌شده حذف شدند.', 'Selected contracts were deleted.'));
+    } catch (error) {
+      addToast('error', error instanceof Error ? error.message : text('حذف گروهی قراردادها ناموفق بود.', 'Failed to delete selected contracts.'));
+    } finally {
+      setBulkBusy(false);
+    }
+  };
+
+  const renderContractActions = (row: ContractListRow) => (
+    <div className="flex items-center justify-end gap-2">
+      <Link to="/contracts" target="_blank" rel="noreferrer" aria-label={`${text('مشاهده قراردادها در سایت', 'View contracts on site')} ${localizedText(language, row.title_fa, row.title_en)}`} title={text('مشاهده در سایت', 'View on site')} className="rounded-lg p-2 text-(--theme-text-muted) hover:bg-(--theme-surface-muted) hover:text-(--theme-primary-ink)">
+        <ArrowUpRight className="h-4 w-4" />
+      </Link>
+      <button type="button" onClick={() => void duplicateContract(row)} aria-label={`${text('ساخت نسخهٔ جدید از', 'Duplicate')} ${localizedText(language, row.title_fa, row.title_en)}`} title={text('کپی و ساخت قرارداد مشابه', 'Duplicate contract')} className="rounded-lg p-2 text-(--theme-text-muted) hover:bg-indigo-50 hover:text-indigo-700 dark:hover:bg-indigo-950/40 dark:hover:text-indigo-300">
+        <CopyPlus className="h-4 w-4" />
+      </button>
+      <button type="button" onClick={() => openEditor(row)} aria-label={`${text('ویرایش', 'Edit')} ${localizedText(language, row.title_fa, row.title_en)}`} className="rounded-lg p-2 text-(--theme-text-muted) hover:bg-(--theme-surface-muted) hover:text-(--theme-text)">
+        <Pencil className="h-4 w-4" />
+      </button>
+      <button type="button" onClick={() => setDeleteId(row.id)} aria-label={`${text('حذف', 'Delete')} ${localizedText(language, row.title_fa, row.title_en)}`} className="rounded-lg p-2 text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40">
+        <Trash2 className="h-4 w-4" />
+      </button>
+    </div>
+  );
 
   const columns: Column<ContractListRow>[] = [
     { key: 'number', sortKey: 'contract_number', header: text('شماره قرارداد', 'Contract number'), className: 'min-w-[140px]', render: (row) => <span dir="ltr" className="font-mono text-xs">{row.contract_number}</span> },
@@ -198,17 +289,9 @@ export const ContractsAdminPage: React.FC = () => {
     {
       key: 'actions',
       header: text('عملیات', 'Actions'),
+      align: 'end',
       className: 'whitespace-nowrap',
-      render: (row) => (
-        <div className="flex items-center gap-1">
-          <button type="button" onClick={() => openEditor(row)} aria-label={`${text('ویرایش', 'Edit')} ${localizedText(language, row.title_fa, row.title_en)}`} className="rounded p-1.5 text-(--theme-text-muted) hover:bg-(--theme-surface-muted) hover:text-(--theme-text)">
-            <Pencil className="h-4 w-4" />
-          </button>
-          <button type="button" onClick={() => setDeleteId(row.id)} aria-label={`${text('حذف', 'Delete')} ${localizedText(language, row.title_fa, row.title_en)}`} className="rounded p-1.5 text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40">
-            <Trash2 className="h-4 w-4" />
-          </button>
-        </div>
-      ),
+      render: renderContractActions,
     },
   ];
 
@@ -247,6 +330,34 @@ export const ContractsAdminPage: React.FC = () => {
         data={contracts}
         columns={columns}
         rowKey={(row) => row.id}
+        selectedRowKeys={selectedContractIds}
+        onSelectedRowKeysChange={(keys) => setSelectedContractIds(keys.map(Number))}
+        selectionLabel={(row) => `${text('انتخاب قرارداد', 'Select contract')} ${localizedText(language, row.title_fa, row.title_en)}`}
+        selectAllLabel={text('انتخاب قراردادهای این صفحه', 'Select contracts on this page')}
+        actions={selectedContractIds.length > 0 ? (
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-xs font-semibold text-(--theme-text-muted)">
+              {text(`${selectedContractIds.length} قرارداد انتخاب شده`, `${selectedContractIds.length} contracts selected`)}
+            </span>
+            <select
+              aria-label={text('وضعیت گروهی قراردادها', 'Bulk contract status')}
+              value={bulkStatus}
+              onChange={(event) => setBulkStatus(event.target.value as Contract['status'])}
+              className="min-h-9 rounded-lg border border-(--theme-input-border) bg-(--theme-input-bg) px-2 text-xs text-(--theme-input-text)"
+            >
+              {(Object.keys(statusLabels) as Contract['status'][]).map((status) => (
+                <option key={status} value={status}>{statusLabels[status]}</option>
+              ))}
+            </select>
+            <button type="button" disabled={bulkBusy} onClick={updateSelectedStatus} className="min-h-9 rounded-lg bg-(--theme-btn-bg) px-3 py-1.5 text-xs font-semibold text-(--theme-btn-text) disabled:opacity-50">
+              {text('اعمال وضعیت', 'Apply status')}
+            </button>
+            <button type="button" disabled={bulkBusy} onClick={() => setBulkDeleteOpen(true)} className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-red-200 px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50 dark:border-red-900 dark:text-red-300 dark:hover:bg-red-950/40">
+              <Trash2 className="h-4 w-4" />
+              {text('حذف انتخاب‌شده‌ها', 'Delete selected')}
+            </button>
+          </div>
+        ) : null}
         tableLabel={text('فهرست قراردادها', 'Contracts list')}
         pageSize={perPage}
         pageSizeOptions={PAGE_SIZES}
@@ -260,6 +371,7 @@ export const ContractsAdminPage: React.FC = () => {
         onPageChange={setPage}
         searchValue={search}
         onSearchChange={(value) => {
+          setSelectedContractIds([]);
           setSearch(value);
         }}
         searchPlaceholder={text('جست‌وجوی عنوان، شماره یا کارفرما...', 'Search title, number, or client...')}
@@ -292,16 +404,7 @@ export const ContractsAdminPage: React.FC = () => {
                   {statusLabels[row.status]}
                 </span>
               )}
-              actions={visibleColumns.has('actions') && (
-                <>
-                  <button type="button" onClick={() => openEditor(row)} aria-label={`${text('ویرایش', 'Edit')} ${localizedText(language, row.title_fa, row.title_en)}`} className="rounded p-1.5 text-(--theme-text-muted) hover:bg-(--theme-surface-muted) hover:text-(--theme-text)">
-                    <Pencil className="h-4 w-4" />
-                  </button>
-                  <button type="button" onClick={() => setDeleteId(row.id)} aria-label={`${text('حذف', 'Delete')} ${localizedText(language, row.title_fa, row.title_en)}`} className="rounded p-1.5 text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40">
-                    <Trash2 className="h-4 w-4" />
-                  </button>
-                </>
-              )}
+              actions={visibleColumns.has('actions') && renderContractActions(row)}
               fields={[
                 ...(visibleColumns.has('client') ? [{ key: 'client', label: text('کارفرما', 'Client'), value: localizedText(language, row.client_fa, row.client_en) }] : []),
                 ...(visibleColumns.has('amount') ? [{
@@ -409,6 +512,16 @@ export const ContractsAdminPage: React.FC = () => {
         onConfirm={confirmDelete}
         message={text('آیا از حذف این قرارداد اطمینان دارید؟', 'Are you sure you want to delete this contract?')}
         loading={deleting}
+      />
+      <ConfirmDialog
+        open={bulkDeleteOpen}
+        onClose={() => setBulkDeleteOpen(false)}
+        onConfirm={deleteSelectedContracts}
+        message={text(
+          `${selectedContractIds.length} قرارداد انتخاب‌شده حذف نرم خواهند شد. ادامه می‌دهید؟`,
+          `${selectedContractIds.length} selected contracts will be soft-deleted. Continue?`,
+        )}
+        loading={bulkBusy}
       />
     </div>
   );

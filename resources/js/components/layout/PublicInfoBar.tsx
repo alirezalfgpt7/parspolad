@@ -96,7 +96,7 @@ export const PublicInfoBar: React.FC<PublicInfoBarProps> = ({ mobileOnly = false
             <button
               type="button"
               onClick={toggleColorMode}
-              className="effect-navbar-control effect-theme-toggle hidden h-8 w-8 items-center justify-center md:inline-flex"
+              className="effect-navbar-control public-info-bar-round-control effect-theme-toggle hidden h-9 w-9 items-center justify-center rounded-full md:inline-flex"
               title="تغییر تم"
               aria-label="تغییر تم روشن و تیره"
             >
@@ -116,7 +116,7 @@ export const PublicInfoBar: React.FC<PublicInfoBarProps> = ({ mobileOnly = false
             <button
               type="button"
               onClick={() => setLanguage(language === 'fa' ? 'en' : 'fa')}
-              className="effect-navbar-control inline-flex h-8 w-8 items-center justify-center"
+              className="effect-navbar-control public-info-bar-round-control inline-flex h-9 w-9 items-center justify-center rounded-full"
               aria-label={language === 'fa' ? 'Switch to English' : 'Change language to Persian'}
             >
               <Globe className="h-3.5 w-3.5" aria-hidden="true" />

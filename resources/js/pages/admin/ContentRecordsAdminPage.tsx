@@ -4,6 +4,8 @@ import {
   ArrowUpRight,
   CopyPlus,
   Database,
+  Eye,
+  EyeOff,
   FileText,
   Images,
   Pencil,
@@ -229,6 +231,9 @@ export const ContentRecordsAdminPage: React.FC<ContentRecordsAdminPageProps> = (
   const [detailLoading, setDetailLoading] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<ContentRecord | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [selectedRecordIds, setSelectedRecordIds] = useState<number[]>([]);
+  const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
+  const [bulkBusy, setBulkBusy] = useState(false);
   const detailRequest = useRef(0);
   const detailController = useRef<AbortController | null>(null);
 
@@ -580,6 +585,52 @@ export const ContentRecordsAdminPage: React.FC<ContentRecordsAdminPageProps> = (
     }
   };
 
+  const bulkDelete = async () => {
+    if (selectedRecordIds.length === 0 || !['articles', 'machinery'].includes(resource)) return;
+    setBulkBusy(true);
+    try {
+      await apiRequest(`/admin/${resource}/bulk`, {
+        method: 'DELETE',
+        body: JSON.stringify({ ids: selectedRecordIds }),
+      });
+      setSelectedRecordIds([]);
+      setBulkDeleteOpen(false);
+      setPage(1);
+      setRefreshVersion((version) => version + 1);
+      apiRequest<{ data: ContentResource[] }>(contentResourcesEndpoint)
+        .then(({ data }) => setResources(data))
+        .catch((error: unknown) => addToast('error', error instanceof Error ? error.message : text('به‌روزرسانی شمارندهٔ بخش‌ها ناموفق بود.', 'Failed to refresh section counts.')));
+      addToast('success', text('رکوردهای انتخاب‌شده حذف شدند.', 'Selected records were deleted.'));
+      await refreshPublicContent();
+    } catch (error) {
+      addToast('error', error instanceof Error ? error.message : text('حذف گروهی رکوردها ناموفق بود.', 'Failed to delete selected records.'));
+    } finally {
+      setBulkBusy(false);
+    }
+  };
+
+  const setSelectedArticlesPublished = async (published: boolean) => {
+    if (selectedRecordIds.length === 0 || resource !== 'articles') return;
+    setBulkBusy(true);
+    try {
+      await apiRequest('/admin/articles/bulk', {
+        method: 'PATCH',
+        body: JSON.stringify({ ids: selectedRecordIds, published }),
+      });
+      setSelectedRecordIds([]);
+      setPage(1);
+      setRefreshVersion((version) => version + 1);
+      addToast('success', published
+        ? text('مقالات انتخاب‌شده منتشر شدند.', 'Selected articles were published.')
+        : text('انتشار مقالات انتخاب‌شده لغو شد.', 'Selected articles were unpublished.'));
+      await refreshPublicContent();
+    } catch (error) {
+      addToast('error', error instanceof Error ? error.message : text('به‌روزرسانی گروهی مقالات ناموفق بود.', 'Failed to update selected articles.'));
+    } finally {
+      setBulkBusy(false);
+    }
+  };
+
   const renderValue = (record: ContentRecord, field: ContentField): React.ReactNode => {
     const value = record[field.name];
     if (/(?:^|_)(?:image|logo|avatar|cover|thumbnail)(?:_(?:url|image))?$/i.test(field.name)) {
@@ -635,7 +686,7 @@ export const ContentRecordsAdminPage: React.FC<ContentRecordsAdminPageProps> = (
   const recordActions = (record: ContentRecord) => {
     const publicPath = getPublicPath(record);
     return (
-      <div className="flex items-center gap-1">
+      <div className="flex items-center justify-end gap-2">
         {publicPath && (
           <Link
             to={publicPath}
@@ -669,7 +720,7 @@ export const ContentRecordsAdminPage: React.FC<ContentRecordsAdminPageProps> = (
         <button
           type="button"
           onClick={() => setDeleteTarget(record)}
-          className="rounded-lg p-2 text-slate-500 transition hover:bg-red-50 hover:text-red-700 dark:hover:bg-red-950/40 dark:hover:text-red-300"
+          className="rounded-lg p-2 text-red-600 transition hover:bg-red-50 hover:text-red-700 dark:hover:bg-red-950/40 dark:hover:text-red-300"
           aria-label={isEnglish ? 'Delete record' : 'حذف رکورد'}
           title={isEnglish ? 'Delete' : 'حذف'}
         >
@@ -708,7 +759,7 @@ export const ContentRecordsAdminPage: React.FC<ContentRecordsAdminPageProps> = (
     {
       key: 'actions',
       header: 'عملیات',
-      align: 'center',
+      align: 'end',
       className: 'whitespace-nowrap',
       render: recordActions,
     },
@@ -786,6 +837,7 @@ export const ContentRecordsAdminPage: React.FC<ContentRecordsAdminPageProps> = (
                 allowClear
                 onChange={(value) => {
                   setResource(value);
+                  setSelectedRecordIds([]);
                   setFields([]);
                   setVisibleColumns([]);
                   setPage(1);
@@ -871,6 +923,36 @@ export const ContentRecordsAdminPage: React.FC<ContentRecordsAdminPageProps> = (
             onVisibleColumnKeysChange={setVisibleColumns}
             columnVisibilityKey={`content-records-${resource}`}
             rowKey={(record) => record.id}
+            selectedRowKeys={selectedRecordIds}
+            onSelectedRowKeysChange={['articles', 'machinery'].includes(resource)
+              ? (keys) => setSelectedRecordIds(keys.map(Number))
+              : undefined}
+            selectionColumnHideable={false}
+            selectionLabel={(record) => `${text('انتخاب رکورد', 'Select record')} ${record.id}`}
+            selectAllLabel={text('انتخاب رکوردهای این صفحه', 'Select records on this page')}
+            actions={selectedRecordIds.length > 0 && ['articles', 'machinery'].includes(resource) ? (
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs font-semibold text-(--theme-text-muted)">
+                  {text(`${selectedRecordIds.length} رکورد انتخاب شده`, `${selectedRecordIds.length} records selected`)}
+                </span>
+                {resource === 'articles' && (
+                  <>
+                    <button type="button" disabled={bulkBusy} onClick={() => void setSelectedArticlesPublished(true)} className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-(--theme-border) px-3 py-1.5 text-xs font-semibold text-(--theme-text) hover:bg-(--theme-surface-muted) disabled:opacity-50">
+                      <Eye className="h-4 w-4" />
+                      {text('انتشار', 'Publish')}
+                    </button>
+                    <button type="button" disabled={bulkBusy} onClick={() => void setSelectedArticlesPublished(false)} className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-(--theme-border) px-3 py-1.5 text-xs font-semibold text-(--theme-text) hover:bg-(--theme-surface-muted) disabled:opacity-50">
+                      <EyeOff className="h-4 w-4" />
+                      {text('لغو انتشار', 'Unpublish')}
+                    </button>
+                  </>
+                )}
+                <button type="button" disabled={bulkBusy} onClick={() => setBulkDeleteOpen(true)} className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-red-200 px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50 dark:border-red-900 dark:text-red-300 dark:hover:bg-red-950/40">
+                  <Trash2 className="h-4 w-4" />
+                  {text('حذف انتخاب‌شده‌ها', 'Delete selected')}
+                </button>
+              </div>
+            ) : null}
             tableLabel={isEnglish ? selectedResource?.label_en || selectedResource?.label_fa : selectedResource?.label_fa}
             pageSize={perPage}
             pageSizeOptions={[5, 10, 20, 50]}
@@ -884,6 +966,7 @@ export const ContentRecordsAdminPage: React.FC<ContentRecordsAdminPageProps> = (
             onPageChange={setPage}
             searchValue={searchInput}
             onSearchChange={(value) => {
+              setSelectedRecordIds([]);
               setSearchInput(value);
             }}
             searchPlaceholder={isEnglish ? 'Search all text fields...' : 'جست‌وجوی سریع در همهٔ فیلدهای متنی...'}
@@ -1131,6 +1214,18 @@ export const ContentRecordsAdminPage: React.FC<ContentRecordsAdminPageProps> = (
           : 'این رکورد از فهرست عمومی حذف می‌شود. در صورت وابستگی اطلاعات دیگر، سامانه اجازهٔ حذف نمی‌دهد. ادامه می‌دهید؟'}
         confirmLabel={isEnglish ? 'Delete record' : 'حذف رکورد'}
         loading={deleting}
+      />
+      <ConfirmDialog
+        open={bulkDeleteOpen}
+        onClose={() => setBulkDeleteOpen(false)}
+        onConfirm={() => void bulkDelete()}
+        title={isEnglish ? 'Delete selected records' : 'حذف رکوردهای انتخاب‌شده'}
+        message={text(
+          `${selectedRecordIds.length} رکورد انتخاب‌شده به‌صورت نرم حذف خواهند شد. ادامه می‌دهید؟`,
+          `${selectedRecordIds.length} selected records will be soft-deleted. Continue?`,
+        )}
+        confirmLabel={isEnglish ? 'Delete selected' : 'حذف انتخاب‌شده‌ها'}
+        loading={bulkBusy}
       />
     </div>
   );

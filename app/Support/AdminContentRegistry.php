@@ -69,7 +69,7 @@ class AdminContentRegistry
         'departments' => ['name_fa', 'name_en', 'head_name_fa', 'head_name_en', 'head_title_fa', 'head_title_en'],
         'team' => ['name_fa', 'name_en', 'role_fa', 'role_en'],
         'partners' => ['name_fa', 'name_en', 'logo_url'],
-        'articles' => ['slug', 'title_fa', 'title_en', 'excerpt_fa', 'content_fa', 'article_category_id', 'cover_image', 'author_fa', 'published_at'],
+        'articles' => ['slug', 'title_fa', 'title_en', 'excerpt_fa', 'content_fa', 'article_category_id', 'cover_image', 'author_fa'],
         'article-categories' => ['slug', 'name_fa', 'name_en'],
         'pages' => ['slug', 'title_fa', 'title_en', 'content_fa'],
         'banners' => ['title_fa', 'title_en', 'image_url'],

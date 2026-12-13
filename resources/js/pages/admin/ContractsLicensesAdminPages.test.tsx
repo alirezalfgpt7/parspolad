@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import { apiRequest } from '../../services/api.ts';
 import type { Contract, License } from '../../types/index.ts';
 import { ContractsAdminPage } from './ContractsAdminPage.tsx';
@@ -70,7 +71,7 @@ describe('separate contract and license admin pages', () => {
   afterEach(cleanup);
 
   it('searches and changes the server-side page size for contracts', async () => {
-    render(<ContractsAdminPage />);
+    render(<MemoryRouter><ContractsAdminPage /></MemoryRouter>);
 
     await screen.findByRole('article');
     expect(screen.getAllByText('پیمان نمونه')).toHaveLength(2);
@@ -100,7 +101,7 @@ describe('separate contract and license admin pages', () => {
   });
 
   it('loads contract details only when editing', async () => {
-    render(<ContractsAdminPage />);
+    render(<MemoryRouter><ContractsAdminPage /></MemoryRouter>);
 
     await screen.findByRole('article');
     expect(screen.getAllByText('پیمان نمونه')).toHaveLength(2);
@@ -113,7 +114,7 @@ describe('separate contract and license admin pages', () => {
   });
 
   it('shows licenses in a searchable paginated table and loads details when editing', async () => {
-    render(<LicensesAdminPage />);
+    render(<MemoryRouter><LicensesAdminPage /></MemoryRouter>);
 
     await screen.findByRole('columnheader', { name: 'کد استاندارد' });
     await screen.findByRole('article');
@@ -142,15 +143,77 @@ describe('separate contract and license admin pages', () => {
 
   it('renders contract and certificate data in English when English is active', async () => {
     mocks.language = 'en';
-    render(<ContractsAdminPage />);
+    render(<MemoryRouter><ContractsAdminPage /></MemoryRouter>);
     expect(await screen.findAllByText('Sample contract')).toHaveLength(2);
     expect(screen.getAllByText('Sample client')).toHaveLength(2);
     expect(screen.getByRole('table', { name: 'Contracts list' })).toBeTruthy();
 
     cleanup();
-    render(<LicensesAdminPage />);
+    render(<MemoryRouter><LicensesAdminPage /></MemoryRouter>);
     expect(await screen.findAllByText('Sample certificate')).toHaveLength(2);
     expect(screen.getAllByText('Sample issuer')).toHaveLength(2);
     expect(screen.getByRole('table', { name: 'Certificates list' })).toBeTruthy();
+  });
+
+  it('bulk-updates the status of selected contracts', async () => {
+    render(<MemoryRouter><ContractsAdminPage /></MemoryRouter>);
+
+    await screen.findByRole('article');
+    fireEvent.click(screen.getByRole('checkbox', { name: 'انتخاب قراردادهای این صفحه' }));
+    fireEvent.change(screen.getByRole('combobox', { name: 'وضعیت گروهی قراردادها' }), {
+      target: { value: 'archived' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'اعمال وضعیت' }));
+
+    await waitFor(() => {
+      expect(apiRequest).toHaveBeenCalledWith('/admin/contracts/bulk/status', {
+        method: 'PATCH',
+        body: JSON.stringify({ ids: [contract.id], status: 'archived' }),
+      });
+    });
+  });
+
+  it('confirms and submits bulk certificate deletion', async () => {
+    render(<MemoryRouter><LicensesAdminPage /></MemoryRouter>);
+
+    await screen.findByRole('article');
+    fireEvent.click(screen.getByRole('checkbox', { name: 'انتخاب گواهینامه‌های این صفحه' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'حذف انتخاب‌شده‌ها' }));
+    fireEvent.click(screen.getByRole('button', { name: 'بله، انجام شود' }));
+
+    await waitFor(() => {
+      expect(apiRequest).toHaveBeenCalledWith('/admin/licenses/bulk', {
+        method: 'DELETE',
+        body: JSON.stringify({ ids: [license.id] }),
+      });
+    });
+  });
+
+  it('offers contract viewing and duplicates into a new form with a blank contract number', async () => {
+    render(<MemoryRouter><ContractsAdminPage /></MemoryRouter>);
+
+    await screen.findByRole('article');
+    expect(screen.getAllByRole('link', { name: `مشاهده قراردادها در سایت پیمان نمونه` })[0].getAttribute('href'))
+      .toBe('/contracts');
+    fireEvent.click(screen.getAllByRole('button', { name: 'ساخت نسخهٔ جدید از پیمان نمونه' })[0]);
+
+    await screen.findByText('ثبت قرارداد جدید');
+    const contractNumberInput = screen.getByText('شماره قرارداد *').closest('label')?.querySelector('input');
+    expect((contractNumberInput as HTMLInputElement).value).toBe('');
+    expect(apiRequest).toHaveBeenCalledWith('/admin/contracts/1');
+  });
+
+  it('offers certificate viewing and duplicates into a new form with a blank code', async () => {
+    render(<MemoryRouter><LicensesAdminPage /></MemoryRouter>);
+
+    await screen.findByRole('article');
+    expect(screen.getAllByRole('link', { name: 'مشاهده گواهینامه‌ها در سایت گواهینامه نمونه' })[0].getAttribute('href'))
+      .toBe('/licenses');
+    fireEvent.click(screen.getAllByRole('button', { name: 'ساخت نسخهٔ جدید از گواهینامه نمونه' })[0]);
+
+    await screen.findByText('افزودن گواهینامه');
+    const licenseCodeInput = screen.getByText('کد استاندارد *').closest('label')?.querySelector('input');
+    expect((licenseCodeInput as HTMLInputElement).value).toBe('');
+    expect(apiRequest).toHaveBeenCalledWith('/admin/licenses/2');
   });
 });

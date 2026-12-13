@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { CircleHelp, Pencil, Plus, Save, Trash2 } from 'lucide-react';
+import { ArrowUpRight, CircleHelp, CopyPlus, Pencil, Plus, Save, Trash2 } from 'lucide-react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
+import { Link } from 'react-router-dom';
 import { z } from 'zod';
 import { apiRequest } from '../../services/api.ts';
 import { useAppStore } from '../../store/useAppStore.ts';
@@ -145,12 +146,70 @@ export const FaqAdminPage: React.FC = () => {
     setFormOpen(true);
   };
 
+  const duplicate = (item: FaqItem) => {
+    setFormError('');
+    setEditing(null);
+    reset({
+      question_fa: item.question_fa,
+      question_en: item.question_en || '',
+      answer_fa: item.answer_fa,
+      answer_en: item.answer_en || '',
+      color: item.color || '#B91C1C',
+      sort_order: item.sort_order,
+      is_active: item.is_active,
+      show_in_live_chat: item.show_in_live_chat,
+    });
+    setFormOpen(true);
+  };
+
   const openCreateForm = () => {
     setFormError('');
     setEditing(null);
     reset(emptyFaq);
     setFormOpen(true);
   };
+
+  const renderFaqActions = (item: FaqItem) => (
+    <div className="flex items-center justify-end gap-2">
+      <Link
+        to="/faq"
+        target="_blank"
+        rel="noreferrer"
+        className="rounded-lg p-2 text-(--theme-text-muted) transition hover:bg-(--theme-surface-muted) hover:text-(--theme-primary-ink)"
+        aria-label={`${text('مشاهده سوالات در سایت', 'View FAQs on site')} ${isEnglish ? item.question_en?.trim() || item.question_fa : item.question_fa}`}
+        title={text('مشاهده در سایت', 'View on site')}
+      >
+        <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+      </Link>
+      <button
+        type="button"
+        onClick={() => duplicate(item)}
+        className="rounded-lg p-2 text-(--theme-text-muted) transition hover:bg-indigo-50 hover:text-indigo-700 dark:hover:bg-indigo-950/40 dark:hover:text-indigo-300"
+        aria-label={`${text('ساخت نسخهٔ جدید از', 'Duplicate')} ${isEnglish ? item.question_en?.trim() || item.question_fa : item.question_fa}`}
+        title={text('کپی و ساخت سوال مشابه', 'Duplicate FAQ')}
+      >
+        <CopyPlus className="h-4 w-4" aria-hidden="true" />
+      </button>
+      <button
+        type="button"
+        onClick={() => edit(item)}
+        className="rounded-lg p-2 text-(--theme-text-muted) transition hover:bg-(--theme-surface-muted) hover:text-(--theme-primary-ink)"
+        aria-label={`${text('ویرایش', 'Edit')} ${isEnglish ? item.question_en?.trim() || item.question_fa : item.question_fa}`}
+        title={text('ویرایش', 'Edit')}
+      >
+        <Pencil className="h-4 w-4" aria-hidden="true" />
+      </button>
+      <button
+        type="button"
+        onClick={() => setDeleting(item)}
+        className="rounded-lg p-2 text-red-600 transition hover:bg-red-50 dark:hover:bg-red-950/40"
+        aria-label={`${text('حذف', 'Delete')} ${isEnglish ? item.question_en?.trim() || item.question_fa : item.question_fa}`}
+        title={text('حذف', 'Delete')}
+      >
+        <Trash2 className="h-4 w-4" aria-hidden="true" />
+      </button>
+    </div>
+  );
 
   const closeForm = () => {
     if (isSubmitting) return;
@@ -200,18 +259,10 @@ export const FaqAdminPage: React.FC = () => {
     {
       key: 'actions',
       header: text('عملیات', 'Actions'),
-      className: 'w-36',
+      align: 'end',
+      className: 'whitespace-nowrap',
       hideable: false,
-      render: (item) => (
-        <div className="flex items-center gap-2">
-          <button type="button" onClick={() => edit(item)} className="inline-flex items-center gap-1 rounded-lg border border-(--theme-border) px-2.5 py-1.5 text-xs text-(--theme-text) hover:bg-(--theme-surface-muted)">
-            <Pencil className="h-3.5 w-3.5" aria-hidden="true" />{text('ویرایش', 'Edit')}
-          </button>
-          <button type="button" onClick={() => setDeleting(item)} className="inline-flex items-center gap-1 rounded-lg border border-red-200 px-2.5 py-1.5 text-xs text-red-700 dark:border-red-900 dark:text-red-400">
-            <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />{text('حذف', 'Delete')}
-          </button>
-        </div>
-      ),
+      render: renderFaqActions,
     },
   ];
 
@@ -316,14 +367,7 @@ export const FaqAdminPage: React.FC = () => {
                 <span className="text-[11px] text-(--theme-text-muted)">
                   {text('ترتیب', 'Order')} {item.sort_order.toLocaleString(isEnglish ? 'en-US' : 'fa-IR')} · {item.show_in_live_chat ? text('در گفتگوی زنده', 'Shown in live chat') : text('فقط FAQ', 'FAQ only')}
                 </span>
-                <div className="flex items-center gap-2">
-                  <button type="button" onClick={() => edit(item)} className="inline-flex items-center gap-1 rounded-lg border border-(--theme-border) px-2.5 py-1.5 text-xs text-(--theme-text)">
-                    <Pencil className="h-3.5 w-3.5" aria-hidden="true" />{text('ویرایش', 'Edit')}
-                  </button>
-                  <button type="button" onClick={() => setDeleting(item)} className="inline-flex items-center gap-1 rounded-lg border border-red-200 px-2.5 py-1.5 text-xs text-red-700 dark:border-red-900 dark:text-red-400">
-                    <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />{text('حذف', 'Delete')}
-                  </button>
-                </div>
+                {renderFaqActions(item)}
               </div>
             </article>
           )}

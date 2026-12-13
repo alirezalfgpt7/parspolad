@@ -16,7 +16,7 @@ class ArticleCommentController extends Controller
 {
     public function publicIndex(Request $request, string $slug): JsonResponse
     {
-        $article = Article::query()->where('slug', $slug)->firstOrFail();
+        $article = Article::query()->whereNotNull('published_at')->where('slug', $slug)->firstOrFail();
         $perPage = min(max($request->integer('per_page', 20), 1), 100);
         $comments = $article->comments()
             ->where('status', 'approved')
@@ -37,7 +37,7 @@ class ArticleCommentController extends Controller
         InAppNotificationService $inAppNotifications,
         NotificationEventDispatcher $events,
     ): JsonResponse {
-        $article = Article::query()->where('slug', $slug)->firstOrFail();
+        $article = Article::query()->whereNotNull('published_at')->where('slug', $slug)->firstOrFail();
         $data = $request->safe()->except(['captcha', 'captcha_key', 'website']);
         if (! empty($data['parent_id'])) {
             $validParent = $article->comments()

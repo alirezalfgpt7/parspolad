@@ -62,7 +62,7 @@ export const HomeNavigationPreloader: React.FC = () => {
             behavior: shouldReduceMotion ? 'auto' : 'smooth',
           });
         }}
-        className="home-preloader-home-button fixed right-4 bottom-4 z-[101] grid h-12 w-12 place-items-center rounded-2xl border border-white/30 bg-black/35 text-white shadow-lg backdrop-blur-md transition hover:bg-black/55 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950"
+        className="home-preloader-home-button fixed left-4 bottom-4 z-[101] grid h-12 w-12 place-items-center rounded-2xl border border-white/30 bg-black/35 text-white shadow-lg backdrop-blur-md transition hover:bg-black/55 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950"
       >
         <Home className="h-5 w-5" strokeWidth={2.2} />
       </button>

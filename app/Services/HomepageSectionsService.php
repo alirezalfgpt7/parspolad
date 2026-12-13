@@ -70,7 +70,7 @@ class HomepageSectionsService
 
     private function articles(array $settings): Collection
     {
-        $query = Article::query()->select([
+        $query = Article::query()->whereNotNull('published_at')->select([
             'id', 'slug', 'title_fa', 'title_en', 'excerpt_fa', 'excerpt_en',
             'category_fa', 'category_en', 'cover_image', 'image_fit', 'author_fa',
             'published_at', 'read_minutes',

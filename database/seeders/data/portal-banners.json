@@ -1,0 +1,107 @@
+{
+  "banners": [
+    {
+      "id": 1,
+      "title_fa": "آماده همکاری در مناقصات و تأمین تجهیزات سرچاهی و درون‌چاهی",
+      "title_en": "Ready for Oilfield Wellhead & Downhole Engineering Tenders",
+      "subtitle_fa": "ساخت بومی مطابق با استانداردهای API 6A / API 6FA / ISO 29001 با یک‌دهم هزینه نمونه‌های خارجی",
+      "subtitle_en": "API 6A & ISO 29001 certified manufacturing with full field installation support",
+      "cta_text_fa": "ثبت درخواست همکاری و استعلام فنی",
+      "cta_text_en": "Submit Technical RFQ",
+      "cta_link": "/rfq",
+      "image_url": "/images/banners/home-rfq.svg",
+      "placement": "landing_mid",
+      "height_preset": "short",
+      "margin_top_preset": "standard",
+      "margin_bottom_preset": "standard",
+      "is_active": true
+    },
+    {
+      "title_fa": "آزمون‌های دقیق، اطمینان در هر فشار",
+      "title_en": "Precision Testing. Confidence at Every Pressure.",
+      "subtitle_fa": "آزمون هیدرواستاتیک، کنترل کیفیت و بازرسی فنی برای تجهیزات حساس سرچاهی و درون‌چاهی.",
+      "subtitle_en": "Hydrostatic testing, quality control, and inspection for critical wellhead and downhole equipment.",
+      "cta_text_fa": "مشاهدهٔ توانمندی‌های آزمون",
+      "cta_text_en": "Explore Testing Capabilities",
+      "cta_link": "/services",
+      "image_url": "/images/banners/home-testing.svg",
+      "placement": "home_after_performance",
+      "height_preset": "micro",
+      "margin_top_preset": "tight",
+      "margin_bottom_preset": "standard",
+      "is_active": true
+    },
+    {
+      "title_fa": "از طراحی مهندسی تا ساخت بومی",
+      "title_en": "From Engineering Design to Local Manufacturing",
+      "subtitle_fa": "تخصص مهندسی و توان تولید داخلی را برای پاسخ‌گویی به نیازهای عملیاتی صنعت نفت و گاز یکپارچه می‌کنیم.",
+      "subtitle_en": "We combine engineering expertise and local manufacturing to meet oil and gas operational needs.",
+      "cta_text_fa": "آشنایی با خدمات مهندسی",
+      "cta_text_en": "Discover Engineering Services",
+      "cta_link": "/services",
+      "image_url": "/images/banners/home-engineering.svg",
+      "placement": "home_after_capabilities",
+      "height_preset": "standard",
+      "margin_top_preset": "standard",
+      "margin_bottom_preset": "standard",
+      "is_active": true
+    },
+    {
+      "title_fa": "تجهیزات یکپارچه برای پروژه‌های پیچیده",
+      "title_en": "Integrated Equipment for Complex Projects",
+      "subtitle_fa": "از تجهیزات سرچاهی تا راهکارهای درون‌چاهی، زنجیرهٔ تأمین و پشتیبانی پروژه را یکپارچه پیش می‌بریم.",
+      "subtitle_en": "From wellhead equipment to downhole solutions, we support a connected project supply chain.",
+      "cta_text_fa": "مشاهدهٔ محصولات",
+      "cta_text_en": "Explore Products",
+      "cta_link": "/products",
+      "image_url": "/images/banners/home-equipment.svg",
+      "placement": "home_after_products",
+      "height_preset": "tall",
+      "margin_top_preset": "wide",
+      "margin_bottom_preset": "tight",
+      "is_active": true
+    }
+  ],
+  "kpis": [
+    {
+      "id": 1,
+      "key": "projects",
+      "label_fa": "پروژه موفق در میادین نفت و گاز",
+      "label_en": "Completed Oil & Gas Projects",
+      "value": 1000,
+      "suffix_fa": "+",
+      "suffix_en": "+",
+      "sort_order": 1
+    },
+    {
+      "id": 2,
+      "key": "experience",
+      "label_fa": "سال سابقه مهندسی و ساخت (از ۱۳۴۸)",
+      "label_en": "Years of Industrial Heritage",
+      "value": 57,
+      "suffix_fa": "سال",
+      "suffix_en": "Yrs",
+      "sort_order": 2
+    },
+    {
+      "id": 3,
+      "key": "equipment",
+      "label_fa": "دستگاه تحویلی با تضمین کیفیت به وزارت نفت",
+      "label_en": "Critical Units Delivered",
+      "value": 200,
+      "suffix_fa": "+",
+      "suffix_en": "+",
+      "sort_order": 3
+    },
+    {
+      "id": 4,
+      "key": "self_sufficiency",
+      "label_fa": "خودکفایی در طراحی و تولید بومی",
+      "label_en": "Domestic Engineering Localization",
+      "value": 100,
+      "suffix_fa": "%",
+      "suffix_en": "%",
+      "sort_order": 4
+    }
+  ]
+}

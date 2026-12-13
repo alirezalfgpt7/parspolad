@@ -1,7 +1,7 @@
 <?php
 
-use App\Models\Contract;
 use App\Models\Article;
+use App\Models\Contract;
 use App\Models\Department;
 use App\Models\License;
 use App\Models\MachineryAsset;
@@ -12,9 +12,10 @@ use App\Models\Product;
 use App\Models\ProductCategory;
 use App\Models\Project;
 use App\Models\ProjectCategory;
-use App\Models\User;
 use App\Models\TeamMember;
+use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
+use Database\Seeders\MachinerySeeder;
 use Database\Seeders\SourceCatalogSeeder;
 use Database\Seeders\SourceDocumentsSeeder;
 use Illuminate\Support\Facades\Cache;
@@ -43,11 +44,15 @@ it('migrates the database cache and safely seeds portal content more than once',
         true,
         flags: JSON_THROW_ON_ERROR,
     );
-    $this->assertDatabaseCount('projects', count($projectCatalog['projects']) + 1);
+    $this->assertDatabaseCount('projects', count($projectCatalog['projects']));
     $this->assertDatabaseCount('products', 44);
     expect(Product::query()->whereNotNull('category_id')->count())->toBeGreaterThan(0);
     $this->assertDatabaseCount('contracts', 140);
     $this->assertDatabaseCount('licenses', 24);
+    $this->assertDatabaseCount('article_categories', 3);
+    $this->assertDatabaseCount('notification_recipients', 50);
+    $this->assertDatabaseCount('custom_notification_histories', 50);
+    $this->assertDatabaseCount('contact_messages', 54);
     $this->assertDatabaseCount('machinery_assets', 40);
     expect(MachineryCategory::query()->count())->toBe(10)
         ->and(MachineryAsset::query()->whereNull('category_id')->count())->toBe(0);
@@ -389,7 +394,7 @@ it('keeps optional machinery records editable without requiring source-missing f
         ->assertJsonPath('meta.total', 40);
 
     MachineryAsset::query()->where('source_key', 'site-machinery-01')->update(['serial_number' => 'MANUALLY-UPDATED']);
-    $this->seed(SourceDocumentsSeeder::class);
+    $this->seed(MachinerySeeder::class);
 
     $this->assertDatabaseHas('machinery_assets', [
         'source_key' => 'site-machinery-01',

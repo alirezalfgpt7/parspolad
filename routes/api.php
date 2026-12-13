@@ -89,6 +89,10 @@ Route::prefix('v1')->middleware(MaintenanceMode::class)->group(function (): void
         Route::post('/auth/2fa', [AuthController::class, 'toggleTwoFactor']);
         Route::put('/auth/profile', [AuthController::class, 'updateProfile']);
         Route::get('/notifications', [PublicController::class, 'notifications']);
+        Route::delete('/notifications', [PublicController::class, 'clearNotifications']);
+        Route::post('/notifications/bulk-delete', [PublicController::class, 'deleteNotifications']);
+        Route::delete('/notifications/{notification}', [PublicController::class, 'deleteNotification'])
+            ->whereNumber('notification');
         Route::post('/notifications/{notification}/read', [PublicController::class, 'markNotificationRead']);
 
         // Admin CMS & Management
@@ -164,9 +168,13 @@ Route::prefix('v1')->middleware(MaintenanceMode::class)->group(function (): void
                 ->middleware('permission:slider.manage');
 
             Route::post('/projects', [ProjectController::class, 'store']);
+            Route::patch('/projects/bulk/status', [ProjectController::class, 'bulkUpdateStatus']);
+            Route::delete('/projects/bulk', [ProjectController::class, 'bulkDestroy']);
             Route::put('/projects/{project}', [ProjectController::class, 'update']);
             Route::delete('/projects/{project}', [ProjectController::class, 'destroy']);
             Route::post('/products', [ProductController::class, 'store'])->middleware('permission:pages.manage');
+            Route::delete('/products/bulk', [ProductController::class, 'bulkDestroy'])
+                ->middleware('permission:pages.manage');
             Route::put('/products/{product}', [ProductController::class, 'update'])
                 ->whereNumber('product')
                 ->middleware('permission:pages.manage');
@@ -176,11 +184,14 @@ Route::prefix('v1')->middleware(MaintenanceMode::class)->group(function (): void
             Route::get('/projects-export', [ProjectController::class, 'export'])->middleware('permission:reports.export');
 
             Route::post('/contracts', [ContractController::class, 'store']);
+            Route::patch('/contracts/bulk/status', [ContractController::class, 'bulkUpdateStatus']);
+            Route::delete('/contracts/bulk', [ContractController::class, 'bulkDestroy']);
             Route::put('/contracts/{contract}', [ContractController::class, 'update']);
             Route::delete('/contracts/{contract}', [ContractController::class, 'destroy']);
             Route::get('/contracts-export', [ContractController::class, 'export'])->middleware('permission:reports.export');
 
             Route::post('/licenses', [LicenseController::class, 'store']);
+            Route::delete('/licenses/bulk', [LicenseController::class, 'bulkDestroy']);
             Route::put('/licenses/{license}', [LicenseController::class, 'update']);
             Route::delete('/licenses/{license}', [LicenseController::class, 'destroy']);
 
@@ -190,6 +201,13 @@ Route::prefix('v1')->middleware(MaintenanceMode::class)->group(function (): void
             Route::put('/settings/sms', [SettingsController::class, 'updateSms']);
             Route::post('/settings/sms/test', [SettingsController::class, 'testSms']);
             Route::get('/events', [NotificationEventController::class, 'index']);
+            Route::get('/events/history', [NotificationEventController::class, 'history']);
+            Route::delete('/events/history/bulk-delete', [NotificationEventController::class, 'destroyHistories']);
+            Route::post('/events/history/bulk-requeue', [NotificationEventController::class, 'requeueHistories']);
+            Route::delete('/events/history/{history}', [NotificationEventController::class, 'destroyHistory'])
+                ->whereNumber('history');
+            Route::post('/events/history/{history}/requeue', [NotificationEventController::class, 'requeueHistory'])
+                ->whereNumber('history');
             Route::get('/notification-recipients', [NotificationEventController::class, 'recipients']);
             Route::put('/events/{eventKey}', [NotificationEventController::class, 'updateEvent'])
                 ->where('eventKey', '[a-z_]+');
@@ -227,6 +245,8 @@ Route::prefix('v1')->middleware(MaintenanceMode::class)->group(function (): void
             Route::get('/tickets/{ticket}', [TicketController::class, 'adminShow'])->middleware('permission:messages.view');
             Route::put('/tickets/{ticket}', [TicketController::class, 'update'])->middleware('permission:messages.manage');
             Route::post('/tickets/{ticket}/messages', [TicketController::class, 'adminReply'])->middleware('permission:messages.manage');
+            Route::patch('/messages/bulk', [AdminResourceController::class, 'updateMessages']);
+            Route::delete('/messages/bulk', [AdminResourceController::class, 'destroyMessages']);
             Route::put('/messages/{message}', [AdminResourceController::class, 'updateMessageStatus']);
             Route::delete('/messages/{message}', [AdminResourceController::class, 'destroyMessage']);
             Route::get('/comments', [ArticleCommentController::class, 'adminIndex'])->middleware('permission:comments.manage');
@@ -246,6 +266,10 @@ Route::prefix('v1')->middleware(MaintenanceMode::class)->group(function (): void
                 ->where('resource', 'categories|product-categories|machinery-categories|faqs|services|machinery|departments|team|partners|articles|article-categories|pages|banners|kpis|notification-templates|notification-groups');
             Route::get('/{resource}', [AdminContentController::class, 'index'])
                 ->where('resource', 'categories|product-categories|machinery-categories|faqs|services|machinery|departments|team|partners|articles|article-categories|pages|banners|kpis|notification-templates|notification-groups');
+            Route::patch('/{resource}/bulk', [AdminContentController::class, 'bulkUpdate'])
+                ->where('resource', 'articles|machinery');
+            Route::delete('/{resource}/bulk', [AdminContentController::class, 'bulkDestroy'])
+                ->where('resource', 'articles|machinery');
             Route::get('/{resource}/{id}', [AdminContentController::class, 'show'])
                 ->where('resource', 'categories|product-categories|machinery-categories|faqs|services|machinery|departments|team|partners|articles|article-categories|pages|banners|kpis|notification-templates|notification-groups')
                 ->whereNumber('id');

@@ -51,6 +51,7 @@ interface DataTableProps<T> {
   columnVisibilityKey?: string;
   selectedRowKeys?: React.Key[];
   onSelectedRowKeysChange?: (keys: React.Key[]) => void;
+  selectionColumnHideable?: boolean;
   selectionLabel?: (row: T) => string;
   selectAllLabel?: string;
 }
@@ -105,6 +106,7 @@ export function DataTable<T>({
   columnVisibilityKey,
   selectedRowKeys = [],
   onSelectedRowKeysChange,
+  selectionColumnHideable = true,
   selectionLabel = () => 'انتخاب ردیف',
   selectAllLabel = 'انتخاب ردیف‌های این صفحه',
 }: DataTableProps<T>) {
@@ -160,7 +162,7 @@ export function DataTable<T>({
     ? [selectionColumn, ...localizedColumns.filter((column) => column.key !== 'select')]
     : localizedColumns;
   const canHideColumn = (column: Column<T>) => column.key === 'select'
-    ? selectionEnabled
+    ? selectionEnabled && selectionColumnHideable
     : column.hideable ?? !['actions', 'select'].includes(column.key);
   const hideableColumnSignature = effectiveColumns
     .filter(canHideColumn)

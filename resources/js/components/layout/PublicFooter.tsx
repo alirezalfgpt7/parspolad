@@ -66,8 +66,6 @@ export const PublicFooter: React.FC = () => {
               <ThemeModeToggle
                 dark={effectiveColorMode === 'dark'}
                 onToggle={toggleColorMode}
-                label={effectiveColorMode === 'dark' ? (language === 'fa' ? 'حالت روشن' : 'Light') : (language === 'fa' ? 'حالت تاریک' : 'Dark')}
-                className="rounded-lg border border-(--theme-footer-border) bg-(--theme-footer-surface) px-2.5 py-1 text-xs text-(--theme-footer-text) transition hover:opacity-85"
               />
               <button
                 type="button"

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Exports\ContractsExport;
+use App\Enums\ContractStatusEnum;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Contract\StoreContractRequest;
 use App\Http\Resources\AdminContractListResource;
@@ -12,6 +13,8 @@ use App\Services\PrivateMediaStorageService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Maatwebsite\Excel\Facades\Excel;
 
 class ContractController extends Controller
@@ -109,6 +112,58 @@ class ContractController extends Controller
         $contract->delete();
 
         return response()->json(['message' => 'قرارداد حذف شد.']);
+    }
+
+    public function bulkUpdateStatus(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'ids' => ['required', 'array', 'min:1', 'max:100'],
+            'ids.*' => ['required', 'integer', 'distinct', 'exists:contracts,id'],
+            'status' => ['required', Rule::in(array_map(
+                static fn (ContractStatusEnum $status): string => $status->value,
+                ContractStatusEnum::cases(),
+            ))],
+        ]);
+        $contracts = Contract::query()->whereIn('id', $data['ids'])->get();
+        abort_if($contracts->count() !== count($data['ids']), 404);
+
+        foreach ($contracts as $contract) {
+            $this->authorize('update', $contract);
+        }
+
+        $updated = DB::transaction(function () use ($contracts, $data): int {
+            foreach ($contracts as $contract) {
+                $contract->update(['status' => $data['status']]);
+            }
+
+            return $contracts->count();
+        });
+
+        return response()->json(['updated' => $updated]);
+    }
+
+    public function bulkDestroy(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'ids' => ['required', 'array', 'min:1', 'max:100'],
+            'ids.*' => ['required', 'integer', 'distinct', 'exists:contracts,id'],
+        ]);
+        $contracts = Contract::query()->whereIn('id', $data['ids'])->get();
+        abort_if($contracts->count() !== count($data['ids']), 404);
+
+        foreach ($contracts as $contract) {
+            $this->authorize('delete', $contract);
+        }
+
+        $deleted = DB::transaction(function () use ($contracts): int {
+            foreach ($contracts as $contract) {
+                $contract->delete();
+            }
+
+            return $contracts->count();
+        });
+
+        return response()->json(['deleted' => $deleted]);
     }
 
     public function export(Request $request)

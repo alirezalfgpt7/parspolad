@@ -330,6 +330,54 @@ class AdminContentController extends Controller
         return response()->json(['ok' => true]);
     }
 
+    public function bulkUpdate(Request $request, string $resource): JsonResponse
+    {
+        abort_unless($resource === 'articles', 404);
+        $this->ensureResourcePermission($request, $resource, 'update');
+        $data = $request->validate([
+            'ids' => ['required', 'array', 'min:1', 'max:100'],
+            'ids.*' => ['required', 'integer', 'distinct', Rule::exists('articles', 'id')],
+            'published' => ['required', 'boolean'],
+        ]);
+        $articles = Article::query()->whereIn('id', $data['ids'])->get();
+        abort_if($articles->count() !== count($data['ids']), 404);
+
+        $updated = DB::transaction(function () use ($articles, $data): int {
+            $publishedAt = $data['published'] ? now() : null;
+            foreach ($articles as $article) {
+                $article->update(['published_at' => $publishedAt]);
+            }
+
+            return $articles->count();
+        });
+
+        return response()->json(['updated' => $updated]);
+    }
+
+    public function bulkDestroy(Request $request, string $resource): JsonResponse
+    {
+        abort_unless(in_array($resource, ['articles', 'machinery'], true), 404);
+        $this->ensureResourcePermission($request, $resource, 'delete');
+        $modelClass = AdminContentRegistry::modelClass($resource);
+        $model = new $modelClass;
+        $data = $request->validate([
+            'ids' => ['required', 'array', 'min:1', 'max:100'],
+            'ids.*' => ['required', 'integer', 'distinct', Rule::exists($model->getTable(), 'id')],
+        ]);
+        $items = $modelClass::query()->whereIn('id', $data['ids'])->get();
+        abort_if($items->count() !== count($data['ids']), 404);
+
+        $deleted = DB::transaction(function () use ($items): int {
+            foreach ($items as $item) {
+                $item->delete();
+            }
+
+            return $items->count();
+        });
+
+        return response()->json(['deleted' => $deleted]);
+    }
+
     public function dashboard(Request $request): JsonResponse
     {
         $this->ensurePermission($request, 'dashboard.view');
@@ -403,7 +451,7 @@ class AdminContentController extends Controller
             'recent_messages' => $recentMessages,
             'recent_logs' => $recentLogs,
             'notifications' => Notification::query()
-                ->where(fn ($query) => $query->whereNull('user_id')->orWhere('user_id', $request->user()->id))
+                ->visibleTo($request->user()->id)
                 ->latest()
                 ->limit(6)
                 ->get(),

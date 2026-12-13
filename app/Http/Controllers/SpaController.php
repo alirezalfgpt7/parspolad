@@ -98,7 +98,7 @@ class SpaController extends Controller
             return match ($segments[0]) {
                 'products' => Product::query()->where('slug', $segments[1])->exists(),
                 'projects' => Project::query()->where('slug', $segments[1])->exists(),
-                'news' => Article::query()->where('slug', $segments[1])->exists(),
+                'news' => Article::query()->whereNotNull('published_at')->where('slug', $segments[1])->exists(),
                 'albums' => PhotoAlbum::query()->where('is_active', true)->where('slug', $segments[1])->exists(),
                 default => $this->pageForPath($path) !== null,
             };
@@ -153,7 +153,7 @@ class SpaController extends Controller
             $pageDescription = $project->summary_fa ?: $project->description_fa;
             $image = $project->cover_image ?: $image;
         } elseif (count($segments) === 2 && $segments[0] === 'news') {
-            $article = Article::query()->where('slug', $segments[1])->firstOrFail();
+            $article = Article::query()->whereNotNull('published_at')->where('slug', $segments[1])->firstOrFail();
             $pageTitle = $article->title_fa;
             $pageDescription = $article->excerpt_fa;
             $image = $article->cover_image ?: $image;
