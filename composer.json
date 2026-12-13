@@ -2,7 +2,8 @@
   "name": "parspooladaghaei/corporate-portal",
   "description": "Pars Poolad Aghaee corporate portal",
   "type": "project",
-  "license": "proprietary",
+  "license": "UNLICENSED",
+  "private": true,
   "require": {
     "php": "^8.4.1",
     "ext-pdo_mysql": "*",

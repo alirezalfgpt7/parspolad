@@ -40,7 +40,7 @@ class AdminResourceController extends Controller
             'sort_by' => ['sometimes', 'in:id,name,email'],
             'sort_order' => ['sometimes', 'in:asc,desc'],
         ]);
-        $query = User::query()->with(['roles.permissions']);
+        $query = User::query()->with(['permissions', 'roles.permissions']);
         $search = trim((string) ($filters['q'] ?? ''));
         if ($search !== '') {
             $query->where(fn ($sub) => $sub
@@ -467,11 +467,11 @@ class AdminResourceController extends Controller
                     $thumbnail !== null && $storage->isAvailable($thumbnail),
                 );
             }
-            $file->url = $downloadUrls->resolve($file->url, (bool) $file->requires_auth, $request);
+            $file->url = $downloadUrls->resolve($file->url, (bool) $file->requires_auth, $request, $file);
             $file->setAttribute('preview_url', $downloadUrls->preview($file, $request));
             $file->setAttribute('thumbnail_url', $downloadUrls->thumbnail($file, $request));
             $thumbnailVariants = $file->variants->map(function (MediaFile $variant) use ($downloadUrls, $request): MediaFile {
-                $variant->url = $downloadUrls->resolve($variant->url, (bool) $variant->requires_auth, $request);
+                $variant->url = $downloadUrls->resolve($variant->url, (bool) $variant->requires_auth, $request, $variant);
                 $variant->setAttribute('preview_url', $downloadUrls->preview($variant, $request));
                 $variant->setAttribute('thumbnail_url', $downloadUrls->thumbnail($variant, $request));
 

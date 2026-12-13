@@ -9,6 +9,16 @@ class ContractResource extends JsonResource
 {
     public function toArray(Request $request): array
     {
+        $resolvedDocumentUrl = $request->is('api/v1/admin/*')
+            ? $this->document_url
+            : (array_key_exists('resolved_document_url', $this->resource->getAttributes())
+                ? $this->getAttribute('resolved_document_url')
+                : app(\App\Services\PrivateDownloadUrl::class)->resolve(
+                    $this->document_url,
+                    (bool) $this->requires_auth,
+                    $request,
+                ));
+
         return [
             'id' => $this->id,
             'contract_number' => $this->contract_number,
@@ -22,13 +32,7 @@ class ContractResource extends JsonResource
             'status' => $this->status?->value ?? $this->status,
             'scope_fa' => $this->scope_fa,
             'scope_en' => $this->scope_en,
-            'document_url' => $request->is('api/v1/admin/*')
-                ? $this->document_url
-                : app(\App\Services\PrivateDownloadUrl::class)->resolve(
-                    $this->document_url,
-                    (bool) $this->requires_auth,
-                    $request,
-                ),
+            'document_url' => $resolvedDocumentUrl,
             'requires_auth' => (bool) $this->requires_auth,
         ];
     }

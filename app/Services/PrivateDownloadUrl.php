@@ -9,7 +9,12 @@ use Illuminate\Support\Facades\URL;
 
 class PrivateDownloadUrl
 {
-    public function resolve(?string $storedUrl, bool $requiresAuth, Request $request): ?string
+    public function resolve(
+        ?string $storedUrl,
+        bool $requiresAuth,
+        Request $request,
+        ?MediaFile $resolvedMedia = null,
+    ): ?string
     {
         if (! $requiresAuth) {
             return $storedUrl;
@@ -20,16 +25,67 @@ class PrivateDownloadUrl
             return null;
         }
 
-        $media = MediaFile::query()->find((int) $matches[1]);
+        $mediaId = (int) $matches[1];
+        $media = $resolvedMedia !== null && (int) $resolvedMedia->getKey() === $mediaId
+            ? $resolvedMedia
+            : MediaFile::query()->find($mediaId);
         if (! $media?->requires_auth) {
             return null;
         }
 
-        return URL::temporarySignedRoute(
-            'media.download',
-            now()->addMinutes($request->is('api/v1/admin/*') ? 60 : 5),
-            ['media' => $media->id],
-        );
+        return $this->signedDownloadUrl((int) $media->getKey(), $request);
+    }
+
+    /**
+     * @param iterable<array{url: ?string, requires_auth: bool}> $documents
+     * @return array<array-key, ?string>
+     */
+    public function resolveMany(iterable $documents, Request $request): array
+    {
+        $resolvedUrls = [];
+        $mediaIds = [];
+        $userCanAccessPrivateFiles = (bool) $request->user('sanctum')?->is_active;
+
+        foreach ($documents as $key => $document) {
+            $storedUrl = $document['url'] ?? null;
+            if (! ($document['requires_auth'] ?? false)) {
+                $resolvedUrls[$key] = $storedUrl;
+
+                continue;
+            }
+
+            if (
+                ! $userCanAccessPrivateFiles
+                || ! is_string($storedUrl)
+                || preg_match('~^/api/v1/media/(\d+)/download$~', $storedUrl, $matches) !== 1
+            ) {
+                $resolvedUrls[$key] = null;
+
+                continue;
+            }
+
+            $mediaIds[$key] = (int) $matches[1];
+        }
+
+        if ($mediaIds === []) {
+            return $resolvedUrls;
+        }
+
+        $validMediaIds = MediaFile::query()
+            ->whereIn('id', array_values($mediaIds))
+            ->where('requires_auth', true)
+            ->pluck('id')
+            ->map(static fn ($id): int => (int) $id)
+            ->all();
+        $validMediaIds = array_fill_keys($validMediaIds, true);
+
+        foreach ($mediaIds as $key => $mediaId) {
+            $resolvedUrls[$key] = isset($validMediaIds[$mediaId])
+                ? $this->signedDownloadUrl($mediaId, $request)
+                : null;
+        }
+
+        return $resolvedUrls;
     }
 
     public function preview(MediaFile $media, Request $request): ?string
@@ -125,5 +181,14 @@ class PrivateDownloadUrl
     private function previewExpiration(Request $request): Carbon
     {
         return now()->startOfHour()->addHours($request->is('api/v1/admin/*') ? 2 : 1);
+    }
+
+    private function signedDownloadUrl(int $mediaId, Request $request): string
+    {
+        return URL::temporarySignedRoute(
+            'media.download',
+            now()->addMinutes($request->is('api/v1/admin/*') ? 60 : 5),
+            ['media' => $mediaId],
+        );
     }
 }

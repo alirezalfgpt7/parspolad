@@ -7,6 +7,7 @@ use App\Http\Requests\License\StoreLicenseRequest;
 use App\Http\Resources\AdminLicenseListResource;
 use App\Http\Resources\LicenseResource;
 use App\Models\License;
+use App\Services\PrivateDownloadUrl;
 use App\Services\PrivateMediaStorageService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -15,13 +16,22 @@ use Illuminate\Support\Facades\DB;
 
 class LicenseController extends Controller
 {
-    public function index(Request $request): AnonymousResourceCollection
+    public function index(Request $request, PrivateDownloadUrl $downloadUrls): AnonymousResourceCollection
     {
         $perPage = min(max($request->integer('per_page', 8), 1), 100);
-
-        return LicenseResource::collection(
-            License::query()->orderBy('id')->paginate($perPage)->withQueryString(),
+        $licenses = License::query()->orderBy('id')->paginate($perPage)->withQueryString();
+        $resolvedUrls = $downloadUrls->resolveMany(
+            $licenses->getCollection()->map(fn (License $license): array => [
+                'url' => $license->document_url,
+                'requires_auth' => (bool) $license->requires_auth,
+            ]),
+            $request,
         );
+        $licenses->getCollection()->each(
+            fn (License $license, int $index) => $license->setAttribute('resolved_document_url', $resolvedUrls[$index] ?? null),
+        );
+
+        return LicenseResource::collection($licenses);
     }
 
     public function adminIndex(Request $request): AnonymousResourceCollection

@@ -412,7 +412,7 @@ class AdminContentController extends Controller
         $recentMessages = $request->user()->can('messages.view')
             ? ContactMessage::query()->latest()->limit(5)->get()
             : collect();
-        $recentLogs = Activity::query()->latest()->limit(8)->get()->map(function (Activity $activity): array {
+        $recentLogs = Activity::query()->with(['causer', 'subject'])->latest()->limit(8)->get()->map(function (Activity $activity): array {
             $userName = $activity->causer?->name;
             $subject = $activity->subject;
 
@@ -474,7 +474,6 @@ class AdminContentController extends Controller
             'slides.*.id' => [
                 'sometimes',
                 'integer',
-                Rule::exists('slides', 'id')->where('slider_id', $slider->id),
             ],
             'slides.*.title_fa' => ['required', 'string', 'max:255'],
             'slides.*.title_en' => ['required', 'string', 'max:255'],
@@ -519,6 +518,20 @@ class AdminContentController extends Controller
             'slides.*.sort_order' => ['required', 'integer', 'min:0'],
             'slides.*.is_active' => ['required', 'boolean'],
         ]);
+        $slideIds = collect($data['slides'])->pluck('id')->filter()->unique();
+        $ownedSlideIds = $slideIds->isEmpty()
+            ? []
+            : $slider->slides()->whereKey($slideIds)->pluck('id')->map(static fn ($id): int => (int) $id)->all();
+        $invalidSlideIds = [];
+        foreach ($data['slides'] as $index => $slideData) {
+            if (isset($slideData['id']) && ! in_array((int) $slideData['id'], $ownedSlideIds, true)) {
+                $invalidSlideIds["slides.{$index}.id"][] = 'این اسلاید متعلق به اسلایدر انتخاب‌شده نیست.';
+            }
+        }
+        if ($invalidSlideIds !== []) {
+            throw \Illuminate\Validation\ValidationException::withMessages($invalidSlideIds);
+        }
+
         $mediaErrors = [];
         foreach ($data['slides'] as $index => &$slideData) {
             if (array_key_exists('cta_link', $slideData) && $slideData['cta_link'] === null) {
@@ -560,14 +573,16 @@ class AdminContentController extends Controller
 
         $fillable = (new Slide)->getFillable();
 
-        DB::transaction(function () use ($data, $fillable, $slider): void {
+        DB::transaction(function () use ($data, $fillable, $slider, $slideIds): void {
             $retainedIds = [];
+            $existingSlides = $slideIds->isEmpty()
+                ? collect()
+                : $slider->slides()->whereKey($slideIds)->lockForUpdate()->get()->keyBy('id');
 
             foreach ($data['slides'] as $index => $slideData) {
-                $slide = null;
-                if (isset($slideData['id'])) {
-                    $slide = $slider->slides()->whereKey($slideData['id'])->first();
-                }
+                $slide = isset($slideData['id'])
+                    ? $existingSlides->get((int) $slideData['id'])
+                    : null;
 
                 $attributes = Arr::only($slideData, $fillable);
                 $attributes['sort_order'] = $index + 1;
@@ -608,10 +623,14 @@ class AdminContentController extends Controller
 
         DB::transaction(function () use ($items, $menu): void {
             $retainedIds = [];
-            $sync = function (array $items, ?int $parentId = null) use (&$sync, &$retainedIds, $menu): void {
+            $existingItems = MenuItem::query()
+                ->where('menu_id', $menu->id)
+                ->get()
+                ->keyBy('id');
+            $sync = function (array $items, ?int $parentId = null) use (&$sync, &$retainedIds, $menu, $existingItems): void {
                 foreach ($items as $itemData) {
                     $item = isset($itemData['id'])
-                        ? MenuItem::query()->where('menu_id', $menu->id)->find($itemData['id'])
+                        ? $existingItems->get($itemData['id'])
                         : null;
                     $attributes = Arr::only($itemData, (new MenuItem)->getFillable());
                     unset($attributes['id'], $attributes['children']);

@@ -41,7 +41,10 @@ use App\Policies\ProjectPolicy;
 use App\Policies\ThemeSettingPolicy;
 use App\Policies\UserPolicy;
 use App\Support\AdminContentRegistry;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -53,6 +56,9 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        RateLimiter::for('api', static fn (Request $request): Limit => Limit::perMinute(300)
+            ->by('api:'.($request->ip() ?? 'unknown')));
+
         $auditedModels = array_unique(array_merge(array_values(AdminContentRegistry::MODELS), [
             ArticleComment::class,
             ContactMessage::class,

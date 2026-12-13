@@ -10,6 +10,19 @@ class ProductResource extends JsonResource
 {
     public function toArray(Request $request): array
     {
+        $isAdminRequest = $request->is('api/v1/admin/*');
+        $resolvedDocumentUrls = [];
+        if ($this->resource->relationLoaded('documents') && ! $isAdminRequest) {
+            $documents = $this->resource->getRelation('documents')->values();
+            $resolvedDocumentUrls = app(PrivateDownloadUrl::class)->resolveMany(
+                $documents->map(fn ($document): array => [
+                    'url' => $document->file_url,
+                    'requires_auth' => (bool) $document->requires_auth,
+                ]),
+                $request,
+            );
+        }
+
         return [
             'id' => $this->id,
             'slug' => $this->slug,
@@ -31,17 +44,13 @@ class ProductResource extends JsonResource
             'videos' => $this->whenLoaded('videos', fn () => $this->videos->pluck('video_url')->values()),
             'documents' => $this->whenLoaded(
                 'documents',
-                fn () => $this->documents->map(fn ($document): array => [
+                fn () => $this->documents->values()->map(fn ($document, int $index): array => [
                     'id' => $document->id,
                     'title_fa' => $document->title_fa,
                     'title_en' => $document->title_en,
                     'file_url' => $request->is('api/v1/admin/*')
                         ? $document->file_url
-                        : app(PrivateDownloadUrl::class)->resolve(
-                            $document->file_url,
-                            (bool) $document->requires_auth,
-                            $request,
-                        ),
+                        : ($resolvedDocumentUrls[$index] ?? null),
                     'file_type' => $document->file_type,
                     'requires_auth' => (bool) $document->requires_auth,
                 ]),

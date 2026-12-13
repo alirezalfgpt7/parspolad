@@ -23,11 +23,41 @@ use Illuminate\Http\Request;
 
 class BootstrapService
 {
-    public function getPublicBootstrap(Request $request): array
+    public function getPublicBootstrap(Request $request, PrivateDownloadUrl $downloadUrls): array
     {
         ThemePreset::ensureBuiltInPresets();
         $themeSettings = ThemeSetting::query()->first();
         $clientProfile = $request->query('profile') === 'client';
+        $contracts = collect();
+        $licenses = collect();
+
+        if (! $clientProfile) {
+            $contracts = Contract::query()->orderByDesc('start_year')->get();
+            $contractUrls = $downloadUrls->resolveMany(
+                $contracts->map(fn (Contract $contract): array => [
+                    'url' => $contract->document_url,
+                    'requires_auth' => (bool) $contract->requires_auth,
+                ]),
+                $request,
+            );
+            $contracts = $contracts->map(fn (Contract $contract, int $index): array => [
+                ...$contract->toArray(),
+                'document_url' => $contractUrls[$index] ?? null,
+            ]);
+
+            $licenses = License::query()->orderBy('id')->get();
+            $licenseUrls = $downloadUrls->resolveMany(
+                $licenses->map(fn (License $license): array => [
+                    'url' => $license->document_url,
+                    'requires_auth' => (bool) $license->requires_auth,
+                ]),
+                $request,
+            );
+            $licenses = $licenses->map(fn (License $license, int $index): array => [
+                ...$license->toArray(),
+                'document_url' => $licenseUrls[$index] ?? null,
+            ]);
+        }
 
         return [
             'theme_presets' => ThemePreset::query()->orderBy('id')->get(),
@@ -38,24 +68,8 @@ class BootstrapService
             'menus' => Menu::query()->with('items')->get(),
             'kpis' => $clientProfile ? [] : Kpi::query()->orderBy('sort_order')->get(),
             'project_categories' => ProjectCategory::query()->orderBy('id')->get(),
-            'contracts' => $clientProfile ? [] : Contract::query()->orderByDesc('start_year')->get()
-                ->map(fn (Contract $contract): array => [
-                    ...$contract->toArray(),
-                    'document_url' => app(PrivateDownloadUrl::class)->resolve(
-                        $contract->document_url,
-                        (bool) $contract->requires_auth,
-                        $request,
-                    ),
-                ]),
-            'licenses' => $clientProfile ? [] : License::query()->orderBy('id')->get()
-                ->map(fn (License $license): array => [
-                    ...$license->toArray(),
-                    'document_url' => app(PrivateDownloadUrl::class)->resolve(
-                        $license->document_url,
-                        (bool) $license->requires_auth,
-                        $request,
-                    ),
-                ]),
+            'contracts' => $contracts,
+            'licenses' => $licenses,
             'services' => Service::query()->orderBy('sort_order')->get(),
             'products' => $clientProfile ? [] : Product::query()->orderBy('id')->get(),
             'departments' => $clientProfile ? [] : Department::query()->orderBy('sort_order')->orderBy('id')->get(),

@@ -1,0 +1,31 @@
+Copyright (c) 2026 Pars Poolad Aghaei. All rights reserved.
+
+Project: parspoolad-corporate-portal v1.0.0
+Project author listed in package.json: Alireza Labbaf
+
+PROPRIETARY SOFTWARE
+
+This software, including its source code, design, documentation, and related
+materials, is proprietary to Pars Poolad Aghaei. No license or other rights are
+granted by making this software available.
+
+Without prior written permission from Pars Poolad Aghaei, no person or entity
+may copy, modify, publish, distribute, sublicense, sell, or otherwise use any
+part of this software. Any permitted use must be governed by a separate written
+agreement with the company.
+
+This software is provided "AS IS", to the extent permitted by applicable law,
+without warranties of any kind.
+
+فارسی
+
+کلیه حقوق این نرم‌افزار، از جمله کد منبع، طراحی، مستندات و محتوای مرتبط،
+برای شرکت پارس پولاد آقایی محفوظ است.
+
+قرارگرفتن یا دسترسی به این نرم‌افزار به‌معنای اعطای مجوز استفاده نیست. هرگونه
+کپی، تغییر، انتشار، توزیع، واگذاری، فروش یا استفاده از تمام یا بخشی از آن،
+بدون اجازه کتبی قبلی شرکت پارس پولاد آقایی ممنوع است. هرگونه استفاده مجاز باید
+بر اساس توافق‌نامه کتبی جداگانه با شرکت باشد.
+
+این نرم‌افزار تا حد مجاز قانونی، «همان‌گونه که هست» و بدون هرگونه ضمانت ارائه
+می‌شود.

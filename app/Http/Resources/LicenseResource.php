@@ -9,6 +9,16 @@ class LicenseResource extends JsonResource
 {
     public function toArray(Request $request): array
     {
+        $resolvedDocumentUrl = $request->is('api/v1/admin/*')
+            ? $this->document_url
+            : (array_key_exists('resolved_document_url', $this->resource->getAttributes())
+                ? $this->getAttribute('resolved_document_url')
+                : app(\App\Services\PrivateDownloadUrl::class)->resolve(
+                    $this->document_url,
+                    (bool) $this->requires_auth,
+                    $request,
+                ));
+
         return [
             'id' => $this->id,
             'code' => $this->code,
@@ -20,13 +30,7 @@ class LicenseResource extends JsonResource
             'expiry_date' => $this->expiry_date,
             'category' => $this->category?->value ?? $this->category,
             'image_url' => $this->image_url,
-            'document_url' => $request->is('api/v1/admin/*')
-                ? $this->document_url
-                : app(\App\Services\PrivateDownloadUrl::class)->resolve(
-                    $this->document_url,
-                    (bool) $this->requires_auth,
-                    $request,
-                ),
+            'document_url' => $resolvedDocumentUrl,
             'requires_auth' => (bool) $this->requires_auth,
         ];
     }

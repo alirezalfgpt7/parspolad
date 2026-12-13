@@ -3,6 +3,7 @@
   "private": true,
   "version": "1.0.0",
   "author": "Alireza Labbaf",
+  "license": "UNLICENSED",
   "type": "module",
   "scripts": {
     "dev": "concurrently --kill-others --names backend,frontend,queue \"npm:dev:backend\" \"npm:dev:frontend\" \"npm:dev:queue\"",

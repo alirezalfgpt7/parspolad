@@ -9,6 +9,7 @@ use App\Http\Requests\Contract\StoreContractRequest;
 use App\Http\Resources\AdminContractListResource;
 use App\Http\Resources\ContractResource;
 use App\Models\Contract;
+use App\Services\PrivateDownloadUrl;
 use App\Services\PrivateMediaStorageService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -19,7 +20,7 @@ use Maatwebsite\Excel\Facades\Excel;
 
 class ContractController extends Controller
 {
-    public function index(Request $request): AnonymousResourceCollection
+    public function index(Request $request, PrivateDownloadUrl $downloadUrls): AnonymousResourceCollection
     {
         $filters = $request->validate([
             'q' => ['sometimes', 'nullable', 'string', 'max:120'],
@@ -39,13 +40,23 @@ class ContractController extends Controller
                 ->orWhere('client_en', 'like', "%{$search}%"));
         }
 
-        return ContractResource::collection(
-            $query
-                ->orderBy($filters['sort_by'] ?? 'start_year', $filters['sort_dir'] ?? 'desc')
-                ->orderByDesc('id')
-                ->paginate((int) ($filters['per_page'] ?? 10))
-                ->withQueryString(),
+        $contracts = $query
+            ->orderBy($filters['sort_by'] ?? 'start_year', $filters['sort_dir'] ?? 'desc')
+            ->orderByDesc('id')
+            ->paginate((int) ($filters['per_page'] ?? 10))
+            ->withQueryString();
+        $resolvedUrls = $downloadUrls->resolveMany(
+            $contracts->getCollection()->map(fn (Contract $contract): array => [
+                'url' => $contract->document_url,
+                'requires_auth' => (bool) $contract->requires_auth,
+            ]),
+            $request,
         );
+        $contracts->getCollection()->each(
+            fn (Contract $contract, int $index) => $contract->setAttribute('resolved_document_url', $resolvedUrls[$index] ?? null),
+        );
+
+        return ContractResource::collection($contracts);
     }
 
     public function adminIndex(Request $request): AnonymousResourceCollection

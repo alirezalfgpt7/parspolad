@@ -162,7 +162,7 @@ class PhotoAlbumController extends Controller
     {
         $this->ensurePermission($request);
 
-        return response()->json(['data' => $this->albumData($album->load(['cover', 'media']))]);
+        return response()->json(['data' => $this->albumData($album->load(['cover', 'media.variants']))]);
     }
 
     public function store(Request $request, PrivateMediaStorageService $storage): JsonResponse
@@ -179,7 +179,7 @@ class PhotoAlbumController extends Controller
             return $album;
         });
 
-        return response()->json(['data' => $this->albumData($album->load(['cover', 'media']))], 201);
+        return response()->json(['data' => $this->albumData($album->load(['cover', 'media.variants']))], 201);
     }
 
     public function update(Request $request, PhotoAlbum $album, PrivateMediaStorageService $storage): JsonResponse
@@ -194,7 +194,7 @@ class PhotoAlbumController extends Controller
             $album->media()->sync($this->mediaOrder($data['media_ids']));
         });
 
-        return response()->json(['data' => $this->albumData($album->fresh()->load(['cover', 'media']))]);
+        return response()->json(['data' => $this->albumData($album->fresh()->load(['cover', 'media.variants']))]);
     }
 
     public function destroy(Request $request, PhotoAlbum $album): JsonResponse
