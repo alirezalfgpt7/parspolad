@@ -642,7 +642,7 @@ export const DataTransferAdminPage: React.FC = () => {
           </div>
           <div className="overflow-x-auto rounded-xl border border-(--theme-border)">
             <table className="w-full min-w-[680px] text-right text-sm">
-              <thead className="bg-(--theme-surface-muted) text-xs text-(--theme-text-muted)">
+              <thead className="bg-(--theme-primary) text-xs text-(--theme-primary-foreground)">
                 <tr>
                   <th className="px-3 py-3">{text('ردیف', 'Row')}</th>
                   <th className="px-3 py-3">{text('شناسه', 'ID')}</th>

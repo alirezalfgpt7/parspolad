@@ -99,7 +99,7 @@ export function DataTable<T>({
   actions,
   mobileRenderer,
   tableLabel,
-  headerVariant = 'default',
+  headerVariant = 'primary',
   showCount = true,
   visibleColumnKeys,
   onVisibleColumnKeysChange,

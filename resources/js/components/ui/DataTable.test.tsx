@@ -42,6 +42,13 @@ describe('DataTable', () => {
     expect(screen.getByRole('status').textContent).toBe('Loading machinery...');
   });
 
+  it('uses the theme primary color for table headers by default', () => {
+    render(<DataTable data={rows} columns={columns} tableLabel="Users" />);
+
+    expect(screen.getByRole('columnheader', { name: 'Name' }).parentElement?.className)
+      .toContain('bg-(--theme-primary)');
+  });
+
   it('offers the five-row page size and lets users hide optional columns', () => {
     render(
       <DataTable
