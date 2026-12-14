@@ -59,7 +59,7 @@ npm ci
 npm run build
 ```
 
-خروجی `public/build/` و فایل‌های PWA ساخته‌شده در `public/` را همراه برنامه منتشر کنید. در `.env` هاست، `APP_ENV=production`، `APP_DEBUG=false`، `APP_URL` و `FRONTEND_URL` را روی دامنهٔ نهایی (با HTTPS) و تنظیمات MySQL را روی دیتابیس هاست بگذارید. فایل `.env` یا `APP_KEY` موجود را بازنویسی نکنید؛ اگر اطلاعات تنظیمات رمزگذاری‌شده در دیتابیس هستند، همان `APP_KEY` لوکال برای خواندن آن‌ها لازم است. مجوز نوشتن `storage/` و `bootstrap/cache/` را برای کاربر PHP فراهم و لینک فایل‌های عمومی را با `php artisan storage:link` ایجاد کنید.
+خروجی `public/build/` و فایل‌های PWA ساخته‌شده در `public/` را همراه برنامه منتشر کنید. برای دامنهٔ فعلی، در `.env` هاست `APP_ENV=production`، `APP_DEBUG=false`، `APP_URL=https://parspouladaghaei.bamfried.ir`، `FRONTEND_URL=https://parspouladaghaei.bamfried.ir`، `FORCE_HTTPS=true` و `SANCTUM_STATEFUL_DOMAINS=parspouladaghaei.bamfried.ir` تنظیم شوند؛ مشخصات MySQL را نیز مطابق دیتابیس هاست وارد کنید. فایل `.env` یا `APP_KEY` موجود را کورکورانه بازنویسی نکنید؛ اگر اطلاعات تنظیمات رمزگذاری‌شده در دیتابیس هستند، `APP_KEY` باید با دیتابیس منتقل‌شده سازگار باشد. مجوز نوشتن `storage/` و `bootstrap/cache/` را برای کاربر PHP فراهم کنید.
 
 فایل‌های رسانه‌ای داخل دیتابیس ذخیره نمی‌شوند؛ پوشه‌های `storage/app/public/` و `storage/app/private/` و فایل‌های عمومی‌ای را که دیتابیس به آن‌ها ارجاع می‌دهد نیز جداگانه و با همان مسیرها به هاست منتقل کنید. بکاپ دیتابیس بدون این فایل‌ها تصاویر، ویدیوها و اسناد را بازیابی نمی‌کند.
 
@@ -87,6 +87,7 @@ use Illuminate\Http\Request;
 define('LARAVEL_START', microtime(true));
 
 $backendPath = '/home/uiomtpge/parspouladaghaei_backend';
+$publicPath = '/home/uiomtpge/parspouladaghaei.bamfried.ir';
 
 if (file_exists($maintenance = $backendPath . '/storage/framework/maintenance.php')) {
     require $maintenance;
@@ -94,8 +95,9 @@ if (file_exists($maintenance = $backendPath . '/storage/framework/maintenance.ph
 
 require $backendPath . '/vendor/autoload.php';
 
-(require_once $backendPath . '/bootstrap/app.php')
-    ->handleRequest(Request::capture());
+$app = require_once $backendPath . '/bootstrap/app.php';
+$app->bind('path.public', static fn (): string => $publicPath);
+$app->handleRequest(Request::capture());
 ```
 
 در نسخهٔ هاستِ `backend/bootstrap/app.php`، زنجیرهٔ تنظیمات موجود را حفظ کنید؛ فقط `return` ابتدای زنجیره را به `$app =` تغییر دهید و پس از `->create();` این دو خط را اضافه کنید تا Laravel فایل manifest و دارایی‌های فرانت را از Document Root بخواند:
@@ -108,11 +110,13 @@ return $app;
 
 فایل `public/.htaccess` استاندارد Laravel را در Document Root فرانت نگه دارید؛ درخواست‌های سایت و API را به `index.php` می‌فرستد و نیازی به تغییر مسیر بک‌اند در آن نیست. اگر مسیرهای هاست تغییر کردند، مقدارهای `$backendPath` و `usePublicPath` را نیز با مسیرهای واقعی هماهنگ کنید. این تنظیمات مختص بستهٔ هاست هستند و نباید روی فایل‌های لوکال اعمال شوند.
 
-برای هر انتشار فرانت‌اند، پوشهٔ `frontend/build/`، فایل‌های `frontend/sw.js` و `frontend/workbox-*.js` و آیکون‌های ریشهٔ `frontend/pwa-*.png` و `frontend/apple-touch-icon.png` را از یک خروجی واحد جایگزین کنید؛ آپلود پوشهٔ `build` به‌تنهایی کافی نیست، چون Service Worker قبلی می‌تواند نسخهٔ قدیمی رابط را از cache نشان دهد. `npm run build` فایل `build/offline.html` و Service Worker را از تنظیمات Workbox می‌سازد؛ فایل `sw.js` را دستی ویرایش نکنید. فایل‌های ثابت در precache هستند، صفحات HTML با راهبرد network-first بارگذاری می‌شوند و در قطع اتصالِ بدون صفحهٔ ذخیره‌شده، صفحهٔ آفلاین نمایش داده می‌شود. نصب روی دامنهٔ نهایی به HTTPS نیاز دارد؛ مقدارهای `APP_URL` و `FRONTEND_URL` پیش‌فرض محلی هستند و باید در هاست با نشانی HTTPS جایگزین شوند. در iOS نصب از Safari و گزینهٔ «Add to Home Screen» انجام می‌شود؛ وب‌سایت اجازهٔ بستن پنجرهٔ نصب‌شده با `window.close()` را ندارد و باید از کنترل‌های خود دستگاه استفاده کرد. آیکون‌های نصب از نشان شرکت ساخته شده‌اند. اپ نصب‌شده در مرورگرهای پشتیبان با حالت تمام‌صفحه اجرا می‌شود و در بقیهٔ مرورگرها به حالت مستقل برمی‌گردد. برای تنظیم اندازهٔ عنوان کارت‌ها، در پنل به «ظاهر، لوگو و صفحات ورود» ← «فونت‌ها» ← «عنوان کارت‌ها» بروید؛ این مقدار جدا از اندازهٔ تیترهای صفحات ذخیره می‌شود.
+در بستهٔ هاست، دیسک عمومی Laravel مستقیماً به `frontend/storage/` اشاره می‌کند؛ بنابراین فایل‌های عمومی موجود و بارگذاری‌های بعدی از همان Document Root قابل‌دسترسی‌اند و اجرای `php artisan storage:link` لازم نیست. `frontend/storage/` از ادغام فایل‌های عمومی `public/storage/` و `storage/app/public/` ساخته می‌شود؛ در صورت تغییر مسیرهای هاست، مسیر دیسک عمومی در `backend/config/filesystems.php` را هم هماهنگ کنید.
+
+برای هر انتشار فرانت‌اند، پوشهٔ `frontend/build/`، فایل‌های `frontend/sw.js` و `frontend/workbox-*.js`، فایل `frontend/offline.html` و آیکون‌های ریشهٔ `frontend/pwa-*.png` و `frontend/apple-touch-icon.png` را از یک خروجی واحد جایگزین کنید؛ آپلود پوشهٔ `build` به‌تنهایی کافی نیست، چون Service Worker قبلی می‌تواند نسخهٔ قدیمی رابط را از cache نشان دهد. `npm run build` صفحهٔ آفلاین را هم در `build/offline.html` و هم در ریشهٔ `public/offline.html` می‌سازد تا مسیر precache و fallback هر دو درست باشند؛ فایل `sw.js` را دستی ویرایش نکنید. فایل‌های ثابت در precache هستند، صفحات HTML با راهبرد network-first بارگذاری می‌شوند و در قطع اتصالِ بدون صفحهٔ ذخیره‌شده، صفحهٔ آفلاین نمایش داده می‌شود. نصب روی دامنهٔ نهایی به HTTPS نیاز دارد؛ مقدارهای `APP_URL` و `FRONTEND_URL` در `.env` هاست باید با نشانی HTTPS همین دامنه هماهنگ باشند. در iOS نصب از Safari و گزینهٔ «Add to Home Screen» انجام می‌شود؛ وب‌سایت اجازهٔ بستن پنجرهٔ نصب‌شده با `window.close()` را ندارد و باید از کنترل‌های خود دستگاه استفاده کرد. آیکون‌های نصب از نشان شرکت ساخته شده‌اند. اپ نصب‌شده در مرورگرهای پشتیبان با حالت تمام‌صفحه اجرا می‌شود و در بقیهٔ مرورگرها به حالت مستقل برمی‌گردد. برای تنظیم اندازهٔ عنوان کارت‌ها، در پنل به «ظاهر، لوگو و صفحات ورود» ← «فونت‌ها» ← «عنوان کارت‌ها» بروید؛ این مقدار جدا از اندازهٔ تیترهای صفحات ذخیره می‌شود.
 
 متن‌های انگلیسی FAQ، گروه رسانه، متن جایگزین تصویر و پیام نگهداری در فرم‌های مدیریت قابل ثبت‌اند؛ داده‌های قبلی به‌صورت خودکار ترجمه نمی‌شوند و تا زمان تکمیل ترجمه، رابط از متن فارسی به‌عنوان fallback استفاده می‌کند.
 
-بسته‌های کامل هاست باید جداگانه برای بک‌اند و فرانت‌اند ساخته شوند. فایل‌های `.env` و پوشه‌های `storage/` عمداً در ZIPها قرار نمی‌گیرند تا تنظیمات، داده‌ها و رسانه‌های هاست بازنویسی نشوند؛ آن‌ها را در مقصد حفظ کنید.
+بسته‌های هاست جداگانه ساخته می‌شوند: `backend.zip` شامل کد Laravel، وابستگی‌های production و نسخهٔ جاری رسانه‌های عمومی است؛ `frontend.zip` شامل خروجی build/PWA و رسانه‌های عمومی قابل‌ارائه از Document Root است. فایل `.env`، dump دیتابیس و `storage/app/private/` (از جمله فایل legacy خصوصی) در ZIPها قرار نمی‌گیرند. دیتابیس را جداگانه منتقل کنید و در صورت رمزگذاری تنظیمات، `APP_KEY` سازگار با دیتابیس منتقل‌شده را در `.env` هاست نگه دارید؛ اعتبارنامه‌های `.env` را در ZIP قرار ندهید.
 
 در تنظیمات «فونت کل بخش‌ها»، هر بخش اندازهٔ جداگانهٔ دسکتاپ و موبایل دارد. پیش‌فرض اندازه‌های موبایل با مقدار دسکتاپ همان بخش برابر است تا ظاهر موجود حفظ شود؛ برای تیترهای پنل، اندازهٔ موبایل پیش‌فرض ۱۸px است. این پیش‌فرض‌ها در `database/seeders/data/portal-settings.json` و تنظیمات پیش‌فرض فرانت‌اند همگام نگه داشته می‌شوند.
 

@@ -3,7 +3,7 @@ import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { copyFileSync, readFileSync } from 'node:fs';
 import path from 'path';
 import { defineConfig } from 'vite';
 
@@ -29,6 +29,12 @@ const offlinePagePlugin = {
       fileName: 'offline.html',
       source: readFileSync(path.resolve(import.meta.dirname, 'resources/pwa/offline.html'), 'utf8'),
     });
+  },
+  writeBundle() {
+    copyFileSync(
+      path.resolve(import.meta.dirname, 'resources/pwa/offline.html'),
+      path.resolve(import.meta.dirname, 'public/offline.html'),
+    );
   },
 };
 
@@ -104,7 +110,7 @@ export default defineConfig({
                 maxAgeSeconds: 7 * 24 * 60 * 60,
                 purgeOnQuotaError: true,
               },
-              precacheFallback: { fallbackURL: '/build/offline.html' },
+              precacheFallback: { fallbackURL: '/offline.html' },
             },
           },
           {

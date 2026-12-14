@@ -11,7 +11,7 @@
     "dev:backend": "php artisan serve --host=127.0.0.1 --port=8000",
     "dev:queue": "php artisan queue:work --tries=3 --timeout=90",
     "build": "vite build",
-    "clean": "node -e \"const fs=require('node:fs');fs.rmSync('public/build',{recursive:true,force:true});for(const file of fs.readdirSync('public'))if(/^(sw\\.js|registerSW\\.js|manifest\\.webmanifest|workbox-.*\\.js)$/.test(file))fs.rmSync('public/'+file,{force:true})\"",
+    "clean": "node -e \"const fs=require('node:fs');fs.rmSync('public/build',{recursive:true,force:true});for(const file of fs.readdirSync('public'))if(/^(sw\\.js|registerSW\\.js|manifest\\.webmanifest|offline\\.html|workbox-.*\\.js)$/.test(file))fs.rmSync('public/'+file,{force:true})\"",
     "lint": "tsc --noEmit",
     "test:ui": "vitest run"
   },

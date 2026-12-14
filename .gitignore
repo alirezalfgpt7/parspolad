@@ -9,6 +9,7 @@ vendor/
 /public/build
 /public/assets
 /public/sw.js
+/public/offline.html
 /public/workbox-*.js
 /dist
 /dev-dist
